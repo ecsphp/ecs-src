@@ -72,19 +72,21 @@ final readonly class FileInfoMatcher
 
     private function matchesRealpath(string $matchingPath, string $filePath): bool
     {
-        /** @var non-empty-string|false $realPathMatchingPath */
-        $realPathMatchingPath = realpath($matchingPath);
-        if ($realPathMatchingPath === false) {
-            return false;
-        }
-
         $realpathFilePath = realpath($filePath);
         if ($realpathFilePath === false) {
             return false;
         }
 
-        $normalizedMatchingPath = $this->normalizePath($realPathMatchingPath);
         $normalizedFilePath = $this->normalizePath($realpathFilePath);
+
+        /** @var non-empty-string|false $realPathMatchingPath */
+        $realPathMatchingPath = realpath($matchingPath);
+        if ($realPathMatchingPath === false) {
+            // a glob has no realpath, so match it against the file's: the file may be given relative to cwd
+            return fnmatch($this->normalizePath($matchingPath), $normalizedFilePath);
+        }
+
+        $normalizedMatchingPath = $this->normalizePath($realPathMatchingPath);
 
         // skip define direct path
         if (is_file($normalizedMatchingPath)) {
