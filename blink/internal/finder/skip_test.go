@@ -97,6 +97,12 @@ func TestSkippedMatchesECS(t *testing.T) {
 		{"bare name suffix (quirk)", "Foo.php", abs("src/BarFoo.php"), true},
 		{"relative dir missing", "nope", abs("old/a.php"), false},
 
+		// a file given relative to cwd, as on the command line: a glob is also
+		// matched against its realpath
+		{"abs glob relative path", abs("old/*.php"), "old/sub/b.php", true},
+		{"abs glob relative path sibling", abs("old/*.php"), "old2/d.php", false},
+		{"leading star relative path", "*/old/*", "old/a.php", true},
+
 		// a leading or trailing "*" wraps the pattern in "*…*"
 		{"leading star segment", "*/sub/*", abs("old/sub/b.php"), true},
 		{"leading star no segment", "*/sub/*", abs("old/a.php"), false},

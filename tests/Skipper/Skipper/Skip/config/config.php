@@ -17,6 +17,7 @@ return ECSConfig::configure()
         AnotherClassToSkip::class . '.someCode' => null,
         AnotherClassToSkip::class . '.someOtherCode' => ['*/someDirectory/*'],
         AnotherClassToSkip::class . '.someAnotherCode' => ['someDirectory/*'],
+        AnotherClassToSkip::class . '.absoluteGlobCode' => [__DIR__ . '/*.php'],
 
         // file paths
         __DIR__ . '/../Fixture/AlwaysSkippedPath',

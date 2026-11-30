@@ -8,8 +8,8 @@ import (
 
 // PathMatcher matches file paths against ECS skip paths like ECS's
 // FileInfoMatcher: a path is skipped when it equals a pattern, starts or ends
-// with it, matches it with fnmatch (where "*" crosses "/"), or lies under it
-// after realpath.
+// with it, matches it with fnmatch (where "*" crosses "/"), or, after realpath,
+// lies under it or matches it with fnmatch.
 type PathMatcher struct {
 	patterns []skipPattern
 }
@@ -61,9 +61,6 @@ func (m *PathMatcher) Match(path string) bool {
 		if fnmatch(p.glob, glob) || fnmatch("*/"+p.glob, glob) {
 			return true
 		}
-		if p.real == "" {
-			continue
-		}
 		if !resolved {
 			resolved = true
 			if r, ok := realpath(path); ok {
@@ -71,6 +68,13 @@ func (m *PathMatcher) Match(path string) bool {
 			}
 		}
 		if !realOK {
+			continue
+		}
+		if p.real == "" {
+			// a glob has no realpath, so match it against the file's: the file may be given relative to cwd
+			if fnmatch(p.glob, real) {
+				return true
+			}
 			continue
 		}
 		if p.realIsFile {

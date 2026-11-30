@@ -52,6 +52,18 @@ final class SkipSkipperTest extends AbstractTestCase
         yield [AnotherClassToSkip::class . '.someOtherCode', __DIR__ . '/Fixture/someDirectory/someFile', true];
         yield [AnotherClassToSkip::class . '.someAnotherCode', __DIR__ . '/Fixture/someDirectory/someFile', true];
 
+        // a file given relative to cwd, as on the command line
+        yield [
+            AnotherClassToSkip::class . '.absoluteGlobCode',
+            'tests/Skipper/Skipper/Skip/config/config.php',
+            true,
+        ];
+        yield [
+            AnotherClassToSkip::class . '.absoluteGlobCode',
+            'tests/Skipper/Skipper/Skip/Fixture/someDirectory/someFile.php',
+            false,
+        ];
+
         yield ['someSniff.someForeignCode', __DIR__ . '/Fixture/someFile', false];
         yield ['someSniff.someOtherCode', __DIR__ . '/Fixture/someFile', false];
     }

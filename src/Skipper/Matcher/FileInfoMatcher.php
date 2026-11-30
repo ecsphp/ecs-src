@@ -19,29 +19,50 @@ final readonly class FileInfoMatcher
      */
     public function doesFileInfoMatchPatterns(SplFileInfo|string $fileInfo, array $filePatterns): bool
     {
+        $filePath = $fileInfo instanceof SplFileInfo ? $fileInfo->getRealPath() : $fileInfo;
+
+        $ignoredPaths = [];
+        foreach ($filePatterns as $filePattern) {
+            // in ecs.php, the path can be absolute
+            if ($filePath === $filePattern) {
+                return true;
+            }
+
+            $ignoredPath = $this->fnMatchPathNormalizer->normalizeForFnmatch($filePattern);
+            if ($ignoredPath === '') {
+                continue;
+            }
+
+            if ($this->doesFilePathMatchPattern($filePath, $ignoredPath)) {
+                return true;
+            }
+
+            $ignoredPaths[] = $ignoredPath;
+        }
+
+        if ($ignoredPaths === []) {
+            return false;
+        }
+
+        // realpath() is slow, so resolve the file once, and only if no pattern matched it as given
+        $realFilePath = realpath($filePath);
+        if ($realFilePath === false) {
+            return false;
+        }
+
+        $normalizedRealFilePath = $this->normalizePath($realFilePath);
+
         return array_any(
-            $filePatterns,
-            fn (string $filePattern): bool => $this->doesFileInfoMatchPattern($fileInfo, $filePattern)
+            $ignoredPaths,
+            fn (string $ignoredPath): bool => $this->matchesRealpath($ignoredPath, $normalizedRealFilePath)
         );
     }
 
     /**
      * Supports both relative and absolute $file path. They differ for PHP-CS-Fixer and PHP_CodeSniffer.
      */
-    private function doesFileInfoMatchPattern(SplFileInfo|string $file, string $ignoredPath): bool
+    private function doesFilePathMatchPattern(string $filePath, string $ignoredPath): bool
     {
-        $filePath = $file instanceof SplFileInfo ? $file->getRealPath() : $file;
-
-        // in ecs.php, the path can be absolute
-        if ($filePath === $ignoredPath) {
-            return true;
-        }
-
-        $ignoredPath = $this->fnMatchPathNormalizer->normalizeForFnmatch($ignoredPath);
-        if ($ignoredPath === '') {
-            return false;
-        }
-
         if (str_starts_with($filePath, $ignoredPath)) {
             return true;
         }
@@ -50,11 +71,7 @@ final readonly class FileInfoMatcher
             return true;
         }
 
-        if ($this->matchesFnmatch($ignoredPath, $filePath)) {
-            return true;
-        }
-
-        return $this->matchesRealpath($ignoredPath, $filePath);
+        return $this->matchesFnmatch($ignoredPath, $filePath);
     }
 
     private function matchesFnmatch(string $matchingPath, string $filePath): bool
@@ -70,21 +87,16 @@ final readonly class FileInfoMatcher
         return fnmatch('*/' . $normalizedMatchingPath, $normalizedFilePath);
     }
 
-    private function matchesRealpath(string $matchingPath, string $filePath): bool
+    private function matchesRealpath(string $matchingPath, string $normalizedFilePath): bool
     {
         /** @var non-empty-string|false $realPathMatchingPath */
         $realPathMatchingPath = realpath($matchingPath);
         if ($realPathMatchingPath === false) {
-            return false;
-        }
-
-        $realpathFilePath = realpath($filePath);
-        if ($realpathFilePath === false) {
-            return false;
+            // a glob has no realpath, so match it against the file's: the file may be given relative to cwd
+            return fnmatch($this->normalizePath($matchingPath), $normalizedFilePath);
         }
 
         $normalizedMatchingPath = $this->normalizePath($realPathMatchingPath);
-        $normalizedFilePath = $this->normalizePath($realpathFilePath);
 
         // skip define direct path
         if (is_file($normalizedMatchingPath)) {
