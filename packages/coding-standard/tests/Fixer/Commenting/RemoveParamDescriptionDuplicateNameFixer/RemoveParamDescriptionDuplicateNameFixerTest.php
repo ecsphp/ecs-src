@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace Symplify\CodingStandard\Tests\Fixer\Commenting\RemoveParamDescriptionDuplicateNameFixer;
 
 use Iterator;
-use PhpCsFixer\Tokenizer\Tokens;
+use Nette\Utils\FileSystem;
 use PHPUnit\Framework\Attributes\DataProvider;
-use SplFileInfo;
-use Symplify\CodingStandard\Fixer\Commenting\RemoveParamDescriptionDuplicateNameFixer;
-use Symplify\CodingStandard\TokenRunner\Traverser\TokenReverser;
 use Symplify\EasyCodingStandard\Testing\PHPUnit\AbstractCheckerTestCase;
 
 final class RemoveParamDescriptionDuplicateNameFixerTest extends AbstractCheckerTestCase
@@ -42,15 +39,18 @@ final class RemoveParamDescriptionDuplicateNameFixerTest extends AbstractChecker
             '',
         ]);
         $expected = str_replace('@param string $json JSON', '@param string $json', $input);
-        $tokens = Tokens::fromCode($input);
-        $fixer = new RemoveParamDescriptionDuplicateNameFixer(new TokenReverser());
-        $fileInfo = new SplFileInfo(__FILE__);
+        $fixturePath = tempnam(sys_get_temp_dir(), 'ecs-line-endings-');
+        self::assertNotFalse($fixturePath);
 
-        $fixer->fix($fileInfo, $tokens);
-        self::assertSame($expected, $tokens->generateCode());
+        try {
+            FileSystem::write($fixturePath, $input . "-----\n" . $expected);
+            $this->doTestFile($fixturePath);
 
-        $fixer->fix($fileInfo, $tokens);
-        self::assertSame($expected, $tokens->generateCode());
+            FileSystem::write($fixturePath, $expected);
+            $this->doTestFile($fixturePath);
+        } finally {
+            FileSystem::delete($fixturePath);
+        }
     }
 
     public static function provideLineEndings(): Iterator
