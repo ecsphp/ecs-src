@@ -21,7 +21,7 @@ final class RemoveParamDescriptionDuplicateNameFixer extends AbstractDocBlockFix
     /**
      * @see https://regex101.com/r/lYFbmr/1
      */
-    private const string PARAM_DESCRIPTION_REGEX = '#(?<keep>@(?:psalm-|phpstan-)?param\s+.+?\s+\$(?<name>\w+))[ \t]+(?<description>\S[^\r\n]*?)(?<trail>[ \t]*(?:\*/)?[ \t]*)$#m';
+    private const string PARAM_DESCRIPTION_REGEX = '#(*ANYCRLF)(?<keep>@(?:psalm-|phpstan-)?param\s+.+?\s+\$(?<name>\w+))[ \t]+(?<description>\S[^\r\n]*?)(?<trail>[ \t]*(?:\*/)?[ \t]*)$#m';
 
     public function getDefinition(): FixerDefinitionInterface
     {
