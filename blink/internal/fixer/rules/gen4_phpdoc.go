@@ -129,7 +129,7 @@ func phpdocLineSpanFixDefault(s *tokens.Stream) bool {
 }
 
 // phpdocLineSpanElementKind classifies the code element a docblock documents by
-// scanning forward past whitespace, folded attributes and modifier keywords. It
+// scanning forward past whitespace, attributes and modifier keywords. It
 // returns one of the config keys, or "" when nothing recognizable follows. A
 // method without a visibility modifier cannot be told from a free function on a
 // flat token stream and is reported as "function".
@@ -141,6 +141,13 @@ func phpdocLineSpanElementKind(s *tokens.Stream, i int) string {
 		switch t.Kind {
 		case token.Whitespace, token.Comment:
 			j++
+			continue
+		case token.AttributeStart:
+			end := s.AttributeEnd(j)
+			if end < 0 {
+				return ""
+			}
+			j = end + 1
 			continue
 		case token.Keyword:
 			switch strings.ToLower(t.Value) {
@@ -219,12 +226,32 @@ func phpdocLineSpanMakeSingle(d *docblock) bool {
 
 // documentsMember reports whether the token after the docblock at index i is a
 // visibility keyword (public/private/protected) or "var", which unambiguously
-// introduce a class member (property or method). Only whitespace is skipped, so
-// an intervening attribute is a no-op. Bare const/function without visibility is
-// intentionally excluded - on flat tokens it cannot be told from a top-level
-// const or a free function, which the real fixer (class-scope only) leaves alone.
+// introduce a class member (property or method), skipping intervening attributes.
+// Bare const/function without visibility is intentionally excluded - on flat
+// tokens it cannot be told from a top-level const or a free function.
 func documentsMember(s *tokens.Stream, i int) bool {
 	j := skipWhitespace(s, i+1)
+	k := j
+	sawAttribute := false
+	for k < s.Len() {
+		t := s.At(k)
+		if t.Kind == token.Whitespace || t.Kind == token.Comment {
+			k++
+			continue
+		}
+		if t.Kind != token.AttributeStart {
+			break
+		}
+		end := s.AttributeEnd(k)
+		if end < 0 {
+			return false
+		}
+		sawAttribute = true
+		k = end + 1
+	}
+	if sawAttribute {
+		j = k
+	}
 	if j >= s.Len() {
 		return false
 	}

@@ -54,6 +54,25 @@ func TestGen4PhpdocLineSpan(t *testing.T) {
 		"<?php\n/** @var int */\nconst X = 1;", false)
 }
 
+func TestGen4PhpdocLineSpanAttributes(t *testing.T) {
+	t.Parallel()
+
+	// method docblock before an attribute is expanded
+	assertFix(t, PhpdocLineSpan{},
+		"<?php\nclass A {\n    /** test */\n    #[First]\n    public function f(): void {}\n}\n",
+		"<?php\nclass A {\n    /**\n     * test\n     */\n    #[First]\n    public function f(): void {}\n}\n", true)
+
+	// method docblock before multiple attributes and comments is expanded
+	assertFix(t, PhpdocLineSpan{},
+		"<?php\nclass A {\n    /** test */\n    // comment\n    #[First(values: [1, [2, 3]])]\n    /* comment */\n    #[Second(']')]\n    public function f(): void {}\n}\n",
+		"<?php\nclass A {\n    /**\n     * test\n     */\n    // comment\n    #[First(values: [1, [2, 3]])]\n    /* comment */\n    #[Second(']')]\n    public function f(): void {}\n}\n", true)
+
+	// configured method docblock is expanded past attributes
+	assertFix(t, PhpdocLineSpan{}.WithConfig(map[string]any{"method": "multi"}).(fixerRule),
+		"<?php\nclass A {\n    /** test */\n    // comment\n    #[First(values: [1, [2, 3]])]\n    /* comment */\n    #[Second(']')]\n    public function f(): void {}\n}\n",
+		"<?php\nclass A {\n    /**\n     * test\n     */\n    // comment\n    #[First(values: [1, [2, 3]])]\n    /* comment */\n    #[Second(']')]\n    public function f(): void {}\n}\n", true)
+}
+
 func TestGen4PhpdocLineSpanLocalStatic(t *testing.T) {
 	t.Parallel()
 	// mautic parity: configured multi (const/method/property) must leave a
