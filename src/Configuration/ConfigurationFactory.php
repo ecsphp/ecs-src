@@ -7,13 +7,17 @@ namespace Symplify\EasyCodingStandard\Configuration;
 use Symplify\EasyCodingStandard\Console\Output\OutputFormatterCollector;
 use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
 use Symplify\EasyCodingStandard\Exception\Configuration\SourceNotFoundException;
+use Symplify\EasyCodingStandard\Finder\SourceFinder;
+use Symplify\EasyCodingStandard\Skipper\Skipper\Skipper;
 use Symplify\EasyCodingStandard\ValueObject\Configuration;
 use Symplify\EasyCodingStandard\ValueObject\Option;
 
 final readonly class ConfigurationFactory
 {
     public function __construct(
-        private OutputFormatterCollector $outputFormatterCollector
+        private OutputFormatterCollector $outputFormatterCollector,
+        private SourceFinder $sourceFinder,
+        private Skipper $skipper,
     ) {
     }
 
@@ -36,8 +40,9 @@ final readonly class ConfigurationFactory
         ?string $memoryLimit,
         bool $debug,
         bool $isDirty,
+        bool $intersection = false,
     ): Configuration {
-        $paths = $this->resolvePaths($paths);
+        $paths = $this->resolvePaths($paths, $intersection);
 
         $showProgressBar = $this->canShowProgressBar($debug, $outputFormat, $noProgressBar);
         $showErrorTable = ! $noErrorTable;
@@ -95,8 +100,28 @@ final readonly class ConfigurationFactory
      * @param string[] $paths
      * @return string[]
      */
-    private function resolvePaths(array $paths): array
+    private function resolvePaths(array $paths, bool $intersection): array
     {
+        if ($intersection && $paths !== []) {
+            $configuredPaths = SimpleParameterProvider::getArrayParameter(Option::PATHS);
+            $this->ensurePathsExists($paths);
+            $this->ensurePathsExists($configuredPaths);
+            $configuredFiles = [];
+            foreach ($this->sourceFinder->find($configuredPaths) as $file) {
+                $configuredFiles[realpath($file)] = $file;
+            }
+
+            $result = [];
+            foreach ($this->sourceFinder->find($paths) as $file) {
+                $realPath = realpath($file);
+                if (isset($configuredFiles[$realPath]) && ! $this->skipper->shouldSkipFilePath($configuredFiles[$realPath])) {
+                    $result[$realPath] = $configuredFiles[$realPath];
+                }
+            }
+
+            return array_values($result);
+        }
+
         if ($paths === []) {
             // if not paths are provided from CLI, use the config ones
             $paths = SimpleParameterProvider::getArrayParameter(Option::PATHS);
