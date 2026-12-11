@@ -347,8 +347,9 @@ func (SingleLineAfterImports) Fix(s *tokens.Stream) bool {
 			continue
 		}
 		next := s.At(nx)
-		// only the last import in a block, and only when code follows
-		if next.Kind == token.Keyword && strings.ToLower(next.Value) == "use" {
+		// only the last import in a block, and only when code follows; comments
+		// between two imports do not end the block, as in php-cs-fixer
+		if m := nextMeaningfulIndex(s, semi); m >= 0 && s.At(m).Kind == token.Keyword && strings.EqualFold(s.At(m).Value, "use") {
 			continue
 		}
 		if next.Kind == token.Punct && next.Value == "}" {
