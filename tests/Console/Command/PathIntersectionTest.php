@@ -9,13 +9,13 @@ use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
-final class PathModeCompatibilityTest extends TestCase
+final class PathIntersectionTest extends TestCase
 {
     private string $directory;
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/ecs-path-mode-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/ecs-path-intersection-' . bin2hex(random_bytes(8));
         mkdir($this->directory . '/src/skip', 0777, true);
         mkdir($this->directory . '/outside', 0777, true);
         foreach (['src/a.php', 'src/b.php', 'src/skip/c.php', 'outside/d.php', 'src/other.txt'] as $file) {
@@ -108,6 +108,36 @@ PHP_CONFIG);
         [$status, $output] = $this->runEcs('--blink --output-format=json --path-intersection', ['src/a.php']);
         self::assertSame(0, $status, $output);
         self::assertIsArray(json_decode($output, true, 512, JSON_THROW_ON_ERROR));
+    }
+
+    public function testGlobalAndRuleSpecificSkips(): void
+    {
+        mkdir($this->directory . '/src/Excluded', 0777, true);
+        mkdir($this->directory . '/src/Feature/Legacy', 0777, true);
+        $input = "<?php\n\$value = array(1);   \n";
+        $files = ['src/Allowed.php', 'src/Excluded/Skipped.php', 'outside/Outside.php', 'src/Skipped.php', 'src/Feature/Legacy/Skipped.php'];
+        foreach ($files as $file) {
+            file_put_contents($this->directory . '/' . $file, $input);
+        }
+
+        file_put_contents($this->directory . '/ecs.php', <<<'PHP_CONFIG'
+<?php
+use Symplify\EasyCodingStandard\Config\ECSConfig;
+use PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer;
+use PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer;
+return ECSConfig::configure()
+    ->withoutParallel()
+    ->withPaths([__DIR__ . '/src'])
+    ->withRules([ArraySyntaxFixer::class, NoTrailingWhitespaceFixer::class])
+    ->withSkip([__DIR__ . '/src/Excluded', __DIR__ . '/src/Skipped.php', __DIR__ . '/src/*/Legacy/*', ArraySyntaxFixer::class => [__DIR__ . '/src/Allowed.php']]);
+PHP_CONFIG);
+
+        [$status, $output] = $this->runEcs('--no-blink --fix --path-intersection', $files);
+        self::assertSame(0, $status, $output);
+        self::assertSame("<?php\n\$value = array(1);\n", $this->contents('src/Allowed.php'));
+        foreach (array_slice($files, 1) as $file) {
+            self::assertSame($input, $this->contents($file), $file);
+        }
     }
 
     /**
