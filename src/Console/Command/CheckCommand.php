@@ -58,6 +58,8 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
      * @param string $identifier   [INTERNAL] parallel identifier
      * @param string ...$paths     The path(s) to be checked.
      *
+     * @param bool   $pathIntersection Limit CLI paths to configured files
+     *
      * @option $config
      * @option $outputFormat
      * @option $memoryLimit
@@ -78,6 +80,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
         bool $dirty = false,
         bool $blink = false,
         bool $noBlink = false,
+        bool $pathIntersection = false,
         bool $commit = false,
         string $config = '',
         string $outputFormat = ConsoleOutputFormatter::NAME,
@@ -120,7 +123,14 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
             $memoryLimit !== '' ? $memoryLimit : null,
             $debug,
             $dirty,
+            $pathIntersection,
         );
+
+        if ($pathIntersection && $paths !== [] && $configuration->getSources() === []) {
+            return $this->processedFileReporter->report([
+                Bridge::FILES_COUNT => 0,
+            ], $configuration);
+        }
 
         // experimental: hand the resolved config to the ecs-go Go binary and skip the PHP engine
         if ($blink) {
