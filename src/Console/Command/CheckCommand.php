@@ -58,6 +58,9 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
      * @param string $identifier   [INTERNAL] parallel identifier
      * @param string ...$paths     The path(s) to be checked.
      *
+     * @param string $pathMode   How CLI paths combine with configured paths
+     *
+     * @option $pathMode
      * @option $config
      * @option $outputFormat
      * @option $memoryLimit
@@ -84,8 +87,14 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
         string $memoryLimit = '',
         string $port = '',
         string $identifier = '',
+        string $pathMode = 'override',
         string ...$paths,
     ): int {
+        if (! in_array($pathMode, ['override', 'intersection'], true)) {
+            $this->easyCodingStandardStyle->error('The --path-mode option must be override or intersection.');
+            return ExitCode::CHANGED_CODE_OR_FOUND_ERRORS;
+        }
+
         if ($commit && ! $blink) {
             $this->easyCodingStandardStyle->error(
                 'The --commit option works only together with --blink. It runs the ecs-go engine rule by rule and creates one git commit per rule. Re-run as: vendor/bin/ecs check --blink --commit'
@@ -120,7 +129,14 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
             $memoryLimit !== '' ? $memoryLimit : null,
             $debug,
             $dirty,
+            $pathMode,
         );
+
+        if ($pathMode === 'intersection' && $paths !== [] && $configuration->getSources() === []) {
+            return $this->processedFileReporter->report([
+                Bridge::FILES_COUNT => 0,
+            ], $configuration);
+        }
 
         // experimental: hand the resolved config to the ecs-go Go binary and skip the PHP engine
         if ($blink) {
