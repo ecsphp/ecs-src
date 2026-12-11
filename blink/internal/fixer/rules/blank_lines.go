@@ -303,7 +303,7 @@ func noExtraBlankLinesUse(s *tokens.Stream, wantTrait bool) bool {
 		if semi < 0 {
 			continue
 		}
-		n := nextSignificantIndex(s, semi)
+		n := nextMeaningfulIndex(s, semi)
 		if n < 0 || s.At(n).Kind != token.Keyword || !strings.EqualFold(s.At(n).Value, "use") {
 			continue
 		}
