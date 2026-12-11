@@ -50,6 +50,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
      * @param bool   $dirty        Check only files with uncommitted git changes
      * @param bool   $blink        [EXPERIMENTAL] run the ecs-go Go binary instead of the PHP engine
      * @param bool   $noBlink      Force the PHP engine, even if every rule is available in blink
+     * @param bool   $pathIntersection Limit CLI paths to configured files
      * @param bool   $commit       [EXPERIMENTAL] with --blink, apply rules one by one and commit each separately
      * @param string $config       Path to config file
      * @param string $outputFormat Select output format
@@ -57,8 +58,6 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
      * @param string $port         [INTERNAL] parallel TCP port
      * @param string $identifier   [INTERNAL] parallel identifier
      * @param string ...$paths     The path(s) to be checked.
-     *
-     * @param bool   $pathIntersection Limit CLI paths to configured files
      *
      * @option $config
      * @option $outputFormat
@@ -126,7 +125,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
             $pathIntersection,
         );
 
-        if ($pathIntersection && $paths !== [] && $configuration->getSources() === []) {
+        if ($pathIntersection && $configuration->getSources() === []) {
             return $this->processedFileReporter->report([
                 Bridge::FILES_COUNT => 0,
             ], $configuration);
