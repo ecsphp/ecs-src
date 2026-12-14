@@ -52,6 +52,13 @@ impl Token {
         self.kind == kind && self.value == value
     }
 
+    pub fn is_trivia(&self) -> bool {
+        matches!(
+            self.kind,
+            Kind::Whitespace | Kind::Comment | Kind::DocComment
+        )
+    }
+
     pub fn is_literal(&self) -> bool {
         self.kind == Kind::String && self.part == Part::Whole
     }

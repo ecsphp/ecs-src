@@ -173,6 +173,41 @@ impl Stream {
             .find(|&j| self.toks[j].kind == Kind::AttributeStart)
     }
 
+    /// First token before i that is not whitespace or a comment, like
+    /// Tokens::getPrevMeaningfulToken.
+    pub fn prev_meaningful(&self, i: usize) -> Option<usize> {
+        (0..i).rev().find(|&j| !self.toks[j].is_trivia())
+    }
+
+    /// First token after i that is not whitespace or a comment.
+    pub fn next_meaningful(&self, i: usize) -> Option<usize> {
+        (i + 1..self.toks.len()).find(|&j| !self.toks[j].is_trivia())
+    }
+
+    /// First token before i that is not whitespace (comments count).
+    pub fn prev_non_whitespace(&self, i: usize) -> Option<usize> {
+        (0..i)
+            .rev()
+            .find(|&j| self.toks[j].kind != Kind::Whitespace)
+    }
+
+    /// First token after i that is not whitespace (comments count).
+    pub fn next_non_whitespace(&self, i: usize) -> Option<usize> {
+        (i + 1..self.toks.len()).find(|&j| self.toks[j].kind != Kind::Whitespace)
+    }
+
+    /// The token at i is the punctuation v.
+    pub fn is_punct(&self, i: Option<usize>, v: &[u8]) -> bool {
+        i.is_some_and(|i| self.toks[i].is(Kind::Punct, v))
+    }
+
+    /// The token at i is the keyword name, in any case.
+    pub fn is_keyword(&self, i: Option<usize>, name: &[u8]) -> bool {
+        i.is_some_and(|i| {
+            self.toks[i].kind == Kind::Keyword && self.toks[i].value.eq_ignore_ascii_case(name)
+        })
+    }
+
     /// Drops empty tokens left by clearing, like Tokens::clearEmptyTokens.
     pub fn clear_empty_tokens(&mut self) {
         if self.may_have_empty {
