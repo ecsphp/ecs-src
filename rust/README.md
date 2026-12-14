@@ -1,0 +1,45 @@
+# ecs-rust
+
+Rust port of ECS fixers, modeled 1:1 after [blink](../blink), the Go port.
+
+Fixers work on a flat token stream shaped like PHP's `token_get_all`, the same model PHP-CS-Fixer uses, so rules port mechanically from blink and stay byte-exact with ECS.
+
+## Layout
+
+- `src/token.rs` - `Token` (`kind`, `part`, byte `value`, `pos`)
+- `src/lexer.rs` - lossless PHP tokenizer, port of `blink/internal/lexer`
+- `src/stream.rs` - mutable token stream, port of `blink/internal/tokens`
+- `src/fixer.rs` - `Fixer` trait and priority-ordered `apply`
+- `src/rules/` - ported fixers, registered in `rules::all()`
+
+Token values are bytes, not `String`, so non-UTF-8 files round-trip unchanged.
+
+## Usage
+
+```bash
+cargo build --release
+target/release/ecs-rust check src tests
+target/release/ecs-rust fix src tests
+target/release/ecs-rust list-checkers
+```
+
+## Ported fixers
+
+- `PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer`
+- `PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer`
+- `PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer`
+
+## Adding a fixer
+
+1. Port the blink rule from `blink/internal/fixer/rules/` to `src/rules/<name>.rs`, implementing `Fixer` with the priority from blink's `priorities.go`.
+2. Register it in `src/rules/mod.rs`.
+3. Port its blink tests to `tests/rules.rs`.
+
+## Checks
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+bin/parity.sh [--mutate] <dir>...   # blink vs ecs-rust, byte-exact
+```
