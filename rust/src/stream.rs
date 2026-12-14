@@ -1,0 +1,193 @@
+//! Flat, mutable, index-addressable token stream: the PHP-CS-Fixer working
+//! model. Port of blink's `internal/tokens`.
+
+use crate::lexer::lex;
+use crate::token::{Kind, Token};
+
+pub struct Stream {
+    toks: Vec<Token>,
+    /// Lets clear_empty_tokens skip the scan when no empty value was written.
+    may_have_empty: bool,
+}
+
+impl Stream {
+    pub fn new(toks: Vec<Token>) -> Self {
+        Stream {
+            toks,
+            may_have_empty: true,
+        }
+    }
+
+    pub fn from_source(src: &[u8]) -> Self {
+        Self::new(lex(src))
+    }
+
+    pub fn len(&self) -> usize {
+        self.toks.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.toks.is_empty()
+    }
+
+    pub fn at(&self, i: usize) -> &Token {
+        &self.toks[i]
+    }
+
+    pub fn kind(&self, i: usize) -> Kind {
+        self.toks[i].kind
+    }
+
+    pub fn tokens(&self) -> &[Token] {
+        &self.toks
+    }
+
+    pub fn set(&mut self, i: usize, t: Token) {
+        self.note_empty(&t.value);
+        self.toks[i] = t;
+    }
+
+    /// Replaces only the value of the token at i, keeping its kind.
+    pub fn set_value(&mut self, i: usize, v: impl Into<Vec<u8>>) {
+        let v = v.into();
+        self.note_empty(&v);
+        self.toks[i].value = v;
+    }
+
+    pub fn remove_at(&mut self, i: usize) {
+        self.toks.remove(i);
+    }
+
+    pub fn insert_at(&mut self, i: usize, t: Token) {
+        self.note_empty(&t.value);
+        self.toks.insert(i, t);
+    }
+
+    /// Inserts ts at i in one splice.
+    pub fn insert_slice_at(&mut self, i: usize, ts: Vec<Token>) {
+        self.replace_range_exclusive(i, i, ts);
+    }
+
+    /// Swaps tokens [start, end] (inclusive) for repl.
+    pub fn replace_range(&mut self, start: usize, end: usize, repl: Vec<Token>) {
+        self.replace_range_exclusive(start, end + 1, repl);
+    }
+
+    fn replace_range_exclusive(&mut self, start: usize, end: usize, repl: Vec<Token>) {
+        if repl.iter().any(|t| t.value.is_empty()) {
+            self.may_have_empty = true;
+        }
+        self.toks.splice(start..end, repl);
+    }
+
+    fn note_empty(&mut self, v: &[u8]) {
+        if v.is_empty() {
+            self.may_have_empty = true;
+        }
+    }
+
+    /// Index of the delimiter matching the opener at i ("(", "{" or "[").
+    pub fn match_forward(&self, i: usize) -> Option<usize> {
+        let (open, close) = self.pair_at(i)?;
+        if !matches!(open, b"(" | b"{" | b"[") {
+            return None;
+        }
+        let mut depth = 0;
+        for j in i..self.toks.len() {
+            if let Some(d) = self.depth_step(j, open, close) {
+                depth += d;
+                if depth == 0 {
+                    return Some(j);
+                }
+            }
+        }
+        None
+    }
+
+    /// Index of the delimiter matching the closer at i (")", "}" or "]").
+    pub fn match_backward(&self, i: usize) -> Option<usize> {
+        let (close, open) = self.pair_at(i)?;
+        if !matches!(close, b")" | b"}" | b"]") {
+            return None;
+        }
+        let mut depth = 0;
+        for j in (0..=i).rev() {
+            if let Some(d) = self.depth_step(j, close, open) {
+                depth += d;
+                if depth == 0 {
+                    return Some(j);
+                }
+            }
+        }
+        None
+    }
+
+    /// The delimiter at i and its counterpart.
+    fn pair_at(&self, i: usize) -> Option<(&'static [u8], &'static [u8])> {
+        let t = self.toks.get(i)?;
+        if t.kind != Kind::Punct {
+            return None;
+        }
+        let pair: (&[u8], &[u8]) = match t.value.as_slice() {
+            b"(" => (b"(", b")"),
+            b"{" => (b"{", b"}"),
+            b"[" => (b"[", b"]"),
+            b")" => (b")", b"("),
+            b"}" => (b"}", b"{"),
+            b"]" => (b"]", b"["),
+            _ => return None,
+        };
+        Some(pair)
+    }
+
+    fn depth_step(&self, j: usize, inc: &[u8], dec: &[u8]) -> Option<i32> {
+        let t = &self.toks[j];
+        if t.kind != Kind::Punct {
+            return None;
+        }
+        if t.value == inc {
+            Some(1)
+        } else if t.value == dec {
+            Some(-1)
+        } else {
+            None
+        }
+    }
+
+    /// Index of the AttributeEnd closing the AttributeStart at i. Attributes
+    /// never nest, so the next AttributeEnd is the match.
+    pub fn attribute_end(&self, i: usize) -> Option<usize> {
+        if self.toks.get(i)?.kind != Kind::AttributeStart {
+            return None;
+        }
+        (i + 1..self.toks.len()).find(|&j| self.toks[j].kind == Kind::AttributeEnd)
+    }
+
+    /// Index of the AttributeStart matching the AttributeEnd at i.
+    pub fn attribute_start_of(&self, i: usize) -> Option<usize> {
+        if self.toks.get(i)?.kind != Kind::AttributeEnd {
+            return None;
+        }
+        (0..i)
+            .rev()
+            .find(|&j| self.toks[j].kind == Kind::AttributeStart)
+    }
+
+    /// Drops empty tokens left by clearing, like Tokens::clearEmptyTokens.
+    pub fn clear_empty_tokens(&mut self) {
+        if self.may_have_empty {
+            self.toks.retain(|t| !t.value.is_empty());
+            self.may_have_empty = false;
+        }
+    }
+
+    /// Concatenates every token value back into source.
+    pub fn render(&self) -> Vec<u8> {
+        let n = self.toks.iter().map(|t| t.value.len()).sum();
+        let mut out = Vec::with_capacity(n);
+        for t in &self.toks {
+            out.extend_from_slice(&t.value);
+        }
+        out
+    }
+}

@@ -1,0 +1,63 @@
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use ecs_rust::{rules, runner};
+
+const USAGE: &str = "usage: ecs-rust <check|fix> <path>...\n       ecs-rust list-checkers";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Some(cmd) = args.first() else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let fixers = rules::all();
+    let write = match cmd.as_str() {
+        "list-checkers" => {
+            for f in &fixers {
+                println!("{}", f.name());
+            }
+            return ExitCode::SUCCESS;
+        }
+        "check" => false,
+        "fix" => true,
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let paths: Vec<PathBuf> = args[1..].iter().map(PathBuf::from).collect();
+    if paths.is_empty() {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    }
+    let results =
+        match runner::find_files(&paths).and_then(|files| runner::run(&fixers, &files, write)) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::from(2);
+            }
+        };
+    let changed: Vec<_> = results
+        .iter()
+        .filter(|r| !r.applied_rules.is_empty())
+        .collect();
+    for r in &changed {
+        println!("{}", r.path.display());
+        for rule in &r.applied_rules {
+            println!("  - {rule}");
+        }
+    }
+    if changed.is_empty() {
+        println!("No files to fix");
+        return ExitCode::SUCCESS;
+    }
+    let verb = if write { "fixed" } else { "need fixing" };
+    println!("{} of {} files {verb}", changed.len(), results.len());
+    if write {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
