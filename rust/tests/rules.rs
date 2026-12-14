@@ -1,7 +1,11 @@
 //! Port of blink's rule tests for the fixers ported so far.
 
 use ecs_rust::fixer::Fixer;
-use ecs_rust::rules::{LowercaseKeywords, NoTrailingWhitespace, SingleBlankLineAtEof, all};
+use ecs_rust::rules::{
+    ConstantCase, LowercaseKeywords, LowercaseStaticReference, MagicConstantCasing,
+    NoLeadingNamespaceWhitespace, NoSinglelineWhitespaceBeforeSemicolons, NoTrailingWhitespace,
+    NoWhitespaceInBlankLine, SingleBlankLineAtEof, all,
+};
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
 
@@ -122,4 +126,363 @@ fn all_rules_run_in_priority_order() {
             r"PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer",
         ]
     );
+}
+
+#[test]
+fn constant_case() {
+    let f = &ConstantCase::default();
+    assert_fixes(
+        f,
+        "<?php $a = TRUE; $b = NULL; $c = False;",
+        "<?php $a = true; $b = null; $c = false;",
+    );
+    assert_keeps(f, "<?php $x->TRUE;");
+    assert_keeps(f, "<?php echo A::NULL");
+    assert_fixes(
+        &ConstantCase { upper: true },
+        "<?php $a = true; $b = Null;",
+        "<?php $a = TRUE; $b = NULL;",
+    );
+}
+
+/// (input, lower, upper); expected output comes from the PHP engine.
+#[test]
+fn constant_case_names() {
+    let cases = [
+        (
+            "$a = TRUE; $b = NULL; $c = False;",
+            "$a = true; $b = null; $c = false;",
+            "$a = TRUE; $b = NULL; $c = FALSE;",
+        ),
+        ("const NULL = 1;", "const NULL = 1;", "const NULL = 1;"),
+        (
+            "const TRUE = 1, FALSE = 2;",
+            "const TRUE = 1, FALSE = 2;",
+            "const TRUE = 1, FALSE = 2;",
+        ),
+        (
+            "class A { const NULL = 1; }",
+            "class A { const NULL = 1; }",
+            "class A { const NULL = 1; }",
+        ),
+        (
+            "class A { const string NULL = 'n'; }",
+            "class A { const string NULL = 'n'; }",
+            "class A { const string NULL = 'n'; }",
+        ),
+        (
+            "class A { public const int|string TRUE = 1; }",
+            "class A { public const int|string TRUE = 1; }",
+            "class A { public const int|string TRUE = 1; }",
+        ),
+        (
+            "class A { const NULL /* c */ = 1; }",
+            "class A { const NULL /* c */ = 1; }",
+            "class A { const NULL /* c */ = 1; }",
+        ),
+        ("echo A::NULL;", "echo A::NULL;", "echo A::NULL;"),
+        (
+            "echo A:: /* c */ NULL;",
+            "echo A:: /* c */ NULL;",
+            "echo A:: /* c */ NULL;",
+        ),
+        ("echo $a->TRUE;", "echo $a->TRUE;", "echo $a->TRUE;"),
+        ("echo $a?->TRUE;", "echo $a?->TRUE;", "echo $a?->TRUE;"),
+        (
+            "echo $a -> /* c */ TRUE;",
+            "echo $a -> /* c */ TRUE;",
+            "echo $a -> /* c */ TRUE;",
+        ),
+        ("new NULL;", "new NULL;", "new NULL;"),
+        ("new Null();", "new Null();", "new Null();"),
+        (
+            "new /* c */ Null();",
+            "new /* c */ Null();",
+            "new /* c */ Null();",
+        ),
+        (
+            "class A extends False {}",
+            "class A extends False {}",
+            "class A extends False {}",
+        ),
+        (
+            "class A implements True {}",
+            "class A implements True {}",
+            "class A implements True {}",
+        ),
+        (
+            "class A implements B, True {}",
+            "class A implements B, true {}",
+            "class A implements B, TRUE {}",
+        ),
+        (
+            "interface I extends True {}",
+            "interface I extends True {}",
+            "interface I extends True {}",
+        ),
+        (
+            "$a instanceof NULL;",
+            "$a instanceof NULL;",
+            "$a instanceof NULL;",
+        ),
+        ("namespace Null;", "namespace Null;", "namespace Null;"),
+        ("\\NULL;", "\\NULL;", "\\NULL;"),
+        ("\\Null\\foo();", "\\Null\\foo();", "\\Null\\foo();"),
+        ("Null\\foo();", "Null\\foo();", "Null\\foo();"),
+        ("Foo\\TRUE;", "Foo\\TRUE;", "Foo\\TRUE;"),
+        ("namespace\\TRUE;", "namespace\\TRUE;", "namespace\\TRUE;"),
+        ("NULL::foo();", "NULL::foo();", "NULL::foo();"),
+        ("True::BAR;", "True::BAR;", "True::BAR;"),
+        (
+            "Null /* c */ ::foo();",
+            "Null /* c */ ::foo();",
+            "Null /* c */ ::foo();",
+        ),
+        (
+            "enum E { case NULL; case True; }",
+            "enum E { case NULL; case True; }",
+            "enum E { case NULL; case True; }",
+        ),
+        (
+            "enum E: int { case NULL = 1; }",
+            "enum E: int { case NULL = 1; }",
+            "enum E: int { case NULL = 1; }",
+        ),
+        (
+            "switch ($a) { case NULL: break; }",
+            "switch ($a) { case null: break; }",
+            "switch ($a) { case NULL: break; }",
+        ),
+        (
+            "switch ($a) { case TRUE: case FALSE; }",
+            "switch ($a) { case true: case FALSE; }",
+            "switch ($a) { case TRUE: case FALSE; }",
+        ),
+        (
+            "switch ($a) { case NULL /* c */ ; }",
+            "switch ($a) { case NULL /* c */ ; }",
+            "switch ($a) { case NULL /* c */ ; }",
+        ),
+        (
+            "function f(): NULL {}",
+            "function f(): null {}",
+            "function f(): NULL {}",
+        ),
+        (
+            "function f(NULL $a) {}",
+            "function f(null $a) {}",
+            "function f(NULL $a) {}",
+        ),
+        (
+            "function f(?True $a, False|NULL $b = NULL) {}",
+            "function f(?true $a, false|null $b = null) {}",
+            "function f(?TRUE $a, FALSE|NULL $b = NULL) {}",
+        ),
+        (
+            "$f = fn (): NULL => NULL;",
+            "$f = fn (): null => null;",
+            "$f = fn (): NULL => NULL;",
+        ),
+        ("foo(NULL, TRUE);", "foo(null, true);", "foo(NULL, TRUE);"),
+        ("foo(NULL: 1);", "foo(NULL: 1);", "foo(NULL: 1);"),
+        (
+            "$a = [NULL => TRUE];",
+            "$a = [null => true];",
+            "$a = [NULL => TRUE];",
+        ),
+        (
+            "interface I { function TRUE(); }",
+            "interface I { function true(); }",
+            "interface I { function TRUE(); }",
+        ),
+        (
+            "function NULL() {}",
+            "function null() {}",
+            "function NULL() {}",
+        ),
+        ("NULL();", "null();", "NULL();"),
+        ("use Foo\\NULL;", "use Foo\\NULL;", "use Foo\\NULL;"),
+        ("use NULL as B;", "use null as B;", "use NULL as B;"),
+        ("use Foo as NULL;", "use Foo as null;", "use Foo as NULL;"),
+        ("class NULL {}", "class null {}", "class NULL {}"),
+        (
+            "#[NULL] class A {}",
+            "#[null] class A {}",
+            "#[NULL] class A {}",
+        ),
+        ("goto NULL;", "goto null;", "goto NULL;"),
+        ("NULL: echo 1;", "null: echo 1;", "NULL: echo 1;"),
+        ("\"{$a[NULL]}\";", "\"{$a[null]}\";", "\"{$a[NULL]}\";"),
+        (
+            "$a = NULL ?? TRUE;",
+            "$a = null ?? true;",
+            "$a = NULL ?? TRUE;",
+        ),
+        ("$a == NULL;", "$a == null;", "$a == NULL;"),
+        ("NULL === $a;", "null === $a;", "NULL === $a;"),
+        (
+            "class A { public NULL $x; public ?True $y = FALSE; }",
+            "class A { public null $x; public ?true $y = false; }",
+            "class A { public NULL $x; public ?TRUE $y = FALSE; }",
+        ),
+        (
+            "class A { public function __construct(private NULL $a = NULL) {} }",
+            "class A { public function __construct(private null $a = null) {} }",
+            "class A { public function __construct(private NULL $a = NULL) {} }",
+        ),
+        (
+            "const ABC = NULL;",
+            "const ABC = null;",
+            "const ABC = NULL;",
+        ),
+        ("foo(1, TRUE: 2);", "foo(1, TRUE: 2);", "foo(1, TRUE: 2);"),
+        (
+            "foo(a: 1, NULL: 2);",
+            "foo(a: 1, NULL: 2);",
+            "foo(a: 1, NULL: 2);",
+        ),
+        (
+            "$a = $f ? NULL : TRUE;",
+            "$a = $f ? null : true;",
+            "$a = $f ? NULL : TRUE;",
+        ),
+        (
+            "$a = foo($f ? NULL : TRUE);",
+            "$a = foo($f ? null : true);",
+            "$a = foo($f ? NULL : TRUE);",
+        ),
+        (
+            "$a = [$f ? 1 : NULL];",
+            "$a = [$f ? 1 : null];",
+            "$a = [$f ? 1 : NULL];",
+        ),
+        (
+            "match ($a) { NULL => 1, default => TRUE };",
+            "match ($a) { null => 1, default => true };",
+            "match ($a) { NULL => 1, default => TRUE };",
+        ),
+        ("$a = NULL;", "$a = null;", "$a = NULL;"),
+        (
+            "if ($a = NULL) {}",
+            "if ($a = null) {}",
+            "if ($a = NULL) {}",
+        ),
+        ("NULL == TRUE;", "null == true;", "NULL == TRUE;"),
+        (
+            "new class extends Foo { const TRUE = 1; };",
+            "new class extends Foo { const TRUE = 1; };",
+            "new class extends Foo { const TRUE = 1; };",
+        ),
+        (
+            "<<<EOT\n{$a[NULL]}\nEOT;",
+            "<<<EOT\n{$a[null]}\nEOT;",
+            "<<<EOT\n{$a[NULL]}\nEOT;",
+        ),
+        ("// NULL", "// NULL", "// NULL"),
+        ("/** @var NULL */", "/** @var NULL */", "/** @var NULL */"),
+        ("'NULL';", "'NULL';", "'NULL';"),
+        ("NEW NULL;", "NEW NULL;", "NEW NULL;"),
+        (
+            "class A EXTENDS False {}",
+            "class A EXTENDS False {}",
+            "class A EXTENDS False {}",
+        ),
+        (
+            "class A IMPLEMENTS True {}",
+            "class A IMPLEMENTS True {}",
+            "class A IMPLEMENTS True {}",
+        ),
+        (
+            "$a INSTANCEOF NULL;",
+            "$a INSTANCEOF NULL;",
+            "$a INSTANCEOF NULL;",
+        ),
+        ("NAMESPACE Null;", "NAMESPACE Null;", "NAMESPACE Null;"),
+        (
+            "switch ($a) { CASE NULL; }",
+            "switch ($a) { CASE NULL; }",
+            "switch ($a) { CASE NULL; }",
+        ),
+    ];
+    for (src, lower, upper) in cases {
+        for (f, want) in [
+            (ConstantCase { upper: false }, lower),
+            (ConstantCase { upper: true }, upper),
+        ] {
+            let (got, changed) = apply(&f, &format!("<?php\n{src}\n"));
+            assert_eq!(got, format!("<?php\n{want}\n"), "upper={} {src}", f.upper);
+            assert_eq!(changed, src != want, "upper={} {src}", f.upper);
+        }
+    }
+}
+
+#[test]
+fn lowercase_static_reference() {
+    let f = &LowercaseStaticReference;
+    assert_fixes(
+        f,
+        "<?php SELF::x(); PARENT::y(); Static::z();",
+        "<?php self::x(); parent::y(); static::z();",
+    );
+    assert_fixes(f, "<?php SELF::make();", "<?php self::make();");
+    assert_keeps(f, "<?php return new Name(ObjectReference::SELF);");
+    assert_keeps(
+        f,
+        "<?php class A {\n    public const string PARENT = 'parent';\n}",
+    );
+    assert_keeps(f, "<?php if ($x === ObjectReference::STATIC) {}");
+}
+
+#[test]
+fn magic_constant_casing() {
+    let f = &MagicConstantCasing;
+    assert_fixes(
+        f,
+        "<?php echo __line__, __dir__;",
+        "<?php echo __LINE__, __DIR__;",
+    );
+    assert_keeps(
+        f,
+        "<?php enum E { case __class__; case __dir__ = 1; } class A { const int __line__ = 1; function __file__() {} } f(__method__: A::__trait__, b: $a->__namespace__);",
+    );
+    assert_fixes(
+        f,
+        "<?php\nclass A { public int $p { get => __property__; } }\necho __compiler_halt_offset__, A::CLASS, $a::Class, A:: /* c */ CLASS, $a->CLASS;\n",
+        "<?php\nclass A { public int $p { get => __PROPERTY__; } }\necho __compiler_halt_offset__, A::class, $a::class, A:: /* c */ class, $a->CLASS;\n",
+    );
+}
+
+#[test]
+fn no_singleline_whitespace_before_semicolons() {
+    let f = &NoSinglelineWhitespaceBeforeSemicolons;
+    assert_fixes(f, "<?php $x = 1 ; $y = 2  ;", "<?php $x = 1; $y = 2;");
+    assert_keeps(f, "<?php $x = 1\n;");
+    assert_keeps(f, "<?php for ($i = 0; ; ++$i) {}");
+}
+
+#[test]
+fn no_whitespace_in_blank_line() {
+    assert_fixes(
+        &NoWhitespaceInBlankLine,
+        "<?php\n$a = 1;\n   \n$b = 2;\n",
+        "<?php\n$a = 1;\n\n$b = 2;\n",
+    );
+}
+
+#[test]
+fn no_leading_namespace_whitespace() {
+    assert_fixes(
+        &NoLeadingNamespaceWhitespace,
+        "<?php\n    namespace App;\n",
+        "<?php\nnamespace App;\n",
+    );
+}
+
+#[test]
+fn halt_compiler_data_is_left_alone() {
+    let src = "<?php\n$a = 1;\n__halt_compiler();\nSTRLEN('x'); if ($a) { echo 1 ; }\n";
+    for f in all() {
+        let (got, _) = apply(f.as_ref(), src);
+        assert_eq!(got, src, "{}", f.name());
+    }
 }

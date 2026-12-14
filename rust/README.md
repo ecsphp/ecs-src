@@ -25,8 +25,14 @@ target/release/ecs-rust list-checkers
 
 ## Ported fixers
 
+- `PhpCsFixer\Fixer\Casing\ConstantCaseFixer`
 - `PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer`
+- `PhpCsFixer\Fixer\Casing\LowercaseStaticReferenceFixer`
+- `PhpCsFixer\Fixer\Casing\MagicConstantCasingFixer`
+- `PhpCsFixer\Fixer\NamespaceNotation\NoLeadingNamespaceWhitespaceFixer`
+- `PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer`
 - `PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer`
+- `PhpCsFixer\Fixer\Whitespace\NoWhitespaceInBlankLineFixer`
 - `PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer`
 
 ## Adding a fixer

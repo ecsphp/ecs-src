@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Fixes copies of the given directories with blink and with ecs-rust, using the
 # same rules, and fails on any byte difference. With --mutate, the copies first
-# get uppercased keywords, trailing spaces and extra EOF newlines, so every
-# ported rule has work to do.
+# get uppercased keywords and constants, stray whitespace and extra EOF
+# newlines, so every ported rule has work to do.
 #
 #   rust/bin/parity.sh [--mutate] <dir>...
 set -euo pipefail
@@ -29,8 +29,11 @@ done
 
 if [ "$mutate" = 1 ]; then
     find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
-        s/\b(function|return|if|else|foreach|as|class|public|private|static|new|use|namespace)\b/\U$1/g if $. % 3 == 0;
+        s/\b(function|return|if|else|foreach|as|class|public|private|static|new|use|namespace|true|false|null|self|parent|__dir__|__class__)\b/\U$1/gi if $. % 3 == 0;
         s/;\n/;  \n/ if $. % 5 == 0;
+        s/;\n/ ;\n/ if $. % 7 == 0;
+        s/^\n/  \t\n/ if $. % 2 == 0;
+        s/^namespace /  namespace / if $. % 2 == 1;
         $_ .= "\n\n" if eof'
 fi
 
