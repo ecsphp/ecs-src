@@ -44,3 +44,20 @@ over the same corpus (default: this repo's `vendor/`) and set, and prints
 median wall and CPU seconds. The set argument also takes comma-separated rule
 classes, for rules no set includes. Runs alternate between the two builds, and
 the script fails if their reports differ.
+
+## ecs-rust vs blink
+
+```bash
+bench/rust-vs-blink.sh                  # laravel, 30 runs
+bench/rust-vs-blink.sh ../corpus 50     # any directory
+```
+
+Runs both tools in check mode with the rules ecs-rust implements and prints
+median wall time, CPU time and peak memory, on all cores and on one core, plus
+build time from an empty cache and the stripped binary size. Both tools must
+fix the corpus to the same bytes first, or the script fails.
+
+Build time and binary size do not compare the languages: blink holds every
+rule, ecs-rust only the ported ones. The script prints both rule counts.
+
+Requires `go`, `cargo`, `jq`, `python3` and `taskset` (Linux).
