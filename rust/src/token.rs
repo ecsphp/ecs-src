@@ -59,6 +59,30 @@ impl Token {
         )
     }
 
+    pub fn is_comment(&self) -> bool {
+        matches!(self.kind, Kind::Comment | Kind::DocComment)
+    }
+
+    /// A name PHP accepts in a cast: int, string, array, ...
+    pub fn names_cast_type(&self) -> bool {
+        matches!(self.kind, Kind::Ident | Kind::Keyword)
+            && matches!(
+                self.value.to_ascii_lowercase().as_slice(),
+                b"int"
+                    | b"integer"
+                    | b"bool"
+                    | b"boolean"
+                    | b"float"
+                    | b"double"
+                    | b"real"
+                    | b"string"
+                    | b"array"
+                    | b"object"
+                    | b"unset"
+                    | b"binary"
+            )
+    }
+
     pub fn has_newline(&self) -> bool {
         self.value.iter().any(|c| matches!(c, b'\n' | b'\r'))
     }

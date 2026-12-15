@@ -44,6 +44,29 @@ fn mark_attribute_closes(toks: &mut [Token]) {
     }
 }
 
+/// A number token is an integer (T_LNUMBER), not a float (T_DNUMBER): no "." or
+/// exponent, and it fits a 64-bit int.
+pub fn is_integer_literal(v: &[u8]) -> bool {
+    let digits: String = v
+        .iter()
+        .filter(|&&c| c != b'_')
+        .map(|&c| c as char)
+        .collect();
+    let lower = digits.to_ascii_lowercase();
+    let (base, number) = match lower.get(..2) {
+        Some("0x") => (16, &lower[2..]),
+        Some("0b") => (2, &lower[2..]),
+        Some("0o") => (8, &lower[2..]),
+        _ if lower.contains(['.', 'e']) => return false,
+        Some(two) if two.starts_with('0') => (8, lower.as_str()),
+        _ => (10, lower.as_str()),
+    };
+    i64::from_str_radix(number, base).map_or_else(
+        |e| *e.kind() != std::num::IntErrorKind::PosOverflow,
+        |_| true,
+    )
+}
+
 struct Lexer<'a> {
     src: &'a [u8],
     pos: usize,

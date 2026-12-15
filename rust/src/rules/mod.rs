@@ -1,65 +1,160 @@
+mod attribute_block_no_spaces;
+mod blank_line_after_namespace;
 mod blank_line_after_opening_tag;
+mod cast_spaces;
+mod compact_nullable_type_declaration;
 mod constant_case;
+mod declare_equal_normalize;
+mod declare_parentheses;
 mod elseif;
+mod encoding;
 mod full_opening_tag;
+mod integer_literal_case;
+mod line_ending;
 mod linebreak_after_opening_tag;
 mod lowercase_cast;
 mod lowercase_keywords;
 mod lowercase_static_reference;
 mod magic_constant_casing;
 mod magic_method_casing;
+mod multiline_comment_opening_closing;
+mod no_blank_lines_after_class_opening;
+mod no_closing_tag;
+mod no_empty_comment;
+mod no_empty_statement;
+mod no_leading_import_slash;
 mod no_leading_namespace_whitespace;
+mod no_multiline_whitespace_around_double_arrow;
+mod no_short_bool_cast;
 mod no_singleline_whitespace_before_semicolons;
+mod no_space_around_double_colon;
+mod no_spaces_after_function_name;
+mod no_spaces_around_offset;
 mod no_trailing_whitespace;
+mod no_trailing_whitespace_in_comment;
 mod no_whitespace_in_blank_line;
+mod no_whitespace_in_empty_array;
+mod normalize_index_brace;
 mod object_operator_without_whitespace;
+mod return_type_declaration;
 mod semicolon_after_instruction;
 mod short_scalar_cast;
 mod single_blank_line_at_eof;
+mod single_line_comment_spacing;
+mod single_line_comment_style;
+mod space_after_semicolon;
 mod standardize_not_equals;
+mod switch_case_semicolon_to_colon;
+mod trim_array_spaces;
+mod unary_operator_spaces;
 
+pub use attribute_block_no_spaces::AttributeBlockNoSpaces;
+pub use blank_line_after_namespace::BlankLineAfterNamespace;
 pub use blank_line_after_opening_tag::BlankLineAfterOpeningTag;
+pub use cast_spaces::CastSpaces;
+pub use compact_nullable_type_declaration::CompactNullableTypeDeclaration;
 pub use constant_case::ConstantCase;
+pub use declare_equal_normalize::DeclareEqualNormalize;
+pub use declare_parentheses::DeclareParentheses;
 pub use elseif::Elseif;
+pub use encoding::Encoding;
 pub use full_opening_tag::FullOpeningTag;
+pub use integer_literal_case::IntegerLiteralCase;
+pub use line_ending::LineEnding;
 pub use linebreak_after_opening_tag::LinebreakAfterOpeningTag;
 pub use lowercase_cast::LowercaseCast;
 pub use lowercase_keywords::LowercaseKeywords;
 pub use lowercase_static_reference::LowercaseStaticReference;
 pub use magic_constant_casing::MagicConstantCasing;
 pub use magic_method_casing::MagicMethodCasing;
+pub use multiline_comment_opening_closing::MultilineCommentOpeningClosing;
+pub use no_blank_lines_after_class_opening::NoBlankLinesAfterClassOpening;
+pub use no_closing_tag::NoClosingTag;
+pub use no_empty_comment::NoEmptyComment;
+pub use no_empty_statement::NoEmptyStatement;
+pub use no_leading_import_slash::NoLeadingImportSlash;
 pub use no_leading_namespace_whitespace::NoLeadingNamespaceWhitespace;
+pub use no_multiline_whitespace_around_double_arrow::NoMultilineWhitespaceAroundDoubleArrow;
+pub use no_short_bool_cast::NoShortBoolCast;
 pub use no_singleline_whitespace_before_semicolons::NoSinglelineWhitespaceBeforeSemicolons;
+pub use no_space_around_double_colon::NoSpaceAroundDoubleColon;
+pub use no_spaces_after_function_name::NoSpacesAfterFunctionName;
+pub use no_spaces_around_offset::NoSpacesAroundOffset;
 pub use no_trailing_whitespace::NoTrailingWhitespace;
+pub use no_trailing_whitespace_in_comment::NoTrailingWhitespaceInComment;
 pub use no_whitespace_in_blank_line::NoWhitespaceInBlankLine;
+pub use no_whitespace_in_empty_array::NoWhitespaceInEmptyArray;
+pub use normalize_index_brace::NormalizeIndexBrace;
 pub use object_operator_without_whitespace::ObjectOperatorWithoutWhitespace;
+pub use return_type_declaration::ReturnTypeDeclaration;
 pub use semicolon_after_instruction::SemicolonAfterInstruction;
 pub use short_scalar_cast::ShortScalarCast;
 pub use single_blank_line_at_eof::SingleBlankLineAtEof;
+pub use single_line_comment_spacing::SingleLineCommentSpacing;
+pub use single_line_comment_style::SingleLineCommentStyle;
+pub use space_after_semicolon::SpaceAfterSemicolon;
 pub use standardize_not_equals::StandardizeNotEquals;
+pub use switch_case_semicolon_to_colon::SwitchCaseSemicolonToColon;
+pub use trim_array_spaces::TrimArraySpaces;
+pub use unary_operator_spaces::UnaryOperatorSpaces;
 
 use crate::fixer::Fixer;
 
+/// Every fixer in PHP-CS-Fixer's execution order: priority descending, then
+/// rule name.
 pub fn all() -> Vec<Box<dyn Fixer>> {
-    vec![
+    // by rule name; the stable sort keeps that order within a priority
+    let mut fixers: Vec<Box<dyn Fixer>> = vec![
+        Box::new(AttributeBlockNoSpaces),
+        Box::new(BlankLineAfterNamespace),
         Box::new(BlankLineAfterOpeningTag),
+        Box::new(CastSpaces),
+        Box::new(CompactNullableTypeDeclaration),
         Box::new(ConstantCase::default()),
+        Box::new(DeclareEqualNormalize),
+        Box::new(DeclareParentheses),
         Box::new(Elseif),
+        Box::new(Encoding),
         Box::new(FullOpeningTag),
+        Box::new(IntegerLiteralCase),
+        Box::new(LineEnding),
         Box::new(LinebreakAfterOpeningTag),
         Box::new(LowercaseCast),
         Box::new(LowercaseKeywords),
         Box::new(LowercaseStaticReference),
         Box::new(MagicConstantCasing),
         Box::new(MagicMethodCasing),
+        Box::new(MultilineCommentOpeningClosing),
+        Box::new(NoBlankLinesAfterClassOpening),
+        Box::new(NoClosingTag),
+        Box::new(NoEmptyComment),
+        Box::new(NoEmptyStatement),
+        Box::new(NoLeadingImportSlash),
         Box::new(NoLeadingNamespaceWhitespace),
+        Box::new(NoMultilineWhitespaceAroundDoubleArrow),
+        Box::new(NoShortBoolCast),
         Box::new(NoSinglelineWhitespaceBeforeSemicolons),
+        Box::new(NoSpaceAroundDoubleColon),
+        Box::new(NoSpacesAfterFunctionName),
+        Box::new(NoSpacesAroundOffset),
         Box::new(NoTrailingWhitespace),
+        Box::new(NoTrailingWhitespaceInComment),
         Box::new(NoWhitespaceInBlankLine),
+        Box::new(NoWhitespaceInEmptyArray),
+        Box::new(NormalizeIndexBrace),
         Box::new(ObjectOperatorWithoutWhitespace),
+        Box::new(ReturnTypeDeclaration),
         Box::new(SemicolonAfterInstruction),
         Box::new(ShortScalarCast),
         Box::new(SingleBlankLineAtEof),
+        Box::new(SingleLineCommentSpacing),
+        Box::new(SingleLineCommentStyle),
+        Box::new(SpaceAfterSemicolon),
         Box::new(StandardizeNotEquals),
-    ]
+        Box::new(SwitchCaseSemicolonToColon),
+        Box::new(TrimArraySpaces),
+        Box::new(UnaryOperatorSpaces),
+    ];
+    fixers.sort_by_key(|f| std::cmp::Reverse(f.priority()));
+    fixers
 }
