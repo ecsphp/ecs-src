@@ -208,6 +208,57 @@ impl Stream {
         })
     }
 
+    /// Index of the type in the cast opened by the "(" at i. Casts are not lexed
+    /// as one token, so "(type)" after a name, variable, ")" or "]" is no cast.
+    pub fn cast_type_at(&self, i: usize) -> Option<usize> {
+        if !self.is_punct(Some(i), b"(") {
+            return None;
+        }
+        let skip_space = |j: usize| {
+            j + usize::from(self.toks.get(j).is_some_and(|t| t.kind == Kind::Whitespace))
+        };
+        let type_idx = skip_space(i + 1);
+        let t = self.toks.get(type_idx)?;
+        if !matches!(t.kind, Kind::Ident | Kind::Keyword) || !is_cast_type(&t.value) {
+            return None;
+        }
+        if !self
+            .toks
+            .get(skip_space(type_idx + 1))?
+            .is(Kind::Punct, b")")
+        {
+            return None;
+        }
+        let prev = self.prev_non_whitespace(i).map(|p| &self.toks[p]);
+        if prev.is_some_and(|p| {
+            matches!(p.kind, Kind::Ident | Kind::Variable) || p.value == b")" || p.value == b"]"
+        }) {
+            return None;
+        }
+        Some(type_idx)
+    }
+
+    /// Tokens::isMonolithicPhp: one open tag and no inline HTML but a leading
+    /// shebang line. T_CLOSE_TAG takes the newline right after "?>".
+    pub fn is_monolithic_php(&self) -> bool {
+        let (mut opens, mut html) = (0, 0);
+        for (i, t) in self.toks.iter().enumerate() {
+            match t.kind {
+                Kind::OpenTag => opens += 1,
+                Kind::InlineHtml => {
+                    let after_close = i > 0 && self.toks[i - 1].kind == Kind::CloseTag;
+                    if !(after_close && matches!(t.value.as_slice(), b"\n" | b"\r\n" | b"\r")) {
+                        html += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let shebang =
+            || self.toks[0].kind == Kind::InlineHtml && self.toks[0].value.starts_with(b"#!");
+        opens == 1 && (html == 0 || (html == 1 && shebang()))
+    }
+
     /// Drops empty tokens left by clearing, like Tokens::clearEmptyTokens.
     pub fn clear_empty_tokens(&mut self) {
         if self.may_have_empty {
@@ -225,4 +276,22 @@ impl Stream {
         }
         out
     }
+}
+
+fn is_cast_type(v: &[u8]) -> bool {
+    matches!(
+        v.to_ascii_lowercase().as_slice(),
+        b"int"
+            | b"integer"
+            | b"bool"
+            | b"boolean"
+            | b"float"
+            | b"double"
+            | b"real"
+            | b"string"
+            | b"array"
+            | b"object"
+            | b"unset"
+            | b"binary"
+    )
 }

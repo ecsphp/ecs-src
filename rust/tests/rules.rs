@@ -2,9 +2,11 @@
 
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
-    ConstantCase, LowercaseKeywords, LowercaseStaticReference, MagicConstantCasing,
-    NoLeadingNamespaceWhitespace, NoSinglelineWhitespaceBeforeSemicolons, NoTrailingWhitespace,
-    NoWhitespaceInBlankLine, SingleBlankLineAtEof, all,
+    BlankLineAfterOpeningTag, ConstantCase, Elseif, FullOpeningTag, LinebreakAfterOpeningTag,
+    LowercaseCast, LowercaseKeywords, LowercaseStaticReference, MagicConstantCasing,
+    MagicMethodCasing, NoLeadingNamespaceWhitespace, NoSinglelineWhitespaceBeforeSemicolons,
+    NoTrailingWhitespace, NoWhitespaceInBlankLine, ObjectOperatorWithoutWhitespace,
+    SemicolonAfterInstruction, ShortScalarCast, SingleBlankLineAtEof, StandardizeNotEquals, all,
 };
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
@@ -105,7 +107,7 @@ fn single_blank_line_at_eof() {
 
 #[test]
 fn shell_exec_command_is_left_alone() {
-    let cmd = "<?php\n$a = `echo STRLEN(1) TRUE a=b ECHO \"x\"   \n  next`;\n";
+    let cmd = "<?php\n\n$a = `echo STRLEN(1) TRUE a=b ECHO \"x\"   \n  next`;\n";
     for f in all() {
         assert_keeps(f.as_ref(), cmd);
     }
@@ -116,11 +118,12 @@ fn all_rules_run_in_priority_order() {
     let (after, applied) = fix_source(&all(), b"<?php\nIF ($a) {   \n    RETURN 1;\n}\n\n\n");
     assert_eq!(
         String::from_utf8(after).unwrap(),
-        "<?php\nif ($a) {\n    return 1;\n}\n"
+        "<?php\n\nif ($a) {\n    return 1;\n}\n"
     );
     assert_eq!(
         applied,
         [
+            r"PhpCsFixer\Fixer\PhpTag\BlankLineAfterOpeningTagFixer",
             r"PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer",
             r"PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer",
             r"PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer",
@@ -484,5 +487,154 @@ fn halt_compiler_data_is_left_alone() {
     for f in all() {
         let (got, _) = apply(f.as_ref(), src);
         assert_eq!(got, src, "{}", f.name());
+    }
+}
+
+#[test]
+fn elseif() {
+    assert_fixes(
+        &Elseif,
+        "<?php if ($a) {} else if ($b) {}",
+        "<?php if ($a) {} elseif ($b) {}",
+    );
+    assert_keeps(&Elseif, "<?php if ($a) {} else\nif ($b) {}");
+}
+
+#[test]
+fn operators() {
+    let f = &ObjectOperatorWithoutWhitespace;
+    assert_fixes(f, "<?php $a -> b -> c();", "<?php $a->b->c();");
+    assert_keeps(f, "<?php $a\n    ->b();");
+    assert_fixes(
+        &StandardizeNotEquals,
+        "<?php if ($a <> $b) {}",
+        "<?php if ($a != $b) {}",
+    );
+}
+
+#[test]
+fn casts() {
+    assert_fixes(&LowercaseCast, "<?php $x = (INT)$y;", "<?php $x = (int)$y;");
+    assert_keeps(&LowercaseCast, "<?php foo(INT); $a = $b(STRING);");
+    assert_fixes(
+        &ShortScalarCast,
+        "<?php $x = (integer)$y; $z = (boolean)$w;",
+        "<?php $x = (int)$y; $z = (bool)$w;",
+    );
+}
+
+#[test]
+fn magic_method_casing() {
+    let f = &MagicMethodCasing;
+    assert_fixes(
+        f,
+        "<?php class A { public function __CONSTRUCT() {} public function __tostring() {} }",
+        "<?php class A { public function __construct() {} public function __toString() {} }",
+    );
+    assert_keeps(
+        f,
+        "<?php class A {\n    public const string __SET = '__set';\n}",
+    );
+}
+
+#[test]
+fn full_opening_tag() {
+    let f = &FullOpeningTag;
+    assert_fixes(f, "<? echo 1;", "<?php echo 1;");
+    assert_fixes(f, "<?$x;", "<?php $x;");
+    assert_fixes(f, "<?PHP\nfoo();\n", "<?php\nfoo();\n");
+    assert_keeps(f, "<?= $x;");
+    assert_keeps(f, "<?xml version=\"1.0\"?>");
+}
+
+#[test]
+fn linebreak_after_opening_tag() {
+    let f = &LinebreakAfterOpeningTag;
+    assert_fixes(f, "<?php $a = 1;\necho $a;\n", "<?php\n$a = 1;\necho $a;\n");
+    assert_keeps(f, "<?php\n$a = 1;\n");
+    assert_keeps(f, "<?php ?>");
+}
+
+#[test]
+fn blank_line_after_opening_tag() {
+    let f = &BlankLineAfterOpeningTag;
+    for (src, want) in [
+        ("<?php\n$a = 1;\n", "<?php\n\n$a = 1;\n"),
+        ("<?php $a = 1;\n$b = 2;\n", "<?php\n\n$a = 1;\n$b = 2;\n"),
+        ("<?php /* c */\n$a = 1;\n", "<?php\n\n/* c */\n$a = 1;\n"),
+        ("<?php\t$a = 1;\n", "<?php\n\n$a = 1;\n"),
+        ("<?php  $a = 1;\n", "<?php\n\n $a = 1;\n"),
+        ("<?php echo 1; // x\n", "<?php\n\necho 1; // x\n"),
+        ("<?php\n    $a = 1;\n", "<?php\n\n    $a = 1;\n"),
+        ("<?php\r\n$a = 1;\r\n", "<?php\r\n\n$a = 1;\r\n"),
+        (
+            "#!/usr/bin/env php\n<?php\n$a = 1;\n",
+            "#!/usr/bin/env php\n<?php\n\n$a = 1;\n",
+        ),
+        ("<?php\n$a = 1;\n?>\n", "<?php\n\n$a = 1;\n?>\n"),
+        ("<?php \n", "<?php\n\n"),
+        ("<?php\n  ", "<?php\n\n  "),
+    ] {
+        assert_fixes(f, src, want);
+    }
+    for src in [
+        "<?php\n\n$a = 1;\n",
+        "<?php $a = 1;",
+        "<?php\n \n$a = 1;\n",
+        "<?php\n$a = 1;\n?>\n<p>x</p>\n",
+        "<?php\n$a = 1; ?>\n<?php $b = 2;\n",
+        "<?php\n$a = 1;\n?>\n<?= $a ?>\n",
+        "<?php\n",
+        "<?php\r\n",
+        "#!/usr/bin/env php\n<?php\n",
+        "<?php\n$a = 1;\n__halt_compiler();\ndata",
+        "",
+    ] {
+        assert_keeps(f, src);
+    }
+}
+
+/// Expected output is what PHP-CS-Fixer produces, per blink's test.
+#[test]
+fn semicolon_after_instruction() {
+    for (src, want) in [
+        ("<?php $a++//a ?>", "<?php $a++;//a ?>"),
+        ("<?php $b++ /**/ ?>", "<?php $b++; /**/ ?>"),
+        ("<?php $b++?>", "<?php $b++;?>"),
+        ("<?php echo 123 ?>", "<?php echo 123; ?>"),
+        ("<?php echo 123\n\t?>", "<?php echo 123;\n\t?>"),
+        ("<?php ?>", "<?php ?>"),
+        ("<?php ; ?>", "<?php ; ?>"),
+        ("<?php if($a){}", "<?php if($a){}"),
+        ("<?php while($a > $b){}", "<?php while($a > $b){}"),
+        (
+            "<?php if ($a == 5): ?>\nA is equal to 5\n<?php endif; ?>\n<?php switch ($foo): ?>\n<?php case 1: ?>\n...\n<?php endswitch ?>",
+            "<?php if ($a == 5): ?>\nA is equal to 5\n<?php endif; ?>\n<?php switch ($foo): ?>\n<?php case 1: ?>\n...\n<?php endswitch; ?>",
+        ),
+        (
+            "<?php if ($a == 5) { ?>\nA is equal to 5\n<?php } ?>",
+            "<?php if ($a == 5) { ?>\nA is equal to 5\n<?php } ?>",
+        ),
+        (
+            "<?= '1_' ?> <?php ?><?= 1; ?>",
+            "<?= '1_'; ?> <?php ?><?= 1; ?>",
+        ),
+        (
+            "<?php echo 1 ?>\n<?php if ($a): ?>\n<?php endif ?>\n<?php ?>\n<?= $a ?>\n",
+            "<?php echo 1; ?>\n<?php if ($a): ?>\n<?php endif; ?>\n<?php ?>\n<?= $a; ?>\n",
+        ),
+        (
+            "<?php $a->{'b'} ?>\n<?php echo 1; ?>\n<?php echo 1 // c ?>\n<?php echo 1 /* c */ ?>\n<?php foo() ?>\n",
+            "<?php $a->{'b'}; ?>\n<?php echo 1; ?>\n<?php echo 1; // c ?>\n<?php echo 1; /* c */ ?>\n<?php foo(); ?>\n",
+        ),
+        (
+            "<?php if ($a) { ?>x<?php } else { ?>y<?php } ?>\n<?php ${'a'} ?>\n<?php $b = <<<EOT\nx\nEOT ?>\n",
+            "<?php if ($a) { ?>x<?php } else { ?>y<?php } ?>\n<?php ${'a'}; ?>\n<?php $b = <<<EOT\nx\nEOT; ?>\n",
+        ),
+    ] {
+        if src != want {
+            assert_fixes(&SemicolonAfterInstruction, src, want);
+        }
+        assert_keeps(&SemicolonAfterInstruction, want);
     }
 }
