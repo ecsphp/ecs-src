@@ -11,10 +11,11 @@
 # rule and source line counts are printed next to them.
 #
 # Both tools first fix a copy of the corpus; the script fails if the results
-# differ. The timed runs then check the fixed copy, as a CI run on a clean
-# project does: for each file it would change, blink also builds a diff, which
-# ecs-rust cannot do yet, and on an unfixed corpus those diffs dominate the time
-# and memory of blink. Times include process start.
+# differ, apart from code that blink breaks (rust/bin/neutralize.sh). The timed
+# runs then check the fixed copy, as a CI run on a clean project does: for each
+# file it would change, blink also builds a diff, which ecs-rust cannot do yet,
+# and on an unfixed corpus those diffs dominate the time and memory of blink.
+# Times include process start.
 #
 # Usage:
 #   bench/rust-vs-blink.sh [corpus.json | dir] [runs]
@@ -88,6 +89,7 @@ for tool in blink ecs-rust; do
         mkdir -p "$WORKDIR/fix-$tool/$i"
         cp -r "${paths[$i]}/." "$WORKDIR/fix-$tool/$i/"
     done
+    "$REPO_ROOT/rust/bin/neutralize.sh" "$WORKDIR/fix-$tool"
 done
 # blink lints each fixed file with $BLINK_PHP; ecs-rust does not lint
 BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/blink.json" --fix --no-diffs "$WORKDIR"/fix-blink/* >/dev/null || true
