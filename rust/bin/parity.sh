@@ -28,7 +28,12 @@ for dir in "$@"; do
 done
 
 if [ "$mutate" = 1 ]; then
-    find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+    find "$work/src" -name '*.php' -print0 | sort -z | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+        s/^\}$/}\n\/**\n * \@Foo (a : 1 ,b = {c=1,d : "x"  ,},\n *  \@Bar())\n * \@covers B\n * \@covers a\n *\/\nclass ZedTest extends TestCase implements Zed, \\Abc {\n\/** \@var int *\/\npublic \$b;\nconst A = 1;\n\n\n\/** \@dataProvider two_b *\/\npublic function test_a(\$a) { return null; }\nfunction three() {}\npublic static function two_b() { return [1234567, 0xABCDEF12]; }\n#[B, A, Foo(1)] #[A]\npublic function __construct(private int \$a, public ?string \$c = null) {}\npublic function setUp(): void { \$x = function (\$y) use (\$z, &\$w, \$v) { return \$v; }; }\nuse Foo;\n\n\/** \@depends test_a *\/\npublic function test_c() {}\n}\n/ if $. % 4 == 1;
+        s/^(\s*)\}$/$1\}\n$1\/** Just text. *\/\n$1\$a = \$b .\n$1  "\\d\\\\w\\n" . 1 . 2.5 ?\n$1 foo() :\n$1 bar(\$a &&\n$1\$b);\n$1throw new Foo(\n$1  \$a, \/\/ why\n$1  1\n$1);/ if $. % 43 == 2;
+        s/^(\s*)\* \@(param|return|var) (\S+)(.*)$/$1* \@$2 $3|null|Foo<B|a, array{x: int|null}>$4 The text./ if $. % 7 == 3;
+        s/^(\s*)\* \@param (\S+) (\$\w+)(.*)$/$1* \@param $2   $3  $4\n$1*   more text\n$1* \@method static int foo(int|null \$a)  Bar/ if $. % 11 == 3;
+        s/ (&&|\|\||\?\?|=>|=) /$1\n /g if $. % 17 == 5;
         s/^\}$/}\n?>\n<?= 1 ?>\n<?php/ if $. % 5 == 0;
         s/^(\s*)\}$/$1\}\n$1while (next(\$a)) { }\n$1for (;;) { break; }\n$1do { \$i++; } while (true);\n$1\$b = `ls \$a`;/ if $. % 31 == 0;
         s/^(\s*)\}$/$1\}\n$1if (\$a) { return 1; } else { foo(1, ); }\n$1if (\$a) { return 1; } elseif (\$b) echo 2;/ if $. % 37 == 0;
@@ -94,10 +99,10 @@ if [ "$mutate" = 1 ]; then
         s/\x27([\w ]+)\x27/"$1"/g if $. % 2 == 0;
         s/(?<=[ (])(["\x27])(?=\w)/b$1/g if $. % 9 == 0;
         s/<<<\x27(\w+)\x27/<<<$1/;
-        s/;$/; \$a = 1;/ if $. % 31 == 0;
-        s/^(\s*if \(.*\)) \{$/$1:/ if $. % 43 == 0;
-        s/^(\s*)\} else \{$/$1else:/ if $. % 5 == 0;
-        s/^(\s*)\}$/$1endif;/ if $. % 197 == 0;
+        s/;$/; \$a = 1;/ if $. % 31 == 0 && !/^\s*(public|protected|private|const|use|abstract)\b/i;
+        s/^(\s*if \(.*\)) \{$/$1: endif;\n$1 {/ if $. % 43 == 0;
+        s/^(\s*)\} else \{$/$1} else {\n$1if (\$a): foo();\n$1else: bar();\n$1endif;/ if $. % 5 == 0;
+        s/^(\s+)\}$/$1}\n$1while (\$a): foo(); endwhile;/ if $. % 47 == 0;
         s/^(use .*\\(\w+));$/$1 as $2;/ if $. % 6 == 1;
         s/^(use .*;)$/$1\n\n/ if $. % 5 == 2;
         s/([(,:?|] ?)(int|string|bool|array|void|mixed)\b/$1\U$2/g if $. % 5 == 3;
@@ -108,6 +113,7 @@ if [ "$mutate" = 1 ]; then
         s/^(\s*)\/\*\*$/$1\/** *\/\n$1\/**/ if $. % 6 == 2;
         s/^(\s*)\/\*\*$/$1\/**\n$1 */ if $. % 6 == 3;
         s/\b(function|return|if|else|foreach|as|class|public|private|static|new|use|namespace|true|false|null|self|parent|__dir__|__class__)\b/\U$1/gi if $. % 3 == 0;
+        s/\@RETURN \(/\@return (/;
         s/\belseif\b/else if/g;
         s/(?<=\w)->(?=\w)/ -> /g if $. % 4 == 0;
         s/!=(?!=)/<>/g;
@@ -157,6 +163,10 @@ if [ "$mutate" = 1 ]; then
         $_ .= "?>\n" if eof && $. % 3 == 0;
         $_ .= "\n\n" if eof'
 fi
+
+# blink's OrderedTypes turns "static null|A $a" into "A|staticnull $a"
+find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+    s/\bstatic\s+(?=[\w\\]+ *[|&][\w|&\\ ]+\$)//gi'
 
 cp -r "$work/src" "$work/blink-out"
 cp -r "$work/src" "$work/rust-out"

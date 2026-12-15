@@ -43,7 +43,8 @@ impl Fixer for NoTrailingCommaInSingleline {
             while let Some(last) = last.filter(|&last| s.kind(last + 1) == Kind::Whitespace) {
                 s.remove_at(last + 1);
             }
-            close = open;
+            // lists in this one can have trailing commas too
+            close = close.min(s.len());
             changed = true;
         }
         changed

@@ -221,6 +221,11 @@ impl Stream {
         names.iter().any(|name| self.is_keyword(i, name))
     }
 
+    /// First of the punctuations after i.
+    pub fn next_punct(&self, i: usize, values: &[&[u8]]) -> Option<usize> {
+        (i + 1..self.toks.len()).find(|&j| self.is_any_punct(Some(j), values))
+    }
+
     /// Index of the type in the cast opened by the "(" at i. Casts are not lexed
     /// as one token, so "(type)" after a name, variable, ")" or "]" is no cast.
     pub fn cast_type_at(&self, i: usize) -> Option<usize> {

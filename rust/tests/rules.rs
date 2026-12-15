@@ -2,14 +2,18 @@
 
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
-    BlankLineAfterOpeningTag, ConstantCase, ControlStructureBraces, Elseif, EmptyLoopCondition,
-    FullOpeningTag, LinebreakAfterOpeningTag, LowercaseCast, LowercaseKeywords,
-    LowercaseStaticReference, MagicConstantCasing, MagicMethodCasing,
+    BlankLineAfterOpeningTag, ClassAttributesSeparation, ConstantCase, ControlStructureBraces,
+    DoctrineAnnotationArrayAssignment, DoctrineAnnotationBraces, DoctrineAnnotationIndentation,
+    DoctrineAnnotationSpaces, Elseif, EmptyLoopCondition, FullOpeningTag, LambdaNotUsedImport,
+    LinebreakAfterOpeningTag, LowercaseCast, LowercaseKeywords, LowercaseStaticReference,
+    MagicConstantCasing, MagicMethodCasing, MultilinePromotedProperties,
     MultilineWhitespaceBeforeSemicolons, NoLeadingNamespaceWhitespace,
     NoSinglelineWhitespaceBeforeSemicolons, NoSuperfluousElseif, NoTrailingWhitespace,
-    NoUselessElse, NoUselessReturn, NoWhitespaceInBlankLine, ObjectOperatorWithoutWhitespace,
-    PhpdocTagType, SemicolonAfterInstruction, ShortScalarCast, SimpleToComplexStringVariable,
-    SingleBlankLineAtEof, SingleImportPerStatement, StandardizeNotEquals, all,
+    NoUselessElse, NoUselessReturn, NoWhitespaceInBlankLine, NumericLiteralSeparator,
+    ObjectOperatorWithoutWhitespace, OrderedTypes, PhpUnitMethodCasing, PhpdocTagType,
+    SemicolonAfterInstruction, ShortScalarCast, SimpleToComplexStringVariable,
+    SimplifiedNullReturn, SingleBlankLineAtEof, SingleImportPerStatement, StandardizeNotEquals,
+    StringImplicitBackslashes, all,
 };
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
@@ -645,9 +649,15 @@ fn semicolon_after_instruction() {
 mod blink_cases;
 
 /// Sources that blink, like PHP-CS-Fixer, turns into different or invalid code.
+#[rustfmt::skip]
 const BROKEN_BY_BLINK: &[&[u8]] = &[
     b"<?php\ndo {\n} while (true) ?>\n",
     b"<?php echo \"\\\\$${a}\";",
+    b"<?php\n\"\\b\";\n\"\\\\b\";\n\"\\\\\\b\";\n\"\\\\\\\\b\";\n\"\\\\\\\\\\b\";\n\"\\\\\\\\\\\\b\";\n\"\\\\\\\\\\\\\\b\";\n\"\\\\\\\\\\\\\\\\b\";\n\"\\$v\";\n\"\\\\$v\";\n\"\\{$v}\";\n\"\\\\{$v}\";\n\"\\n\";\n\"\\\\n\";",
+    b"<?php\n\"\\b\";\n\"\\b\";\n\"\\\\\\b\";\n\"\\\\\\b\";\n\"\\\\\\\\\\b\";\n\"\\\\\\\\\\b\";\n\"\\\\\\\\\\\\\\b\";\n\"\\\\\\\\\\\\\\b\";\n\"\\$v\";\n\"\\\\$v\";\n\"\\{$v}\";\n\"\\\\{$v}\";\n\"\\n\";\n\"\\\\n\";",
+    b"<?php\n<<<EOD\n\\$v\n\\\\$v\n\\{$v}\n\\\\{$v}\n\\n\n\\\\n\n\\b\n\\\\b\n\\\\\\b\n\\\\\\\\b\n\\\\\\\\\\b\n\\\\\\\\\\\\b\n\\\\\\\\\\\\\\b\nEOD;",
+    b"<?php\n<<<EOD\n\\$v\n\\\\$v\n\\{$v}\n\\\\{$v}\n\\n\n\\\\n\n\\b\n\\b\n\\\\\\b\n\\\\\\b\n\\\\\\\\\\b\n\\\\\\\\\\b\n\\\\\\\\\\\\\\b\nEOD;",
+    b"<?php\n/** @A(x=\"a\\\"b=c\", y=1) */\nclass C {}\n",
 ];
 
 #[test]
@@ -723,6 +733,100 @@ fn matches_blink_on_its_test_sources() {
         "{} differ:\n{}",
         failures.len(),
         failures.join("\n")
+    );
+}
+
+#[test]
+fn does_not_break_expressions() {
+    // blink writes "\\{$a}", which loses the braces
+    assert_keeps(&StringImplicitBackslashes, r#"<?php echo "\{$a}";"#);
+    assert_fixes(
+        &StringImplicitBackslashes,
+        r#"<?php echo "\d{$a}";"#,
+        r#"<?php echo "\\d{$a}";"#,
+    );
+    // blink ends the command at the quote
+    assert_keeps(&StringImplicitBackslashes, r"<?php echo `a \` b`;");
+    // blink writes "$a[1_000]"
+    assert_keeps(&NumericLiteralSeparator, r#"<?php echo "$a[1000]";"#);
+    // a hook must return a value
+    assert_keeps(
+        &SimplifiedNullReturn,
+        "<?php\nclass A {\n    public $a { get { return null; } }\n}\n",
+    );
+    // blink removes the import that "$$name" reads
+    assert_keeps(
+        &LambdaNotUsedImport,
+        "<?php\n$f = function () use ($a) { $name = 'a'; return $$name; };\n",
+    );
+    assert_fixes(
+        &LambdaNotUsedImport,
+        "<?php\n$f = function () use ($a, $b) { return $b; };\n",
+        "<?php\n$f = function () use ( $b) { return $b; };\n",
+    );
+}
+
+#[test]
+fn adds_tokens_up_to_the_last_class() {
+    let class = "class A { function __construct(private $a) {} }\n";
+    let fixed = "class A { function __construct(\n    private $a\n) {} }\n";
+    assert_fixes(
+        &MultilinePromotedProperties,
+        &format!("<?php\n{}", class.repeat(9)),
+        &format!("<?php\n{}", fixed.repeat(9)),
+    );
+    let class = "class A {\n    const A = 1;\n    const B = 1;\n}\n";
+    let fixed = "class A {\n    const A = 1;\n\n    const B = 1;\n}\n";
+    assert_fixes(
+        &ClassAttributesSeparation,
+        &format!("<?php\n{}", class.repeat(9)),
+        &format!("<?php\n{}", fixed.repeat(9)),
+    );
+}
+
+#[test]
+fn ordered_types_keeps_the_static_modifier() {
+    // blink writes "Collector|staticnull"
+    assert_keeps(
+        &OrderedTypes,
+        "<?php\nclass A { private static null|Collector $a = null; }\n",
+    );
+    assert_fixes(
+        &OrderedTypes,
+        "<?php\nclass A { private static int|\\B|null $a = null; }\n",
+        "<?php\nclass A { private static null|\\B|int $a = null; }\n",
+    );
+}
+
+#[test]
+fn php_unit_method_casing_keeps_names_in_use() {
+    assert_fixes(
+        &PhpUnitMethodCasing,
+        "<?php\nclass ATest extends TestCase { function test_a_b() {} }\n",
+        "<?php\nclass ATest extends TestCase { function testAB() {} }\n",
+    );
+    assert_keeps(
+        &PhpUnitMethodCasing,
+        "<?php\nclass ATest extends TestCase { function test_a() {} #[Depends('test_a')] function testB() {} }\n",
+    );
+    assert_keeps(
+        &PhpUnitMethodCasing,
+        "<?php\nclass ATest extends TestCase { function test_a() { $this->test_a(); } /** @depends test_a */ function testB() {} }\n",
+    );
+}
+
+#[test]
+fn doctrine_annotations_keep_text_after_an_open_string() {
+    // blink adds a quote
+    let src = "<?php\n/** @A(x=\"a\\\"b=c\", y=1) */\nclass C {}\n";
+    assert_keeps(&DoctrineAnnotationArrayAssignment, src);
+    assert_keeps(&DoctrineAnnotationBraces, src);
+    assert_keeps(&DoctrineAnnotationIndentation, src);
+    assert_keeps(&DoctrineAnnotationSpaces, src);
+    // blink drops the "$" and the "%"
+    assert_keeps(
+        &DoctrineAnnotationSpaces,
+        "<?php\n/** @A($a, 5%) */\nclass C {}\n",
     );
 }
 

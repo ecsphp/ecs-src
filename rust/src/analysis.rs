@@ -393,4 +393,45 @@ impl Stream {
             }
         }
     }
+
+    /// Indentation of the line the token at i is on.
+    pub fn detect_indent(&self, i: usize) -> Vec<u8> {
+        for j in (0..i).rev().filter(|&j| self.kind(j) == Kind::Whitespace) {
+            let v = &self.at(j).value;
+            // PHP lexes the first blank or line break as part of "<?php"
+            let after_tag = j > 0 && self.at(j - 1).value.eq_ignore_ascii_case(b"<?php");
+            let tag_len = match after_tag {
+                true if v.starts_with(b"\r\n") => 2,
+                true => 1,
+                false => 0,
+            };
+            let space = &v[tag_len..];
+            if let Some(br) = space.iter().rposition(|&c| c == b'\n') {
+                return space[br + 1..].to_vec();
+            }
+            if !space.is_empty() && v[..tag_len].ends_with(b"\n") {
+                return space.to_vec();
+            }
+        }
+        Vec::new()
+    }
+
+    /// Swaps start..=end for the same tokens in another order, unless a line
+    /// comment would then hide the code after it.
+    pub fn replace_reordered(&mut self, start: usize, end: usize, tokens: Vec<Token>) -> bool {
+        let next = self.tokens().get(end + 1);
+        let ends_line = |t: &Token| {
+            t.kind == Kind::CloseTag || t.value.starts_with(b"\n") || t.value.starts_with(b"\r")
+        };
+        let hides_code = tokens
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.is_line_comment())
+            .any(|(k, _)| !tokens.get(k + 1).or(next).is_none_or(ends_line));
+        if hides_code {
+            return false;
+        }
+        self.replace_range(start, end, tokens);
+        true
+    }
 }
