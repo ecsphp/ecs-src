@@ -647,7 +647,10 @@ fn matches_blink_on_its_test_sources() {
     let fixers = all();
     let mut failures = Vec::new();
     for (name, src, want) in blink_cases::CASES {
-        let f = fixers.iter().find(|f| f.name() == *name).expect("unknown rule");
+        let f = fixers
+            .iter()
+            .find(|f| f.name() == *name)
+            .expect("unknown rule");
         let mut s = Stream::from_source(src);
         let changed = f.fix(&mut s);
         s.clear_empty_tokens();
@@ -661,7 +664,12 @@ fn matches_blink_on_its_test_sources() {
             ));
         }
     }
-    assert!(failures.is_empty(), "{} differ:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} differ:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]
