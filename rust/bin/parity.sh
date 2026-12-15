@@ -29,6 +29,26 @@ done
 
 if [ "$mutate" = 1 ]; then
     find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+        s/^(\s*)\}$/$1    return;\n$1\}/ if $. % 9 == 4;
+        s/(?<=\w)\\(?=\w)/ \\ /g if $. % 5 == 0 && /^(use|namespace) /;
+        s/, (?=\S)/,/g if $. % 3 == 2;
+        s/\b(require|include)(_once)? /$1$2  /;
+        s/\x27([\w ]+)\x27/"$1"/g if $. % 2 == 0;
+        s/(?<=[ (])(["\x27])(?=\w)/b$1/g if $. % 9 == 0;
+        s/<<<\x27(\w+)\x27/<<<$1/;
+        s/;$/; \$a = 1;/ if $. % 31 == 0;
+        s/^(\s*if \(.*\)) \{$/$1:/ if $. % 43 == 0;
+        s/^(\s*)\} else \{$/$1else:/ if $. % 5 == 0;
+        s/^(\s*)\}$/$1endif;/ if $. % 197 == 0;
+        s/^(use .*\\(\w+));$/$1 as $2;/ if $. % 6 == 1;
+        s/^(use .*;)$/$1\n\n/ if $. % 5 == 2;
+        s/([(,:?|] ?)(int|string|bool|array|void|mixed)\b/$1\U$2/g if $. % 5 == 3;
+        s/ = (\$\w+);/ = (unset) $1;/ if $. % 4 == 3;
+        s/^(\s*)\*\/$/$1* \@return void\n$1*\// if $. % 8 == 1;
+        s/^(\s*)\*\/$/$1* \@access private\n$1* \@package Foo\n$1*\// if $. % 8 == 2;
+        s/^(\s*)\*\/$/$1*\n$1*\/\n/ if $. % 8 == 3;
+        s/^(\s*)\/\*\*$/$1\/** *\/\n$1\/**/ if $. % 6 == 2;
+        s/^(\s*)\/\*\*$/$1\/**\n$1 */ if $. % 6 == 3;
         s/\b(function|return|if|else|foreach|as|class|public|private|static|new|use|namespace|true|false|null|self|parent|__dir__|__class__)\b/\U$1/gi if $. % 3 == 0;
         s/\belseif\b/else if/g;
         s/(?<=\w)->(?=\w)/ -> /g if $. % 4 == 0;

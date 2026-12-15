@@ -78,4 +78,41 @@ impl Stream {
         self.prev_non_whitespace(i)
             .is_some_and(|p| matches!(self.at(p).value.as_slice(), b"->" | b"?->" | b"::"))
     }
+
+    /// The "{" at i opens a property hook list: "{ get; set(int $x) {...} }".
+    /// PHP-CS-Fixer's own detection misses a first hook with "final" or "&".
+    pub fn opens_property_hooks(&self, i: usize, with_modifiers: bool) -> bool {
+        let mut next = self.next_meaningful(i);
+        let name = loop {
+            let Some(j) = next else {
+                return false;
+            };
+            if self.kind(j) == Kind::AttributeStart {
+                let Some(end) = self.attribute_end(j) else {
+                    return false;
+                };
+                next = self.next_meaningful(end);
+            } else if with_modifiers
+                && (self.is_keyword(next, b"final") || self.is_punct(next, b"&"))
+            {
+                next = self.next_meaningful(j);
+            } else {
+                break j;
+            }
+        };
+        let t = self.at(name);
+        if t.kind != Kind::Ident
+            || !(t.value.eq_ignore_ascii_case(b"get") || t.value.eq_ignore_ascii_case(b"set"))
+        {
+            return false;
+        }
+        let after = self.next_meaningful(name);
+        if self.is_punct(after, b"(") {
+            let body = after
+                .and_then(|open| self.match_forward(open))
+                .and_then(|close| self.next_meaningful(close));
+            return self.is_punct(body, b"{") || self.is_punct(body, b"=>");
+        }
+        self.is_punct(after, b"{") || self.is_punct(after, b";") || self.is_punct(after, b"=>")
+    }
 }
