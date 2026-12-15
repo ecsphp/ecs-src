@@ -1,4 +1,5 @@
 pub mod analysis;
+pub mod docblock;
 pub mod fixer;
 pub mod lexer;
 pub mod rules;
