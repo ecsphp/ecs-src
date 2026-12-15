@@ -43,7 +43,7 @@ fn constant_call(s: &Stream, i: usize) -> Option<(usize, usize, Vec<Token>)> {
         let this_class = Token::new(Kind::Keyword, b"static");
         vec![this_class, punct(b"::"), ident(b"class")]
     };
-    let constant = match name.as_slice() {
+    let mut constant = match name.as_slice() {
         b"pi" => vec![ident(b"M_PI")],
         b"phpversion" => vec![ident(b"PHP_VERSION")],
         b"php_sapi_name" => vec![ident(b"PHP_SAPI")],
@@ -56,10 +56,13 @@ fn constant_call(s: &Stream, i: usize) -> Option<(usize, usize, Vec<Token>)> {
     let open = s.next_non_whitespace(i)?;
     let mut close = s.next_non_whitespace(open)?;
     if name == b"get_class" {
-        if !s.at(close).value.eq_ignore_ascii_case(b"$this") {
+        if s.is_punct(Some(close), b")") {
+            constant[0] = ident(b"self");
+        } else if s.at(close).value.eq_ignore_ascii_case(b"$this") {
+            close = s.next_non_whitespace(close)?;
+        } else {
             return None;
         }
-        close = s.next_non_whitespace(close)?;
     }
     let start = s
         .prev_non_whitespace(i)

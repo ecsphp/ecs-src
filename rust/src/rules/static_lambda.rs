@@ -45,7 +45,7 @@ impl Fixer for StaticLambda {
 }
 
 /// First and last token of the body, if an anonymous function starts at i.
-fn lambda_body(s: &Stream, i: usize) -> Option<(usize, usize)> {
+pub(super) fn lambda_body(s: &Stream, i: usize) -> Option<(usize, usize)> {
     let mut open = s.next_meaningful(i)?;
     if s.is_punct(Some(open), b"&") {
         open = s.next_meaningful(open)?;

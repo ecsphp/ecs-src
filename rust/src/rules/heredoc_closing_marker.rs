@@ -100,7 +100,7 @@ fn new_marker(old: &[u8], body: &[u8]) -> Vec<u8> {
 }
 
 /// A line of the body starts with the marker.
-fn would_close(body: &[u8], marker: &[u8]) -> bool {
+pub(super) fn would_close(body: &[u8], marker: &[u8]) -> bool {
     body.split(|c| matches!(c, b'\r' | b'\n'))
         .filter_map(|line| line.trim_ascii_start().strip_prefix(marker))
         .any(|rest| {

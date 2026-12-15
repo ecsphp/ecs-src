@@ -33,7 +33,7 @@ if [ "$mutate" = 1 ]; then
         s/^(\s*)\}$/$1\}\n$1\/** Just text. *\/\n$1\$a = \$b .\n$1  "\\d\\\\w\\n" . 1 . 2.5 ?\n$1 foo() :\n$1 bar(\$a &&\n$1\$b);\n$1throw new Foo(\n$1  \$a, \/\/ why\n$1  1\n$1);/ if $. % 43 == 2;
         s/^(\s*)\* \@(param|return|var) (\S+)(.*)$/$1* \@$2 $3|null|Foo<B|a, array{x: int|null}>$4 The text./ if $. % 7 == 3;
         s/^(\s*)\* \@param (\S+) (\$\w+)(.*)$/$1* \@param $2   $3  $4\n$1*   more text\n$1* \@method static int foo(int|null \$a)  Bar/ if $. % 11 == 3;
-        s/ (&&|\|\||\?\?|=>|=) /$1\n /g if $. % 17 == 5;
+        s/ (&&|\|\||\?\?|=>|=) /$1\n /g if $. % 17 == 5 && !m{//|#|\*};
         s/^\}$/}\n?>\n<?= 1 ?>\n<?php/ if $. % 5 == 0;
         s/^(\s*)\}$/$1\}\n$1while (next(\$a)) { }\n$1for (;;) { break; }\n$1do { \$i++; } while (true);\n$1\$b = `ls \$a`;/ if $. % 31 == 0;
         s/^(\s*)\}$/$1\}\n$1if (\$a) { return 1; } else { foo(1, ); }\n$1if (\$a) { return 1; } elseif (\$b) echo 2;/ if $. % 37 == 0;
@@ -43,8 +43,10 @@ if [ "$mutate" = 1 ]; then
         s/^(\s*)\/\*\*$/$1\/**\n$1 * {\@inheritdoc}\n$1 * \@covers Foo/ if $. % 5 == 0;
         s/^(\s{8,})\}$/$1\}\n$1array_push(\$a->b, [1, 2]);\n$1\\array_push( \$a , \$b );\n$1\$a = strpos(\$b, \x27x\x27) === 0;\n$1\$a = false !== \\strpos(\$b, \$c);\n$1\$a = strpos(\$a, \x27x\x27) !== 0 && 0 === strpos("a", \$b);\n$1\$a = sizeof(\$b) + count(join(\x27,\x27, \$b));\n$1\$a = pow(\$a, 2) + \\pow( \$a + 1, pow(\$b, -1) );\n$1\$a = rand() + rand(1, 2) + getrandmax();\n$1settype(\$a, \x27int\x27);\n$1settype( \$a , "null" );/ if $. % 11 == 1;
         s/^(\s{8,})\}$/$1\}\n$1\$a = intval(\$b) + floatval(\$b->c[\x27d\x27]);\n$1\$a = strval( \$b . \x27x\x27 )[0];\n$1\$a = boolval(intval(\$b));\n$1\$a = new DateTime(\x27now\x27);\n$1\$a = \\date_create();\n$1\$a = dirname(dirname(dirname(\$b), 2));\n$1\$a = \\DateTime::createFromFormat(\x27Y-m-d\x27, \$b);\n$1\$a = fopen(\$b, \x27br+\x27);\n$1\$a = fopen(\$b, \x27rt\x27);\n$1\$a = implode(\$b) . implode(\$b, \x27, \x27);\n$1\$a = sprintf(\x27foo\x27) . \\sprintf( \x27x\x27 );\n$1printf(\x27foo\x27);/ if $. % 11 == 7;
-        s/^(\s{8,})\}$/$1\}\n$1call_user_func(\x27foo\x27, 1);\n$1call_user_func_array(\$a, [1]);\n$1call_user_func(\$a->b, \$c);\n$1\\call_user_func(function (\$x) { return \$x; }, 1);\n$1\$a = array_map(fn (\$x) => \$x + 1, \$b);\n$1\$a = dirname(__FILE__) . \\dirname( __FILE__ , );\n$1trigger_error(\x27foo\x27, E_USER_DEPRECATED);\n$1\\trigger_error( \x27foo\x27, E_USER_DEPRECATED );\n$1\$a = pi() . phpversion() . \\php_sapi_name();\n$1\$a = get_class(\$this) . get_called_class() . get_class(\$b) . \\get_class( \$b );/ if $. % 11 == 9;
+        s/^(\s{8,})\}$/$1\}\n$1call_user_func(\x27foo\x27, 1);\n$1call_user_func_array(\$a, [1]);\n$1call_user_func(\$a->b, \$c);\n$1\\call_user_func(function (\$x) { return \$x; }, 1);\n$1\$a = array_map(fn (\$x) => \$x + 1, \$b);\n$1\$a = dirname(__FILE__) . \\dirname( __FILE__ , );\n$1trigger_error(\x27foo\x27, E_USER_DEPRECATED);\n$1\\trigger_error( \x27foo\x27, E_USER_DEPRECATED );\n$1\$a = pi() . phpversion() . \\php_sapi_name();\n$1\$a = get_class(\$this) . get_class() . get_called_class() . get_class(\$b) . \\get_class( \$b );/ if $. % 11 == 9;
         s/^(\s{8,})\}$/$1\}\n$1\$a = is_null(\$b) || !is_null(\$b[0]) || \\is_null( \$a = \$b );\n$1\$a = (int) is_null(\$b) + 1 && is_null(\$a ?? \$b) == \$c;\n$1\$a = \$b and \$c or \$d;\n$1\$a = \$a + 1;\n$1\$a->b = \$a->b . \x27x\x27;\n$1\$a[\x27b\x27] = \$a[\x27b\x27] * \$c;\n$1\$a = \$b ? \$b : 1;\n$1foo(\$a->b() ? \$a->b() : null, (\$b[\x27c\x27]) ? \$b[\x27c\x27] : 2);\n$1\$a = in_array(\$b, \$c) && array_search(\$b, \$c, );\n$1\$a = base64_decode(\$b) . mb_detect_encoding(\$b) . strlen(\$a) . substr(\$a, 1);\n$1\$a = \$b == \$c || \$b != \$d;/ if $. % 11 == 5;
+        s/^(namespace [\w\\]+;)$/$1\n\/** \@internal *\/ class A$. { use Zed, \\Foo\\Bar; use Alpha { foo as bar; } protected \$a; private function b() { return 1; } final private function c(): int { return \$this->b(); } function __toString() { return A$.::class; } function d(A$. \$a, \$b = 1, ?int \$c = null, int \$d = null, \$e): A$. { return new A$.; } }\n\/**\n * \@readonly\n *\/\nfinal class B$. extends A$. { protected ?int \$a; final public function b(): iterable { return [1, \x27a\x27 => [2, 3],]; } function __sleep() { return []; } function __wakeup() { \$this->a = "x  \n  \$b y\t\n"; } final protected function c() { yield from [1, 2]; yield from array(\$a => 3, 4,); } }\nabstract class C$. { public function a() { unset(\$this->a, \$b, \$c->d); unset(self::\$a); return function (\$x) use (\$y) { return \$x + \$y; }; } public static function b(\$a, &\$b, ...\$c) { return static function () { return; }; } }\nfinal class D$. { protected ?int \$a = null; protected const PROTECTED = 1; protected function b() { return \x27a\\\x27  \n\\\\ b\x27 . "c \\" \n d"; } }/ if $. % 2 == 1;
+        s/^(namespace [\w\\]+;)$/$1\nclass Foo$.Test extends TestCase {\npublic function setUp(): void { \$this->assertEquals(true, \$a); \$this->assertSame( null, \$b); self::assertNotSame(FALSE , \$c); static::assertNotEquals(\$a, \$b, \x27x\x27); }\nfunction tearDown() { \$this->assertInternalType(\x27array\x27, \$a); \$this->assertNotInternalType("null", \$a); \$this->assertFileNotExists(\$a); \$this->assertRegExp(\x27a\x27, \$b); }\n\/**\n     * \@dataProvider fooData\n     *\/\npublic function testFoo(\$a) { \$m = \$this->getMock(\x27A\x27); \$m = \$this->getMock(\x27A\x27, []); \$m->expects(\$this->once())->method(\x27a\x27)->will(\$this->returnValue(1)); \$m->will( \$this->returnCallback(fn () => 1, ) ); }\npublic function fooData() { return [[1]]; }\n#[DataProvider(\x27barData\x27)] function test_bar(\$a) { if (\$a instanceof PHPUnit_Framework_TestCase) { throw new \\PHPUnit_Framework_Error; } }\nprivate function barData(): array { return [[\$this->a]]; }\n}/ if $. % 2 == 0;
         s/^final class/final readonly class/;
         s/^(class|interface|trait) /readonly final  $1  /;
         s/\bself::/static::/g if $. % 2 == 0;
@@ -59,8 +61,8 @@ if [ "$mutate" = 1 ]; then
         s/^(\s+)([^\/]*\));$/$1$2\n$1;/ if $. % 7 == 0;
         s/^(\s*)(return|throw|break)\b/$1\$i--; $2/ if $. % 19 == 0;
         s/^(\s*)echo /$1print / if $. % 2 == 0;
-        s/^(\s*)\}$/$1\}\n$1\$a = \$a ?? 5;\n$1\$b->c[1] += 1;\n$1unset(\$a); unset(\$b, \$c);\n$1\{ die(); }/ if $. % 29 == 0;
-        s/\(\$(\w+)\)/(isset(\$$1) ? \$$1 : 1)/ if $. % 13 == 0;
+        s/^(\s{8,})\}$/$1\}\n$1\$a = \$a ?? 5;\n$1\$b->c[1] += 1;\n$1unset(\$a); unset(\$b, \$c);\n$1\{ die(); }/ if $. % 29 == 0;
+        s/(?<!fn )(?<!function )(?<!use )\(\$(\w+)\)/(isset(\$$1) ? \$$1 : 1)/ if $. % 13 == 0;
         s/if \((\$\w+)\) /if (isset($1) && isset(\$b[0]) && isset(\$c)) /;
         s/\{\@(link|see|inheritdoc)(.*?)\}/{{ \@$1 $2 }}/gi if $. % 2 == 0;
         s/\@return (self|static|\$this)\b/\@return \@$1/ if $. % 2 == 0;
@@ -80,7 +82,7 @@ if [ "$mutate" = 1 ]; then
         s/(?<=\w) (?=\$\w+[,)])/  /g if $. % 5 == 1;
         s/ \? /?/g if $. % 2 == 0;
         s/ : /:/g if $. % 3 == 0;
-        s/\[(\x27\w+\x27(?:, \x27\w+\x27)*)\]/array($1)/g if $. % 3 == 1;
+        s/(?<![\w\])}\x27" ])\[(\x27\w+\x27(?:, \x27\w+\x27)*)\]/array($1)/g if $. % 3 == 1;
         s/^(\s*)\[([^\[\]]*)\] = /$1list($2) = /;
         s/\\(Exception|Closure|Throwable|DateTime|Countable|stdClass)\b/\\\U$1/g if $. % 2 == 0;
         s/\b(count|sprintf|in_array|strlen|substr|array_map|implode)\(/\U$1(/g if $. % 4 == 1;
@@ -100,7 +102,9 @@ if [ "$mutate" = 1 ]; then
         s/(?<=\w)\\(?=\w)/ \\ /g if $. % 5 == 0 && /^(use|namespace) /;
         s/, (?=\S)/,/g if $. % 3 == 2;
         s/\b(require|include)(_once)? /$1$2  /;
-        s/\x27([\w ]+)\x27/"$1"/g if $. % 2 == 0;
+        s/(\x27[\w ]+)(?=\x27)/$1\xc2\xa0\\\\\$a/ if $. % 23 == 4 && !m{["\\]|<<<};
+        s/(?<=\w) (?=\w+ \w+\.$)/\xe2\x80\x8b/ if $. % 7 == 1;
+        s/(?<!\\)\x27([\w ]+)\x27/"$1"/g if $. % 2 == 0 && !m{["\\]};
         s/(?<=[ (])(["\x27])(?=\w)/b$1/g if $. % 9 == 0;
         s/<<<\x27(\w+)\x27/<<<$1/;
         s/;$/; \$a = 1;/ if $. % 31 == 0 && !/^\s*(public|protected|private|const|use|abstract)\b/i;
@@ -156,7 +160,7 @@ if [ "$mutate" = 1 ]; then
         s/#\[(.*)\]$/#[ $1 ]/;
         s/\/\/ /\/\// if $. % 2 == 0;
         s/^(\s*)\/\/ (.*)$/$1# $2/ if $. % 4 == 1;
-        s/^(\s*)\/\/ ?(.*)$/$1\/* $2 *\// if $. % 4 == 3;
+        s/^(\s*)\/\/ ?((?:(?!\*\/).)*)$/$1\/* $2 *\// if $. % 4 == 3;
         s/^(\s*)\*\/$/$1***\// if $. % 3 == 0;
         s/^(\s*)\/\*$/$1\/***/;
         s/^(\s*)\}$/$1\}\n$1\/\/\n$1#/ if $. % 13 == 0;

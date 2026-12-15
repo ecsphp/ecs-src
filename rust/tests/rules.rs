@@ -6,16 +6,19 @@ use ecs_rust::rules::{
     ArrayPush, BlankLineAfterOpeningTag, ClassAttributesSeparation, CombineNestedDirname,
     ConstantCase, ControlStructureBraces, DoctrineAnnotationArrayAssignment,
     DoctrineAnnotationBraces, DoctrineAnnotationIndentation, DoctrineAnnotationSpaces, Elseif,
-    EmptyLoopCondition, FullOpeningTag, ImplodeCall, IsNull, LambdaNotUsedImport,
-    LinebreakAfterOpeningTag, LowercaseCast, LowercaseKeywords, LowercaseStaticReference,
-    MagicConstantCasing, MagicMethodCasing, MbStrFunctions, MultilinePromotedProperties,
-    MultilineWhitespaceBeforeSemicolons, NoLeadingNamespaceWhitespace,
+    EmptyLoopCondition, FullOpeningTag, FunctionToConstant, ImplodeCall, IsNull,
+    LambdaNotUsedImport, LinebreakAfterOpeningTag, LowercaseCast, LowercaseKeywords,
+    LowercaseStaticReference, MagicConstantCasing, MagicMethodCasing, MbStrFunctions,
+    MultilinePromotedProperties, MultilineWhitespaceBeforeSemicolons, NoLeadingNamespaceWhitespace,
     NoSinglelineWhitespaceBeforeSemicolons, NoSuperfluousElseif, NoTrailingWhitespace,
+    NoTrailingWhitespaceInString, NoUnreachableDefaultArgumentValue, NoUnsetOnProperty,
     NoUselessElse, NoUselessPrintf, NoUselessReturn, NoUselessSprintf, NoWhitespaceInBlankLine,
-    NumericLiteralSeparator, ObjectOperatorWithoutWhitespace, OrderedTypes, PhpUnitMethodCasing,
+    NonPrintableCharacter, NumericLiteralSeparator, ObjectOperatorWithoutWhitespace, OrderedTypes,
+    PhpUnitDataProviderName, PhpUnitMethodCasing, PhpdocReadonlyClassCommentToKeyword,
     PhpdocTagType, RegularCallableCall, SemicolonAfterInstruction, ShortScalarCast,
     SimpleToComplexStringVariable, SimplifiedNullReturn, SingleBlankLineAtEof,
-    SingleImportPerStatement, StandardizeNotEquals, StrictParam, StringImplicitBackslashes, all,
+    SingleImportPerStatement, StandardizeNotEquals, StrictParam, StringImplicitBackslashes,
+    YieldFromArrayToYields, all,
 };
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
@@ -930,4 +933,91 @@ fn array_push_needs_one_value_and_no_result() {
     assert_keeps(&ArrayPush, "<?php\n$count = array_push($a, $b);\n");
     assert_keeps(&ArrayPush, "<?php\narray_push($a, $b, $c);\n");
     assert_keeps(&ArrayPush, "<?php\narray_push($a, ...$b);\n");
+}
+
+#[test]
+fn risky_rules_do_not_break_statements() {
+    // blink takes the statements after the first one out of the if
+    assert_keeps(
+        &NoUnsetOnProperty,
+        "<?php if ($a) unset($a->b, $a->c); else unset($b->a, $b);",
+    );
+    assert_fixes(
+        &NoUnsetOnProperty,
+        "<?php if ($a) unset($a->b);",
+        "<?php if ($a) $a->b = null;",
+    );
+    // blink takes the cast for a call
+    assert_keeps(
+        &NoUnsetOnProperty,
+        "<?php $a = (unset) $b; function c(D $d) {}",
+    );
+    // there is no "yield ...$a" or "yield &$a"
+    assert_keeps(
+        &YieldFromArrayToYields,
+        "<?php function a() { yield from [1, ...$a]; yield from [&$a]; }",
+    );
+    assert_keeps(
+        &YieldFromArrayToYields,
+        "<?php function a() { yield from [1, 2] + $a; }",
+    );
+    // the import is no function with a default value
+    assert_keeps(
+        &NoUnreachableDefaultArgumentValue,
+        "<?php use function a; b($c = 1, $d);",
+    );
+}
+
+#[test]
+fn only_classes_that_can_be_readonly_get_the_keyword() {
+    for property in ["public $a;", "static ?int $a;", "static public $a;"] {
+        assert_keeps(
+            &PhpdocReadonlyClassCommentToKeyword,
+            &format!("<?php\n/** @readonly */\nclass A {{ {property} }}\n"),
+        );
+    }
+    assert_fixes(
+        &PhpdocReadonlyClassCommentToKeyword,
+        "<?php\n/** @readonly */\nclass A { public ?array $a, $b; }\n",
+        "<?php\n\nreadonly class A { public ?array $a, $b; }\n",
+    );
+}
+
+#[test]
+fn strings_keep_their_characters() {
+    // the last byte of "\u{e0}" is a space in Latin-1
+    assert_keeps(&NoTrailingWhitespaceInString, "<?php $a = '\u{e0}\nb';");
+    assert_fixes(
+        &NoTrailingWhitespaceInString,
+        "<?php $a = 'a\u{a0} \nb';",
+        "<?php $a = 'a\nb';",
+    );
+    assert_fixes(
+        &NonPrintableCharacter,
+        "<?php $a = '\\\\a\\'\"$b\u{a0}';",
+        "<?php $a = \"\\\\a'\\\"\\$b\\u{a0}\";",
+    );
+}
+
+#[test]
+fn data_providers_are_renamed_as_whole_words() {
+    let class = |name: &str| {
+        format!(
+            "<?php\nclass ATest extends TestCase {{\n/** @dataProvider {name}\n * @dataProvider dataB */\nfunction testC($a) {{}}\nstatic function {name}() {{}}\n}}\n"
+        )
+    };
+    assert_fixes(
+        &PhpUnitDataProviderName,
+        &class("data"),
+        &class("provideCCases"),
+    );
+}
+
+#[test]
+fn get_class_without_arguments_is_self() {
+    assert_fixes(
+        &FunctionToConstant,
+        "<?php class A { function b() { return get_class() . \\get_class( ); } }",
+        "<?php class A { function b() { return self::class . self::class; } }",
+    );
 }

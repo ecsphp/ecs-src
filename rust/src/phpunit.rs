@@ -32,6 +32,34 @@ fn is_test_class(s: &Stream, class: usize) -> bool {
             || (class..open).any(|i| is_named(i, true)))
 }
 
+/// The "{" and "}" of the test classes.
+pub fn test_bodies(s: &Stream) -> Vec<(usize, usize)> {
+    test_classes(s)
+        .into_iter()
+        .filter_map(|class| {
+            let open = s.next_punct(class, &[b"{"])?;
+            Some((open, s.match_forward(open)?))
+        })
+        .collect()
+}
+
+/// The name at i is called like $this->name(), self::name() or static::name().
+pub fn is_own_call(s: &Stream, i: usize) -> bool {
+    let operator = s
+        .prev_meaningful(i)
+        .filter(|&p| s.is_any_punct(Some(p), &[b"->", b"?->", b"::"]));
+    let Some(object) = operator.and_then(|operator| s.prev_meaningful(operator)) else {
+        return false;
+    };
+    let t = s.at(object);
+    let is_own = match t.kind {
+        Kind::Variable => t.value.eq_ignore_ascii_case(b"$this"),
+        Kind::Ident => t.value.eq_ignore_ascii_case(b"self"),
+        _ => s.is_keyword(Some(object), b"static"),
+    };
+    is_own && s.is_punct(s.next_meaningful(i), b"(")
+}
+
 /// The class at i is declared with the modifier.
 pub fn has_modifier(s: &Stream, class: usize, modifier: &[u8]) -> bool {
     let mut i = class;
@@ -201,4 +229,102 @@ fn create_doc_comment(s: &mut Stream, place: usize, annotation: &[u8]) {
     tokens.push(Token::new(Kind::DocComment, doc));
     tokens.push(Token::new(Kind::Whitespace, [&b"\n"[..], &indent].concat()));
     s.insert_slice_at(at, tokens);
+}
+
+/// A data provider that a test method names.
+pub struct ProviderName {
+    /// The doc comment, or the string in the attribute
+    pub token: usize,
+    /// Where the tag starts in the doc comment
+    pub offset: usize,
+    pub name: Vec<u8>,
+}
+
+/// A data provider method of a test class.
+pub struct Provider {
+    pub name: usize,
+    /// The tokens that name it, see ProviderName
+    pub usages: Vec<usize>,
+}
+
+/// The data providers in the class body open..close, in source order.
+pub fn providers(s: &Stream, open: usize, close: usize) -> Vec<Provider> {
+    let methods: Vec<usize> = (open..close)
+        .filter(|&i| s.is_keyword(Some(i), b"function"))
+        .filter_map(|i| s.next_non_whitespace(i))
+        .filter(|&name| s.kind(name) == Kind::Ident)
+        .collect();
+    let mut out: Vec<Provider> = Vec::new();
+    for &test in &methods {
+        for usage in provider_names(s, test) {
+            let method = methods
+                .iter()
+                .rfind(|&&m| s.at(m).value.eq_ignore_ascii_case(&usage.name));
+            let Some(&name) = method else {
+                continue;
+            };
+            match out.iter_mut().find(|provider| provider.name == name) {
+                Some(provider) => provider.usages.push(usage.token),
+                None => out.push(Provider {
+                    name,
+                    usages: vec![usage.token],
+                }),
+            }
+        }
+    }
+    out.sort_by_key(|provider| provider.name);
+    out
+}
+
+/// The providers that attributes and the doc comment of the method name.
+pub fn provider_names(s: &Stream, method: usize) -> Vec<ProviderName> {
+    let mut out = Vec::new();
+    let mut doc = None;
+    for i in (0..method).rev() {
+        if s.is_any_punct(Some(i), &[b";", b"{", b"}"]) || s.kind(i) == Kind::OpenTag {
+            break;
+        }
+        if s.kind(i) == Kind::DocComment {
+            doc = Some(i);
+        } else if s.at(i).is(Kind::Ident, b"DataProvider")
+            && let Some(open) = s.next_meaningful(i).filter(|&n| s.is_punct(Some(n), b"("))
+            && let Some(name) = s.next_meaningful(open).filter(|&n| s.at(n).is_literal())
+            && s.is_punct(s.next_meaningful(name), b")")
+        {
+            let v = &s.at(name).value;
+            out.push(ProviderName {
+                token: name,
+                offset: 0,
+                name: v[1..v.len().max(2) - 1].to_vec(),
+            });
+        }
+    }
+    if let Some(doc) = doc {
+        let tags = provider_tags(&s.at(doc).value);
+        out.extend(tags.into_iter().map(|(offset, name)| ProviderName {
+            token: doc,
+            offset,
+            name,
+        }));
+    }
+    out
+}
+
+fn provider_tags(doc: &[u8]) -> Vec<(usize, Vec<u8>)> {
+    const TAG: &[u8] = b"@dataProvider";
+    let tags = (0..doc.len()).filter(|&at| doc[at..].starts_with(TAG));
+    tags.filter_map(|at| {
+        let rest = &doc[at + TAG.len()..];
+        let space = rest
+            .iter()
+            .take_while(|c| matches!(c, b' ' | b'\t'))
+            .count();
+        let is_name = |c: &&u8| **c >= 0x80 || **c == b'_' || c.is_ascii_alphanumeric();
+        let len = rest[space..].iter().take_while(is_name).count();
+        let name = &rest[space..space + len];
+        // "Other::provider" names no method of this class
+        let is_local = !rest[space + len..].starts_with(b"::");
+        (space > 0 && len > 0 && is_local).then(|| (at, name.to_vec()))
+    })
+    .collect()
 }
