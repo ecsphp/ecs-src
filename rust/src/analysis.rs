@@ -1,7 +1,7 @@
 //! Questions about PHP structure that several rules ask of a token stream.
 
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 
 impl Stream {
     /// Whitespace without a line break.
@@ -257,5 +257,50 @@ impl Stream {
             self.set_value(i - 1, merged);
             self.remove_at(i);
         }
+    }
+
+    /// The ":" at i follows the name of an argument: "f(name: 1)".
+    pub fn is_named_argument_colon(&self, i: usize) -> bool {
+        if !self.is_punct(Some(i), b":") {
+            return false;
+        }
+        let name = self
+            .prev_meaningful(i)
+            .filter(|&p| matches!(self.kind(p), Kind::Ident | Kind::Keyword));
+        let before = name.and_then(|n| self.prev_meaningful(n));
+        self.is_punct(before, b",") || self.is_punct(before, b"(")
+    }
+
+    /// A comment stands in from..=to.
+    pub fn has_comment(&self, from: usize, to: usize) -> bool {
+        self.tokens()[from..=to].iter().any(|t| t.is_comment())
+    }
+
+    /// Empties the token at i, so that other indexes stay valid.
+    pub fn clear(&mut self, i: usize) {
+        self.set(i, Token::new(Kind::Whitespace, b""));
+    }
+
+    /// Like remove_and_merge_space, but only clears tokens.
+    pub fn clear_and_merge_space(&mut self, i: usize) {
+        self.clear(i);
+        let is_filled = |j: &usize| !self.at(*j).value.is_empty();
+        let next = (i + 1..self.len()).find(is_filled);
+        let prev = (0..i).rev().find(is_filled);
+        let Some(next) = next.filter(|&n| self.kind(n) == Kind::Whitespace) else {
+            return;
+        };
+        let space = self.at(next).value.clone();
+        match prev.filter(|&p| self.kind(p) == Kind::Whitespace) {
+            Some(p) => {
+                let merged = [self.at(p).value.as_slice(), &space].concat();
+                self.set_value(p, merged);
+            }
+            None => self.set(
+                prev.map_or(0, |p| p + 1),
+                Token::new(Kind::Whitespace, space),
+            ),
+        }
+        self.clear(next);
     }
 }

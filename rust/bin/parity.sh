@@ -29,6 +29,22 @@ done
 
 if [ "$mutate" = 1 ]; then
     find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+        s/^(\s*)echo /$1print / if $. % 2 == 0;
+        s/^(\s*)\}$/$1\}\n$1\$a = \$a ?? 5;\n$1\$b->c[1] += 1;\n$1unset(\$a); unset(\$b, \$c);\n$1\{ die(); }/ if $. % 29 == 0;
+        s/\(\$(\w+)\)/(isset(\$$1) ? \$$1 : 1)/ if $. % 13 == 0;
+        s/if \((\$\w+)\) /if (isset($1) && isset(\$b[0]) && isset(\$c)) /;
+        s/\{\@(link|see|inheritdoc)(.*?)\}/{{ \@$1 $2 }}/gi if $. % 2 == 0;
+        s/\@return (self|static|\$this)\b/\@return \@$1/ if $. % 2 == 0;
+        s/^(use [\w\\]+\\)(\w+);$/$1\{$2};/ if $. % 4 == 1;
+        s/^(use [\w\\]+\\)(\w+);$/$1\{$2, function foo, Bar as Baz,};/ if $. % 9 == 2;
+        s/^(use (?!function|const)[\w\\]+);$/$1, Foo\\Bar;\nuse function a\\b;/ if $. % 11 == 3;
+        s/^(    use \w+);$/$1, OtherTrait;/;
+        s/(new [\w\\]+)\(\)/$1/g if $. % 2 == 0;
+        s/\$this->(\w+)/\$this->\$$1/ if $. % 23 == 0;
+        s/\@(param|return|var) int\b/\@$1 integer/ if $. % 2 == 0;
+        s/\@(param|return|var) (string|bool|array)\b/\@$1 \u$2/ if $. % 3 == 0;
+        s/\} (else|elseif|catch|finally|while)\b/}\n$1/ if $. % 2 == 0;
+        s/(?<=[\w\x27]), (?=[\w\x27])/ , /g if $. % 3 == 2;
         s/\((?=[\$\w\x27"])/( /g if $. % 4 == 2;
         s/(?<=[\w\x27"\])])\)/ )/g if $. % 6 == 1;
         s/(?<=\w)\|(?=[\w\\])/ | /g if $. % 2 == 1 && !/\*/;

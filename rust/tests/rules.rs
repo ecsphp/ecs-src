@@ -7,7 +7,7 @@ use ecs_rust::rules::{
     MagicMethodCasing, NoLeadingNamespaceWhitespace, NoSinglelineWhitespaceBeforeSemicolons,
     NoTrailingWhitespace, NoUselessReturn, NoWhitespaceInBlankLine,
     ObjectOperatorWithoutWhitespace, SemicolonAfterInstruction, ShortScalarCast,
-    SingleBlankLineAtEof, StandardizeNotEquals, all,
+    SingleBlankLineAtEof, SingleImportPerStatement, StandardizeNotEquals, all,
 };
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
@@ -691,4 +691,12 @@ fn no_useless_return() {
         "<?php\nfunction f() {\n    return 1;\n}\n",
     );
     assert_keeps(&NoUselessReturn, "<?php\nif ($a) {\n    return;\n}\n");
+}
+
+#[test]
+fn single_import_per_statement_keeps_a_commented_group() {
+    assert_keeps(
+        &SingleImportPerStatement,
+        "<?php\nuse Foo\\{A, // first\n    B};\n",
+    );
 }
