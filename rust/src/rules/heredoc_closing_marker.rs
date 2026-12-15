@@ -69,6 +69,10 @@ fn rename_marker(s: &mut Stream, start: usize, end: usize) -> bool {
         .iter()
         .take_while(|c| matches!(c, b' ' | b'\t'))
         .count();
+    if closing.len() == indent {
+        // the heredoc never ends
+        return false;
+    }
     let marker = new_marker(&closing[indent..], body);
 
     let mut opening = source[..label_at].to_vec();
