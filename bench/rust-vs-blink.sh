@@ -12,7 +12,8 @@
 #
 # Both tools first fix a copy of the corpus; the script fails if the results
 # differ, apart from code that blink breaks (rust/bin/neutralize.sh). The timed
-# runs then check the fixed copy, as a CI run on a clean project does: for each
+# runs then check that copy, fixed until nothing changes, as a CI run on a clean
+# project does: for each
 # file it would change, blink also builds a diff, which ecs-rust cannot do yet,
 # and on an unfixed corpus those diffs dominate the time and memory of blink.
 # Times include process start.
@@ -98,10 +99,15 @@ diff -rq "$WORKDIR/fix-blink" "$WORKDIR/fix-ecs-rust" >&2 || fail "blink and ecs
 
 summary=$("$WORKDIR/ecs-rust" check "${paths[@]}" | tail -n 1 || true)
 fixed=("$WORKDIR"/fix-ecs-rust/*)
+# some rules make work for rules that ran before them
+for _ in 1 2 3 4 5; do
+    if "$WORKDIR/ecs-rust" check "${fixed[@]}" >/dev/null; then break; fi
+    "$WORKDIR/ecs-rust" fix "${fixed[@]}" >/dev/null
+done
 left=$("$WORKDIR/ecs-rust" check "${fixed[@]}" | tail -n 1 || true)
 echo "==> $RUNS runs each" >&2
 echo
-echo "corpus: $label ($summary; timed after the fix: $left)"
+echo "corpus: $label ($summary; timed on the fixed copy: $left)"
 echo "rules run: $("$WORKDIR/ecs-rust" list-checkers | wc -l)"
 
 megabytes() { stat -c %s "$1" | awk '{ printf "%.2f", $1 / 1048576 }'; }
