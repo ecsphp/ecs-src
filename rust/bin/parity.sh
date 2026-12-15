@@ -164,9 +164,7 @@ if [ "$mutate" = 1 ]; then
         $_ .= "\n\n" if eof'
 fi
 
-# blink's OrderedTypes turns "static null|A $a" into "A|staticnull $a"
-find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
-    s/\bstatic\s+(?=[\w\\]+ *[|&][\w|&\\ ]+\$)//gi'
+"$root/rust/bin/neutralize.sh" "$work/src"
 
 cp -r "$work/src" "$work/blink-out"
 cp -r "$work/src" "$work/rust-out"
