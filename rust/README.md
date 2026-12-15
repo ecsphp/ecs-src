@@ -25,22 +25,52 @@ target/release/ecs-rust list-checkers
 
 ## Ported fixers
 
+- `PhpCsFixer\Fixer\ArrayNotation\NoMultilineWhitespaceAroundDoubleArrowFixer`
+- `PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceInEmptyArrayFixer`
+- `PhpCsFixer\Fixer\ArrayNotation\NormalizeIndexBraceFixer`
+- `PhpCsFixer\Fixer\ArrayNotation\TrimArraySpacesFixer`
+- `PhpCsFixer\Fixer\AttributeNotation\AttributeBlockNoSpacesFixer`
+- `PhpCsFixer\Fixer\Basic\EncodingFixer`
 - `PhpCsFixer\Fixer\Casing\ConstantCaseFixer`
+- `PhpCsFixer\Fixer\Casing\IntegerLiteralCaseFixer`
 - `PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer`
 - `PhpCsFixer\Fixer\Casing\LowercaseStaticReferenceFixer`
 - `PhpCsFixer\Fixer\Casing\MagicConstantCasingFixer`
 - `PhpCsFixer\Fixer\Casing\MagicMethodCasingFixer`
+- `PhpCsFixer\Fixer\CastNotation\CastSpacesFixer`
 - `PhpCsFixer\Fixer\CastNotation\LowercaseCastFixer`
+- `PhpCsFixer\Fixer\CastNotation\NoShortBoolCastFixer`
 - `PhpCsFixer\Fixer\CastNotation\ShortScalarCastFixer`
+- `PhpCsFixer\Fixer\ClassNotation\NoBlankLinesAfterClassOpeningFixer`
+- `PhpCsFixer\Fixer\Comment\MultilineCommentOpeningClosingFixer`
+- `PhpCsFixer\Fixer\Comment\NoEmptyCommentFixer`
+- `PhpCsFixer\Fixer\Comment\NoTrailingWhitespaceInCommentFixer`
+- `PhpCsFixer\Fixer\Comment\SingleLineCommentSpacingFixer`
+- `PhpCsFixer\Fixer\Comment\SingleLineCommentStyleFixer`
 - `PhpCsFixer\Fixer\ControlStructure\ElseifFixer`
+- `PhpCsFixer\Fixer\ControlStructure\SwitchCaseSemicolonToColonFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\NoSpacesAfterFunctionNameFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer`
+- `PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer`
+- `PhpCsFixer\Fixer\LanguageConstruct\DeclareEqualNormalizeFixer`
+- `PhpCsFixer\Fixer\LanguageConstruct\DeclareParenthesesFixer`
+- `PhpCsFixer\Fixer\NamespaceNotation\BlankLineAfterNamespaceFixer`
 - `PhpCsFixer\Fixer\NamespaceNotation\NoLeadingNamespaceWhitespaceFixer`
+- `PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer`
 - `PhpCsFixer\Fixer\Operator\ObjectOperatorWithoutWhitespaceFixer`
 - `PhpCsFixer\Fixer\Operator\StandardizeNotEqualsFixer`
+- `PhpCsFixer\Fixer\Operator\UnaryOperatorSpacesFixer`
 - `PhpCsFixer\Fixer\PhpTag\BlankLineAfterOpeningTagFixer`
 - `PhpCsFixer\Fixer\PhpTag\FullOpeningTagFixer`
 - `PhpCsFixer\Fixer\PhpTag\LinebreakAfterOpeningTagFixer`
+- `PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer`
+- `PhpCsFixer\Fixer\Semicolon\NoEmptyStatementFixer`
 - `PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer`
 - `PhpCsFixer\Fixer\Semicolon\SemicolonAfterInstructionFixer`
+- `PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer`
+- `PhpCsFixer\Fixer\Whitespace\CompactNullableTypeDeclarationFixer`
+- `PhpCsFixer\Fixer\Whitespace\LineEndingFixer`
+- `PhpCsFixer\Fixer\Whitespace\NoSpacesAroundOffsetFixer`
 - `PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer`
 - `PhpCsFixer\Fixer\Whitespace\NoWhitespaceInBlankLineFixer`
 - `PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer`
@@ -49,7 +79,8 @@ target/release/ecs-rust list-checkers
 
 1. Port the blink rule from `blink/internal/fixer/rules/` to `src/rules/<name>.rs`, implementing `Fixer` with the priority from blink's `priorities.go`.
 2. Register it in `src/rules/mod.rs`.
-3. Port its blink tests to `tests/rules.rs`.
+3. Run `bin/blink-cases.sh` (needs `go` and `jq`): it adds every source in blink's tests for the rule, with blink's result, to `tests/blink_cases.rs`.
+4. Extend the mutation in `bin/parity.sh` so the rule has work to do.
 
 ## Checks
 

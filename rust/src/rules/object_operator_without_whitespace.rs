@@ -1,6 +1,5 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::Kind;
 
 /// Removes single-line whitespace around "->" and "?->".
 pub struct ObjectOperatorWithoutWhitespace;
@@ -23,11 +22,11 @@ impl Fixer for ObjectOperatorWithoutWhitespace {
         let mut i = 0;
         while i < s.len() {
             if s.is_punct(Some(i), b"->") || s.is_punct(Some(i), b"?->") {
-                if i + 1 < s.len() && is_inline_space(s, i + 1) {
+                if i + 1 < s.len() && s.is_inline_space(i + 1) {
                     s.remove_at(i + 1);
                     changed = true;
                 }
-                if i > 0 && is_inline_space(s, i - 1) {
+                if i > 0 && s.is_inline_space(i - 1) {
                     s.remove_at(i - 1);
                     i -= 1;
                     changed = true;
@@ -37,8 +36,4 @@ impl Fixer for ObjectOperatorWithoutWhitespace {
         }
         changed
     }
-}
-
-fn is_inline_space(s: &Stream, i: usize) -> bool {
-    s.kind(i) == Kind::Whitespace && !s.at(i).has_newline()
 }

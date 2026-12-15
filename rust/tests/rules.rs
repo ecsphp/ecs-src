@@ -638,3 +638,34 @@ fn semicolon_after_instruction() {
         assert_keeps(&SemicolonAfterInstruction, want);
     }
 }
+
+mod blink_cases;
+
+/// Every source in blink's tests for a ported rule gives what blink gives.
+#[test]
+fn matches_blink_on_its_test_sources() {
+    let fixers = all();
+    let mut failures = Vec::new();
+    for (name, src, want) in blink_cases::CASES {
+        let f = fixers.iter().find(|f| f.name() == *name).expect("unknown rule");
+        let mut s = Stream::from_source(src);
+        let changed = f.fix(&mut s);
+        s.clear_empty_tokens();
+        let got = s.render();
+        if got != *want || (!changed && got != *src) {
+            failures.push(format!(
+                "{name}\n  src:  {:?}\n  got:  {:?}\n  want: {:?}",
+                String::from_utf8_lossy(src),
+                String::from_utf8_lossy(&got),
+                String::from_utf8_lossy(want)
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{} differ:\n{}", failures.len(), failures.join("\n"));
+}
+
+#[test]
+fn rules_are_listed_in_execution_order() {
+    let priorities: Vec<i32> = all().iter().map(|f| f.priority()).collect();
+    assert!(priorities.is_sorted_by(|a, b| a >= b), "{priorities:?}");
+}

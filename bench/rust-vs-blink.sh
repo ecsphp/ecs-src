@@ -11,10 +11,10 @@
 # rule and source line counts are printed next to them.
 #
 # Both tools first fix a copy of the corpus; the script fails if the results
-# differ, so the timings always compare the same work on the files.
-#
-# Not identical: for each file it would change, blink also builds a diff, which
-# ecs-rust does not have yet. Both columns include process start.
+# differ. The timed runs then check the fixed copy, as a CI run on a clean
+# project does: for each file it would change, blink also builds a diff, which
+# ecs-rust cannot do yet, and on an unfixed corpus those diffs dominate the time
+# and memory of blink. Times include process start.
 #
 # Usage:
 #   bench/rust-vs-blink.sh [corpus.json | dir] [runs]
@@ -95,9 +95,11 @@ BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/blink.json" --fix --no-d
 diff -rq "$WORKDIR/fix-blink" "$WORKDIR/fix-ecs-rust" >&2 || fail "blink and ecs-rust fix the corpus differently"
 
 summary=$("$WORKDIR/ecs-rust" check "${paths[@]}" | tail -n 1 || true)
+fixed=("$WORKDIR"/fix-ecs-rust/*)
+left=$("$WORKDIR/ecs-rust" check "${fixed[@]}" | tail -n 1 || true)
 echo "==> $RUNS runs each" >&2
 echo
-echo "corpus: $label ($summary)"
+echo "corpus: $label ($summary; timed after the fix: $left)"
 echo "rules run: $("$WORKDIR/ecs-rust" list-checkers | wc -l)"
 
 megabytes() { stat -c %s "$1" | awk '{ printf "%.2f", $1 / 1048576 }'; }
@@ -113,7 +115,7 @@ printf '%-10s %9.2f %13.2f %10s %12s %13s\n' blink "$(median < "$WORKDIR/blink.b
 printf '%-10s %9.2f %13s %10s %12s %13s\n' ecs-rust "$(median < "$WORKDIR/rust.build")" \
     "same" "$(megabytes "$WORKDIR/ecs-rust")" "$("$WORKDIR/ecs-rust" list-checkers | wc -l)" "$rust_lines"
 
-python3 - "$WORKDIR" "$RUNS" "${paths[@]}" <<'PY'
+python3 - "$WORKDIR" "$RUNS" "${fixed[@]}" <<'PY'
 import os, statistics, subprocess, sys, time
 
 workdir, runs, paths = sys.argv[1], int(sys.argv[2]), sys.argv[3:]

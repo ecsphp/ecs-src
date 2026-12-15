@@ -14,14 +14,12 @@ pub trait Fixer: Send + Sync {
     fn fix(&self, s: &mut Stream) -> bool;
 }
 
-/// Runs fixers in priority order, like ECS, and returns the names of those
-/// that changed the stream.
+/// Runs fixers in the given order and returns the names of those that changed
+/// the stream.
 pub fn apply(fixers: &[Box<dyn Fixer>], s: &mut Stream) -> Vec<&'static str> {
-    let mut sorted: Vec<&dyn Fixer> = fixers.iter().map(|f| f.as_ref()).collect();
-    sorted.sort_by_key(|f| std::cmp::Reverse(f.priority()));
     let mut applied = Vec::new();
-    for f in sorted {
-        if f.fix(s) && !applied.contains(&f.name()) {
+    for f in fixers {
+        if f.fix(s) {
             applied.push(f.name());
         }
         s.clear_empty_tokens();

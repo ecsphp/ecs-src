@@ -219,7 +219,7 @@ impl Stream {
         };
         let type_idx = skip_space(i + 1);
         let t = self.toks.get(type_idx)?;
-        if !matches!(t.kind, Kind::Ident | Kind::Keyword) || !is_cast_type(&t.value) {
+        if !t.names_cast_type() {
             return None;
         }
         if !self
@@ -276,22 +276,4 @@ impl Stream {
         }
         out
     }
-}
-
-fn is_cast_type(v: &[u8]) -> bool {
-    matches!(
-        v.to_ascii_lowercase().as_slice(),
-        b"int"
-            | b"integer"
-            | b"bool"
-            | b"boolean"
-            | b"float"
-            | b"double"
-            | b"real"
-            | b"string"
-            | b"array"
-            | b"object"
-            | b"unset"
-            | b"binary"
-    )
 }
