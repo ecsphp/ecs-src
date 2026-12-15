@@ -1,5 +1,6 @@
 mod align_multiline_comment;
 mod array_indentation;
+mod array_push;
 mod array_syntax;
 mod assign_null_coalescing_to_coalesce_equal;
 mod attribute_block_no_spaces;
@@ -17,13 +18,18 @@ mod class_reference_name_casing;
 mod clean_namespace;
 mod combine_consecutive_issets;
 mod combine_consecutive_unsets;
+mod combine_nested_dirname;
 mod compact_nullable_type_declaration;
 mod concat_space;
 mod constant_case;
 mod control_structure_braces;
 mod control_structure_continuation_position;
+mod date_time_create_from_format_call;
+mod date_time_immutable;
 mod declare_equal_normalize;
 mod declare_parentheses;
+mod declare_strict_types;
+mod dir_constant;
 mod doctrine_annotation_array_assignment;
 mod doctrine_annotation_braces;
 mod doctrine_annotation_indentation;
@@ -33,25 +39,37 @@ mod elseif;
 mod empty_loop_body;
 mod empty_loop_condition;
 mod encoding;
+mod error_suppression;
 mod explicit_indirect_variable;
+mod fopen_flag_order;
+mod fopen_flags;
 mod full_opening_tag;
 mod function_declaration;
+mod function_to_constant;
+mod get_class_to_class_keyword;
 mod heredoc_closing_marker;
 mod heredoc_to_nowdoc;
+mod implode_call;
 mod include;
 mod increment_style;
 mod indentation_type;
 mod integer_literal_case;
+mod is_null;
 mod lambda_not_used_import;
 mod line_ending;
 mod linebreak_after_opening_tag;
 mod list_syntax;
+mod logical_operators;
+mod long_to_shorthand_operator;
 mod lowercase_cast;
 mod lowercase_keywords;
 mod lowercase_static_reference;
 mod magic_constant_casing;
 mod magic_method_casing;
+mod mb_str_functions;
 mod method_chaining_indentation;
+mod modernize_strpos;
+mod modernize_types_casting;
 mod modifier_keywords;
 mod multiline_comment_opening_closing;
 mod multiline_promoted_properties;
@@ -59,6 +77,7 @@ mod multiline_whitespace_before_semicolons;
 mod native_function_casing;
 mod native_type_declaration_casing;
 mod new_with_parentheses;
+mod no_alias_functions;
 mod no_alias_language_construct_call;
 mod no_alternative_syntax;
 mod no_binary_string;
@@ -89,7 +108,9 @@ mod no_unset_cast;
 mod no_unused_imports;
 mod no_useless_else;
 mod no_useless_nullsafe_operator;
+mod no_useless_printf;
 mod no_useless_return;
+mod no_useless_sprintf;
 mod no_whitespace_before_comma_in_array;
 mod no_whitespace_in_blank_line;
 mod no_whitespace_in_empty_array;
@@ -135,9 +156,13 @@ mod phpdoc_types;
 mod phpdoc_types_order;
 mod phpdoc_var_annotation_correct_order;
 mod phpdoc_var_without_name;
+mod pow_to_exponentiation;
+mod random_api_migration;
+mod regular_callable_call;
 mod return_type_declaration;
 mod self_static_accessor;
 mod semicolon_after_instruction;
+mod set_type_to_cast;
 mod short_scalar_cast;
 mod simple_to_complex_string_variable;
 mod simplified_null_return;
@@ -155,11 +180,16 @@ mod space_after_semicolon;
 mod spaces_inside_parentheses;
 mod standardize_increment;
 mod standardize_not_equals;
+mod static_lambda;
+mod strict_comparison;
+mod strict_param;
 mod string_implicit_backslashes;
+mod string_line_ending;
 mod switch_case_semicolon_to_colon;
 mod switch_case_space;
 mod switch_continue_to_break;
 mod ternary_operator_spaces;
+mod ternary_to_elvis_operator;
 mod ternary_to_null_coalescing;
 mod trailing_comma_in_multiline;
 mod trim_array_spaces;
@@ -170,6 +200,7 @@ mod whitespace_after_comma_in_array;
 
 pub use align_multiline_comment::AlignMultilineComment;
 pub use array_indentation::ArrayIndentation;
+pub use array_push::ArrayPush;
 pub use array_syntax::ArraySyntax;
 pub use assign_null_coalescing_to_coalesce_equal::AssignNullCoalescingToCoalesceEqual;
 pub use attribute_block_no_spaces::AttributeBlockNoSpaces;
@@ -187,13 +218,18 @@ pub use class_reference_name_casing::ClassReferenceNameCasing;
 pub use clean_namespace::CleanNamespace;
 pub use combine_consecutive_issets::CombineConsecutiveIssets;
 pub use combine_consecutive_unsets::CombineConsecutiveUnsets;
+pub use combine_nested_dirname::CombineNestedDirname;
 pub use compact_nullable_type_declaration::CompactNullableTypeDeclaration;
 pub use concat_space::ConcatSpace;
 pub use constant_case::ConstantCase;
 pub use control_structure_braces::ControlStructureBraces;
 pub use control_structure_continuation_position::ControlStructureContinuationPosition;
+pub use date_time_create_from_format_call::DateTimeCreateFromFormatCall;
+pub use date_time_immutable::DateTimeImmutable;
 pub use declare_equal_normalize::DeclareEqualNormalize;
 pub use declare_parentheses::DeclareParentheses;
+pub use declare_strict_types::DeclareStrictTypes;
+pub use dir_constant::DirConstant;
 pub use doctrine_annotation_array_assignment::DoctrineAnnotationArrayAssignment;
 pub use doctrine_annotation_braces::DoctrineAnnotationBraces;
 pub use doctrine_annotation_indentation::DoctrineAnnotationIndentation;
@@ -203,25 +239,38 @@ pub use elseif::Elseif;
 pub use empty_loop_body::EmptyLoopBody;
 pub use empty_loop_condition::EmptyLoopCondition;
 pub use encoding::Encoding;
+pub use error_suppression::ErrorSuppression;
 pub use explicit_indirect_variable::ExplicitIndirectVariable;
+pub use fopen_flag_order::FopenFlagOrder;
+pub(crate) use fopen_flag_order::fix_modes;
+pub use fopen_flags::FopenFlags;
 pub use full_opening_tag::FullOpeningTag;
 pub use function_declaration::FunctionDeclaration;
+pub use function_to_constant::FunctionToConstant;
+pub use get_class_to_class_keyword::GetClassToClassKeyword;
 pub use heredoc_closing_marker::HeredocClosingMarker;
 pub use heredoc_to_nowdoc::HeredocToNowdoc;
+pub use implode_call::ImplodeCall;
 pub use include::Include;
 pub use increment_style::IncrementStyle;
 pub use indentation_type::IndentationType;
 pub use integer_literal_case::IntegerLiteralCase;
+pub use is_null::IsNull;
 pub use lambda_not_used_import::LambdaNotUsedImport;
 pub use line_ending::LineEnding;
 pub use linebreak_after_opening_tag::LinebreakAfterOpeningTag;
 pub use list_syntax::ListSyntax;
+pub use logical_operators::LogicalOperators;
+pub use long_to_shorthand_operator::LongToShorthandOperator;
 pub use lowercase_cast::LowercaseCast;
 pub use lowercase_keywords::LowercaseKeywords;
 pub use lowercase_static_reference::LowercaseStaticReference;
 pub use magic_constant_casing::MagicConstantCasing;
 pub use magic_method_casing::MagicMethodCasing;
+pub use mb_str_functions::MbStrFunctions;
 pub use method_chaining_indentation::MethodChainingIndentation;
+pub use modernize_strpos::ModernizeStrpos;
+pub use modernize_types_casting::ModernizeTypesCasting;
 pub use modifier_keywords::ModifierKeywords;
 pub use multiline_comment_opening_closing::MultilineCommentOpeningClosing;
 pub use multiline_promoted_properties::MultilinePromotedProperties;
@@ -229,6 +278,7 @@ pub use multiline_whitespace_before_semicolons::MultilineWhitespaceBeforeSemicol
 pub use native_function_casing::NativeFunctionCasing;
 pub use native_type_declaration_casing::NativeTypeDeclarationCasing;
 pub use new_with_parentheses::NewWithParentheses;
+pub use no_alias_functions::NoAliasFunctions;
 pub use no_alias_language_construct_call::NoAliasLanguageConstructCall;
 pub use no_alternative_syntax::NoAlternativeSyntax;
 pub use no_binary_string::NoBinaryString;
@@ -259,7 +309,10 @@ pub use no_unset_cast::NoUnsetCast;
 pub use no_unused_imports::NoUnusedImports;
 pub use no_useless_else::NoUselessElse;
 pub use no_useless_nullsafe_operator::NoUselessNullsafeOperator;
+pub use no_useless_printf::NoUselessPrintf;
 pub use no_useless_return::NoUselessReturn;
+pub use no_useless_sprintf::NoUselessSprintf;
+pub(crate) use no_useless_sprintf::plain_format_call;
 pub use no_whitespace_before_comma_in_array::NoWhitespaceBeforeCommaInArray;
 pub use no_whitespace_in_blank_line::NoWhitespaceInBlankLine;
 pub use no_whitespace_in_empty_array::NoWhitespaceInEmptyArray;
@@ -305,9 +358,13 @@ pub use phpdoc_types::PhpdocTypes;
 pub use phpdoc_types_order::PhpdocTypesOrder;
 pub use phpdoc_var_annotation_correct_order::PhpdocVarAnnotationCorrectOrder;
 pub use phpdoc_var_without_name::PhpdocVarWithoutName;
+pub use pow_to_exponentiation::PowToExponentiation;
+pub use random_api_migration::RandomApiMigration;
+pub use regular_callable_call::RegularCallableCall;
 pub use return_type_declaration::ReturnTypeDeclaration;
 pub use self_static_accessor::SelfStaticAccessor;
 pub use semicolon_after_instruction::SemicolonAfterInstruction;
+pub use set_type_to_cast::SetTypeToCast;
 pub use short_scalar_cast::ShortScalarCast;
 pub use simple_to_complex_string_variable::SimpleToComplexStringVariable;
 pub use simplified_null_return::SimplifiedNullReturn;
@@ -325,12 +382,17 @@ pub use space_after_semicolon::SpaceAfterSemicolon;
 pub use spaces_inside_parentheses::SpacesInsideParentheses;
 pub use standardize_increment::StandardizeIncrement;
 pub use standardize_not_equals::StandardizeNotEquals;
+pub use static_lambda::StaticLambda;
+pub use strict_comparison::StrictComparison;
+pub use strict_param::StrictParam;
 pub use string_implicit_backslashes::StringImplicitBackslashes;
+pub use string_line_ending::StringLineEnding;
 pub use switch_case_semicolon_to_colon::SwitchCaseSemicolonToColon;
 pub use switch_case_space::SwitchCaseSpace;
 pub use switch_continue_to_break::SwitchContinueToBreak;
 pub use ternary_operator_spaces::TernaryOperatorSpaces;
 pub(crate) use ternary_operator_spaces::{is_nullable_type, is_type_colon};
+pub use ternary_to_elvis_operator::TernaryToElvisOperator;
 pub use ternary_to_null_coalescing::TernaryToNullCoalescing;
 pub use trailing_comma_in_multiline::TrailingCommaInMultiline;
 pub use trim_array_spaces::TrimArraySpaces;
@@ -348,6 +410,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
     let mut fixers: Vec<Box<dyn Fixer>> = vec![
         Box::new(AlignMultilineComment),
         Box::new(ArrayIndentation),
+        Box::new(ArrayPush),
         Box::new(ArraySyntax),
         Box::new(AssignNullCoalescingToCoalesceEqual),
         Box::new(AttributeBlockNoSpaces),
@@ -365,13 +428,18 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(CleanNamespace),
         Box::new(CombineConsecutiveIssets),
         Box::new(CombineConsecutiveUnsets),
+        Box::new(CombineNestedDirname),
         Box::new(CompactNullableTypeDeclaration),
         Box::new(ConcatSpace),
         Box::new(ConstantCase::default()),
         Box::new(ControlStructureBraces),
         Box::new(ControlStructureContinuationPosition),
+        Box::new(DateTimeCreateFromFormatCall),
+        Box::new(DateTimeImmutable),
         Box::new(DeclareEqualNormalize),
         Box::new(DeclareParentheses),
+        Box::new(DeclareStrictTypes),
+        Box::new(DirConstant),
         Box::new(DoctrineAnnotationArrayAssignment),
         Box::new(DoctrineAnnotationBraces),
         Box::new(DoctrineAnnotationIndentation),
@@ -381,25 +449,37 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(EmptyLoopBody),
         Box::new(EmptyLoopCondition),
         Box::new(Encoding),
+        Box::new(ErrorSuppression),
         Box::new(ExplicitIndirectVariable),
+        Box::new(FopenFlagOrder),
+        Box::new(FopenFlags),
         Box::new(FullOpeningTag),
         Box::new(FunctionDeclaration),
+        Box::new(FunctionToConstant),
+        Box::new(GetClassToClassKeyword),
         Box::new(HeredocClosingMarker),
         Box::new(HeredocToNowdoc),
+        Box::new(ImplodeCall),
         Box::new(Include),
         Box::new(IncrementStyle),
         Box::new(IndentationType),
         Box::new(IntegerLiteralCase),
+        Box::new(IsNull),
         Box::new(LambdaNotUsedImport),
         Box::new(LineEnding),
         Box::new(LinebreakAfterOpeningTag),
         Box::new(ListSyntax),
+        Box::new(LogicalOperators),
+        Box::new(LongToShorthandOperator),
         Box::new(LowercaseCast),
         Box::new(LowercaseKeywords),
         Box::new(LowercaseStaticReference),
         Box::new(MagicConstantCasing),
         Box::new(MagicMethodCasing),
+        Box::new(MbStrFunctions),
         Box::new(MethodChainingIndentation),
+        Box::new(ModernizeStrpos),
+        Box::new(ModernizeTypesCasting),
         Box::new(ModifierKeywords),
         Box::new(MultilineCommentOpeningClosing),
         Box::new(MultilinePromotedProperties),
@@ -407,6 +487,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NativeFunctionCasing),
         Box::new(NativeTypeDeclarationCasing),
         Box::new(NewWithParentheses),
+        Box::new(NoAliasFunctions),
         Box::new(NoAliasLanguageConstructCall),
         Box::new(NoAlternativeSyntax),
         Box::new(NoBinaryString),
@@ -437,7 +518,9 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoUnusedImports),
         Box::new(NoUselessElse),
         Box::new(NoUselessNullsafeOperator),
+        Box::new(NoUselessPrintf),
         Box::new(NoUselessReturn),
+        Box::new(NoUselessSprintf),
         Box::new(NoWhitespaceBeforeCommaInArray),
         Box::new(NoWhitespaceInBlankLine),
         Box::new(NoWhitespaceInEmptyArray),
@@ -483,9 +566,13 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocTypesOrder),
         Box::new(PhpdocVarAnnotationCorrectOrder),
         Box::new(PhpdocVarWithoutName),
+        Box::new(PowToExponentiation),
+        Box::new(RandomApiMigration),
+        Box::new(RegularCallableCall),
         Box::new(ReturnTypeDeclaration),
         Box::new(SelfStaticAccessor),
         Box::new(SemicolonAfterInstruction),
+        Box::new(SetTypeToCast),
         Box::new(ShortScalarCast),
         Box::new(SimpleToComplexStringVariable),
         Box::new(SimplifiedNullReturn),
@@ -503,11 +590,16 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SpacesInsideParentheses),
         Box::new(StandardizeIncrement),
         Box::new(StandardizeNotEquals),
+        Box::new(StaticLambda),
+        Box::new(StrictComparison),
+        Box::new(StrictParam),
         Box::new(StringImplicitBackslashes),
+        Box::new(StringLineEnding),
         Box::new(SwitchCaseSemicolonToColon),
         Box::new(SwitchCaseSpace),
         Box::new(SwitchContinueToBreak),
         Box::new(TernaryOperatorSpaces),
+        Box::new(TernaryToElvisOperator),
         Box::new(TernaryToNullCoalescing),
         Box::new(TrailingCommaInMultiline),
         Box::new(TrimArraySpaces),

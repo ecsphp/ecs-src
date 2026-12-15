@@ -10,6 +10,10 @@ pub trait Fixer: Send + Sync {
     fn source_url(&self) -> String;
     /// PHP-CS-Fixer's getPriority(): higher runs first.
     fn priority(&self) -> i32;
+    /// The rule can change what the code does, so it only runs when a config lists it.
+    fn is_risky(&self) -> bool {
+        false
+    }
     /// Mutates the stream and reports whether it changed anything.
     fn fix(&self, s: &mut Stream) -> bool;
 }

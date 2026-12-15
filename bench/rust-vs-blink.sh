@@ -82,7 +82,7 @@ else
     fail "corpus not found: $CORPUS"
 fi
 
-"$WORKDIR/ecs-rust" list-checkers | jq -R . | jq -s '{rules: .}' > "$WORKDIR/blink.json"
+"$WORKDIR/ecs-rust" list-checkers | jq -R . | jq -s '{rules: .}' > "$WORKDIR/rules.json"
 
 echo "==> checking that both tools fix the corpus the same way" >&2
 for tool in blink ecs-rust; do
@@ -93,18 +93,18 @@ for tool in blink ecs-rust; do
     "$REPO_ROOT/rust/bin/neutralize.sh" "$WORKDIR/fix-$tool"
 done
 # blink lints each fixed file with $BLINK_PHP; ecs-rust does not lint
-BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/blink.json" --fix --no-diffs "$WORKDIR"/fix-blink/* >/dev/null || true
-"$WORKDIR/ecs-rust" fix "$WORKDIR"/fix-ecs-rust/* >/dev/null
+BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/rules.json" --fix --no-diffs "$WORKDIR"/fix-blink/* >/dev/null || true
+"$WORKDIR/ecs-rust" fix --config "$WORKDIR/rules.json" "$WORKDIR"/fix-ecs-rust/* >/dev/null
 diff -rq "$WORKDIR/fix-blink" "$WORKDIR/fix-ecs-rust" >&2 || fail "blink and ecs-rust fix the corpus differently"
 
-summary=$("$WORKDIR/ecs-rust" check "${paths[@]}" | tail -n 1 || true)
+summary=$("$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${paths[@]}" | tail -n 1 || true)
 fixed=("$WORKDIR"/fix-ecs-rust/*)
 # some rules make work for rules that ran before them
 for _ in 1 2 3 4 5; do
-    if "$WORKDIR/ecs-rust" check "${fixed[@]}" >/dev/null; then break; fi
-    "$WORKDIR/ecs-rust" fix "${fixed[@]}" >/dev/null
+    if "$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${fixed[@]}" >/dev/null; then break; fi
+    "$WORKDIR/ecs-rust" fix --config "$WORKDIR/rules.json" "${fixed[@]}" >/dev/null
 done
-left=$("$WORKDIR/ecs-rust" check "${fixed[@]}" | tail -n 1 || true)
+left=$("$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${fixed[@]}" | tail -n 1 || true)
 echo "==> $RUNS runs each" >&2
 echo
 echo "corpus: $label ($summary; timed on the fixed copy: $left)"
@@ -128,8 +128,8 @@ import os, statistics, subprocess, sys, time
 
 workdir, runs, paths = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
 commands = {
-    "blink": [f"{workdir}/blink", "--config", f"{workdir}/blink.json", "--no-diffs", *paths],
-    "ecs-rust": [f"{workdir}/ecs-rust", "check", *paths],
+    "blink": [f"{workdir}/blink", "--config", f"{workdir}/rules.json", "--no-diffs", *paths],
+    "ecs-rust": [f"{workdir}/ecs-rust", "check", "--config", f"{workdir}/rules.json", *paths],
 }
 
 

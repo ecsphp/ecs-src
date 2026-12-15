@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use ecs_rust::{rules, runner};
+use ecs_rust::{config, rules, runner};
 
-const USAGE: &str = "usage: ecs-rust <check|fix> <path>...\n       ecs-rust list-checkers";
+const USAGE: &str =
+    "usage: ecs-rust <check|fix> [--config <json file>] <path>...\n       ecs-rust list-checkers";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -11,10 +12,9 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let fixers = rules::all();
     let write = match cmd.as_str() {
         "list-checkers" => {
-            for f in &fixers {
+            for f in rules::all() {
                 println!("{}", f.name());
             }
             return ExitCode::SUCCESS;
@@ -26,7 +26,22 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let paths: Vec<PathBuf> = args[1..].iter().map(PathBuf::from).collect();
+    let (fixers, paths) = match args[1..].split_first() {
+        Some((option, rest)) if option == "--config" && !rest.is_empty() => {
+            let config = std::fs::read_to_string(&rest[0])
+                .map_err(|e| e.to_string())
+                .and_then(|json| config::fixers(&json));
+            match config {
+                Ok(fixers) => (fixers, &rest[1..]),
+                Err(e) => {
+                    eprintln!("error: {}: {e}", rest[0]);
+                    return ExitCode::from(2);
+                }
+            }
+        }
+        _ => (config::default_fixers(), &args[1..]),
+    };
+    let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
     if paths.is_empty() {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
