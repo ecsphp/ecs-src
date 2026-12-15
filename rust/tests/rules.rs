@@ -4,7 +4,7 @@ use ecs_rust::config::default_fixers;
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
     ArrayPush, BlankLineAfterOpeningTag, ClassAttributesSeparation, CombineNestedDirname,
-    ConstantCase, ControlStructureBraces, DoctrineAnnotationArrayAssignment,
+    ConstantCase, ControlStructureBraces, DeclareStrictTypes, DoctrineAnnotationArrayAssignment,
     DoctrineAnnotationBraces, DoctrineAnnotationIndentation, DoctrineAnnotationSpaces, Elseif,
     EmptyLoopCondition, FullOpeningTag, FunctionToConstant, ImplodeCall, IsNull,
     LambdaNotUsedImport, LinebreakAfterOpeningTag, LowercaseCast, LowercaseKeywords,
@@ -1019,5 +1019,18 @@ fn get_class_without_arguments_is_self() {
         &FunctionToConstant,
         "<?php class A { function b() { return get_class() . \\get_class( ); } }",
         "<?php class A { function b() { return self::class . self::class; } }",
+    );
+}
+
+#[test]
+fn strict_types_stays_the_first_statement() {
+    assert_fixes(
+        &DeclareStrictTypes,
+        "#!/usr/bin/env php\n<?php\necho 1;\n",
+        "#!/usr/bin/env php\n<?php declare(strict_types=1);\necho 1;\n",
+    );
+    assert_keeps(
+        &DeclareStrictTypes,
+        "#!/usr/bin/env php\n<html><?php\necho 1;\n",
     );
 }

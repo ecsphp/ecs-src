@@ -282,8 +282,12 @@ impl Stream {
                 _ => {}
             }
         }
-        let shebang =
-            || self.toks[0].kind == Kind::InlineHtml && self.toks[0].value.starts_with(b"#!");
+        let shebang = || {
+            let t = &self.toks[0];
+            let is_line =
+                t.value.iter().filter(|&&c| c == b'\n').count() <= 1 && t.value.ends_with(b"\n");
+            t.kind == Kind::InlineHtml && t.value.starts_with(b"#!") && is_line
+        };
         opens == 1 && (html == 0 || (html == 1 && shebang()))
     }
 

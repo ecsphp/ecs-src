@@ -62,7 +62,7 @@ if [ "$mutate" = 1 ]; then
         s/^(\s*)(return|throw|break)\b/$1\$i--; $2/ if $. % 19 == 0;
         s/^(\s*)echo /$1print / if $. % 2 == 0;
         s/^(\s{8,})\}$/$1\}\n$1\$a = \$a ?? 5;\n$1\$b->c[1] += 1;\n$1unset(\$a); unset(\$b, \$c);\n$1\{ die(); }/ if $. % 29 == 0;
-        s/(?<!fn )(?<!function )(?<!use )\(\$(\w+)\)/(isset(\$$1) ? \$$1 : 1)/ if $. % 13 == 0;
+        s/\(\$(\w+)\)/(isset(\$$1) ? \$$1 : 1)/ if $. % 13 == 0 && !/\b(fn|function|use)\b/i;
         s/if \((\$\w+)\) /if (isset($1) && isset(\$b[0]) && isset(\$c)) /;
         s/\{\@(link|see|inheritdoc)(.*?)\}/{{ \@$1 $2 }}/gi if $. % 2 == 0;
         s/\@return (self|static|\$this)\b/\@return \@$1/ if $. % 2 == 0;
@@ -102,7 +102,7 @@ if [ "$mutate" = 1 ]; then
         s/(?<=\w)\\(?=\w)/ \\ /g if $. % 5 == 0 && /^(use|namespace) /;
         s/, (?=\S)/,/g if $. % 3 == 2;
         s/\b(require|include)(_once)? /$1$2  /;
-        s/(\x27[\w ]+)(?=\x27)/$1\xc2\xa0\\\\\$a/ if $. % 23 == 4 && !m{["\\]|<<<};
+        s/(\x27[\w ]+)(?=\x27)/$1\xc2\xa0\\\\\$a/ if $. % 23 == 4 && !m{["\\]|<<<|call_user_func};
         s/(?<=\w) (?=\w+ \w+\.$)/\xe2\x80\x8b/ if $. % 7 == 1;
         s/(?<!\\)\x27([\w ]+)\x27/"$1"/g if $. % 2 == 0 && !m{["\\]};
         s/(?<=[ (])(["\x27])(?=\w)/b$1/g if $. % 9 == 0;
