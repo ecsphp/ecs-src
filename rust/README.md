@@ -10,6 +10,7 @@ Fixers work on a flat token stream shaped like PHP's `token_get_all`, the same m
 - `src/lexer.rs` - lossless PHP tokenizer, port of `blink/internal/lexer`
 - `src/stream.rs` - mutable token stream, port of `blink/internal/tokens`
 - `src/fixer.rs` - `Fixer` trait and priority-ordered `apply`
+- `src/config.rs` - the rules to run
 - `src/rules/` - ported fixers, registered in `rules::all()`
 
 Token values are bytes, not `String`, so non-UTF-8 files round-trip unchanged.
@@ -20,14 +21,30 @@ Token values are bytes, not `String`, so non-UTF-8 files round-trip unchanged.
 cargo build --release
 target/release/ecs-rust check src tests
 target/release/ecs-rust fix src tests
+target/release/ecs-rust fix --config rules.json src tests
 target/release/ecs-rust list-checkers
 ```
 
+With a config, only the rules it lists run. It is blink's format, but any key other than `rules` is an error:
+
+```json
+{"rules": ["PhpCsFixer\\Fixer\\Strict\\StrictComparisonFixer"]}
+```
+
+Without one, all rules run except the risky ones, which can change what code does.
+
 ## Ported fixers
 
+- `PhpCsFixer\Fixer\Alias\ArrayPushFixer`
 - `PhpCsFixer\Fixer\Alias\BacktickToShellExecFixer`
+- `PhpCsFixer\Fixer\Alias\MbStrFunctionsFixer`
+- `PhpCsFixer\Fixer\Alias\ModernizeStrposFixer`
+- `PhpCsFixer\Fixer\Alias\NoAliasFunctionsFixer`
 - `PhpCsFixer\Fixer\Alias\NoAliasLanguageConstructCallFixer`
 - `PhpCsFixer\Fixer\Alias\NoMixedEchoPrintFixer`
+- `PhpCsFixer\Fixer\Alias\PowToExponentiationFixer`
+- `PhpCsFixer\Fixer\Alias\RandomApiMigrationFixer`
+- `PhpCsFixer\Fixer\Alias\SetTypeToCastFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\NoMultilineWhitespaceAroundDoubleArrowFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceBeforeCommaInArrayFixer`
@@ -54,6 +71,7 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\Casing\NativeTypeDeclarationCasingFixer`
 - `PhpCsFixer\Fixer\CastNotation\CastSpacesFixer`
 - `PhpCsFixer\Fixer\CastNotation\LowercaseCastFixer`
+- `PhpCsFixer\Fixer\CastNotation\ModernizeTypesCastingFixer`
 - `PhpCsFixer\Fixer\CastNotation\NoShortBoolCastFixer`
 - `PhpCsFixer\Fixer\CastNotation\NoUnsetCastFixer`
 - `PhpCsFixer\Fixer\CastNotation\ShortScalarCastFixer`
@@ -68,6 +86,7 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\ClassNotation\SelfStaticAccessorFixer`
 - `PhpCsFixer\Fixer\ClassNotation\SingleClassElementPerStatementFixer`
 - `PhpCsFixer\Fixer\ClassNotation\SingleTraitInsertPerStatementFixer`
+- `PhpCsFixer\Fixer\ClassUsage\DateTimeImmutableFixer`
 - `PhpCsFixer\Fixer\Comment\MultilineCommentOpeningClosingFixer`
 - `PhpCsFixer\Fixer\Comment\NoEmptyCommentFixer`
 - `PhpCsFixer\Fixer\Comment\NoTrailingWhitespaceInCommentFixer`
@@ -91,13 +110,22 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\DoctrineAnnotation\DoctrineAnnotationBracesFixer`
 - `PhpCsFixer\Fixer\DoctrineAnnotation\DoctrineAnnotationIndentationFixer`
 - `PhpCsFixer\Fixer\DoctrineAnnotation\DoctrineAnnotationSpacesFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\CombineNestedDirnameFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\DateTimeCreateFromFormatCallFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\FopenFlagOrderFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\FopenFlagsFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\ImplodeCallFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\LambdaNotUsedImportFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\MultilinePromotedPropertiesFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\NoSpacesAfterFunctionNameFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\NoUselessPrintfFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\NoUselessSprintfFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\NullableTypeDeclarationForDefaultNullValueFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\RegularCallableCallFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\SingleLineThrowFixer`
+- `PhpCsFixer\Fixer\FunctionNotation\StaticLambdaFixer`
 - `PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer`
 - `PhpCsFixer\Fixer\Import\NoUnneededImportAliasFixer`
 - `PhpCsFixer\Fixer\Import\NoUnusedImportsFixer`
@@ -107,7 +135,12 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\LanguageConstruct\CombineConsecutiveUnsetsFixer`
 - `PhpCsFixer\Fixer\LanguageConstruct\DeclareEqualNormalizeFixer`
 - `PhpCsFixer\Fixer\LanguageConstruct\DeclareParenthesesFixer`
+- `PhpCsFixer\Fixer\LanguageConstruct\DirConstantFixer`
+- `PhpCsFixer\Fixer\LanguageConstruct\ErrorSuppressionFixer`
 - `PhpCsFixer\Fixer\LanguageConstruct\ExplicitIndirectVariableFixer`
+- `PhpCsFixer\Fixer\LanguageConstruct\FunctionToConstantFixer`
+- `PhpCsFixer\Fixer\LanguageConstruct\GetClassToClassKeywordFixer`
+- `PhpCsFixer\Fixer\LanguageConstruct\IsNullFixer`
 - `PhpCsFixer\Fixer\LanguageConstruct\NullableTypeDeclarationFixer`
 - `PhpCsFixer\Fixer\ListNotation\ListSyntaxFixer`
 - `PhpCsFixer\Fixer\NamespaceNotation\BlankLineAfterNamespaceFixer`
@@ -117,6 +150,8 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\Operator\AssignNullCoalescingToCoalesceEqualFixer`
 - `PhpCsFixer\Fixer\Operator\ConcatSpaceFixer`
 - `PhpCsFixer\Fixer\Operator\IncrementStyleFixer`
+- `PhpCsFixer\Fixer\Operator\LogicalOperatorsFixer`
+- `PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer`
 - `PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer`
 - `PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer`
 - `PhpCsFixer\Fixer\Operator\NoUselessNullsafeOperatorFixer`
@@ -125,6 +160,7 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer`
 - `PhpCsFixer\Fixer\Operator\StandardizeNotEqualsFixer`
 - `PhpCsFixer\Fixer\Operator\TernaryOperatorSpacesFixer`
+- `PhpCsFixer\Fixer\Operator\TernaryToElvisOperatorFixer`
 - `PhpCsFixer\Fixer\Operator\TernaryToNullCoalescingFixer`
 - `PhpCsFixer\Fixer\Operator\UnaryOperatorSpacesFixer`
 - `PhpCsFixer\Fixer\PhpTag\BlankLineAfterOpeningTagFixer`
@@ -174,12 +210,16 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer`
 - `PhpCsFixer\Fixer\Semicolon\SemicolonAfterInstructionFixer`
 - `PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer`
+- `PhpCsFixer\Fixer\Strict\DeclareStrictTypesFixer`
+- `PhpCsFixer\Fixer\Strict\StrictComparisonFixer`
+- `PhpCsFixer\Fixer\Strict\StrictParamFixer`
 - `PhpCsFixer\Fixer\StringNotation\HeredocClosingMarkerFixer`
 - `PhpCsFixer\Fixer\StringNotation\HeredocToNowdocFixer`
 - `PhpCsFixer\Fixer\StringNotation\NoBinaryStringFixer`
 - `PhpCsFixer\Fixer\StringNotation\SimpleToComplexStringVariableFixer`
 - `PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer`
 - `PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer`
+- `PhpCsFixer\Fixer\StringNotation\StringLineEndingFixer`
 - `PhpCsFixer\Fixer\Whitespace\ArrayIndentationFixer`
 - `PhpCsFixer\Fixer\Whitespace\BlankLineBeforeStatementFixer`
 - `PhpCsFixer\Fixer\Whitespace\BlankLineBetweenImportGroupsFixer`
@@ -198,7 +238,7 @@ target/release/ecs-rust list-checkers
 ## Adding a fixer
 
 1. Port the blink rule from `blink/internal/fixer/rules/` to `src/rules/<name>.rs`, implementing `Fixer` with the priority from blink's `priorities.go`.
-2. Register it in `src/rules/mod.rs`.
+2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true.
 3. Run `bin/blink-cases.sh` (needs `go` and `jq`): it adds every source in blink's tests for the rule, with blink's result, to `tests/blink_cases.rs`.
 4. Extend the mutation in `bin/parity.sh` so the rule has work to do.
 

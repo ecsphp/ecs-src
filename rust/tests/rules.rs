@@ -1,19 +1,21 @@
 //! Port of blink's rule tests for the fixers ported so far.
 
+use ecs_rust::config::default_fixers;
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
-    BlankLineAfterOpeningTag, ClassAttributesSeparation, ConstantCase, ControlStructureBraces,
-    DoctrineAnnotationArrayAssignment, DoctrineAnnotationBraces, DoctrineAnnotationIndentation,
-    DoctrineAnnotationSpaces, Elseif, EmptyLoopCondition, FullOpeningTag, LambdaNotUsedImport,
+    ArrayPush, BlankLineAfterOpeningTag, ClassAttributesSeparation, CombineNestedDirname,
+    ConstantCase, ControlStructureBraces, DoctrineAnnotationArrayAssignment,
+    DoctrineAnnotationBraces, DoctrineAnnotationIndentation, DoctrineAnnotationSpaces, Elseif,
+    EmptyLoopCondition, FullOpeningTag, ImplodeCall, IsNull, LambdaNotUsedImport,
     LinebreakAfterOpeningTag, LowercaseCast, LowercaseKeywords, LowercaseStaticReference,
-    MagicConstantCasing, MagicMethodCasing, MultilinePromotedProperties,
+    MagicConstantCasing, MagicMethodCasing, MbStrFunctions, MultilinePromotedProperties,
     MultilineWhitespaceBeforeSemicolons, NoLeadingNamespaceWhitespace,
     NoSinglelineWhitespaceBeforeSemicolons, NoSuperfluousElseif, NoTrailingWhitespace,
-    NoUselessElse, NoUselessReturn, NoWhitespaceInBlankLine, NumericLiteralSeparator,
-    ObjectOperatorWithoutWhitespace, OrderedTypes, PhpUnitMethodCasing, PhpdocTagType,
-    SemicolonAfterInstruction, ShortScalarCast, SimpleToComplexStringVariable,
-    SimplifiedNullReturn, SingleBlankLineAtEof, SingleImportPerStatement, StandardizeNotEquals,
-    StringImplicitBackslashes, all,
+    NoUselessElse, NoUselessPrintf, NoUselessReturn, NoUselessSprintf, NoWhitespaceInBlankLine,
+    NumericLiteralSeparator, ObjectOperatorWithoutWhitespace, OrderedTypes, PhpUnitMethodCasing,
+    PhpdocTagType, RegularCallableCall, SemicolonAfterInstruction, ShortScalarCast,
+    SimpleToComplexStringVariable, SimplifiedNullReturn, SingleBlankLineAtEof,
+    SingleImportPerStatement, StandardizeNotEquals, StrictParam, StringImplicitBackslashes, all,
 };
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
@@ -115,14 +117,17 @@ fn single_blank_line_at_eof() {
 #[test]
 fn shell_exec_command_is_left_alone() {
     let cmd = "<?php\n\n$a = `echo STRLEN(1) TRUE a=b ECHO \"x\"   \n  next`;\n";
-    for f in all() {
+    for f in default_fixers() {
         assert_keeps(f.as_ref(), cmd);
     }
 }
 
 #[test]
 fn all_rules_run_in_priority_order() {
-    let (after, applied) = fix_source(&all(), b"<?php\nIF ($a) {   \n    RETURN 1;\n}\n\n\n");
+    let (after, applied) = fix_source(
+        &default_fixers(),
+        b"<?php\nIF ($a) {   \n    RETURN 1;\n}\n\n\n",
+    );
     assert_eq!(
         String::from_utf8(after).unwrap(),
         "<?php\n\nif ($a) {\n    return 1;\n}\n"
@@ -648,7 +653,8 @@ fn semicolon_after_instruction() {
 
 mod blink_cases;
 
-/// Sources that blink, like PHP-CS-Fixer, turns into different or invalid code.
+/// Sources that blink, like PHP-CS-Fixer, turns into different or invalid code,
+/// or that it does not fix in full.
 #[rustfmt::skip]
 const BROKEN_BY_BLINK: &[&[u8]] = &[
     b"<?php\ndo {\n} while (true) ?>\n",
@@ -658,6 +664,21 @@ const BROKEN_BY_BLINK: &[&[u8]] = &[
     b"<?php\n<<<EOD\n\\$v\n\\\\$v\n\\{$v}\n\\\\{$v}\n\\n\n\\\\n\n\\b\n\\\\b\n\\\\\\b\n\\\\\\\\b\n\\\\\\\\\\b\n\\\\\\\\\\\\b\n\\\\\\\\\\\\\\b\nEOD;",
     b"<?php\n<<<EOD\n\\$v\n\\\\$v\n\\{$v}\n\\\\{$v}\n\\n\n\\\\n\n\\b\n\\b\n\\\\\\b\n\\\\\\b\n\\\\\\\\\\b\n\\\\\\\\\\b\n\\\\\\\\\\\\\\b\nEOD;",
     b"<?php\n/** @A(x=\"a\\\"b=c\", y=1) */\nclass C {}\n",
+    b"<?php implode($a, ', ' . $b);",
+    b"<?php dirname(dirname($a), 0x2);",
+    b"<?php dirname(dirname($b, 017));",
+    b"<?php dirname(dirname($b, 0777777777777777777777));",
+    b"<?php dirname(dirname($b, 0b11));",
+    b"<?php dirname(dirname($b, 1_000));",
+    b"<?php dirname(dirname($b, 9223372036854775807));",
+    b"<?php\n$x = pow(pow(-1, 2), pow(-3, 4));\n$x = pow(pow(1, -2), 3);\n$x = pow(1, pow(2, pow(-3, 4)));",
+    b"<?php\n$x = A::{'b'}() ? A::{'b'}() : 1;\n$y = A::{'b'} ? A::{'b'} : 1;\n$z = A::{'b'}::C ?  : 1;\n$w = $a-> {'b'} ? $a-> {'b'} : 1;\n$v = $c . A::{'b'} ? 1 : 2;\n",
+    b"<?php\n$x = A::{'b'}() ? A::{'b'}() : 1;\n$y = A::{'b'} ? A::{'b'} : 1;\n$z = A::{'b'}::C ? A::{'b'}::C : 1;\n$w = $a-> {'b'} ? $a-> {'b'} : 1;\n$v = $c . A::{'b'} ? 1 : 2;\n",
+    b"<?php\n$x = A::{'b'}()::{'c'}::D ? A::{'b'}()::{'c'}::D : 1;\n$y = $c ?  : A::{'b'};\n$z = $c ?  : A::{'b'} ?>\n",
+    b"<?php\n$x = A::{'b'}()::{'c'}::D ? A::{'b'}()::{'c'}::D : 1;\n$y = $c ? $c : A::{'b'};\n$z = $c ? $c : A::{'b'} ?>\n",
+    b"<?php\nsettype($value, \"$type\");\nsettype($value, <<<'T'\nint\nT);\nsettype($value, 'int' . '');\nsettype($value, b'int');\nsettype($value, 'NULL');\nsettype($value, '\"int\"');",
+    b"<?php\n$a = [$o, \"m\"](function () {})->call($b);\n",
+    b"<?php $a = [$o, \"m\"](function () {})->call($b);",
 ];
 
 #[test]
@@ -856,4 +877,57 @@ fn single_import_per_statement_keeps_a_commented_group() {
         &SingleImportPerStatement,
         "<?php\nuse Foo\\{A, // first\n    B};\n",
     );
+}
+
+#[test]
+fn risky_rules_do_not_break_code() {
+    // blink writes "null === $a && $b"
+    assert_fixes(
+        &IsNull,
+        "<?php $x = is_null($a && $b);",
+        "<?php $x = null === ($a && $b);",
+    );
+    // blink writes "'x' . null === $a"
+    assert_fixes(
+        &IsNull,
+        "<?php $x = 'x' . is_null($a);",
+        "<?php $x = 'x' . (null === $a);",
+    );
+    // blink imports mb_strlen twice
+    assert_fixes(
+        &MbStrFunctions,
+        "<?php\nuse function mb_strlen;\nuse function strlen;\nstrlen($a);\n",
+        "<?php\nuse function mb_strlen;\nuse function strlen;\nmb_strlen($a);\n",
+    );
+    // blink moves the first string only
+    assert_keeps(&ImplodeCall, "<?php implode($a, ',' . $b);");
+    assert_keeps(&CombineNestedDirname, "<?php dirname(dirname($a), 0x2);");
+    // an argument after these is a fatal error
+    assert_keeps(&StrictParam, "<?php base64_decode(...$a);");
+    assert_keeps(&StrictParam, "<?php in_array(needle: $a, haystack: $b);");
+    assert_fixes(
+        &StrictParam,
+        "<?php in_array($a, $b,);",
+        "<?php in_array($a, $b, true,);",
+    );
+    // "%%" prints one "%"
+    assert_keeps(&NoUselessSprintf, "<?php $x = sprintf('100%%');");
+    assert_keeps(&NoUselessPrintf, "<?php printf('100%%');");
+    assert_keeps(
+        &NoUselessSprintf,
+        "<?php $x = sprintf($a ? 'b' : 'c') . 'd';",
+    );
+    assert_keeps(&RegularCallableCall, "<?php call_user_func('not a name');");
+}
+
+#[test]
+fn array_push_needs_one_value_and_no_result() {
+    assert_fixes(
+        &ArrayPush,
+        "<?php\narray_push($this->a['b'], $c);\n",
+        "<?php\n$this->a['b'][] = $c;\n",
+    );
+    assert_keeps(&ArrayPush, "<?php\n$count = array_push($a, $b);\n");
+    assert_keeps(&ArrayPush, "<?php\narray_push($a, $b, $c);\n");
+    assert_keeps(&ArrayPush, "<?php\narray_push($a, ...$b);\n");
 }

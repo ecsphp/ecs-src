@@ -1,6 +1,8 @@
 pub mod analysis;
+pub mod calls;
 pub mod class_elements;
 pub mod class_like;
+pub mod config;
 pub mod doc_lines;
 pub mod docblock;
 pub mod doctrine;
