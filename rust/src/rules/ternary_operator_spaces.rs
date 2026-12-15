@@ -30,7 +30,7 @@ impl Fixer for TernaryOperatorSpaces {
             } else {
                 s.is_punct(Some(i), b":")
                     && !is_type_colon(s, i)
-                    && !is_named_argument_colon(s, i)
+                    && !s.is_named_argument_colon(i)
                     && !ends_goto_label(s, i)
                     && !opens_alternative_syntax(s, i)
                     && !switch_colons
@@ -133,14 +133,6 @@ fn is_type_colon(s: &Stream, i: usize) -> bool {
         .iter()
         .any(|word| s.is_keyword(Some(p), word))
         || is_return_ref(p)
-}
-
-fn is_named_argument_colon(s: &Stream, i: usize) -> bool {
-    let name = s
-        .prev_meaningful(i)
-        .filter(|&p| matches!(s.kind(p), Kind::Ident | Kind::Keyword));
-    let before = name.and_then(|n| s.prev_meaningful(n));
-    s.is_punct(before, b",") || s.is_punct(before, b"(")
 }
 
 fn ends_goto_label(s: &Stream, i: usize) -> bool {

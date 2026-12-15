@@ -2,6 +2,7 @@ pub mod analysis;
 pub mod docblock;
 pub mod fixer;
 pub mod lexer;
+pub mod phpdoc_types;
 pub mod rules;
 pub mod runner;
 pub mod stream;
