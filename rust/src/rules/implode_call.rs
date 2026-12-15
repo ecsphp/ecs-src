@@ -1,4 +1,4 @@
-use crate::calls::{arguments, is_constant_string, is_global_call, punct, space};
+use crate::calls::{arguments, called_as, is_constant_string, is_global_call, punct, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -24,14 +24,16 @@ impl Fixer for ImplodeCall {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let original = s.tokens().to_vec();
+        let calls = called_as(s, b"implode");
+        let mut original: Option<Vec<Token>> = None;
         let mut changed = false;
-        for i in (1..s.len()).rev() {
-            if !s.at(i).value.eq_ignore_ascii_case(b"implode") || !is_global_call(s, i) {
+        for i in calls.into_iter().rev() {
+            if !is_global_call(s, i) {
                 continue;
             }
             let arguments = argument_ends(s, i);
             if let [(start, _)] = arguments[..] {
+                original.get_or_insert_with(|| s.tokens().to_vec());
                 let separator = Token::new(Kind::String, b"''");
                 s.insert_slice_at(start, vec![separator, punct(b","), space()]);
                 changed = true;
@@ -49,9 +51,12 @@ impl Fixer for ImplodeCall {
             let pieces = s.tokens()[start..=end].to_vec();
             if pieces.iter().any(|t| t.value.is_empty()) {
                 // PHP-CS-Fixer fails on nested calls, and ECS skips the file
-                *s = Stream::new(original);
+                if let Some(original) = original {
+                    *s = Stream::new(original);
+                }
                 return false;
             }
+            original.get_or_insert_with(|| s.tokens().to_vec());
             let moved = s.at(separator).clone();
             for j in start..=end {
                 s.clear(j);

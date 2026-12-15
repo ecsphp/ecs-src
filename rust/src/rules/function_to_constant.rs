@@ -1,4 +1,4 @@
-use crate::calls::{ident, is_global_call, punct};
+use crate::calls::{called, ident, is_global_call, punct};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -26,7 +26,7 @@ impl Fixer for FunctionToConstant {
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         // a call gets shorter or is left alone
-        for i in (0..s.len()).rev() {
+        for i in called(s, |_| true).into_iter().rev() {
             if let Some((start, end, constant)) = constant_call(s, i) {
                 s.replace_range(start, end, constant);
                 changed = true;

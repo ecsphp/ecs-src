@@ -1,6 +1,8 @@
 //! Calls of global functions, like PHP-CS-Fixer's FunctionsAnalyzer and
 //! ArgumentsAnalyzer.
 
+use std::cell::OnceCell;
+
 use crate::stream::Stream;
 use crate::token::{Kind, Token, split_binary_prefix};
 
@@ -40,6 +42,52 @@ impl Import {
     pub fn is_in(&self, scope: &Scope) -> bool {
         self.start >= scope.start && self.end <= scope.end
     }
+}
+
+/// What the questions about calls need to know of the whole file.
+pub struct CallIndex {
+    /// The names before a "(", in order
+    names: Vec<usize>,
+    /// Only files with a call that a rule looks for need these
+    scopes: OnceCell<Vec<Scope>>,
+    declared: OnceCell<Vec<usize>>,
+    imports: OnceCell<Vec<Import>>,
+}
+
+impl CallIndex {
+    pub fn new(s: &Stream) -> Self {
+        let mut names = Vec::new();
+        let mut last_name = None;
+        for (i, t) in s.tokens().iter().enumerate() {
+            if t.is_trivia() {
+                continue;
+            }
+            if let Some(name) = last_name
+                && t.is(Kind::Punct, b"(")
+            {
+                names.push(name);
+            }
+            last_name = (t.kind == Kind::Ident).then_some(i);
+        }
+        CallIndex {
+            names,
+            scopes: OnceCell::new(),
+            declared: OnceCell::new(),
+            imports: OnceCell::new(),
+        }
+    }
+}
+
+/// The names before a "(" that match, in order. They can name methods too, see
+/// is_global_call.
+pub fn called(s: &Stream, matches: impl Fn(&[u8]) -> bool) -> Vec<usize> {
+    let names = &s.call_index().names;
+    let names = names.iter().copied();
+    names.filter(|&i| matches(&s.at(i).value)).collect()
+}
+
+pub fn called_as(s: &Stream, function: &[u8]) -> Vec<usize> {
+    called(s, |name| name.eq_ignore_ascii_case(function))
 }
 
 pub fn punct(v: &[u8]) -> Token {
@@ -149,15 +197,11 @@ pub fn arguments(s: &Stream, open: usize, close: usize) -> Vec<(usize, usize)> {
 
 /// The next call of a global function whose name and "(" are in start..=end.
 pub fn find_call(s: &Stream, function: &[u8], start: usize, end: usize) -> Option<Call> {
-    let end = end.min(s.len().checked_sub(1)?);
-    for name in start..=end {
-        if s.kind(name) != Kind::Ident || !s.at(name).value.eq_ignore_ascii_case(function) {
-            continue;
-        }
-        let open = s
-            .next_meaningful(name)
-            .filter(|&open| open <= end && s.is_punct(Some(open), b"("));
-        if let Some(open) = open
+    let index = s.call_index();
+    let from = index.names.partition_point(|&name| name < start);
+    for &name in index.names[from..].iter().take_while(|&&name| name < end) {
+        if s.at(name).value.eq_ignore_ascii_case(function)
+            && let Some(open) = s.next_meaningful(name).filter(|&open| open <= end)
             && is_global_call(s, name)
         {
             return Some(Call {
@@ -205,7 +249,8 @@ pub fn is_global_call(s: &Stream, i: usize) -> bool {
         }
     }
 
-    let scopes = scopes(s);
+    let index = s.call_index();
+    let scopes = index.scopes.get_or_init(|| scopes(s));
     let current = scopes
         .iter()
         .find(|scope| (scope.start..=scope.end).contains(&i));
@@ -214,11 +259,16 @@ pub fn is_global_call(s: &Stream, i: usize) -> bool {
     let is_declared =
         |&d: &usize| d >= start && d <= end && s.at(d).value.eq_ignore_ascii_case(name);
     if !current.is_some_and(|scope| scope.is_global)
-        && declared_functions(s).iter().any(is_declared)
+        && index
+            .declared
+            .get_or_init(|| declared_functions(s))
+            .iter()
+            .any(is_declared)
     {
         return false;
     }
-    let import = imports(s).into_iter().find(|import| {
+    let imports = index.imports.get_or_init(|| imports(s));
+    let import = imports.iter().find(|import| {
         import.is_function
             && import.start >= start
             && import.end <= end

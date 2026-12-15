@@ -1,5 +1,5 @@
 use crate::calls::{
-    block_end, clear_space_next_to, ident, is_global_call, is_spread, punct, space,
+    block_end, called_as, clear_space_next_to, ident, is_global_call, is_spread, punct, space,
 };
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
@@ -26,6 +26,9 @@ impl Fixer for IsNull {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
+        if called_as(s, b"is_null").is_empty() {
+            return false;
+        }
         let mut changed = false;
         let mut i = 0;
         while i < s.len() {

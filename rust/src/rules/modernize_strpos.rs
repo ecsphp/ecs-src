@@ -1,4 +1,4 @@
-use crate::calls::{arguments, ident, is_global_call, punct, relex};
+use crate::calls::{arguments, called_as, ident, is_global_call, punct, relex};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -26,8 +26,8 @@ impl Fixer for ModernizeStrpos {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in (1..s.len()).rev() {
-            if !s.at(i).value.eq_ignore_ascii_case(b"strpos") || !is_global_call(s, i) {
+        for i in called_as(s, b"strpos").into_iter().rev() {
+            if !is_global_call(s, i) {
                 continue;
             }
             let open = s.next_meaningful(i);

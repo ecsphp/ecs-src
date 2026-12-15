@@ -1,4 +1,6 @@
-use crate::calls::{arguments, is_constant_string, is_global_call, is_spread, unwrap_call};
+use crate::calls::{
+    arguments, called_as, is_constant_string, is_global_call, is_spread, unwrap_call,
+};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -25,8 +27,8 @@ impl Fixer for NoUselessSprintf {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in (1..s.len()).rev() {
-            if let Some((open, close)) = plain_format_call(s, i, b"sprintf") {
+        for i in called_as(s, b"sprintf").into_iter().rev() {
+            if let Some((open, close)) = plain_format_call(s, i) {
                 unwrap_call(s, i, open, close);
                 changed = true;
             }
@@ -37,8 +39,8 @@ impl Fixer for NoUselessSprintf {
 
 /// The parentheses of the call at i when its only argument is a format that can
 /// stand alone.
-pub(crate) fn plain_format_call(s: &Stream, i: usize, function: &[u8]) -> Option<(usize, usize)> {
-    if !s.at(i).value.eq_ignore_ascii_case(function) || !is_global_call(s, i) {
+pub(crate) fn plain_format_call(s: &Stream, i: usize) -> Option<(usize, usize)> {
+    if !is_global_call(s, i) {
         return None;
     }
     let open = s.next_meaningful(i)?;

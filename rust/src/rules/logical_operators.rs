@@ -26,15 +26,12 @@ impl Fixer for LogicalOperators {
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {
-            let operator: &[u8] = match s.at(i).value.to_ascii_lowercase().as_slice() {
-                b"and" => b"&&",
-                b"or" => b"||",
-                _ => continue,
-            };
-            if s.is_any_keyword(Some(i), &[b"and", b"or"]) && !is_name(s, i) {
-                s.set(i, punct(operator));
-                changed = true;
+            if !s.is_any_keyword(Some(i), &[b"and", b"or"]) || is_name(s, i) {
+                continue;
             }
+            let is_and = s.at(i).value.eq_ignore_ascii_case(b"and");
+            s.set(i, punct(if is_and { b"&&" } else { b"||" }));
+            changed = true;
         }
         changed
     }

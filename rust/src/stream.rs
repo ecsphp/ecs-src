@@ -1,6 +1,10 @@
 //! Flat, mutable, index-addressable token stream: the PHP-CS-Fixer working
 //! model. Port of blink's `internal/tokens`.
 
+use std::cell::OnceCell;
+use std::rc::Rc;
+
+use crate::calls::CallIndex;
 use crate::lexer::lex;
 use crate::token::{Kind, Token};
 
@@ -11,6 +15,8 @@ pub struct Stream {
     toks: Vec<Token>,
     /// Lets clear_empty_tokens skip the scan when no empty value was written.
     may_have_empty: bool,
+    /// Built on demand, every change drops it.
+    call_index: OnceCell<Rc<CallIndex>>,
 }
 
 impl Stream {
@@ -18,6 +24,7 @@ impl Stream {
         Stream {
             toks,
             may_have_empty: true,
+            call_index: OnceCell::new(),
         }
     }
 
@@ -46,23 +53,24 @@ impl Stream {
     }
 
     pub fn set(&mut self, i: usize, t: Token) {
-        self.note_empty(&t.value);
+        self.note_change(&t.value);
         self.toks[i] = t;
     }
 
     /// Replaces only the value of the token at i, keeping its kind.
     pub fn set_value(&mut self, i: usize, v: impl Into<Vec<u8>>) {
         let v = v.into();
-        self.note_empty(&v);
+        self.note_change(&v);
         self.toks[i].value = v;
     }
 
     pub fn remove_at(&mut self, i: usize) {
+        self.call_index.take();
         self.toks.remove(i);
     }
 
     pub fn insert_at(&mut self, i: usize, t: Token) {
-        self.note_empty(&t.value);
+        self.note_change(&t.value);
         self.toks.insert(i, t);
     }
 
@@ -80,10 +88,12 @@ impl Stream {
         if repl.iter().any(|t| t.value.is_empty()) {
             self.may_have_empty = true;
         }
+        self.call_index.take();
         self.toks.splice(start..end, repl);
     }
 
-    fn note_empty(&mut self, v: &[u8]) {
+    fn note_change(&mut self, v: &[u8]) {
+        self.call_index.take();
         if v.is_empty() {
             self.may_have_empty = true;
         }
@@ -280,9 +290,21 @@ impl Stream {
     /// Drops empty tokens left by clearing, like Tokens::clearEmptyTokens.
     pub fn clear_empty_tokens(&mut self) {
         if self.may_have_empty {
+            let len = self.toks.len();
             self.toks.retain(|t| !t.value.is_empty());
+            if self.toks.len() != len {
+                self.call_index.take();
+            }
             self.may_have_empty = false;
         }
+    }
+
+    /// The calls in the file, found once until a token changes.
+    pub fn call_index(&self) -> Rc<CallIndex> {
+        let index = self
+            .call_index
+            .get_or_init(|| Rc::new(CallIndex::new(self)));
+        Rc::clone(index)
     }
 
     /// Concatenates every token value back into source.

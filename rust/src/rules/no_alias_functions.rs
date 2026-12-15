@@ -1,7 +1,6 @@
-use crate::calls::is_global_call;
+use crate::calls::{called, is_global_call};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::Kind;
 
 /// Calls functions by their main name, not by an alias.
 pub struct NoAliasFunctions;
@@ -25,10 +24,7 @@ impl Fixer for NoAliasFunctions {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in 0..s.len() {
-            if s.kind(i) != Kind::Ident {
-                continue;
-            }
+        for i in called(s, |_| true) {
             let name = s.at(i).value.to_ascii_lowercase();
             let alias = ALIASES.binary_search_by_key(&name.as_slice(), |(alias, _)| alias);
             if let Ok(alias) = alias
