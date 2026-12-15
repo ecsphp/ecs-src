@@ -4,6 +4,9 @@
 use crate::lexer::lex;
 use crate::token::{Kind, Token};
 
+/// One level of indentation.
+pub const INDENT: &[u8] = b"    ";
+
 pub struct Stream {
     toks: Vec<Token>,
     /// Lets clear_empty_tokens skip the scan when no empty value was written.
@@ -206,6 +209,16 @@ impl Stream {
         i.is_some_and(|i| {
             self.toks[i].kind == Kind::Keyword && self.toks[i].value.eq_ignore_ascii_case(name)
         })
+    }
+
+    /// The token at i is one of the punctuations.
+    pub fn is_any_punct(&self, i: Option<usize>, values: &[&[u8]]) -> bool {
+        values.iter().any(|v| self.is_punct(i, v))
+    }
+
+    /// The token at i is one of the keywords, in any case.
+    pub fn is_any_keyword(&self, i: Option<usize>, names: &[&[u8]]) -> bool {
+        names.iter().any(|name| self.is_keyword(i, name))
     }
 
     /// Index of the type in the cast opened by the "(" at i. Casts are not lexed

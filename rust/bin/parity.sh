@@ -29,6 +29,26 @@ done
 
 if [ "$mutate" = 1 ]; then
     find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+        s/^\}$/}\n?>\n<?= 1 ?>\n<?php/ if $. % 5 == 0;
+        s/^(\s*)\}$/$1\}\n$1while (next(\$a)) { }\n$1for (;;) { break; }\n$1do { \$i++; } while (true);\n$1\$b = `ls \$a`;/ if $. % 31 == 0;
+        s/^(\s*)\}$/$1\}\n$1if (\$a) { return 1; } else { foo(1, ); }\n$1if (\$a) { return 1; } elseif (\$b) echo 2;/ if $. % 37 == 0;
+        s/^(\s*)\}$/$1\}\n$1switch (\$a) { case 1 : break; default : }\n$1\$b = "\${a} $\${a}";/ if $. % 41 == 0;
+        s/^(\s*)\* \@(return|throws)(.*)$/$1* \@$2$3\n$1* \@param int \$x/ if $. % 3 == 0;
+        s/^(\s*)\* \@(deprecated|internal|see)(.*)$/$1* {\@$2$3}/ if $. % 2 == 1;
+        s/^(\s*)\/\*\*$/$1\/**\n$1 * {\@inheritdoc}\n$1 * \@covers Foo/ if $. % 5 == 0;
+        s/^final class/final readonly class/;
+        s/^(class|interface|trait) /readonly final  $1  /;
+        s/\bself::/static::/g if $. % 2 == 0;
+        s/ (implements|extends) (\w+)/ $1\n        $2/ if $. % 2 == 0;
+        s/^(\s*)(public|protected) (static )?function (\w+)\(/$1$3 $2 function  $4 ( /;
+        s/^(\s*)private function/$1function/;
+        s/^(\s*)(private|protected) (\$\w+);$/$1readonly $2 ?int $3, \$other;/;
+        s/\?(\w+) (\$\w+) = null/$1 $2 = null/ if $. % 2 == 0;
+        s/\?(\w+) (\$\w+)/null|$1 $2/ if $. % 3 == 0;
+        s/^(\s+)(->\w+\(.*)$/$1  $2/ if $. % 2 == 0;
+        s/^(\s+)(\x27.*),$/$1  $2/ if $. % 5 == 0;
+        s/^(\s+)([^\/]*\));$/$1$2\n$1;/ if $. % 7 == 0;
+        s/^(\s*)(return|throw|break)\b/$1\$i--; $2/ if $. % 19 == 0;
         s/^(\s*)echo /$1print / if $. % 2 == 0;
         s/^(\s*)\}$/$1\}\n$1\$a = \$a ?? 5;\n$1\$b->c[1] += 1;\n$1unset(\$a); unset(\$b, \$c);\n$1\{ die(); }/ if $. % 29 == 0;
         s/\(\$(\w+)\)/(isset(\$$1) ? \$$1 : 1)/ if $. % 13 == 0;

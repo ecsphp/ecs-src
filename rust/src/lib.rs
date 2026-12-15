@@ -1,6 +1,9 @@
 pub mod analysis;
+pub mod class_like;
+pub mod doc_lines;
 pub mod docblock;
 pub mod fixer;
+mod imports;
 pub mod lexer;
 pub mod phpdoc_types;
 pub mod rules;

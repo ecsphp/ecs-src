@@ -68,7 +68,7 @@ fn break_line_after(s: &mut Stream, semicolon: usize) -> bool {
 
 /// IndentationTrait::getLineIndentation: the indentation after the last line
 /// break before i.
-fn line_indent(s: &Stream, i: usize) -> &[u8] {
+pub(super) fn line_indent(s: &Stream, i: usize) -> &[u8] {
     for j in (0..i).rev() {
         let t = s.at(j);
         if !matches!(t.kind, Kind::Whitespace | Kind::InlineHtml) || belongs_to_tag(s, j) {

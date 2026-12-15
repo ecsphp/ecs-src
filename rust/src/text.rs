@@ -37,6 +37,27 @@ pub fn is_space(c: u8) -> bool {
     matches!(c, b'\t' | b'\n' | b'\x0c' | b'\r' | b' ')
 }
 
+/// Length of the space v starts with, what "\s" matches in PCRE's UTF-8 mode.
+pub fn leading_space_len(v: &[u8]) -> usize {
+    let mut len = 0;
+    while let Some(&c) = v.get(len) {
+        let size = if c.is_ascii() {
+            1
+        } else {
+            let char_at = |n: usize| std::str::from_utf8(v.get(len..len + n)?).ok();
+            let space = (2..=3).find_map(char_at);
+            space
+                .filter(|text| text.trim_start().is_empty())
+                .map_or(0, str::len)
+        };
+        if size == 0 || (c.is_ascii() && !is_space(c) && c != 0x0b) {
+            break;
+        }
+        len += size;
+    }
+    len
+}
+
 pub fn trim_space(v: &[u8]) -> &[u8] {
     trim(v, char::is_whitespace)
 }
