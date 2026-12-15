@@ -27,8 +27,8 @@ impl Fixer for NoUnneededImportAlias {
                 continue;
             }
             if let Some(alias) = unneeded_alias(s, i) {
-                remove_and_merge_space(s, alias);
-                remove_and_merge_space(s, i);
+                s.remove_and_merge_space(alias);
+                s.remove_and_merge_space(i);
                 changed = true;
             }
         }
@@ -56,14 +56,4 @@ fn unneeded_alias(s: &Stream, i: usize) -> Option<usize> {
     // the "{" of "use App\{Foo, Bar}", not of a trait adaptation
     let in_group = s.is_punct(Some(j), b"{") && s.is_punct(s.prev_meaningful(j), b"\\");
     (s.is_keyword(Some(j), b"use") || in_group).then_some(alias)
-}
-
-/// Tokens::clearTokenAndMergeSurroundingWhitespace
-fn remove_and_merge_space(s: &mut Stream, i: usize) {
-    s.remove_at(i);
-    if i > 0 && i < s.len() && s.kind(i - 1) == Kind::Whitespace && s.kind(i) == Kind::Whitespace {
-        let merged = [s.at(i - 1).value.as_slice(), &s.at(i).value].concat();
-        s.set_value(i - 1, merged);
-        s.remove_at(i);
-    }
 }

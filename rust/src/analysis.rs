@@ -115,4 +115,147 @@ impl Stream {
         }
         self.is_punct(after, b"{") || self.is_punct(after, b";") || self.is_punct(after, b"=>")
     }
+
+    /// The keyword that governs the "{" at i: a class-like, function or control
+    /// one. None for a free block and for dynamic access like "$o->{$p}".
+    pub fn brace_owner(&self, brace: usize) -> Option<usize> {
+        let prev = self.prev_meaningful(brace).map(|p| self.at(p));
+        if prev.is_some_and(|t| {
+            t.is(Kind::Variable, b"$") || matches!(t.value.as_slice(), b"->" | b"?->" | b"::")
+        }) {
+            return None;
+        }
+        let mut j = brace;
+        while j > 0 {
+            j -= 1;
+            let t = self.at(j);
+            if t.kind == Kind::Punct {
+                match t.value.as_slice() {
+                    b")" => j = self.match_backward(j)?,
+                    b";" | b"{" | b"}" => return None,
+                    _ => {}
+                }
+            } else if t.kind == Kind::Keyword
+                && matches!(
+                    t.value.to_ascii_lowercase().as_slice(),
+                    b"class"
+                        | b"interface"
+                        | b"trait"
+                        | b"enum"
+                        | b"function"
+                        | b"if"
+                        | b"elseif"
+                        | b"else"
+                        | b"for"
+                        | b"foreach"
+                        | b"while"
+                        | b"do"
+                        | b"switch"
+                        | b"try"
+                        | b"catch"
+                        | b"finally"
+                        | b"match"
+                )
+            {
+                return Some(j);
+            }
+        }
+        None
+    }
+
+    /// The token at i is a visibility, readonly, static or var keyword.
+    pub fn is_property_modifier(&self, i: usize) -> bool {
+        self.kind(i) == Kind::Keyword
+            && matches!(
+                self.at(i).value.to_ascii_lowercase().as_slice(),
+                b"public"
+                    | b"private"
+                    | b"protected"
+                    | b"readonly"
+                    | b"static"
+                    | b"var"
+                    | b"public(set)"
+                    | b"protected(set)"
+                    | b"private(set)"
+            )
+    }
+
+    /// The token at i can name a type: a class or a native type.
+    pub fn is_type_name(&self, i: usize) -> bool {
+        let t = self.at(i);
+        t.kind == Kind::Ident || (t.kind == Kind::Keyword && t.names_native_type())
+    }
+
+    /// A type name, or "?", "\", "|" or "&" between them.
+    pub fn is_type_part(&self, i: usize) -> bool {
+        self.is_type_name(i)
+            || (self.kind(i) == Kind::Punct
+                && matches!(self.at(i).value.as_slice(), b"?" | b"\\" | b"|" | b"&"))
+    }
+
+    /// The token before the type that i is part of.
+    pub fn before_type(&self, i: usize) -> Option<usize> {
+        let mut prev = self.prev_non_whitespace(i);
+        while let Some(p) = prev.filter(|&p| self.is_type_part(p)) {
+            prev = self.prev_non_whitespace(p);
+        }
+        prev
+    }
+
+    /// The "(" at i opens the parameters of a function, closure or arrow function.
+    fn opens_parameter_list(&self, open: usize) -> bool {
+        let Some(name) = self.prev_non_whitespace(open) else {
+            return false;
+        };
+        if self.kind(name) != Kind::Ident {
+            return self.is_keyword(Some(name), b"function") || self.is_keyword(Some(name), b"fn");
+        }
+        let mut before = self.prev_non_whitespace(name);
+        if let Some(b) = before
+            && self.is_punct(before, b"&")
+        {
+            before = self.prev_non_whitespace(b);
+        }
+        self.is_keyword(before, b"function")
+    }
+
+    /// The "(" of the parameter list i is directly in.
+    pub fn enclosing_parameter_list(&self, i: usize) -> Option<usize> {
+        let mut depth = 0;
+        for j in (0..i).rev() {
+            if self.kind(j) != Kind::Punct {
+                continue;
+            }
+            match self.at(j).value.as_slice() {
+                b")" => depth += 1,
+                b"(" if depth == 0 => return self.opens_parameter_list(j).then_some(j),
+                b"(" => depth -= 1,
+                b"{" | b"}" | b";" if depth == 0 => return None,
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// The ":" at i follows the parameter list of a function.
+    pub fn is_return_type_colon(&self, i: usize) -> bool {
+        self.prev_non_whitespace(i)
+            .filter(|&close| self.is_punct(Some(close), b")"))
+            .and_then(|close| self.match_backward(close))
+            .is_some_and(|open| self.opens_parameter_list(open))
+    }
+
+    /// Tokens::clearTokenAndMergeSurroundingWhitespace
+    pub fn remove_and_merge_space(&mut self, i: usize) {
+        self.remove_at(i);
+        if i > 0
+            && i < self.len()
+            && self.kind(i - 1) == Kind::Whitespace
+            && self.kind(i) == Kind::Whitespace
+        {
+            let merged = [self.at(i - 1).value.as_slice(), &self.at(i).value].concat();
+            self.set_value(i - 1, merged);
+            self.remove_at(i);
+        }
+    }
 }

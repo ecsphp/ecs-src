@@ -29,6 +29,28 @@ done
 
 if [ "$mutate" = 1 ]; then
     find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+        s/\((?=[\$\w\x27"])/( /g if $. % 4 == 2;
+        s/(?<=[\w\x27"\])])\)/ )/g if $. % 6 == 1;
+        s/(?<=\w)\|(?=[\w\\])/ | /g if $. % 2 == 1 && !/\*/;
+        s/(?<=\w) (?=\$\w+[,)])/  /g if $. % 5 == 1;
+        s/ \? /?/g if $. % 2 == 0;
+        s/ : /:/g if $. % 3 == 0;
+        s/\[(\x27\w+\x27(?:, \x27\w+\x27)*)\]/array($1)/g if $. % 3 == 1;
+        s/^(\s*)\[([^\[\]]*)\] = /$1list($2) = /;
+        s/\\(Exception|Closure|Throwable|DateTime|Countable|stdClass)\b/\\\U$1/g if $. % 2 == 0;
+        s/\b(count|sprintf|in_array|strlen|substr|array_map|implode)\(/\U$1(/g if $. % 4 == 1;
+        s/\$this->/\$this?->/g if $. % 8 == 5;
+        s/ \{\}$/\n{\n}/ if $. % 2 == 0;
+        s/\@(param|return) (\w+)\|(\w+)/\@$1 $2|$3|\U$2/ if $. % 3 == 0;
+        s/\bbreak;/continue;/ if $. % 3 == 0;
+        s/\@var (\S+)/\@var \$foo $1/ if $. % 5 == 1 && !/\$/;
+        s/\@var (\S+)$/\@var $1 \$foo/ if $. % 5 == 2;
+        s/\/\*\* \@var (\S+) (\$\w+) /\/**\@var $1   $2/;
+        s/inheritdoc/INHERITDOC/i if $. % 2 == 0;
+        s/^(\s*)\*$/$1*\n$1*/ if $. % 2 == 0;
+        s/^    (\s*\*)/$1/ if $. % 10 == 0;
+        s/#\[(\w+)\]/#[$1()]/;
+        s/^    /\t/ if $. % 6 == 5;
         s/^(\s*)\}$/$1    return;\n$1\}/ if $. % 9 == 4;
         s/(?<=\w)\\(?=\w)/ \\ /g if $. % 5 == 0 && /^(use|namespace) /;
         s/, (?=\S)/,/g if $. % 3 == 2;

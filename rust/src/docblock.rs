@@ -34,7 +34,7 @@ pub struct Docblock {
 }
 
 impl Docblock {
-    fn parse(v: &[u8]) -> Option<Self> {
+    pub fn parse(v: &[u8]) -> Option<Self> {
         if !v.starts_with(b"/**") || !v.ends_with(b"*/") || v.len() < 5 {
             return None;
         }
@@ -81,7 +81,29 @@ impl Docblock {
         !trim_space(self.open.strip_prefix(b"/**").unwrap_or(&self.open)).is_empty()
     }
 
-    fn render(&self) -> Vec<u8> {
+    /// "/** ... */" on one line.
+    pub fn is_single_line(&self) -> bool {
+        self.single_line
+    }
+
+    /// Moves the "*" of each line, and the closing, one column past indent.
+    pub fn reindent(&mut self, indent: &[u8]) -> bool {
+        let mut changed = false;
+        for line in &mut self.lines {
+            let star = line.prefix.iter().position(|&c| c == b'*').unwrap_or(0);
+            let prefix = [indent, b" ", &line.prefix[star..]].concat();
+            changed |= prefix != line.prefix;
+            line.prefix = prefix;
+        }
+        if trim_space(&self.close) == b"*/" {
+            let close = [indent, b" */"].concat();
+            changed |= close != self.close;
+            self.close = close;
+        }
+        changed
+    }
+
+    pub fn render(&self) -> Vec<u8> {
         if self.single_line {
             return match self.lines.first() {
                 Some(line) if !line.content.is_empty() => {

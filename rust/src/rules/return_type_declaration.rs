@@ -22,7 +22,7 @@ impl Fixer for ReturnTypeDeclaration {
         let mut changed = false;
         let mut i = 0;
         while i < s.len() {
-            if s.is_punct(Some(i), b":") && is_return_type_colon(s, i) {
+            if s.is_punct(Some(i), b":") && s.is_return_type_colon(i) {
                 if i + 1 < s.len() {
                     if s.kind(i + 1) != Kind::Whitespace {
                         s.insert_at(i + 1, Token::new(Kind::Whitespace, b" "));
@@ -42,26 +42,4 @@ impl Fixer for ReturnTypeDeclaration {
         }
         changed
     }
-}
-
-/// The ":" at i follows the parameter list of a function, closure or arrow function.
-fn is_return_type_colon(s: &Stream, i: usize) -> bool {
-    let name = s
-        .prev_non_whitespace(i)
-        .filter(|&close| s.is_punct(Some(close), b")"))
-        .and_then(|close| s.match_backward(close))
-        .and_then(|open| s.prev_non_whitespace(open));
-    let Some(n) = name else {
-        return false;
-    };
-    if s.kind(n) == Kind::Ident {
-        let mut before = s.prev_non_whitespace(n);
-        if let Some(b) = before
-            && s.is_punct(before, b"&")
-        {
-            before = s.prev_non_whitespace(b);
-        }
-        return s.is_keyword(before, b"function");
-    }
-    s.is_keyword(name, b"function") || s.is_keyword(name, b"fn")
 }

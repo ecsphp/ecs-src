@@ -27,7 +27,7 @@ impl Fixer for NativeTypeDeclarationCasing {
             }
             let lower = t.value.to_ascii_lowercase();
             if t.value != lower
-                && is_native_type(&lower)
+                && t.names_native_type()
                 && follows_type_boundary(s, i)
                 && precedes_type_boundary(s, i)
             {
@@ -39,52 +39,15 @@ impl Fixer for NativeTypeDeclarationCasing {
     }
 }
 
-fn is_native_type(lower: &[u8]) -> bool {
-    matches!(
-        lower,
-        b"int"
-            | b"string"
-            | b"bool"
-            | b"float"
-            | b"void"
-            | b"array"
-            | b"iterable"
-            | b"object"
-            | b"mixed"
-            | b"null"
-            | b"false"
-            | b"true"
-            | b"never"
-            | b"callable"
-            | b"self"
-            | b"parent"
-            | b"static"
-    )
-}
-
 fn follows_type_boundary(s: &Stream, i: usize) -> bool {
-    let Some(prev) = s.prev_non_whitespace(i).map(|p| s.at(p)) else {
-        return false;
-    };
-    match prev.kind {
-        Kind::Punct => matches!(
-            prev.value.as_slice(),
-            b"(" | b"," | b"|" | b"?" | b"&" | b":"
-        ),
-        Kind::Keyword => matches!(
-            prev.value.to_ascii_lowercase().as_slice(),
-            b"public"
-                | b"private"
-                | b"protected"
-                | b"static"
-                | b"readonly"
-                | b"var"
-                | b"public(set)"
-                | b"protected(set)"
-                | b"private(set)"
-        ),
-        _ => false,
-    }
+    s.prev_non_whitespace(i).is_some_and(|p| {
+        s.is_property_modifier(p)
+            || (s.kind(p) == Kind::Punct
+                && matches!(
+                    s.at(p).value.as_slice(),
+                    b"(" | b"," | b"|" | b"?" | b"&" | b":"
+                ))
+    })
 }
 
 fn precedes_type_boundary(s: &Stream, i: usize) -> bool {

@@ -1,6 +1,5 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::Kind;
 
 /// Removes a bare "return;" at the end of a function, method or closure body.
 pub struct NoUselessReturn;
@@ -31,7 +30,7 @@ impl Fixer for NoUselessReturn {
                     .next_non_whitespace(semicolon)
                     .filter(|&n| s.is_punct(Some(n), b"}"))
                 && s.match_backward(close)
-                    .is_some_and(|open| opens_function_body(s, open))
+                    .is_some_and(|open| s.is_keyword(s.brace_owner(open), b"function"))
             {
                 s.replace_range(i, semicolon, Vec::new());
                 changed = true;
@@ -41,39 +40,4 @@ impl Fixer for NoUselessReturn {
         }
         changed
     }
-}
-
-/// Walks the header back from the "{" to the keyword that governs it.
-fn opens_function_body(s: &Stream, brace: usize) -> bool {
-    // "$o->{$p}" and "${$p}" are dynamic access, not a block
-    if let Some(p) = s.prev_meaningful(brace)
-        && (s.at(p).is(Kind::Variable, b"$")
-            || matches!(s.at(p).value.as_slice(), b"->" | b"?->" | b"::"))
-    {
-        return false;
-    }
-    let mut j = brace;
-    while j > 0 {
-        j -= 1;
-        let t = s.at(j);
-        if t.kind == Kind::Punct {
-            match t.value.as_slice() {
-                b")" => match s.match_backward(j) {
-                    Some(open) => j = open,
-                    None => return false,
-                },
-                b";" | b"{" | b"}" => return false,
-                _ => {}
-            }
-        } else if t.kind == Kind::Keyword {
-            match t.value.to_ascii_lowercase().as_slice() {
-                b"function" => return true,
-                b"class" | b"interface" | b"trait" | b"enum" | b"if" | b"elseif" | b"else"
-                | b"for" | b"foreach" | b"while" | b"do" | b"switch" | b"try" | b"catch"
-                | b"finally" | b"match" => return false,
-                _ => {}
-            }
-        }
-    }
-    false
 }
