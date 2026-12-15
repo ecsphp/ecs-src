@@ -53,7 +53,7 @@ bench/rust-vs-blink.sh ../corpus 50     # any directory
 ```
 
 Runs both tools in check mode with the rules ecs-rust implements and prints
-median wall time, CPU time and peak memory, on all cores and on one core, plus
+median wall time, CPU time and peak memory, on all cores, plus
 build time from an empty cache and the stripped binary size. Both tools must
 fix the corpus to the same bytes first, or the script fails. The timed runs
 check that fixed copy, because blink builds a diff for each file it would change
