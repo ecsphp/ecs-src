@@ -60,7 +60,7 @@ fn operand_start(s: &Stream, i: usize) -> Option<usize> {
         if s.is_any_punct(Some(j), &[b")", b"]", b"}"]) {
             j = s.match_backward(j)?;
         } else if s.kind(j) != Kind::Ident
-            && !s.at(j).is(Kind::Keyword, b"static")
+            && !s.is_keyword(Some(j), b"static")
             && !s.is_any_punct(Some(j), &[b"->", b"?->", b"::", b"\\"])
         {
             return None;
@@ -78,7 +78,7 @@ fn operand_start(s: &Stream, i: usize) -> Option<usize> {
     if !s.is_punct(Some(prev), b"::") {
         return Some(j);
     }
-    let is_class_name = |k: usize| s.kind(k) == Kind::Ident || s.at(k).is(Kind::Keyword, b"static");
+    let is_class_name = |k: usize| s.kind(k) == Kind::Ident || s.is_keyword(Some(k), b"static");
     if !s.prev_meaningful(prev).is_some_and(is_class_name) {
         return operand_start(s, prev);
     }

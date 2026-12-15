@@ -1,6 +1,6 @@
 use crate::class_elements::{Element, ElementKind, elements, reorder};
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::test_classes;
+use crate::phpunit::{ProviderName, provider_names, test_classes};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -96,7 +96,7 @@ fn usages(s: &Stream, open: usize, end: usize) -> Vec<Usage> {
         .collect();
     let mut out: Vec<Usage> = Vec::new();
     for &test in &methods {
-        for (offset, name) in provider_names(s, test) {
+        for ProviderName { offset, name, .. } in provider_names(s, test) {
             let provider = methods
                 .iter()
                 .rfind(|&&m| s.at(m).value.eq_ignore_ascii_case(&name));
@@ -113,49 +113,4 @@ fn usages(s: &Stream, open: usize, end: usize) -> Vec<Usage> {
     // PHP-CS-Fixer looks at the providers one by one
     out.sort_by_key(|u| (u.test, u.offset, u.provider));
     out
-}
-
-/// The providers that attributes and the doc comment of the method name, with
-/// the offset in that comment.
-fn provider_names(s: &Stream, method: usize) -> Vec<(usize, Vec<u8>)> {
-    let mut out = Vec::new();
-    let mut doc = None;
-    for i in (0..method).rev() {
-        if s.is_any_punct(Some(i), &[b";", b"{", b"}"]) || s.kind(i) == Kind::OpenTag {
-            break;
-        }
-        if s.kind(i) == Kind::DocComment {
-            doc = Some(i);
-        } else if s.at(i).is(Kind::Ident, b"DataProvider")
-            && let Some(open) = s.next_meaningful(i).filter(|&n| s.is_punct(Some(n), b"("))
-            && let Some(name) = s.next_meaningful(open).filter(|&n| s.at(n).is_literal())
-            && s.is_punct(s.next_meaningful(name), b")")
-        {
-            let v = &s.at(name).value;
-            out.push((0, v[1..v.len().max(2) - 1].to_vec()));
-        }
-    }
-    if let Some(doc) = doc {
-        out.extend(provider_tags(&s.at(doc).value));
-    }
-    out
-}
-
-fn provider_tags(doc: &[u8]) -> Vec<(usize, Vec<u8>)> {
-    const TAG: &[u8] = b"@dataProvider";
-    let tags = (0..doc.len()).filter(|&at| doc[at..].starts_with(TAG));
-    tags.filter_map(|at| {
-        let rest = &doc[at + TAG.len()..];
-        let space = rest
-            .iter()
-            .take_while(|c| matches!(c, b' ' | b'\t'))
-            .count();
-        let is_name = |c: &&u8| **c >= 0x80 || **c == b'_' || c.is_ascii_alphanumeric();
-        let len = rest[space..].iter().take_while(is_name).count();
-        let name = &rest[space..space + len];
-        // "Other::provider" names no method of this class
-        let is_local = !rest[space + len..].starts_with(b"::");
-        (space > 0 && len > 0 && is_local).then(|| (at, name.to_vec()))
-    })
-    .collect()
 }
