@@ -697,7 +697,7 @@ fn returns_reference(s: &Stream, i: usize) -> bool {
 }
 
 /// The "|" or "&" at i joins two types.
-fn joins_types(s: &Stream, i: Option<usize>) -> bool {
+pub(crate) fn joins_types(s: &Stream, i: Option<usize>) -> bool {
     let Some(i) = i else {
         return false;
     };

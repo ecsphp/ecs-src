@@ -1,13 +1,17 @@
 pub mod analysis;
+pub mod class_elements;
 pub mod class_like;
 pub mod doc_lines;
 pub mod docblock;
+pub mod doctrine;
 pub mod fixer;
 mod imports;
 pub mod lexer;
 pub mod phpdoc_types;
+pub mod phpunit;
 pub mod rules;
 pub mod runner;
 pub mod stream;
 pub mod text;
 pub mod token;
+pub mod type_expression;

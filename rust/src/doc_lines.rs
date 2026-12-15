@@ -34,6 +34,29 @@ fn after_stars(line: &[u8]) -> impl Iterator<Item = &[u8]> {
         })
 }
 
+/// The name of the first tag in the lines; empty when text follows it directly.
+pub fn tag_name(lines: &[Vec<u8>]) -> Vec<u8> {
+    let v = lines.concat();
+    let is_name = |c: u8| matches!(c, b'_' | b'-') || c.is_ascii_alphanumeric();
+    let names = v.iter().enumerate().filter(|&(_, &c)| c == b'@');
+    let Some((start, len)) = names
+        .map(|(at, _)| {
+            (
+                at + 1,
+                v[at + 1..].iter().take_while(|&&c| is_name(c)).count(),
+            )
+        })
+        .find(|&(_, len)| len > 0)
+    else {
+        return Vec::new();
+    };
+    let ends = |c: u8| is_space(c) || matches!(c, b'(' | 0x0b);
+    if v.get(start + len).is_some_and(|&c| !ends(c)) {
+        return Vec::new();
+    }
+    v[start..start + len].to_vec()
+}
+
 pub fn has_tag(line: &[u8]) -> bool {
     after_stars(line).any(|rest| rest.starts_with(b"@"))
 }

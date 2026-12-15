@@ -63,6 +63,11 @@ impl Token {
         matches!(self.kind, Kind::Comment | Kind::DocComment)
     }
 
+    /// "// ..." or "# ..."
+    pub fn is_line_comment(&self) -> bool {
+        self.kind == Kind::Comment && !self.value.starts_with(b"/*")
+    }
+
     /// A name PHP accepts in a cast: int, string, array, ...
     pub fn names_cast_type(&self) -> bool {
         matches!(self.kind, Kind::Ident | Kind::Keyword)
