@@ -1,4 +1,4 @@
-use crate::calls::{arguments, is_global_call, is_spread};
+use crate::calls::{arguments, called, is_global_call, is_spread};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 
@@ -24,7 +24,12 @@ impl Fixer for StrictParam {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in (0..s.len()).rev() {
+        let calls = called(s, |name| {
+            FUNCTIONS
+                .iter()
+                .any(|(function, ..)| name.eq_ignore_ascii_case(function))
+        });
+        for i in calls.into_iter().rev() {
             let name = s.at(i).value.to_ascii_lowercase();
             let Some((_, required, optional)) =
                 FUNCTIONS.iter().find(|(function, ..)| *function == name)

@@ -1,4 +1,4 @@
-use crate::calls::{space, unwrap_call};
+use crate::calls::{called_as, space, unwrap_call};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -27,8 +27,8 @@ impl Fixer for NoUselessPrintf {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in (1..s.len()).rev() {
-            if let Some((open, close)) = plain_format_call(s, i, b"printf") {
+        for i in called_as(s, b"printf").into_iter().rev() {
+            if let Some((open, close)) = plain_format_call(s, i) {
                 unwrap_call(s, i, open, close);
                 s.insert_slice_at(i, vec![Token::new(Kind::Keyword, b"print"), space()]);
                 changed = true;

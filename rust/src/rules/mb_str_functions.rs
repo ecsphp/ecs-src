@@ -29,8 +29,11 @@ impl Fixer for MbStrFunctions {
             if s.kind(i) != Kind::Ident {
                 continue;
             }
-            let name = s.at(i).value.to_ascii_lowercase();
-            let Some((_, counts)) = FUNCTIONS.iter().find(|(function, _)| *function == name) else {
+            let name = &s.at(i).value;
+            let function = FUNCTIONS
+                .iter()
+                .find(|(function, _)| name.eq_ignore_ascii_case(function));
+            let Some((name, counts)) = function else {
                 continue;
             };
             let is_replaced = if is_global_call(s, i) {
@@ -41,7 +44,7 @@ impl Fixer for MbStrFunctions {
                 !s.is_punct(s.next_meaningful(i), b"(") && is_function_import(s, i)
             };
             if is_replaced {
-                s.set_value(i, [b"mb_", name.as_slice()].concat());
+                s.set_value(i, [b"mb_", *name].concat());
                 changed = true;
             }
         }

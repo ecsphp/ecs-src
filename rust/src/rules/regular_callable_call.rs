@@ -1,4 +1,6 @@
-use crate::calls::{arguments, clear_space_next_to, is_constant_string, is_global_call, punct};
+use crate::calls::{
+    arguments, called, clear_space_next_to, is_constant_string, is_global_call, punct,
+};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -25,14 +27,15 @@ impl Fixer for RegularCallableCall {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in (1..s.len()).rev() {
-            let name = &s.at(i).value;
-            let takes_array = name.eq_ignore_ascii_case(b"call_user_func_array");
-            if !(takes_array || name.eq_ignore_ascii_case(b"call_user_func"))
-                || !is_global_call(s, i)
-            {
+        let calls = called(s, |name| {
+            name.eq_ignore_ascii_case(b"call_user_func")
+                || name.eq_ignore_ascii_case(b"call_user_func_array")
+        });
+        for i in calls.into_iter().rev() {
+            if !is_global_call(s, i) {
                 continue;
             }
+            let takes_array = s.at(i).value.eq_ignore_ascii_case(b"call_user_func_array");
             if let Some((callback, start, end)) = callback(s, i) {
                 replace_call(s, i, callback, start, end, takes_array);
                 changed = true;

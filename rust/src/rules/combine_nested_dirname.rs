@@ -1,4 +1,4 @@
-use crate::calls::{block_end, clear_space_next_to, is_global_call, punct, space};
+use crate::calls::{block_end, called_as, clear_space_next_to, is_global_call, punct, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -24,6 +24,9 @@ impl Fixer for CombineNestedDirname {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
+        if called_as(s, b"dirname").is_empty() {
+            return false;
+        }
         let mut changed = false;
         let mut i = s.len();
         while i > 0 {

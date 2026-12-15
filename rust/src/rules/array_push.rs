@@ -1,5 +1,6 @@
 use crate::calls::{
-    block_end, is_global_call, is_name, is_namespace_operator, is_spread, punct, relex, space,
+    block_end, called_as, is_global_call, is_name, is_namespace_operator, is_spread, punct, relex,
+    space,
 };
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
@@ -27,8 +28,8 @@ impl Fixer for ArrayPush {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in (1..s.len().saturating_sub(6)).rev() {
-            if !s.at(i).value.eq_ignore_ascii_case(b"array_push") || !is_global_call(s, i) {
+        for i in called_as(s, b"array_push").into_iter().rev() {
+            if !is_global_call(s, i) {
                 continue;
             }
             let Some((open, comma, close)) = single_push(s, i) else {

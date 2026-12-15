@@ -1,4 +1,4 @@
-use crate::calls::{is_global_call, punct};
+use crate::calls::{called_as, is_global_call, punct};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 
@@ -24,11 +24,8 @@ impl Fixer for ErrorSuppression {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in (0..s.len()).rev() {
-            if !s.at(i).value.eq_ignore_ascii_case(b"trigger_error")
-                || !is_global_call(s, i)
-                || !is_deprecation(s, i)
-            {
+        for i in called_as(s, b"trigger_error").into_iter().rev() {
+            if !is_global_call(s, i) || !is_deprecation(s, i) {
                 continue;
             }
             let slash = s.prev_meaningful(i).filter(|&p| s.is_punct(Some(p), b"\\"));
