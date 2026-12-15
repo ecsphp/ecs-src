@@ -59,6 +59,10 @@ impl Token {
         )
     }
 
+    pub fn has_newline(&self) -> bool {
+        self.value.iter().any(|c| matches!(c, b'\n' | b'\r'))
+    }
+
     pub fn is_literal(&self) -> bool {
         self.kind == Kind::String && self.part == Part::Whole
     }

@@ -30,6 +30,15 @@ done
 if [ "$mutate" = 1 ]; then
     find "$work/src" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
         s/\b(function|return|if|else|foreach|as|class|public|private|static|new|use|namespace|true|false|null|self|parent|__dir__|__class__)\b/\U$1/gi if $. % 3 == 0;
+        s/\belseif\b/else if/g;
+        s/(?<=\w)->(?=\w)/ -> /g if $. % 4 == 0;
+        s/!=(?!=)/<>/g;
+        s/\((int|bool|string|array)\)/(\U$1)/g if $. % 2 == 0;
+        s/\(int\)/(integer)/g;
+        s/\b(__construct|__toString|__get)\(/\U$1(/g;
+        s/;(\s*\?>)/$1/ if $. % 2 == 0;
+        s/^<\?php\n/<?php /  if $. % 3 == 1;
+        s/^<\?php\b/<?/ if $. % 3 == 2;
         s/;\n/;  \n/ if $. % 5 == 0;
         s/;\n/ ;\n/ if $. % 7 == 0;
         s/^\n/  \t\n/ if $. % 2 == 0;
