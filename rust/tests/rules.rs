@@ -5,8 +5,9 @@ use ecs_rust::rules::{
     BlankLineAfterOpeningTag, ConstantCase, Elseif, FullOpeningTag, LinebreakAfterOpeningTag,
     LowercaseCast, LowercaseKeywords, LowercaseStaticReference, MagicConstantCasing,
     MagicMethodCasing, NoLeadingNamespaceWhitespace, NoSinglelineWhitespaceBeforeSemicolons,
-    NoTrailingWhitespace, NoWhitespaceInBlankLine, ObjectOperatorWithoutWhitespace,
-    SemicolonAfterInstruction, ShortScalarCast, SingleBlankLineAtEof, StandardizeNotEquals, all,
+    NoTrailingWhitespace, NoUselessReturn, NoWhitespaceInBlankLine,
+    ObjectOperatorWithoutWhitespace, SemicolonAfterInstruction, ShortScalarCast,
+    SingleBlankLineAtEof, StandardizeNotEquals, all,
 };
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
@@ -676,4 +677,18 @@ fn matches_blink_on_its_test_sources() {
 fn rules_are_listed_in_execution_order() {
     let priorities: Vec<i32> = all().iter().map(|f| f.priority()).collect();
     assert!(priorities.is_sorted_by(|a, b| a >= b), "{priorities:?}");
+}
+
+#[test]
+fn no_useless_return() {
+    assert_fixes(
+        &NoUselessReturn,
+        "<?php\nfunction f() {\n    a();\n    return;\n}\n",
+        "<?php\nfunction f() {\n    a();\n    \n}\n",
+    );
+    assert_keeps(
+        &NoUselessReturn,
+        "<?php\nfunction f() {\n    return 1;\n}\n",
+    );
+    assert_keeps(&NoUselessReturn, "<?php\nif ($a) {\n    return;\n}\n");
 }

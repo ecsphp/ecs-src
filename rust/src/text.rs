@@ -32,6 +32,11 @@ fn is_space_or_star(c: char) -> bool {
     c == '*' || c.is_whitespace()
 }
 
+/// What "\s" matches in PCRE.
+pub fn is_space(c: u8) -> bool {
+    matches!(c, b'\t' | b'\n' | b'\x0c' | b'\r' | b' ')
+}
+
 pub fn trim_space(v: &[u8]) -> &[u8] {
     trim(v, char::is_whitespace)
 }

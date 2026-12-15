@@ -47,24 +47,35 @@ fn mark_attribute_closes(toks: &mut [Token]) {
 /// A number token is an integer (T_LNUMBER), not a float (T_DNUMBER): no "." or
 /// exponent, and it fits a 64-bit int.
 pub fn is_integer_literal(v: &[u8]) -> bool {
-    let digits: String = v
+    let (base, digits) = split_base(v);
+    let is_float = base == 10 && digits.contains(['.', 'e']);
+    !is_float
+        && i64::from_str_radix(&digits, base).map_or_else(
+            |e| *e.kind() != std::num::IntErrorKind::PosOverflow,
+            |_| true,
+        )
+}
+
+/// The value of an integer literal, in any base.
+pub fn parse_integer(v: &[u8]) -> Option<i64> {
+    let (base, digits) = split_base(v);
+    i64::from_str_radix(&digits, base).ok()
+}
+
+fn split_base(v: &[u8]) -> (u32, String) {
+    let lower: String = v
         .iter()
         .filter(|&&c| c != b'_')
-        .map(|&c| c as char)
+        .map(|c| c.to_ascii_lowercase() as char)
         .collect();
-    let lower = digits.to_ascii_lowercase();
-    let (base, number) = match lower.get(..2) {
-        Some("0x") => (16, &lower[2..]),
-        Some("0b") => (2, &lower[2..]),
-        Some("0o") => (8, &lower[2..]),
-        _ if lower.contains(['.', 'e']) => return false,
-        Some(two) if two.starts_with('0') => (8, lower.as_str()),
-        _ => (10, lower.as_str()),
-    };
-    i64::from_str_radix(number, base).map_or_else(
-        |e| *e.kind() != std::num::IntErrorKind::PosOverflow,
-        |_| true,
-    )
+    let is_float = || lower.contains(['.', 'e']);
+    match lower.get(..2) {
+        Some("0x") => (16, lower[2..].into()),
+        Some("0b") => (2, lower[2..].into()),
+        Some("0o") => (8, lower[2..].into()),
+        Some(two) if two.starts_with('0') && !is_float() => (8, lower),
+        _ => (10, lower),
+    }
 }
 
 struct Lexer<'a> {

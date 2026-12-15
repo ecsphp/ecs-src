@@ -25,20 +25,25 @@ target/release/ecs-rust list-checkers
 
 ## Ported fixers
 
+- `PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\NoMultilineWhitespaceAroundDoubleArrowFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceInEmptyArrayFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\NormalizeIndexBraceFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\TrimArraySpacesFixer`
 - `PhpCsFixer\Fixer\ArrayNotation\WhitespaceAfterCommaInArrayFixer`
 - `PhpCsFixer\Fixer\AttributeNotation\AttributeBlockNoSpacesFixer`
+- `PhpCsFixer\Fixer\AttributeNotation\AttributeEmptyParenthesesFixer`
 - `PhpCsFixer\Fixer\Basic\EncodingFixer`
 - `PhpCsFixer\Fixer\Basic\NoMultipleStatementsPerLineFixer`
+- `PhpCsFixer\Fixer\Basic\SingleLineEmptyBodyFixer`
+- `PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer`
 - `PhpCsFixer\Fixer\Casing\ConstantCaseFixer`
 - `PhpCsFixer\Fixer\Casing\IntegerLiteralCaseFixer`
 - `PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer`
 - `PhpCsFixer\Fixer\Casing\LowercaseStaticReferenceFixer`
 - `PhpCsFixer\Fixer\Casing\MagicConstantCasingFixer`
 - `PhpCsFixer\Fixer\Casing\MagicMethodCasingFixer`
+- `PhpCsFixer\Fixer\Casing\NativeFunctionCasingFixer`
 - `PhpCsFixer\Fixer\Casing\NativeTypeDeclarationCasingFixer`
 - `PhpCsFixer\Fixer\CastNotation\CastSpacesFixer`
 - `PhpCsFixer\Fixer\CastNotation\LowercaseCastFixer`
@@ -55,6 +60,7 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\ControlStructure\IncludeFixer`
 - `PhpCsFixer\Fixer\ControlStructure\NoAlternativeSyntaxFixer`
 - `PhpCsFixer\Fixer\ControlStructure\SwitchCaseSemicolonToColonFixer`
+- `PhpCsFixer\Fixer\ControlStructure\SwitchContinueToBreakFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\NoSpacesAfterFunctionNameFixer`
 - `PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer`
 - `PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer`
@@ -62,13 +68,16 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\Import\SingleLineAfterImportsFixer`
 - `PhpCsFixer\Fixer\LanguageConstruct\DeclareEqualNormalizeFixer`
 - `PhpCsFixer\Fixer\LanguageConstruct\DeclareParenthesesFixer`
+- `PhpCsFixer\Fixer\ListNotation\ListSyntaxFixer`
 - `PhpCsFixer\Fixer\NamespaceNotation\BlankLineAfterNamespaceFixer`
 - `PhpCsFixer\Fixer\NamespaceNotation\BlankLinesBeforeNamespaceFixer`
 - `PhpCsFixer\Fixer\NamespaceNotation\CleanNamespaceFixer`
 - `PhpCsFixer\Fixer\NamespaceNotation\NoLeadingNamespaceWhitespaceFixer`
 - `PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer`
+- `PhpCsFixer\Fixer\Operator\NoUselessNullsafeOperatorFixer`
 - `PhpCsFixer\Fixer\Operator\ObjectOperatorWithoutWhitespaceFixer`
 - `PhpCsFixer\Fixer\Operator\StandardizeNotEqualsFixer`
+- `PhpCsFixer\Fixer\Operator\TernaryOperatorSpacesFixer`
 - `PhpCsFixer\Fixer\Operator\UnaryOperatorSpacesFixer`
 - `PhpCsFixer\Fixer\PhpTag\BlankLineAfterOpeningTagFixer`
 - `PhpCsFixer\Fixer\PhpTag\FullOpeningTagFixer`
@@ -76,10 +85,17 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer`
 - `PhpCsFixer\Fixer\Phpdoc\NoBlankLinesAfterPhpdocFixer`
 - `PhpCsFixer\Fixer\Phpdoc\NoEmptyPhpdocFixer`
+- `PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer`
 - `PhpCsFixer\Fixer\Phpdoc\PhpdocNoAccessFixer`
+- `PhpCsFixer\Fixer\Phpdoc\PhpdocNoDuplicateTypesFixer`
 - `PhpCsFixer\Fixer\Phpdoc\PhpdocNoEmptyReturnFixer`
 - `PhpCsFixer\Fixer\Phpdoc\PhpdocNoPackageFixer`
+- `PhpCsFixer\Fixer\Phpdoc\PhpdocSingleLineVarSpacingFixer`
+- `PhpCsFixer\Fixer\Phpdoc\PhpdocTagCasingFixer`
+- `PhpCsFixer\Fixer\Phpdoc\PhpdocTrimConsecutiveBlankLineSeparationFixer`
 - `PhpCsFixer\Fixer\Phpdoc\PhpdocTrimFixer`
+- `PhpCsFixer\Fixer\Phpdoc\PhpdocVarAnnotationCorrectOrderFixer`
+- `PhpCsFixer\Fixer\Phpdoc\PhpdocVarWithoutNameFixer`
 - `PhpCsFixer\Fixer\ReturnNotation\NoUselessReturnFixer`
 - `PhpCsFixer\Fixer\Semicolon\NoEmptyStatementFixer`
 - `PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer`
@@ -89,11 +105,15 @@ target/release/ecs-rust list-checkers
 - `PhpCsFixer\Fixer\StringNotation\NoBinaryStringFixer`
 - `PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer`
 - `PhpCsFixer\Fixer\Whitespace\CompactNullableTypeDeclarationFixer`
+- `PhpCsFixer\Fixer\Whitespace\IndentationTypeFixer`
 - `PhpCsFixer\Fixer\Whitespace\LineEndingFixer`
 - `PhpCsFixer\Fixer\Whitespace\NoSpacesAroundOffsetFixer`
 - `PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer`
 - `PhpCsFixer\Fixer\Whitespace\NoWhitespaceInBlankLineFixer`
 - `PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer`
+- `PhpCsFixer\Fixer\Whitespace\SpacesInsideParenthesesFixer`
+- `PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer`
+- `PhpCsFixer\Fixer\Whitespace\TypesSpacesFixer`
 
 ## Adding a fixer
 

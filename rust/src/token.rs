@@ -83,6 +83,30 @@ impl Token {
             )
     }
 
+    /// A native type: int, string, self, ...
+    pub fn names_native_type(&self) -> bool {
+        matches!(
+            self.value.to_ascii_lowercase().as_slice(),
+            b"int"
+                | b"string"
+                | b"bool"
+                | b"float"
+                | b"void"
+                | b"array"
+                | b"iterable"
+                | b"object"
+                | b"mixed"
+                | b"null"
+                | b"false"
+                | b"true"
+                | b"never"
+                | b"callable"
+                | b"self"
+                | b"parent"
+                | b"static"
+        )
+    }
+
     pub fn has_newline(&self) -> bool {
         self.value.iter().any(|c| matches!(c, b'\n' | b'\r'))
     }
