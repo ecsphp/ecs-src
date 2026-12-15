@@ -2,11 +2,13 @@
 
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
-    BlankLineAfterOpeningTag, ConstantCase, Elseif, FullOpeningTag, LinebreakAfterOpeningTag,
-    LowercaseCast, LowercaseKeywords, LowercaseStaticReference, MagicConstantCasing,
-    MagicMethodCasing, NoLeadingNamespaceWhitespace, NoSinglelineWhitespaceBeforeSemicolons,
-    NoTrailingWhitespace, NoUselessReturn, NoWhitespaceInBlankLine,
-    ObjectOperatorWithoutWhitespace, SemicolonAfterInstruction, ShortScalarCast,
+    BlankLineAfterOpeningTag, ConstantCase, ControlStructureBraces, Elseif, EmptyLoopCondition,
+    FullOpeningTag, LinebreakAfterOpeningTag, LowercaseCast, LowercaseKeywords,
+    LowercaseStaticReference, MagicConstantCasing, MagicMethodCasing,
+    MultilineWhitespaceBeforeSemicolons, NoLeadingNamespaceWhitespace,
+    NoSinglelineWhitespaceBeforeSemicolons, NoSuperfluousElseif, NoTrailingWhitespace,
+    NoUselessElse, NoUselessReturn, NoWhitespaceInBlankLine, ObjectOperatorWithoutWhitespace,
+    PhpdocTagType, SemicolonAfterInstruction, ShortScalarCast, SimpleToComplexStringVariable,
     SingleBlankLineAtEof, SingleImportPerStatement, StandardizeNotEquals, all,
 };
 use ecs_rust::runner::fix_source;
@@ -642,12 +644,63 @@ fn semicolon_after_instruction() {
 
 mod blink_cases;
 
+/// Sources that blink, like PHP-CS-Fixer, turns into different or invalid code.
+const BROKEN_BY_BLINK: &[&[u8]] = &[
+    b"<?php\ndo {\n} while (true) ?>\n",
+    b"<?php echo \"\\\\$${a}\";",
+];
+
+#[test]
+fn does_not_break_code() {
+    // blink removes the "?>"
+    assert_keeps(&EmptyLoopCondition, "<?php\ndo {\n} while (true) ?>\n");
+    // blink joins the "$" and the new "{$a}" to a variable variable
+    assert_fixes(
+        &SimpleToComplexStringVariable,
+        r#"<?php echo "\\$${a}";"#,
+        r#"<?php echo "\\\${$a}";"#,
+    );
+    // blink writes "$a['b';]"
+    assert_keeps(
+        &MultilineWhitespaceBeforeSemicolons,
+        "<?php\n$a = $a['b'] // c\n;\n",
+    );
+    // blink writes "@see Foo} and {@see Bar"
+    assert_keeps(
+        &PhpdocTagType,
+        "<?php\n/**\n * {@see Foo} and {@see Bar}\n */\n",
+    );
+    // blink moves the else out of the first if
+    assert_keeps(
+        &NoUselessElse,
+        "<?php\nif ($a) if ($b) return 1; else return 2;\n",
+    );
+    assert_keeps(
+        &NoSuperfluousElseif,
+        "<?php\nif ($a) if ($b) return 1; elseif ($c) return 2;\n",
+    );
+    // blink gives the last else to the second if
+    assert_keeps(
+        &NoUselessElse,
+        "<?php\nif ($a) if ($b) b(); else {} else c();\n",
+    );
+    // blink puts the second loop in the if
+    assert_fixes(
+        &ControlStructureBraces,
+        "<?php\nif ($a) do { b(); } while ($c); while ($d) { e(); }\n",
+        "<?php\nif ($a) { do { b(); } while ($c); } while ($d) { e(); }\n",
+    );
+}
+
 /// Every source in blink's tests for a ported rule gives what blink gives.
 #[test]
 fn matches_blink_on_its_test_sources() {
     let fixers = all();
     let mut failures = Vec::new();
     for (name, src, want) in blink_cases::CASES {
+        if BROKEN_BY_BLINK.contains(src) {
+            continue;
+        }
         let f = fixers
             .iter()
             .find(|f| f.name() == *name)

@@ -114,7 +114,7 @@ fn closes_instantiation(s: &Stream, close: usize) -> bool {
     }
 }
 
-fn opens_array_literal(s: &Stream, open: usize) -> bool {
+pub(super) fn opens_array_literal(s: &Stream, open: usize) -> bool {
     let Some(p) = s.prev_meaningful(open) else {
         return true;
     };

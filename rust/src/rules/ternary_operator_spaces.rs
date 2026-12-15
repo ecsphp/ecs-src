@@ -79,7 +79,7 @@ fn ensure_space(s: &mut Stream, i: usize, insert_at: usize) -> bool {
 }
 
 /// NullableTypeTransformer
-fn is_nullable_type(s: &Stream, i: usize) -> bool {
+pub(crate) fn is_nullable_type(s: &Stream, i: usize) -> bool {
     let Some(p) = s.prev_meaningful(i) else {
         return false;
     };
@@ -97,7 +97,7 @@ fn is_nullable_type(s: &Stream, i: usize) -> bool {
 }
 
 /// TypeColonTransformer: the ":" before a return type or an enum's backing type.
-fn is_type_colon(s: &Stream, i: usize) -> bool {
+pub(crate) fn is_type_colon(s: &Stream, i: usize) -> bool {
     let Some(end) = s.prev_meaningful(i) else {
         return false;
     };

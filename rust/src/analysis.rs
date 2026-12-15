@@ -303,4 +303,94 @@ impl Stream {
         }
         self.clear(next);
     }
+
+    /// The "do" that the while at i belongs to.
+    pub fn do_of_while(&self, i: usize) -> Option<usize> {
+        let close = self.prev_meaningful(i)?;
+        let open = self.match_backward(close)?;
+        self.prev_meaningful(open)
+            .filter(|&p| self.is_punct(Some(close), b"}") && self.is_keyword(Some(p), b"do"))
+    }
+
+    /// The class at i is "new class", also with attributes or readonly.
+    pub fn is_anonymous_class(&self, i: usize) -> bool {
+        let mut prev = self.prev_meaningful(i);
+        while let Some(p) = prev {
+            if let Some(start) = self.attribute_start_of(p) {
+                prev = self.prev_meaningful(start);
+            } else if self.is_keyword(prev, b"readonly") {
+                prev = self.prev_meaningful(p);
+            } else {
+                break;
+            }
+        }
+        self.is_keyword(Some(i), b"class") && self.is_keyword(prev, b"new")
+    }
+
+    /// Gives each tag the line break or blank that PHP lexes as part of it, so
+    /// that merging whitespace leaves it alone. Undone by unfold_tag_space.
+    pub fn fold_tag_space(&mut self) {
+        for i in (1..self.len()).rev() {
+            let v = &self.at(i).value;
+            let line_break = if v.starts_with(b"\r\n") {
+                2
+            } else {
+                usize::from(matches!(v.first(), Some(b'\n' | b'\r')))
+            };
+            let tag = self.at(i - 1);
+            let len = match (tag.kind, self.kind(i)) {
+                (Kind::OpenTag, Kind::Whitespace) if tag.value != b"<?=" => line_break.max(1),
+                (Kind::CloseTag, Kind::InlineHtml) => line_break,
+                _ => 0,
+            };
+            if len == 0 {
+                continue;
+            }
+            let folded = [tag.value.as_slice(), &v[..len]].concat();
+            let rest = v[len..].to_vec();
+            self.set_value(i - 1, folded);
+            if rest.is_empty() {
+                self.remove_at(i);
+            } else {
+                self.set_value(i, rest);
+            }
+        }
+    }
+
+    pub fn unfold_tag_space(&mut self) {
+        for i in (0..self.len()).rev() {
+            let t = self.at(i);
+            let kind = match t.kind {
+                Kind::OpenTag => Kind::Whitespace,
+                Kind::CloseTag => Kind::InlineHtml,
+                Kind::Whitespace => {
+                    if i + 1 < self.len() && self.kind(i + 1) == Kind::Whitespace {
+                        let merged = [t.value.as_slice(), &self.at(i + 1).value].concat();
+                        self.set_value(i, merged);
+                        self.remove_at(i + 1);
+                    }
+                    continue;
+                }
+                _ => continue,
+            };
+            let is_space = |c: &u8| matches!(c, b' ' | b'\t' | b'\r' | b'\n');
+            let len = t
+                .value
+                .iter()
+                .rposition(|c| !is_space(c))
+                .map_or(0, |p| p + 1);
+            if len == t.value.len() {
+                continue;
+            }
+            let (tag, space) = t.value.split_at(len);
+            let (tag, mut space) = (tag.to_vec(), space.to_vec());
+            self.set_value(i, tag);
+            if i + 1 < self.len() && self.kind(i + 1) == kind {
+                space.extend_from_slice(&self.at(i + 1).value);
+                self.set_value(i + 1, space);
+            } else {
+                self.insert_at(i + 1, Token::new(kind, space));
+            }
+        }
+    }
 }

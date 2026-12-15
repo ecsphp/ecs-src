@@ -81,7 +81,7 @@ fn is_global_call(s: &Stream, i: usize) -> bool {
 }
 
 /// The name at i comes after a comma of "#[A, B]".
-fn names_attribute(s: &Stream, i: usize) -> bool {
+pub(super) fn names_attribute(s: &Stream, i: usize) -> bool {
     let Some(comma) = s
         .prev_non_whitespace(i)
         .filter(|&p| s.is_punct(Some(p), b","))

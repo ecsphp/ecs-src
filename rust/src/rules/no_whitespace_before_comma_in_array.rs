@@ -192,7 +192,7 @@ fn opens_instantiation(s: &Stream, open: usize) -> bool {
 
 /// The name at i is exit, die, eval or a magic constant, which have their own
 /// token in PHP unless they name a member or declaration.
-fn is_construct(s: &Stream, i: usize) -> bool {
+pub(super) fn is_construct(s: &Stream, i: usize) -> bool {
     let is_word = matches!(
         s.at(i).value.to_ascii_lowercase().as_slice(),
         b"exit"

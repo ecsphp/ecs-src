@@ -117,7 +117,7 @@ fn modifier_and_start(s: &Stream, i: usize) -> Option<(Option<Token>, usize)> {
     (!s.is_punct(Some(start), b"(")).then_some((modifier, start))
 }
 
-fn trim(mut tokens: &[Token]) -> &[Token] {
+pub(super) fn trim(mut tokens: &[Token]) -> &[Token] {
     while let [first, rest @ ..] = tokens
         && first.kind == Kind::Whitespace
     {
