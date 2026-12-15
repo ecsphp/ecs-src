@@ -49,7 +49,7 @@ fn sort_interfaces(s: &mut Stream, start: usize, end: usize) -> bool {
         return false;
     }
     if let Some(first) = sorted.first_mut()
-        && !first.first().is_some_and(Token::is_trivia)
+        && first.first().is_some_and(|t| t.kind == Kind::Ident)
     {
         // "implements B,A"
         first.insert(0, Token::new(Kind::Whitespace, b" "));

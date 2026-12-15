@@ -12,4 +12,4 @@ set -euo pipefail
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
     s/\bstatic\s+(?=[\w\\]+ *[|&][\w|&\\ ]+\$)//gi;
     s/->(?=test_\w+ ?\()/->call_/g;
-    s/(\@[\w\\]+\()\x27(?=\w+\))/$1/g'
+    s/(\@[\w\\]+ *\( *)\x27(?=\w+ *\))/$1/g'
