@@ -2,8 +2,8 @@
 #
 # ecs-rust vs blink, both in check mode over the same corpus with the same
 # rules: every rule ecs-rust implements. Prints median wall time, CPU time
-# (user+sys) and peak memory, on all cores and pinned to one core. Runs
-# alternate between the two tools, after one unmeasured warm-up run each.
+# (user+sys) and peak memory, on all cores. Runs alternate between the two
+# tools, after one unmeasured warm-up run each.
 #
 # Also prints build time from an empty build cache (median of 3) and the size
 # of the stripped release binary. These two describe the tools as they are, not
@@ -28,7 +28,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/laravel.json}"
 RUNS="${2:-30}"
 
-for tool in go cargo jq python3 taskset; do
+for tool in go cargo jq python3; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
 
@@ -138,21 +138,20 @@ def measure(command):
     return wall * 1000, (usage.ru_utime + usage.ru_stime) * 1000, usage.ru_maxrss / 1024
 
 
-cores = sorted(os.sched_getaffinity(0))
-for title, prefix in [(f"{len(cores)} cores", []), ("1 core", ["taskset", "-c", str(cores[-1])])]:
-    samples = {name: [] for name in commands}
-    for i in range(runs + 1):
-        order = list(commands) if i % 2 else list(reversed(commands))
-        for name in order:
-            sample = measure(prefix + commands[name])
-            if i:
-                samples[name].append(sample)
-    medians = {name: [statistics.median(column) for column in zip(*rows)] for name, rows in samples.items()}
-    print(f"\n{title:<10} {'wall ms':>9} {'min-max':>15} {'cpu ms':>9} {'peak MB':>9}")
-    for name, (wall, cpu, memory) in medians.items():
-        walls = [row[0] for row in samples[name]]
-        spread = f"{min(walls):.0f}-{max(walls):.0f}"
-        print(f"{name:<10} {wall:>9.1f} {spread:>15} {cpu:>9.1f} {memory:>9.1f}")
-    ratios = [b / r for b, r in zip(medians["blink"], medians["ecs-rust"])]
-    print(f"{'blink/rust':<10} {ratios[0]:>8.2f}x {'':>15} {ratios[1]:>8.2f}x {ratios[2]:>8.2f}x")
+title = f"{len(os.sched_getaffinity(0))} cores"
+samples = {name: [] for name in commands}
+for i in range(runs + 1):
+    order = list(commands) if i % 2 else list(reversed(commands))
+    for name in order:
+        sample = measure(commands[name])
+        if i:
+            samples[name].append(sample)
+medians = {name: [statistics.median(column) for column in zip(*rows)] for name, rows in samples.items()}
+print(f"\n{title:<10} {'wall ms':>9} {'min-max':>15} {'cpu ms':>9} {'peak MB':>9}")
+for name, (wall, cpu, memory) in medians.items():
+    walls = [row[0] for row in samples[name]]
+    spread = f"{min(walls):.0f}-{max(walls):.0f}"
+    print(f"{name:<10} {wall:>9.1f} {spread:>15} {cpu:>9.1f} {memory:>9.1f}")
+ratios = [b / r for b, r in zip(medians["blink"], medians["ecs-rust"])]
+print(f"{'blink/rust':<10} {ratios[0]:>8.2f}x {'':>15} {ratios[1]:>8.2f}x {ratios[2]:>8.2f}x")
 PY
