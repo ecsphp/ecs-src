@@ -56,7 +56,7 @@ impl Fixer for ReturnTypeDeclarationSniff {
 }
 
 /// The ":" of the return type of the function whose keyword is at i.
-fn return_type_colon(s: &Stream, i: usize) -> Option<usize> {
+pub(super) fn return_type_colon(s: &Stream, i: usize) -> Option<usize> {
     if !s.is_any_keyword(Some(i), &[b"function", b"fn"]) {
         return None;
     }

@@ -33,7 +33,7 @@ impl Fixer for SpaceAfterCastSniff {
     }
 }
 
-fn put_space_after(s: &mut Stream, i: usize) -> bool {
+pub(super) fn put_space_after(s: &mut Stream, i: usize) -> bool {
     let Some(next) = s.next_meaningful(i) else {
         return false;
     };

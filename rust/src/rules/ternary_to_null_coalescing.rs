@@ -82,7 +82,7 @@ fn significant(s: &Stream, open: usize, close: usize) -> Vec<&Token> {
 }
 
 /// The operator before isset() takes its result before the ternary does.
-fn binds_tighter(t: &Token) -> bool {
+pub(super) fn binds_tighter(t: &Token) -> bool {
     t.kind == Kind::Punct
         && matches!(
             t.value.as_slice(),

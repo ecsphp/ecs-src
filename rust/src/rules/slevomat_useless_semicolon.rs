@@ -73,6 +73,10 @@ fn in_for_header(s: &Stream, i: usize) -> bool {
 /// The "{" opens a block that is a statement, unlike the one of a closure, an
 /// anonymous class or a match.
 fn opens_statement_block(s: &Stream, open: usize) -> bool {
+    // "use Foo\{A, B}", "use function Foo\{a, b}"
+    if s.is_punct(s.prev_meaningful(open), b"\\") {
+        return false;
+    }
     if opens_trait_use(s, open) {
         return true;
     }
@@ -107,10 +111,6 @@ fn opens_statement_block(s: &Stream, open: usize) -> bool {
 
 fn opens_trait_use(s: &Stream, open: usize) -> bool {
     let mut prev = s.prev_meaningful(open);
-    // "use Foo\{A, B}"
-    if s.is_punct(prev, b"\\") {
-        return false;
-    }
     while let Some(p) = prev {
         if s.kind(p) != Kind::Ident && !s.is_any_punct(prev, &[b"\\", b","]) {
             return s.is_keyword(prev, b"use");

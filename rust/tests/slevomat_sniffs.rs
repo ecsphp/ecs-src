@@ -46,6 +46,7 @@ fn useless_semicolon() {
         "<?php $a = function () {}; $b = new class {}; $c = match (1) {};",
     );
     assert_keeps(f, "<?php $a->{'b'}; use A\\{B, C};");
+    assert_keeps(f, "<?php use function A\\{b, c}; use const A\\{D};");
 }
 
 #[test]
