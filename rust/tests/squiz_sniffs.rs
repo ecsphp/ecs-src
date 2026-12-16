@@ -4,8 +4,7 @@
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
     ArrayBracketSpacingSniff, DisallowMultipleStatementsSniff, DoubleQuoteUsageSniff,
-    LogicalOperatorSpacingSniff, PearScopeClosingBraceSniff, SemicolonSpacingSniff,
-    SquizScopeClosingBraceSniff,
+    InlineCommentSniff, LogicalOperatorSpacingSniff, OpenTagSniff, SemicolonSpacingSniff,
 };
 use ecs_rust::stream::Stream;
 
@@ -79,27 +78,23 @@ fn disallow_multiple_statements() {
 }
 
 #[test]
-fn scope_closing_brace() {
-    let sniffs: [&dyn Fixer; 2] = [&PearScopeClosingBraceSniff, &SquizScopeClosingBraceSniff];
-    for f in sniffs {
-        assert_fixes(
-            f,
-            "<?php\n    if ($a) {\n        b(); }\n",
-            "<?php\n    if ($a) {\n        b(); \n    }\n",
-        );
-        assert_fixes(
-            f,
-            "<?php\n\twhile ($a):\n\t\tb();\n  endwhile;\n",
-            "<?php\n\twhile ($a):\n\t\tb();\n    endwhile;\n",
-        );
-        assert_keeps(f, "<?php\n$a = [\n    $b->{'c'}, \"{$d}\"\n];\n");
-    }
+fn open_tag() {
+    let f = &OpenTagSniff;
+    assert_fixes(f, "<?php  echo 1;", "<?php\necho 1;");
+    assert_fixes(
+        f,
+        "<?php /* a */ echo 1;\r\n",
+        "<?php\r\n/* a */ echo 1;\r\n",
+    );
+    assert_keeps(f, "<?php\necho 1;");
+    assert_keeps(f, "<?= 1;");
+    assert_keeps(f, "<?php echo 1; ?> a");
+    assert_fixes(f, "<?/* a */echo 1;", "<?\n/* a */echo 1;");
 }
 
 #[test]
-fn scope_closing_brace_of_case() {
-    let src = "<?php\nswitch ($a) {\n    case 1:\n        b();\n    break;\n}\n";
-    let want = "<?php\nswitch ($a) {\n    case 1:\n        b();\n        break;\n}\n";
-    assert_fixes(&PearScopeClosingBraceSniff, src, want);
-    assert_keeps(&SquizScopeClosingBraceSniff, src);
+fn inline_comment() {
+    let f = &InlineCommentSniff;
+    assert_fixes(f, "<?php ## a\n#b\n", "<?php // a\n// b\n");
+    assert_keeps(f, "<?php // a\n#[A]\nclass B {}");
 }

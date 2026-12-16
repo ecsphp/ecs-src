@@ -84,6 +84,7 @@ mod implode_call;
 mod include;
 mod increment_style;
 mod indentation_type;
+mod inline_comment_sniff;
 mod integer_literal_case;
 mod is_null;
 mod lambda_not_used_import;
@@ -184,6 +185,7 @@ mod nullable_type_declaration_for_default_null_value;
 mod numeric_literal_separator;
 mod object_operator_without_whitespace;
 mod octal_notation;
+mod open_tag_sniff;
 mod opening_brace_space;
 mod operator_linebreak;
 mod ordered_attributes;
@@ -191,7 +193,6 @@ mod ordered_class_elements;
 mod ordered_interfaces;
 mod ordered_traits;
 mod ordered_types;
-mod pear_scope_closing_brace_sniff;
 mod php_unit_assert_new_names;
 mod php_unit_attributes;
 mod php_unit_construct;
@@ -309,7 +310,6 @@ mod space_after_comma_here_now_doc;
 mod space_after_semicolon;
 mod space_before_cast;
 mod spaces_inside_parentheses;
-mod squiz_scope_closing_brace_sniff;
 mod standalone_line_constructor_param;
 mod standalone_line_in_multiline_array;
 mod standalone_line_plain_constructor_param;
@@ -435,6 +435,7 @@ pub use implode_call::ImplodeCall;
 pub use include::Include;
 pub use increment_style::IncrementStyle;
 pub use indentation_type::IndentationType;
+pub use inline_comment_sniff::InlineCommentSniff;
 pub use integer_literal_case::IntegerLiteralCase;
 pub use is_null::IsNull;
 pub use lambda_not_used_import::LambdaNotUsedImport;
@@ -536,6 +537,7 @@ pub use nullable_type_declaration_for_default_null_value::NullableTypeDeclaratio
 pub use numeric_literal_separator::NumericLiteralSeparator;
 pub use object_operator_without_whitespace::ObjectOperatorWithoutWhitespace;
 pub use octal_notation::OctalNotation;
+pub use open_tag_sniff::OpenTagSniff;
 pub use opening_brace_space::OpeningBraceSpace;
 pub use operator_linebreak::OperatorLinebreak;
 pub use ordered_attributes::OrderedAttributes;
@@ -543,7 +545,6 @@ pub use ordered_class_elements::OrderedClassElements;
 pub use ordered_interfaces::OrderedInterfaces;
 pub use ordered_traits::OrderedTraits;
 pub use ordered_types::OrderedTypes;
-pub use pear_scope_closing_brace_sniff::PearScopeClosingBraceSniff;
 pub use php_unit_assert_new_names::PhpUnitAssertNewNames;
 pub use php_unit_attributes::PhpUnitAttributes;
 pub use php_unit_construct::PhpUnitConstruct;
@@ -661,7 +662,6 @@ pub use space_after_comma_here_now_doc::SpaceAfterCommaHereNowDoc;
 pub use space_after_semicolon::SpaceAfterSemicolon;
 pub use space_before_cast::SpaceBeforeCast;
 pub use spaces_inside_parentheses::SpacesInsideParentheses;
-pub use squiz_scope_closing_brace_sniff::SquizScopeClosingBraceSniff;
 pub use standalone_line_constructor_param::StandaloneLineConstructorParam;
 pub use standalone_line_in_multiline_array::StandaloneLineInMultilineArray;
 pub use standalone_line_plain_constructor_param::StandaloneLinePlainConstructorParam;
@@ -794,6 +794,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(Include),
         Box::new(IncrementStyle),
         Box::new(IndentationType),
+        Box::new(InlineCommentSniff),
         Box::new(IntegerLiteralCase),
         Box::new(IsNull),
         Box::new(LambdaNotUsedImport),
@@ -894,6 +895,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NumericLiteralSeparator),
         Box::new(ObjectOperatorWithoutWhitespace),
         Box::new(OctalNotation),
+        Box::new(OpenTagSniff),
         Box::new(OpeningBraceSpace),
         Box::new(OperatorLinebreak),
         Box::new(OrderedAttributes),
@@ -901,7 +903,6 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(OrderedInterfaces),
         Box::new(OrderedTraits),
         Box::new(OrderedTypes),
-        Box::new(PearScopeClosingBraceSniff),
         Box::new(PhpUnitAssertNewNames),
         Box::new(PhpUnitAttributes),
         Box::new(PhpUnitConstruct),
@@ -1019,7 +1020,6 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SpaceAfterSemicolon),
         Box::new(SpaceBeforeCast),
         Box::new(SpacesInsideParentheses),
-        Box::new(SquizScopeClosingBraceSniff),
         Box::new(StandaloneLineConstructorParam),
         Box::new(StandaloneLineInMultilineArray),
         Box::new(StandaloneLinePlainConstructorParam),

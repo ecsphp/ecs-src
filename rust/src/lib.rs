@@ -15,8 +15,6 @@ pub mod interpolation;
 pub mod lexer;
 mod native_constants;
 pub mod phpcs;
-pub mod phpcs_file;
-pub mod phpcs_scope;
 pub mod phpdoc_parser;
 pub mod phpdoc_to_type;
 pub mod phpdoc_types;
