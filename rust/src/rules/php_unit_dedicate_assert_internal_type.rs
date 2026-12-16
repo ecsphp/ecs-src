@@ -1,6 +1,6 @@
 use crate::calls::{ident, punct};
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::test_bodies;
+use crate::phpunit::fix_test_bodies;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -26,16 +26,16 @@ impl Fixer for PhpUnitDedicateAssertInternalType {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             for i in own_calls(s, open, close).into_iter().rev() {
                 if let Some((name, argument)) = dedicated(s, i) {
                     s.replace_range(i, argument - 1, vec![ident(&name), punct(b"(")]);
                     changed = true;
                 }
             }
-        }
-        changed
+            changed
+        })
     }
 }
 

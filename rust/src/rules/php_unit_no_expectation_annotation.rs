@@ -1,7 +1,7 @@
 use crate::doc_lines::{annotations, split_lines, tag_name};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::lexer::lex;
-use crate::phpunit::test_bodies;
+use crate::phpunit::fix_test_bodies;
 use crate::stream::{INDENT, Stream};
 use crate::tagged_comments::find;
 use crate::text::is_space;
@@ -28,13 +28,13 @@ impl Fixer for PhpUnitNoExpectationAnnotation {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             for i in (open..close).rev() {
                 changed |= s.is_keyword(Some(i), b"function") && expect_in_body(s, i).is_some();
             }
-        }
-        changed
+            changed
+        })
     }
 }
 

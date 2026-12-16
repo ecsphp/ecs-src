@@ -43,6 +43,21 @@ pub fn test_bodies(s: &Stream) -> Vec<(usize, usize)> {
         .collect()
 }
 
+/// Runs fix on the "{" and "}" of each test class, the last class first. One
+/// nested in another can change where the outer one ends.
+pub fn fix_test_bodies(
+    s: &mut Stream,
+    mut fix: impl FnMut(&mut Stream, usize, usize) -> bool,
+) -> bool {
+    let mut changed = false;
+    for (open, _) in test_bodies(s).into_iter().rev() {
+        if let Some(close) = s.match_forward(open) {
+            changed |= fix(s, open, close);
+        }
+    }
+    changed
+}
+
 /// The name at i is called like $this->name(), self::name() or static::name().
 pub fn is_own_call(s: &Stream, i: usize) -> bool {
     let operator = s

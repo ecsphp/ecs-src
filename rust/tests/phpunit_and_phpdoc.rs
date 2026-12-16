@@ -3,8 +3,8 @@
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
     CommentToPhpdoc, HeredocIndentation, PhpUnitAttributes, PhpUnitDedicateAssert,
-    PhpUnitExpectation, PhpUnitNoExpectationAnnotation, PhpUnitTestAnnotation, PhpdocSummary,
-    PhpdocTagNoNamedArguments,
+    PhpUnitDedicateAssertInternalType, PhpUnitExpectation, PhpUnitNoExpectationAnnotation,
+    PhpUnitTestAnnotation, PhpdocSummary, PhpdocTagNoNamedArguments,
 };
 use ecs_rust::stream::Stream;
 
@@ -167,4 +167,17 @@ fn attributes_of_readonly_classes() {
         "<?php\n/**\n * @small\n */\nreadonly class ATest extends TestCase {}\n",
         "<?php\n/**\n */\n#[\\PHPUnit\\Framework\\Attributes\\Small]\nreadonly class ATest extends TestCase {}\n",
     );
+}
+
+#[test]
+fn test_class_nested_in_another() {
+    let call = "$this->assertInternalType('array', $a);";
+    let fixed = "$this->assertIsArray($a);";
+    let src = |call: &str| {
+        format!(
+            "<?php class ATest extends TestCase {{ function testA() {{ {call} \
+             class BTest extends TestCase {{ function testB() {{ {call} {call} {call} }} }} }} }}"
+        )
+    };
+    assert_fixes(&PhpUnitDedicateAssertInternalType, &src(call), &src(fixed));
 }

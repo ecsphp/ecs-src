@@ -1,6 +1,6 @@
 use crate::calls::{arguments, ident, punct};
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::test_bodies;
+use crate::phpunit::fix_test_bodies;
 use crate::stream::{INDENT, Stream};
 use crate::token::{Kind, Token};
 
@@ -25,13 +25,13 @@ impl Fixer for PhpUnitExpectation {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             for this in (open..close).rev() {
                 changed |= split_call(s, this).is_some();
             }
-        }
-        changed
+            changed
+        })
     }
 }
 

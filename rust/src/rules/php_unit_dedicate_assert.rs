@@ -1,7 +1,7 @@
 use crate::calls::{arguments, ident, punct, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::lexer::is_integer_literal;
-use crate::phpunit::{is_own_call, test_bodies};
+use crate::phpunit::{fix_test_bodies, is_own_call};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -26,8 +26,8 @@ impl Fixer for PhpUnitDedicateAssert {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             for i in (open..close).rev() {
                 if s.kind(i) != Kind::Ident || !is_own_call(s, i) {
                     continue;
@@ -41,8 +41,8 @@ impl Fixer for PhpUnitDedicateAssert {
                 };
                 changed |= fixed.is_some();
             }
-        }
-        changed
+            changed
+        })
     }
 }
 
