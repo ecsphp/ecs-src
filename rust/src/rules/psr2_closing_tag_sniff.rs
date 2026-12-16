@@ -20,28 +20,34 @@ impl Fixer for Psr2ClosingTagSniff {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let is_empty = |v: &[u8]| v.iter().all(|&c| is_blank(c) || matches!(c, b'\r' | b'\n'));
         let has_html = s
             .tokens()
             .iter()
             .any(|t| t.kind == Kind::InlineHtml && !is_empty(&t.value));
-        if has_html || !has_open_tag(s, false) {
-            return false;
-        }
-        let last = s.tokens().iter().rposition(|t| !is_empty(&t.value));
-        let Some(last) = last.filter(|&i| s.kind(i) == Kind::CloseTag) else {
-            return false;
-        };
-        let end = line_end(s);
-        if last + 1 < s.len() {
-            s.set_value(last + 1, after_close_tag(&s.at(last + 1).value).to_vec());
-        }
-        s.set_value(last, end);
-        if let Some(prev) = s.prev_meaningful(last).filter(|&p| !ends_statement(s, p)) {
-            s.set_value(prev, [&s.at(prev).value[..], b";"].concat());
-        }
-        true
+        !has_html && has_open_tag(s, false) && remove_final_close_tag(s)
     }
+}
+
+fn is_empty(v: &[u8]) -> bool {
+    v.iter().all(|&c| is_blank(c) || matches!(c, b'\r' | b'\n'))
+}
+
+/// Replaces a "?>" that ends the file with a line break and, where the statement
+/// before it needs one, a ";".
+pub(super) fn remove_final_close_tag(s: &mut Stream) -> bool {
+    let last = s.tokens().iter().rposition(|t| !is_empty(&t.value));
+    let Some(last) = last.filter(|&i| s.kind(i) == Kind::CloseTag) else {
+        return false;
+    };
+    let end = line_end(s);
+    if last + 1 < s.len() {
+        s.set_value(last + 1, after_close_tag(&s.at(last + 1).value).to_vec());
+    }
+    s.set_value(last, end);
+    if let Some(prev) = s.prev_meaningful(last).filter(|&p| !ends_statement(s, p)) {
+        s.set_value(prev, [&s.at(prev).value[..], b";"].concat());
+    }
+    true
 }
 
 fn ends_statement(s: &Stream, i: usize) -> bool {

@@ -63,6 +63,38 @@ pub fn body_open(s: &Stream, keyword: usize) -> Option<usize> {
     None
 }
 
+/// For each token the keyword of the class-like whose "self" it can use.
+pub fn owners(s: &Stream) -> Vec<Option<usize>> {
+    let mut owners = Vec::with_capacity(s.len());
+    // the owner inside each open brace, and whether it is the body of a class
+    let mut scopes: Vec<(Option<usize>, bool)> = Vec::new();
+    for i in 0..s.len() {
+        if s.is_punct(Some(i), b"}") {
+            scopes.pop();
+        }
+        let (current, in_body) = scopes.last().copied().unwrap_or_default();
+        owners.push(current);
+        if !s.is_punct(Some(i), b"{") {
+            continue;
+        }
+        let keyword = s.brace_owner(i);
+        let is_body = keyword.is_some_and(|k| s.is_class_like(k));
+        // a function with a name in a method has no class
+        let is_nested = !in_body
+            && s.is_keyword(keyword, b"function")
+            && keyword
+                .and_then(|k| s.next_meaningful(k))
+                .is_some_and(|name| !s.is_any_punct(Some(name), &[b"(", b"&"]));
+        let owner = if is_body {
+            keyword
+        } else {
+            current.filter(|_| !is_nested)
+        };
+        scopes.push((owner, is_body));
+    }
+    owners
+}
+
 /// The members of the body opened at open, without those of nested classes.
 pub fn body_members(s: &Stream, open: usize) -> Vec<Member> {
     s.match_forward(open)
