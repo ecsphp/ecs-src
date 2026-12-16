@@ -2,6 +2,9 @@ use crate::stream::Stream;
 
 pub const SOURCE_BASE: &str = "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/";
 
+pub const SYMPLIFY_SOURCE_BASE: &str =
+    "https://github.com/ecsphp/ecs-src/blob/main/packages/coding-standard/src/Fixer/";
+
 /// Inspects a token stream and mutates it in place, mirroring a PHP-CS-Fixer fixer.
 pub trait Fixer: Send + Sync {
     /// Checker identifier (the PHP-CS-Fixer FQCN) shown in reports.

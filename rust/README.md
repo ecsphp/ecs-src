@@ -264,6 +264,36 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PhpCsFixer\Fixer\Whitespace\SpacesInsideParenthesesFixer`
 - `PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer`
 - `PhpCsFixer\Fixer\Whitespace\TypesSpacesFixer`
+- `Symplify\CodingStandard\Fixer\Annotation\RemoveEventSubscriberDescriptionFixer`
+- `Symplify\CodingStandard\Fixer\Annotation\RemoveMethodNameDuplicateDescriptionFixer`
+- `Symplify\CodingStandard\Fixer\Annotation\RemovePHPStormAnnotationFixer`
+- `Symplify\CodingStandard\Fixer\Annotation\RemovePropertyVariableNameDescriptionFixer`
+- `Symplify\CodingStandard\Fixer\ArrayNotation\ArrayOpenerAndCloserNewlineFixer`
+- `Symplify\CodingStandard\Fixer\ArrayNotation\StandaloneLineInMultilineArrayFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\AddMissingParamNameFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\DoubleAsteriskInlineVarFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\FixParamNameTypoFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\FixTagTypoFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\MergeDocBlockStartFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\RemoveDeadParamFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\RemoveDeadVarThisFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\RemoveParamDescriptionDuplicateNameFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\RemoveParamNameReferenceFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\RemoveSuperfluousReturnNameFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\RemoveSuperfluousVarNameFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\RemoveUselessDefaultCommentFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\SingleLineInlineVarDocBlockFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\SwitchedTypeAndNameFixer`
+- `Symplify\CodingStandard\Fixer\Commenting\TypeToVarTagFixer`
+- `Symplify\CodingStandard\Fixer\ConstantNotation\RemoveSlashFromNativeConstantFixer`
+- `Symplify\CodingStandard\Fixer\Spacing\NoBlankLineBetweenImportsFixer`
+- `Symplify\CodingStandard\Fixer\Spacing\SpaceAfterCommaHereNowDocFixer`
+- `Symplify\CodingStandard\Fixer\Spacing\StandaloneLineConstructorParamFixer`
+- `Symplify\CodingStandard\Fixer\Spacing\StandaloneLinePlainConstructorParamFixer`
+- `Symplify\CodingStandard\Fixer\Spacing\StandaloneLinePromotedPropertyFixer`
+- `Symplify\CodingStandard\Fixer\Spacing\StandaloneLineRequiredParamFixer`
+- `Symplify\CodingStandard\Fixer\Strict\BlankLineAfterStrictTypesFixer`
 
 ## Adding a fixer
 

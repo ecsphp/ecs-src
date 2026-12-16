@@ -18,7 +18,7 @@ set -euo pipefail
 # - MbStrFunctions imports mb_strlen twice, when strlen is imported too
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
     s/\bstatic\s+(?=[\w\\]+ *[|&][\w|&\\ ]+\$)//gi;
-    s/->(?=test_\w+ ?\()/->call_/g;
+    s/->\s*(?=test_\w+ ?\()/->call_/g;
     s/(\@[\w\\]+ *\( *)\x27(?=\w+ *\))/$1/g;
     s/[\xc2-\xf4][\x80-\xbf]*\xa0(?:\x85[\x80-\xbf]*|(?=\s))|\xc2\x85|\xe2\x80[\xa8\xa9]/x/g;
     s/\bstatic(?=\s*::)/static/gi;
