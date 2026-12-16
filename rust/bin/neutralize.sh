@@ -43,6 +43,7 @@ set -euo pipefail
 #   also of one that MultilineStringToHeredoc makes, and unescapes "<<< EOT" without
 #   quoting it
 # - DisallowDirectMagicInvokeCall turns "$a->b->__invoke()" into the method call "$a->b()"
+#   and "new Foo()->__invoke()" into "new Foo()()"
 # - RequireTrailingCommaInCall adds a comma to "foo(...)", once LineLength breaks that line
 # - the sniffs LowerCaseKeyword, LowercaseClassKeywords and LowercaseFunctionKeywords
 #   rename the constant of "const PUBLIC = A::PUBLIC"
@@ -158,6 +159,7 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
     s{(?://|\#(?!\[))[^\n]*|/\*.*?\*/|<<<[ \t]*["\x27]?(\w+)["\x27]?\r?\n(?:.*?\n)??[ \t]*\1\b|("(?:[^"\\]|\\.)*+"|\x27(?:[^\x27\\]|\\.)*+\x27)}{my ($v, $string) = ($&, $2); $v =~ s/\n\K(?: {4}| *\t)[ \t]*/  /g , $v =~ /\n/ && $v =~ s/\t/  /g if $string; $v}gse;
     s/<<<\K[ \t]+(?=["\x27\w])//g;
     s/(?:->|::)\s*\$?\w+\s*->\s*\K__invoke\b/invoke/gi;
+    s/\bnew\s+[\w\\]+\s*(\((?:[^()]++|(?1))*+\))?\s*\)?\s*->\s*\K__invoke\b/invoke/gi;
     s/<<<"?(\w+)"?(?=(\r?\n(?:(?:[^\n\\\$]|\\[^\nnrtvef0-7xu]|\\(?=\n))*\n)*?[ \t]*\1\b))/my ($l, $v) = ($1, $2); $v =~ m{\t|^    |\r\n(?s:.*)[^\r]\n}m ? "<<<\x27$l\x27" : $&/ge'
 # once more over the heredocs, as the steps above change where they end, and no
 # third semicolon in a "for (;;)"
