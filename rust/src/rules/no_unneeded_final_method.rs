@@ -1,4 +1,4 @@
-use crate::class_like::{MemberKind, body_members, body_open};
+use crate::class_like::{MemberKind, body_open, members_until};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::phpunit::has_modifier;
 use crate::stream::Stream;
@@ -54,7 +54,9 @@ fn unneeded_finals(s: &Stream, class: usize) -> Vec<usize> {
     };
     let is_final_class = s.is_keyword(Some(class), b"enum") || has_modifier(s, class, b"final");
     let mut finals = Vec::new();
-    for method in body_members(s, open) {
+    // a sniff can leave the last "}\n" as one token, then nothing matches
+    let close = s.match_forward(open).unwrap_or(s.len());
+    for method in members_until(s, open, close) {
         if method.kind != MemberKind::Method {
             continue;
         }

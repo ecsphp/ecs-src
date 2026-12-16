@@ -59,7 +59,7 @@ if [ "$mutate" = 1 ]; then
         s/^final class/final readonly class/;
         s/^(class|interface|trait) /readonly final  $1  /;
         s/\bself::/static::/g if $. % 2 == 0;
-        s/ (implements|extends) (\w+)/ $1\n        $2/ if $. % 2 == 0;
+        s/ (implements|extends) (\w+)/ $1\n        $2/ if $. % 2 == 0 && !m{//|^\s*[*#]};
         s/^(\s*)(public|protected) (static )?function (\w+)\(/$1$3 $2 function  $4 ( /;
         s/^(\s*)private function/$1function/;
         s/^(\s*)(private|protected) (\$\w+);$/$1readonly $2 ?int $3, \$other;/;
@@ -125,8 +125,8 @@ if [ "$mutate" = 1 ]; then
         s/(?<=\w) (?=\w+ \w+\.$)/\xe2\x80\x8b/ if $. % 7 == 1;
         s/(?<!\\)\x27([\w ]+)\x27/"$1"/g if $. % 2 == 0 && !m{["\\]};
         s/(?<=[ (])(["\x27])(?=\w)/b$1/g if $. % 9 == 0;
-        s/<<<\x27(\w+)\x27/<<<$1/;
-        s/;$/; \$a = 1;/ if $. % 31 == 0 && !/^\s*(public|protected|private|const|use|abstract)\b/i;
+        s/<<<\x27(\w+)\x27/<<<$1/ unless /\bconst\b/i;
+        s/;$/; \$a = 1;/ if $. % 31 == 0 && !/^\s*((public|protected|private|const|use|abstract)\b|\w+;)/i;
         s/^(\s*if \(.*\)) \{$/$1: endif;\n$1 {/ if $. % 43 == 0;
         s/^(\s*)\} else \{$/$1} else {\n$1if (\$a): foo();\n$1else: bar();\n$1endif;/ if $. % 5 == 0;
         s/^(\s{8,})\}$/$1}\n$1while (\$a): foo(); endwhile;/ if $. % 47 == 0;
@@ -194,6 +194,9 @@ if [ "$mutate" = 1 ]; then
         s/"\$b\[ ?c ?\]/"\$b[c]/; # a space in there is an error
         $_ .= "?>\n" if eof && $. % 3 == 0;
         $_ .= "\n\n" if eof'
+    # PHP accepts no variables in a constant
+    find "$work/src" -name '*.php' -print0 | sort -z | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+        s/(\bconst\b[^;]*<<<"?(\w+)"?\s*\n)(.*?)(?=\n\s*\2\b)/my ($h, $v) = ($1, $3); $v =~ s{(?<!\\)\$}{\\\$}g; "$h$v"/gise'
 fi
 
 "$root/rust/bin/neutralize.sh" "$work/src"

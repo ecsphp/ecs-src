@@ -139,10 +139,9 @@ fn all_rules_run_in_priority_order() {
         applied,
         [
             r"PhpCsFixer\Fixer\PhpTag\BlankLineAfterOpeningTagFixer",
-            r"PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer",
-            r"PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer",
-            r"PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer",
-            r"PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer",
+            r"PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseKeywordSniff",
+            r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Files\EndFileNewlineSniff",
+            r"PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\SuperfluousWhitespaceSniff",
         ]
     );
 }
