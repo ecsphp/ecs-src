@@ -1,3 +1,4 @@
+use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::code_tokens;
 use crate::stream::Stream;
@@ -41,6 +42,9 @@ impl Fixer for UselessLateStaticBinding {
                 s.set_value(i, b"self");
                 changed = true;
             }
+        }
+        if changed {
+            relex(s);
         }
         changed
     }
