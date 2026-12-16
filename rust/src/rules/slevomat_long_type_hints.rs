@@ -92,7 +92,7 @@ fn first_eol(s: &Stream) -> &'static [u8] {
 }
 
 /// Number of characters before the token at i on its line.
-fn column(s: &Stream, i: usize) -> usize {
+pub(super) fn column(s: &Stream, i: usize) -> usize {
     let mut line = Vec::new();
     for t in s.tokens()[..i].iter().rev() {
         if let Some(p) = t.value.iter().rposition(|&c| c == b'\n') {
@@ -111,7 +111,7 @@ fn is_continuation(c: u8) -> bool {
 }
 
 /// Only the line break that the file starts with ends a line.
-fn expand_tabs(v: &[u8], mut column: usize, eol: &[u8]) -> Vec<u8> {
+pub(super) fn expand_tabs(v: &[u8], mut column: usize, eol: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(v.len());
     for &c in v {
         if c == b'\t' {

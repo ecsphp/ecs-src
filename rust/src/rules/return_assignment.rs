@@ -155,7 +155,7 @@ fn fix_return(s: &mut Stream, keyword: usize, open: usize, close: usize) -> Opti
 }
 
 /// "$a = $b or $c" assigns $b only.
-fn has_weak_operator(s: &Stream, start: usize, end: usize) -> bool {
+pub(super) fn has_weak_operator(s: &Stream, start: usize, end: usize) -> bool {
     let mut i = start;
     while i < end {
         if s.is_any_keyword(Some(i), &[b"and", b"or", b"xor"]) {
@@ -168,7 +168,7 @@ fn has_weak_operator(s: &Stream, start: usize, end: usize) -> bool {
 
 /// A catch or finally block of the last try before the variable, or of one
 /// around it, reads the variable.
-fn is_used_after_try(s: &Stream, variable: usize, open: usize, close: usize) -> bool {
+pub(super) fn is_used_after_try(s: &Stream, variable: usize, open: usize, close: usize) -> bool {
     let mut is_last = true;
     (open + 1..variable)
         .rev()

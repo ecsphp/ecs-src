@@ -50,6 +50,10 @@ set -euo pipefail
 # - HeredocClosingMarker breaks a constant with variables in its heredoc, which
 #   PHP rejects anyway
 # - MethodDeclaration cuts a comment right after a modifier: "static/**"
+# - SelfMemberReference turns "Foo::create()" into "self::create()", which changes
+#   what "static" stands for in create()
+# - UnusedInheritedVariablePassedToClosure removes variables that a file uses,
+#   which the closure includes
 # - NamespaceDeclaration adds a line break to a text that starts in the line of
 #   the namespace
 # - the sniff Traits\UseDeclaration stops halfway at "use A, B; use C;" on one
@@ -96,8 +100,10 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
     s{\b(static|final|abstract)(?=/\*)}{$1 }gi;
     s/^(\s*(?:<\?(?:php)?\s*)?namespace\s+[\w\\]+;)(?=.*(?:<<<|"|\?>))/$1\n\n/gmi;
     s/\}(?=[ \t]*\?>)/}\n\n/g if $namespaces;
+    s/(\buse\s*\([^()]*\)[^{};()]*)(\{(?:[^{}]++|(?2))*+\})/my ($h, $v) = ($1, $2); $v =~ s{(?<![>:\$\w])(?:include|require)(?:_once)?\b}{print}gi; "$h$v"/gise;
     my %classes = map { lc, 1 } /\bclass\s+(\w+)/gi;
-    s/\bextends\s+(\w+)\b(?!\s*\\)\K/$classes{lc $1} ? "_" : ""/gie'
+    s/\bextends\s+(\w+)\b(?!\s*\\)\K/$classes{lc $1} ? "_" : ""/gie;
+    s/\b(\w+)\b(?=\s*::\s*(?:\$?\w+\s*\(|\{))/$classes{lc $1} ? "$1_" : $1/ge'
 # the next block marks each type that PHP rejects as "resource", which is never declared
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
     BEGIN {

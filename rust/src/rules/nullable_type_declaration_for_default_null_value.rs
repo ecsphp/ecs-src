@@ -34,35 +34,40 @@ impl Fixer for NullableTypeDeclarationForDefaultNullValue {
             let Some((start, end)) = end.and_then(|end| Some((type_start(s, end)?, end))) else {
                 continue;
             };
-            let name: Vec<&[u8]> = s.tokens()[start..=end]
-                .iter()
-                .filter(|t| !t.is_trivia())
-                .map(|t| t.value.as_slice())
-                .collect();
-            let name = name.concat().to_ascii_lowercase();
-            let accepts_null = name.starts_with(b"?")
-                || name == b"mixed"
-                || name.split(|&c| c == b'|').any(|member| member == b"null");
-            if accepts_null {
-                continue;
-            }
-            let is_union = name.contains(&b'|');
-            let is_intersection = !is_union && name.contains(&b'&');
-            let punct = |v: &[u8]| Token::new(Kind::Punct, v);
-            if is_union || is_intersection {
-                let mut null = vec![punct(b"|"), Token::new(Kind::Ident, b"null")];
-                if is_intersection {
-                    null.insert(0, punct(b")"));
-                }
-                s.insert_slice_at(end + 1, null);
-            }
-            if !is_union {
-                s.insert_at(start, punct(if is_intersection { b"(" } else { b"?" }));
-            }
-            changed = true;
+            changed |= make_nullable(s, start, end);
         }
         changed
     }
+}
+
+/// Adds null to the type in start..=end, unless it is part of it.
+pub(super) fn make_nullable(s: &mut Stream, start: usize, end: usize) -> bool {
+    let name: Vec<&[u8]> = s.tokens()[start..=end]
+        .iter()
+        .filter(|t| !t.is_trivia())
+        .map(|t| t.value.as_slice())
+        .collect();
+    let name = name.concat().to_ascii_lowercase();
+    let accepts_null = name.starts_with(b"?")
+        || name == b"mixed"
+        || name.split(|&c| c == b'|').any(|member| member == b"null");
+    if accepts_null {
+        return false;
+    }
+    let is_union = name.contains(&b'|');
+    let is_intersection = !is_union && name.contains(&b'&');
+    let punct = |v: &[u8]| Token::new(Kind::Punct, v);
+    if is_union || is_intersection {
+        let mut null = vec![punct(b"|"), Token::new(Kind::Ident, b"null")];
+        if is_intersection {
+            null.insert(0, punct(b")"));
+        }
+        s.insert_slice_at(end + 1, null);
+    }
+    if !is_union {
+        s.insert_at(start, punct(if is_intersection { b"(" } else { b"?" }));
+    }
+    true
 }
 
 fn defaults_to_null(s: &Stream, variable: usize) -> bool {
@@ -78,7 +83,7 @@ fn defaults_to_null(s: &Stream, variable: usize) -> bool {
 }
 
 /// The first token of the type that ends at end.
-fn type_start(s: &Stream, end: usize) -> Option<usize> {
+pub(super) fn type_start(s: &Stream, end: usize) -> Option<usize> {
     let mut start = if s.is_punct(Some(end), b")") {
         group_open(s, end)?
     } else {

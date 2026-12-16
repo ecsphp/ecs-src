@@ -3,7 +3,7 @@
 
 use crate::function_body::after_last_break;
 use crate::stream::Stream;
-use crate::token::{Kind, Part};
+use crate::token::{Kind, Part, Token};
 
 pub const TAB_WIDTH: usize = 4;
 
@@ -263,4 +263,30 @@ pub fn cast_close(s: &Stream, i: usize) -> Option<usize> {
         return None;
     }
     Some(skip_padding(name + 1)).filter(|&close| s.is_punct(Some(close), b")"))
+}
+
+/// The comment is a "phpcs:ignore" or the like, which PHP_CodeSniffer does not
+/// see as a comment.
+pub fn is_annotation(comment: &[u8]) -> bool {
+    let skip = |c: &u8| matches!(c, b' ' | b'\t' | b'/' | b'*' | b'#');
+    let start = comment.iter().position(|c| !skip(c));
+    let text = &comment[start.unwrap_or(comment.len())..];
+    let text = text.strip_prefix(b"@").unwrap_or(text);
+    [
+        &b"phpcs:set"[..],
+        b"phpcs:disable",
+        b"phpcs:enable",
+        b"phpcs:ignore",
+    ]
+    .iter()
+    .any(|name| {
+        text.get(..name.len())
+            .is_some_and(|v| v.eq_ignore_ascii_case(name))
+    })
+}
+
+/// PHP_CodeSniffer takes "/**text */" for a doc comment too.
+pub fn is_doc_block(t: &Token) -> bool {
+    t.kind == Kind::DocComment
+        || (t.kind == Kind::Comment && t.value.starts_with(b"/**") && t.value != b"/**/")
 }

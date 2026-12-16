@@ -7,6 +7,7 @@ mod array_list_item_newline;
 mod array_opener_and_closer_newline;
 mod array_push;
 mod array_syntax;
+mod arrow_function_declaration;
 mod assign_null_coalescing_to_coalesce_equal;
 mod attribute_block_no_spaces;
 mod attribute_empty_parentheses;
@@ -25,6 +26,7 @@ mod class_definition;
 mod class_instantiation;
 mod class_keyword;
 mod class_keyword_remove;
+mod class_member_spacing;
 mod class_reference_name_casing;
 mod clean_namespace;
 mod combine_consecutive_issets;
@@ -34,19 +36,24 @@ mod comment_to_phpdoc;
 mod compact_nullable_type_declaration;
 mod concat_space;
 mod constant_case;
+mod constant_spacing;
 mod control_structure_braces;
 mod control_structure_continuation_position;
 mod date_time_create_from_format_call;
 mod date_time_immutable;
 mod declare_equal_normalize;
 mod declare_parentheses;
+mod declare_statement;
 mod declare_strict_types;
 mod dir_constant;
 mod disallow_long_array_syntax_sniff;
+mod disallow_multi_constant_definition;
+mod disallow_multi_property_definition;
 mod disallow_multiple_statements_sniff;
 mod disallow_string_expression_property_fetch;
 mod disallow_tab_indent_sniff;
 mod disallow_trailing_multi_line_ternary_operator;
+mod doc_comment_alignment;
 mod doctrine_annotation_array_assignment;
 mod doctrine_annotation_braces;
 mod doctrine_annotation_indentation;
@@ -69,6 +76,7 @@ mod fix_param_name_typo;
 mod fix_tag_typo;
 mod fopen_flag_order;
 mod fopen_flags;
+mod for_loop_declaration;
 mod full_opening_tag;
 mod fully_qualified_strict_types;
 mod function_call_argument_spacing;
@@ -88,10 +96,12 @@ mod include;
 mod increment_style;
 mod indentation_type;
 mod inline_comment_sniff;
+mod inline_control_structure;
 mod integer_literal_case;
 mod is_null;
 mod lambda_not_used_import;
 mod language_construct_spacing;
+mod language_construct_with_parentheses;
 mod line_ending;
 mod line_length;
 mod linebreak_after_opening_tag;
@@ -114,6 +124,7 @@ mod method_argument_space;
 mod method_chaining_indentation;
 mod method_chaining_newline;
 mod method_declaration;
+mod method_spacing;
 mod modern_serialization_methods;
 mod modernize_strpos;
 mod modernize_types_casting;
@@ -122,11 +133,14 @@ mod multiline_comment_opening_closing;
 mod multiline_promoted_properties;
 mod multiline_string_to_heredoc;
 mod multiline_whitespace_before_semicolons;
+mod named_argument_spacing;
 mod namespace_declaration;
+mod namespace_spacing;
 mod native_constant_invocation;
 mod native_function_casing;
 mod native_function_invocation;
 mod native_type_declaration_casing;
+mod negation_operator_spacing;
 mod new_expression_parentheses;
 mod new_with_parentheses;
 mod no_alias_functions;
@@ -185,6 +199,7 @@ mod not_operator_with_space;
 mod not_operator_with_successor_space;
 mod nullable_type_declaration;
 mod nullable_type_declaration_for_default_null_value;
+mod nullable_type_for_null_default_value;
 mod numeric_literal_separator;
 mod object_operator_without_whitespace;
 mod octal_notation;
@@ -196,6 +211,7 @@ mod ordered_class_elements;
 mod ordered_interfaces;
 mod ordered_traits;
 mod ordered_types;
+mod parameter_type_hint_spacing;
 mod php_unit_assert_new_names;
 mod php_unit_attributes;
 mod php_unit_construct;
@@ -257,6 +273,7 @@ mod phpdoc_var_annotation_correct_order;
 mod phpdoc_var_without_name;
 mod pow_to_exponentiation;
 mod property_declaration;
+mod property_spacing;
 mod protected_to_private;
 mod psr2_closing_tag_sniff;
 mod psr2_end_file_newline_sniff;
@@ -276,11 +293,15 @@ mod remove_superfluous_return_name;
 mod remove_superfluous_var_name;
 mod remove_useless_default_comment;
 mod require_combined_assignment_operator;
+mod require_null_coalesce_equal_operator;
+mod require_null_coalesce_operator;
 mod return_assignment;
 mod return_to_yield_from;
 mod return_type_declaration;
 mod return_type_declaration_sniff;
+mod return_type_hint_spacing;
 mod self_accessor;
+mod self_member_reference;
 mod self_static_accessor;
 mod semicolon_after_instruction;
 mod semicolon_spacing_sniff;
@@ -309,6 +330,7 @@ mod slevomat_long_type_hints;
 mod slevomat_modern_class_name_reference;
 mod slevomat_new_with_parentheses;
 mod slevomat_parent_call_spacing;
+mod slevomat_property_declaration;
 mod slevomat_reference_spacing;
 mod slevomat_require_multi_line_method_signature;
 mod slevomat_require_non_capturing_catch;
@@ -324,9 +346,12 @@ mod slevomat_trait_use_order;
 mod slevomat_useless_semicolon;
 mod space_after_cast_sniff;
 mod space_after_comma_here_now_doc;
+mod space_after_not;
 mod space_after_semicolon;
 mod space_before_cast;
 mod spaces_inside_parentheses;
+mod spread_operator_spacing;
+mod spread_operator_spacing_after;
 mod squiz_control_signature;
 mod standalone_line_constructor_param;
 mod standalone_line_in_multiline_array;
@@ -353,6 +378,7 @@ mod switched_type_and_name;
 mod ternary_operator_spaces;
 mod ternary_to_elvis_operator;
 mod ternary_to_null_coalescing;
+mod trailing_array_comma;
 mod trailing_comma_in_multiline;
 mod trait_use_declaration;
 mod trim_array_spaces;
@@ -360,8 +386,10 @@ mod type_declaration_spaces;
 mod type_to_var_tag;
 mod types_spaces;
 mod unary_operator_spaces;
+mod unused_inherited_variable_passed_to_closure;
 mod use_arrow_functions;
 mod useless_late_static_binding;
+mod useless_variable;
 mod void_return;
 mod whitespace_after_comma_in_array;
 mod yield_from_array_to_yields;
@@ -377,6 +405,7 @@ pub use array_list_item_newline::ArrayListItemNewline;
 pub use array_opener_and_closer_newline::ArrayOpenerAndCloserNewline;
 pub use array_push::ArrayPush;
 pub use array_syntax::ArraySyntax;
+pub use arrow_function_declaration::ArrowFunctionDeclaration;
 pub use assign_null_coalescing_to_coalesce_equal::AssignNullCoalescingToCoalesceEqual;
 pub use attribute_block_no_spaces::AttributeBlockNoSpaces;
 pub use attribute_empty_parentheses::AttributeEmptyParentheses;
@@ -395,6 +424,7 @@ pub use class_definition::ClassDefinition;
 pub use class_instantiation::ClassInstantiation;
 pub use class_keyword::ClassKeyword;
 pub use class_keyword_remove::ClassKeywordRemove;
+pub use class_member_spacing::ClassMemberSpacing;
 pub use class_reference_name_casing::ClassReferenceNameCasing;
 pub use clean_namespace::CleanNamespace;
 pub use combine_consecutive_issets::CombineConsecutiveIssets;
@@ -404,19 +434,24 @@ pub use comment_to_phpdoc::CommentToPhpdoc;
 pub use compact_nullable_type_declaration::CompactNullableTypeDeclaration;
 pub use concat_space::ConcatSpace;
 pub use constant_case::ConstantCase;
+pub use constant_spacing::ConstantSpacing;
 pub use control_structure_braces::ControlStructureBraces;
 pub use control_structure_continuation_position::ControlStructureContinuationPosition;
 pub use date_time_create_from_format_call::DateTimeCreateFromFormatCall;
 pub use date_time_immutable::DateTimeImmutable;
 pub use declare_equal_normalize::DeclareEqualNormalize;
 pub use declare_parentheses::DeclareParentheses;
+pub use declare_statement::DeclareStatement;
 pub use declare_strict_types::DeclareStrictTypes;
 pub use dir_constant::DirConstant;
 pub use disallow_long_array_syntax_sniff::DisallowLongArraySyntaxSniff;
+pub use disallow_multi_constant_definition::DisallowMultiConstantDefinition;
+pub use disallow_multi_property_definition::DisallowMultiPropertyDefinition;
 pub use disallow_multiple_statements_sniff::DisallowMultipleStatementsSniff;
 pub use disallow_string_expression_property_fetch::DisallowStringExpressionPropertyFetch;
 pub use disallow_tab_indent_sniff::DisallowTabIndentSniff;
 pub use disallow_trailing_multi_line_ternary_operator::DisallowTrailingMultiLineTernaryOperator;
+pub use doc_comment_alignment::DocCommentAlignment;
 pub use doctrine_annotation_array_assignment::DoctrineAnnotationArrayAssignment;
 pub use doctrine_annotation_braces::DoctrineAnnotationBraces;
 pub use doctrine_annotation_indentation::DoctrineAnnotationIndentation;
@@ -440,6 +475,7 @@ pub use fix_tag_typo::FixTagTypo;
 pub use fopen_flag_order::FopenFlagOrder;
 pub(crate) use fopen_flag_order::fix_modes;
 pub use fopen_flags::FopenFlags;
+pub use for_loop_declaration::ForLoopDeclaration;
 pub use full_opening_tag::FullOpeningTag;
 pub use fully_qualified_strict_types::FullyQualifiedStrictTypes;
 pub use function_call_argument_spacing::FunctionCallArgumentSpacing;
@@ -459,10 +495,12 @@ pub use include::Include;
 pub use increment_style::IncrementStyle;
 pub use indentation_type::IndentationType;
 pub use inline_comment_sniff::InlineCommentSniff;
+pub use inline_control_structure::InlineControlStructure;
 pub use integer_literal_case::IntegerLiteralCase;
 pub use is_null::IsNull;
 pub use lambda_not_used_import::LambdaNotUsedImport;
 pub use language_construct_spacing::LanguageConstructSpacing;
+pub use language_construct_with_parentheses::LanguageConstructWithParentheses;
 pub use line_ending::LineEnding;
 pub use line_length::LineLength;
 pub use linebreak_after_opening_tag::LinebreakAfterOpeningTag;
@@ -485,6 +523,7 @@ pub use method_argument_space::MethodArgumentSpace;
 pub use method_chaining_indentation::MethodChainingIndentation;
 pub use method_chaining_newline::MethodChainingNewline;
 pub use method_declaration::MethodDeclaration;
+pub use method_spacing::MethodSpacing;
 pub use modern_serialization_methods::ModernSerializationMethods;
 pub use modernize_strpos::ModernizeStrpos;
 pub use modernize_types_casting::ModernizeTypesCasting;
@@ -493,11 +532,14 @@ pub use multiline_comment_opening_closing::MultilineCommentOpeningClosing;
 pub use multiline_promoted_properties::MultilinePromotedProperties;
 pub use multiline_string_to_heredoc::MultilineStringToHeredoc;
 pub use multiline_whitespace_before_semicolons::MultilineWhitespaceBeforeSemicolons;
+pub use named_argument_spacing::NamedArgumentSpacing;
 pub use namespace_declaration::NamespaceDeclaration;
+pub use namespace_spacing::NamespaceSpacing;
 pub use native_constant_invocation::NativeConstantInvocation;
 pub use native_function_casing::NativeFunctionCasing;
 pub use native_function_invocation::NativeFunctionInvocation;
 pub use native_type_declaration_casing::NativeTypeDeclarationCasing;
+pub use negation_operator_spacing::NegationOperatorSpacing;
 pub use new_expression_parentheses::NewExpressionParentheses;
 pub use new_with_parentheses::NewWithParentheses;
 pub use no_alias_functions::NoAliasFunctions;
@@ -557,6 +599,7 @@ pub use not_operator_with_space::NotOperatorWithSpace;
 pub use not_operator_with_successor_space::NotOperatorWithSuccessorSpace;
 pub use nullable_type_declaration::NullableTypeDeclaration;
 pub use nullable_type_declaration_for_default_null_value::NullableTypeDeclarationForDefaultNullValue;
+pub use nullable_type_for_null_default_value::NullableTypeForNullDefaultValue;
 pub use numeric_literal_separator::NumericLiteralSeparator;
 pub use object_operator_without_whitespace::ObjectOperatorWithoutWhitespace;
 pub use octal_notation::OctalNotation;
@@ -568,6 +611,7 @@ pub use ordered_class_elements::OrderedClassElements;
 pub use ordered_interfaces::OrderedInterfaces;
 pub use ordered_traits::OrderedTraits;
 pub use ordered_types::OrderedTypes;
+pub use parameter_type_hint_spacing::ParameterTypeHintSpacing;
 pub use php_unit_assert_new_names::PhpUnitAssertNewNames;
 pub use php_unit_attributes::PhpUnitAttributes;
 pub use php_unit_construct::PhpUnitConstruct;
@@ -629,6 +673,7 @@ pub use phpdoc_var_annotation_correct_order::PhpdocVarAnnotationCorrectOrder;
 pub use phpdoc_var_without_name::PhpdocVarWithoutName;
 pub use pow_to_exponentiation::PowToExponentiation;
 pub use property_declaration::PropertyDeclaration;
+pub use property_spacing::PropertySpacing;
 pub use protected_to_private::ProtectedToPrivate;
 pub use psr2_closing_tag_sniff::Psr2ClosingTagSniff;
 pub use psr2_end_file_newline_sniff::Psr2EndFileNewlineSniff;
@@ -648,11 +693,15 @@ pub use remove_superfluous_return_name::RemoveSuperfluousReturnName;
 pub use remove_superfluous_var_name::RemoveSuperfluousVarName;
 pub use remove_useless_default_comment::RemoveUselessDefaultComment;
 pub use require_combined_assignment_operator::RequireCombinedAssignmentOperator;
+pub use require_null_coalesce_equal_operator::RequireNullCoalesceEqualOperator;
+pub use require_null_coalesce_operator::RequireNullCoalesceOperator;
 pub use return_assignment::ReturnAssignment;
 pub use return_to_yield_from::ReturnToYieldFrom;
 pub use return_type_declaration::ReturnTypeDeclaration;
 pub use return_type_declaration_sniff::ReturnTypeDeclarationSniff;
+pub use return_type_hint_spacing::ReturnTypeHintSpacing;
 pub use self_accessor::SelfAccessor;
+pub use self_member_reference::SelfMemberReference;
 pub use self_static_accessor::SelfStaticAccessor;
 pub use semicolon_after_instruction::SemicolonAfterInstruction;
 pub use semicolon_spacing_sniff::SemicolonSpacingSniff;
@@ -681,6 +730,7 @@ pub use slevomat_long_type_hints::LongTypeHints;
 pub use slevomat_modern_class_name_reference::ModernClassNameReference;
 pub use slevomat_new_with_parentheses::SlevomatNewWithParentheses;
 pub use slevomat_parent_call_spacing::ParentCallSpacing;
+pub use slevomat_property_declaration::SlevomatPropertyDeclaration;
 pub use slevomat_reference_spacing::ReferenceSpacing;
 pub use slevomat_require_multi_line_method_signature::RequireMultiLineMethodSignature;
 pub use slevomat_require_non_capturing_catch::RequireNonCapturingCatch;
@@ -696,9 +746,12 @@ pub use slevomat_trait_use_order::TraitUseOrder;
 pub use slevomat_useless_semicolon::UselessSemicolon;
 pub use space_after_cast_sniff::SpaceAfterCastSniff;
 pub use space_after_comma_here_now_doc::SpaceAfterCommaHereNowDoc;
+pub use space_after_not::SpaceAfterNot;
 pub use space_after_semicolon::SpaceAfterSemicolon;
 pub use space_before_cast::SpaceBeforeCast;
 pub use spaces_inside_parentheses::SpacesInsideParentheses;
+pub use spread_operator_spacing::SpreadOperatorSpacing;
+pub use spread_operator_spacing_after::SpreadOperatorSpacingAfter;
 pub use squiz_control_signature::SquizControlSignature;
 pub use standalone_line_constructor_param::StandaloneLineConstructorParam;
 pub use standalone_line_in_multiline_array::StandaloneLineInMultilineArray;
@@ -726,6 +779,7 @@ pub use ternary_operator_spaces::TernaryOperatorSpaces;
 pub(crate) use ternary_operator_spaces::{is_nullable_type, is_type_colon};
 pub use ternary_to_elvis_operator::TernaryToElvisOperator;
 pub use ternary_to_null_coalescing::TernaryToNullCoalescing;
+pub use trailing_array_comma::TrailingArrayComma;
 pub use trailing_comma_in_multiline::TrailingCommaInMultiline;
 pub use trait_use_declaration::TraitUseDeclaration;
 pub use trim_array_spaces::TrimArraySpaces;
@@ -733,8 +787,10 @@ pub use type_declaration_spaces::TypeDeclarationSpaces;
 pub use type_to_var_tag::TypeToVarTag;
 pub use types_spaces::TypesSpaces;
 pub use unary_operator_spaces::UnaryOperatorSpaces;
+pub use unused_inherited_variable_passed_to_closure::UnusedInheritedVariablePassedToClosure;
 pub use use_arrow_functions::UseArrowFunctions;
 pub use useless_late_static_binding::UselessLateStaticBinding;
+pub use useless_variable::UselessVariable;
 pub use void_return::VoidReturn;
 pub use whitespace_after_comma_in_array::WhitespaceAfterCommaInArray;
 pub use yield_from_array_to_yields::YieldFromArrayToYields;
@@ -757,6 +813,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ArrayOpenerAndCloserNewline),
         Box::new(ArrayPush),
         Box::new(ArraySyntax),
+        Box::new(ArrowFunctionDeclaration),
         Box::new(AssignNullCoalescingToCoalesceEqual),
         Box::new(AttributeBlockNoSpaces),
         Box::new(AttributeEmptyParentheses),
@@ -775,6 +832,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ClassInstantiation),
         Box::new(ClassKeyword),
         Box::new(ClassKeywordRemove),
+        Box::new(ClassMemberSpacing),
         Box::new(ClassReferenceNameCasing),
         Box::new(CleanNamespace),
         Box::new(CombineConsecutiveIssets),
@@ -784,19 +842,24 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(CompactNullableTypeDeclaration),
         Box::new(ConcatSpace),
         Box::new(ConstantCase::default()),
+        Box::new(ConstantSpacing),
         Box::new(ControlStructureBraces),
         Box::new(ControlStructureContinuationPosition),
         Box::new(DateTimeCreateFromFormatCall),
         Box::new(DateTimeImmutable),
         Box::new(DeclareEqualNormalize),
         Box::new(DeclareParentheses),
+        Box::new(DeclareStatement),
         Box::new(DeclareStrictTypes),
         Box::new(DirConstant),
         Box::new(DisallowLongArraySyntaxSniff),
+        Box::new(DisallowMultiConstantDefinition),
+        Box::new(DisallowMultiPropertyDefinition),
         Box::new(DisallowMultipleStatementsSniff),
         Box::new(DisallowStringExpressionPropertyFetch),
         Box::new(DisallowTabIndentSniff),
         Box::new(DisallowTrailingMultiLineTernaryOperator),
+        Box::new(DocCommentAlignment),
         Box::new(DoctrineAnnotationArrayAssignment),
         Box::new(DoctrineAnnotationBraces),
         Box::new(DoctrineAnnotationIndentation),
@@ -819,6 +882,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FixTagTypo),
         Box::new(FopenFlagOrder),
         Box::new(FopenFlags),
+        Box::new(ForLoopDeclaration),
         Box::new(FullOpeningTag),
         Box::new(FullyQualifiedStrictTypes),
         Box::new(FunctionCallArgumentSpacing),
@@ -838,10 +902,12 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(IncrementStyle),
         Box::new(IndentationType),
         Box::new(InlineCommentSniff),
+        Box::new(InlineControlStructure),
         Box::new(IntegerLiteralCase),
         Box::new(IsNull),
         Box::new(LambdaNotUsedImport),
         Box::new(LanguageConstructSpacing),
+        Box::new(LanguageConstructWithParentheses),
         Box::new(LineEnding),
         Box::new(LineLength),
         Box::new(LinebreakAfterOpeningTag),
@@ -864,6 +930,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MethodChainingIndentation),
         Box::new(MethodChainingNewline),
         Box::new(MethodDeclaration),
+        Box::new(MethodSpacing),
         Box::new(ModernSerializationMethods),
         Box::new(ModernizeStrpos),
         Box::new(ModernizeTypesCasting),
@@ -872,11 +939,14 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MultilinePromotedProperties),
         Box::new(MultilineStringToHeredoc),
         Box::new(MultilineWhitespaceBeforeSemicolons),
+        Box::new(NamedArgumentSpacing),
         Box::new(NamespaceDeclaration),
+        Box::new(NamespaceSpacing),
         Box::new(NativeConstantInvocation),
         Box::new(NativeFunctionCasing),
         Box::new(NativeFunctionInvocation),
         Box::new(NativeTypeDeclarationCasing),
+        Box::new(NegationOperatorSpacing),
         Box::new(NewExpressionParentheses),
         Box::new(NewWithParentheses),
         Box::new(NoAliasFunctions),
@@ -935,6 +1005,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NotOperatorWithSuccessorSpace),
         Box::new(NullableTypeDeclaration),
         Box::new(NullableTypeDeclarationForDefaultNullValue),
+        Box::new(NullableTypeForNullDefaultValue),
         Box::new(NumericLiteralSeparator),
         Box::new(ObjectOperatorWithoutWhitespace),
         Box::new(OctalNotation),
@@ -946,6 +1017,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(OrderedInterfaces),
         Box::new(OrderedTraits),
         Box::new(OrderedTypes),
+        Box::new(ParameterTypeHintSpacing),
         Box::new(PhpUnitAssertNewNames),
         Box::new(PhpUnitAttributes),
         Box::new(PhpUnitConstruct),
@@ -1007,6 +1079,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocVarWithoutName),
         Box::new(PowToExponentiation),
         Box::new(PropertyDeclaration),
+        Box::new(PropertySpacing),
         Box::new(ProtectedToPrivate),
         Box::new(Psr2ClosingTagSniff),
         Box::new(Psr2EndFileNewlineSniff),
@@ -1026,11 +1099,15 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RemoveSuperfluousVarName),
         Box::new(RemoveUselessDefaultComment),
         Box::new(RequireCombinedAssignmentOperator),
+        Box::new(RequireNullCoalesceEqualOperator),
+        Box::new(RequireNullCoalesceOperator),
         Box::new(ReturnAssignment),
         Box::new(ReturnToYieldFrom),
         Box::new(ReturnTypeDeclaration),
         Box::new(ReturnTypeDeclarationSniff),
+        Box::new(ReturnTypeHintSpacing),
         Box::new(SelfAccessor),
+        Box::new(SelfMemberReference),
         Box::new(SelfStaticAccessor),
         Box::new(SemicolonAfterInstruction),
         Box::new(SemicolonSpacingSniff),
@@ -1059,6 +1136,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ModernClassNameReference),
         Box::new(SlevomatNewWithParentheses),
         Box::new(ParentCallSpacing),
+        Box::new(SlevomatPropertyDeclaration),
         Box::new(ReferenceSpacing),
         Box::new(RequireMultiLineMethodSignature),
         Box::new(RequireNonCapturingCatch),
@@ -1074,9 +1152,12 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(UselessSemicolon),
         Box::new(SpaceAfterCastSniff),
         Box::new(SpaceAfterCommaHereNowDoc),
+        Box::new(SpaceAfterNot),
         Box::new(SpaceAfterSemicolon),
         Box::new(SpaceBeforeCast),
         Box::new(SpacesInsideParentheses),
+        Box::new(SpreadOperatorSpacing),
+        Box::new(SpreadOperatorSpacingAfter),
         Box::new(SquizControlSignature),
         Box::new(StandaloneLineConstructorParam),
         Box::new(StandaloneLineInMultilineArray),
@@ -1103,6 +1184,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(TernaryOperatorSpaces),
         Box::new(TernaryToElvisOperator),
         Box::new(TernaryToNullCoalescing),
+        Box::new(TrailingArrayComma),
         Box::new(TrailingCommaInMultiline),
         Box::new(TraitUseDeclaration),
         Box::new(TrimArraySpaces),
@@ -1110,8 +1192,10 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(TypeToVarTag),
         Box::new(TypesSpaces),
         Box::new(UnaryOperatorSpaces),
+        Box::new(UnusedInheritedVariablePassedToClosure),
         Box::new(UseArrowFunctions),
         Box::new(UselessLateStaticBinding),
+        Box::new(UselessVariable),
         Box::new(VoidReturn),
         Box::new(WhitespaceAfterCommaInArray),
         Box::new(YieldFromArrayToYields),
