@@ -80,7 +80,7 @@ fn closes_cast(s: &Stream, close: usize) -> bool {
 }
 
 /// The ")" at close ends "(new Foo)", a custom token in PHP-CS-Fixer.
-fn closes_instantiation(s: &Stream, close: usize) -> bool {
+pub(super) fn closes_instantiation(s: &Stream, close: usize) -> bool {
     let Some(open) = s.match_backward(close) else {
         return false;
     };

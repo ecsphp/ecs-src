@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 
-use crate::text::{is_hspace, is_pcre_space, skip_chars};
+use crate::text::{char_at, is_hspace, is_pcre_space, skip_chars};
 
 type Span = (usize, usize);
 
@@ -120,6 +120,105 @@ pub fn parse_types(v: &[u8], i: usize) -> Option<Types> {
 /// Types that span all of v.
 fn parse_all(v: &[u8]) -> Option<Types> {
     parse_types(v, 0).filter(|types| types.end == v.len())
+}
+
+/// The ends that the types at i can have, like PCRE tries them.
+pub fn type_ends(v: &[u8], i: usize) -> Vec<usize> {
+    let Some(first) = parse_type(v, i) else {
+        return Vec::new();
+    };
+    let core = i + first.prefix_len + first.nullable_len;
+    let name_end = name(v, core);
+    let shorter = name_end
+        .and_then(|name_end| callable_args_end(v, name_end))
+        .into_iter()
+        .chain(name_end);
+    let mut ends = Vec::new();
+    for end in array_ends(v, first.array_start)
+        .into_iter()
+        .chain(shorter.flat_map(|end| array_ends(v, end)))
+    {
+        let end = joined_types_end(v, end);
+        if !ends.contains(&end) {
+            ends.push(end);
+        }
+    }
+    ends
+}
+
+/// The ends of "type[] []", the longest first.
+fn array_ends(v: &[u8], mut end: usize) -> Vec<usize> {
+    let mut ends = vec![end];
+    while let Some(next) = empty_brackets_end(v, end) {
+        end = next;
+        ends.push(end);
+    }
+    ends.reverse();
+    ends
+}
+
+fn empty_brackets_end(v: &[u8], i: usize) -> Option<usize> {
+    let open = skip_hspace(v, i);
+    let close = skip_hspace(v, open + 1);
+    (v.get(open) == Some(&b'[') && v.get(close) == Some(&b']')).then_some(close + 1)
+}
+
+/// End of the types that "|" or "&" joins to the type that ends at end.
+fn joined_types_end(v: &[u8], mut end: usize) -> usize {
+    loop {
+        let glue = skip_hspace(v, end);
+        if !matches!(v.get(glue), Some(b'|' | b'&')) {
+            return end;
+        }
+        match parse_type(v, skip_hspace(v, glue + 1)) {
+            Some(next) => end = next.end,
+            None => return end,
+        }
+    }
+}
+
+/// End of "name(types)", without the return type.
+fn callable_args_end(v: &[u8], name_end: usize) -> Option<usize> {
+    let end = callable_end(v, name_end)?;
+    (name_end..end)
+        .filter(|&close| v[close] == b')')
+        .map(|close| close + 1)
+        .find(|&close| callable_end(&v[..close], name_end) == Some(close))
+}
+
+/// TypeExpression::mapTypes: map gets each type that is no union or
+/// intersection, inner ones first. None when PHP fails to parse v.
+pub fn map_types(v: &[u8], map: &mut impl FnMut(&[u8]) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
+    let (spans, is_single) = match parse_all(v)?.composite() {
+        Some((spans, _)) => (spans, false),
+        None => {
+            let t = parse_type(v, 0)?;
+            let name_end = name(v, t.prefix_len + t.nullable_len);
+            let is_constant = name_end.is_some_and(|end| v[end..].starts_with(b"::"));
+            if t.prefix_len > 0 && is_constant {
+                return None;
+            }
+            let starts_with_name = t.prefix_len + t.nullable_len == 0 && t.array_start == t.end;
+            let mut spans = t.inner_spans()?;
+            if let Some(end) = name_end.filter(|&end| starts_with_name && end < v.len()) {
+                spans.insert(0, (0, end));
+            }
+            (spans, true)
+        }
+    };
+    let mut out = Vec::with_capacity(v.len());
+    let mut last = 0;
+    for (start, end) in spans {
+        out.extend_from_slice(&v[last..start]);
+        out.extend(map_types(&v[start..end], map)?);
+        last = end;
+    }
+    out.extend_from_slice(&v[last..]);
+    Some(if is_single {
+        map(&out).unwrap_or(out)
+    } else {
+        out
+    })
 }
 
 /// End of the single type at i.
@@ -303,10 +402,10 @@ fn number(v: &[u8], i: usize) -> Option<usize> {
     Some(end)
 }
 
-fn identifier(v: &[u8], i: usize) -> Option<usize> {
+pub fn identifier(v: &[u8], i: usize) -> Option<usize> {
     let is_part = |c: &u8| *c >= 0x80 || *c == b'_' || c.is_ascii_alphanumeric();
-    let first = v.get(i).filter(|c| is_part(c))?;
-    if first.is_ascii_digit() && (i == 0 || v[i - 1] != b'*') {
+    v.get(i).filter(|c| is_part(c))?;
+    if char_at(v, i).is_some_and(char::is_numeric) && (i == 0 || v[i - 1] != b'*') {
         return None;
     }
     Some(i + v[i..].iter().take_while(|&c| is_part(c)).count())

@@ -40,11 +40,15 @@ fn has_superfluous_name(line: &[u8]) -> bool {
     if variables.count() != 1 {
         return false;
     }
-    let Some((_, tag_end)) = find_tag(line, 0, &[b"return"]) else {
-        return false;
-    };
-    let Some((type_end, start, end)) = tagged_variable(line, tag_end) else {
-        return false;
+    let mut from = 0;
+    let (tag_end, (type_end, start, end)) = loop {
+        let Some((tag, tag_end)) = find_tag(line, from, &[b"return"]) else {
+            return false;
+        };
+        if let Some(variable) = tagged_variable(line, tag_end) {
+            break (tag_end, variable);
+        }
+        from = tag + 1;
     };
     // "@return $a is int ? int : string"
     let next = skip(line, end, is_space);

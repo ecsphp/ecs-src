@@ -2,6 +2,7 @@ mod add_missing_param_name;
 mod add_missing_var_name;
 mod align_multiline_comment;
 mod array_indentation;
+mod array_list_item_newline;
 mod array_opener_and_closer_newline;
 mod array_push;
 mod array_syntax;
@@ -9,20 +10,25 @@ mod assign_null_coalescing_to_coalesce_equal;
 mod attribute_block_no_spaces;
 mod attribute_empty_parentheses;
 mod backtick_to_shell_exec;
+mod binary_operator_spaces;
 mod blank_line_after_namespace;
 mod blank_line_after_opening_tag;
 mod blank_line_after_strict_types;
 mod blank_line_before_statement;
 mod blank_line_between_import_groups;
 mod blank_lines_before_namespace;
+mod braces_position;
 mod cast_spaces;
 mod class_attributes_separation;
 mod class_definition;
+mod class_keyword;
+mod class_keyword_remove;
 mod class_reference_name_casing;
 mod clean_namespace;
 mod combine_consecutive_issets;
 mod combine_consecutive_unsets;
 mod combine_nested_dirname;
+mod comment_to_phpdoc;
 mod compact_nullable_type_declaration;
 mod concat_space;
 mod constant_case;
@@ -46,6 +52,8 @@ mod empty_loop_condition;
 mod encoding;
 mod error_suppression;
 mod explicit_indirect_variable;
+mod explicit_string_variable;
+mod final_class;
 mod final_internal_class;
 mod final_public_method_for_abstract_class;
 mod fix_param_name_typo;
@@ -53,10 +61,14 @@ mod fix_tag_typo;
 mod fopen_flag_order;
 mod fopen_flags;
 mod full_opening_tag;
+mod fully_qualified_strict_types;
 mod function_declaration;
 mod function_to_constant;
 mod get_class_to_class_keyword;
+mod global_namespace_import;
+mod group_import;
 mod heredoc_closing_marker;
+mod heredoc_indentation;
 mod heredoc_to_nowdoc;
 mod implode_call;
 mod include;
@@ -66,6 +78,7 @@ mod integer_literal_case;
 mod is_null;
 mod lambda_not_used_import;
 mod line_ending;
+mod line_length;
 mod linebreak_after_opening_tag;
 mod list_syntax;
 mod logical_operators;
@@ -77,7 +90,9 @@ mod magic_constant_casing;
 mod magic_method_casing;
 mod mb_str_functions;
 mod merge_doc_block_start;
+mod method_argument_space;
 mod method_chaining_indentation;
+mod method_chaining_newline;
 mod modern_serialization_methods;
 mod modernize_strpos;
 mod modernize_types_casting;
@@ -86,8 +101,11 @@ mod multiline_comment_opening_closing;
 mod multiline_promoted_properties;
 mod multiline_string_to_heredoc;
 mod multiline_whitespace_before_semicolons;
+mod native_constant_invocation;
 mod native_function_casing;
+mod native_function_invocation;
 mod native_type_declaration_casing;
+mod new_expression_parentheses;
 mod new_with_parentheses;
 mod no_alias_functions;
 mod no_alias_language_construct_call;
@@ -96,15 +114,21 @@ mod no_binary_string;
 mod no_blank_line_between_imports;
 mod no_blank_lines_after_class_opening;
 mod no_blank_lines_after_phpdoc;
+mod no_blank_lines_before_namespace;
+mod no_break_comment;
 mod no_closing_tag;
 mod no_empty_comment;
 mod no_empty_phpdoc;
 mod no_empty_statement;
+mod no_extra_blank_lines;
+mod no_homoglyph_names;
 mod no_leading_import_slash;
 mod no_leading_namespace_whitespace;
 mod no_mixed_echo_print;
 mod no_multiline_whitespace_around_double_arrow;
 mod no_multiple_statements_per_line;
+mod no_null_property_initialization;
+mod no_php4_constructor;
 mod no_redundant_readonly_property;
 mod no_short_bool_cast;
 mod no_singleline_whitespace_before_semicolons;
@@ -112,11 +136,13 @@ mod no_space_around_double_colon;
 mod no_spaces_after_function_name;
 mod no_spaces_around_offset;
 mod no_superfluous_elseif;
+mod no_superfluous_phpdoc_tags;
 mod no_trailing_comma_in_singleline;
 mod no_trailing_whitespace;
 mod no_trailing_whitespace_in_comment;
 mod no_trailing_whitespace_in_string;
 mod no_unneeded_braces;
+mod no_unneeded_control_parentheses;
 mod no_unneeded_final_method;
 mod no_unneeded_import_alias;
 mod no_unreachable_default_argument_value;
@@ -133,10 +159,13 @@ mod no_whitespace_in_blank_line;
 mod no_whitespace_in_empty_array;
 mod non_printable_character;
 mod normalize_index_brace;
+mod not_operator_with_space;
+mod not_operator_with_successor_space;
 mod nullable_type_declaration;
 mod nullable_type_declaration_for_default_null_value;
 mod numeric_literal_separator;
 mod object_operator_without_whitespace;
+mod octal_notation;
 mod operator_linebreak;
 mod ordered_attributes;
 mod ordered_class_elements;
@@ -144,29 +173,38 @@ mod ordered_interfaces;
 mod ordered_traits;
 mod ordered_types;
 mod php_unit_assert_new_names;
+mod php_unit_attributes;
 mod php_unit_construct;
 mod php_unit_data_provider_method_order;
 mod php_unit_data_provider_name;
 mod php_unit_data_provider_return_type;
 mod php_unit_data_provider_static;
+mod php_unit_dedicate_assert;
 mod php_unit_dedicate_assert_internal_type;
+mod php_unit_expectation;
 mod php_unit_fqcn_annotation;
 mod php_unit_internal_class;
 mod php_unit_method_casing;
 mod php_unit_mock;
 mod php_unit_mock_short_will_return;
 mod php_unit_namespaced;
+mod php_unit_no_expectation_annotation;
 mod php_unit_set_up_tear_down_visibility;
 mod php_unit_size_class;
 mod php_unit_strict;
+mod php_unit_test_annotation;
+mod php_unit_test_case_static_method_calls;
 mod php_unit_test_class_requires_covers;
 mod phpdoc_add_missing_param_annotation;
 mod phpdoc_align;
 mod phpdoc_annotation_without_dot;
+mod phpdoc_array_type;
 mod phpdoc_indent;
 mod phpdoc_inline_tag_normalizer;
 mod phpdoc_line_span;
+mod phpdoc_list_type;
 mod phpdoc_no_access;
+mod phpdoc_no_alias_tag;
 mod phpdoc_no_duplicate_types;
 mod phpdoc_no_empty_return;
 mod phpdoc_no_package;
@@ -179,9 +217,14 @@ mod phpdoc_return_self_reference;
 mod phpdoc_scalar;
 mod phpdoc_separation;
 mod phpdoc_single_line_var_spacing;
+mod phpdoc_summary;
 mod phpdoc_tag_casing;
+mod phpdoc_tag_no_named_arguments;
 mod phpdoc_tag_type;
 mod phpdoc_to_comment;
+mod phpdoc_to_param_type;
+mod phpdoc_to_property_type;
+mod phpdoc_to_return_type;
 mod phpdoc_trim;
 mod phpdoc_trim_consecutive_blank_line_separation;
 mod phpdoc_types;
@@ -204,6 +247,7 @@ mod remove_slash_from_native_constant;
 mod remove_superfluous_return_name;
 mod remove_superfluous_var_name;
 mod remove_useless_default_comment;
+mod return_assignment;
 mod return_to_yield_from;
 mod return_type_declaration;
 mod self_accessor;
@@ -223,6 +267,7 @@ mod single_line_empty_body;
 mod single_line_inline_var_doc_block;
 mod single_line_throw;
 mod single_quote;
+mod single_space_around_construct;
 mod single_trait_insert_per_statement;
 mod space_after_comma_here_now_doc;
 mod space_after_semicolon;
@@ -232,13 +277,16 @@ mod standalone_line_in_multiline_array;
 mod standalone_line_plain_constructor_param;
 mod standalone_line_promoted_property;
 mod standalone_line_required_param;
+mod standalone_line_symfony_attribute_param;
 mod standardize_increment;
 mod standardize_not_equals;
+mod statement_indentation;
 mod static_lambda;
 mod static_private_method;
 mod strict_comparison;
 mod strict_param;
 mod string_implicit_backslashes;
+mod string_length_to_empty;
 mod string_line_ending;
 mod stringable_for_to_string;
 mod switch_case_semicolon_to_colon;
@@ -255,13 +303,16 @@ mod type_to_var_tag;
 mod types_spaces;
 mod unary_operator_spaces;
 mod use_arrow_functions;
+mod void_return;
 mod whitespace_after_comma_in_array;
 mod yield_from_array_to_yields;
+mod yoda_style;
 
 pub use add_missing_param_name::AddMissingParamName;
 pub use add_missing_var_name::AddMissingVarName;
 pub use align_multiline_comment::AlignMultilineComment;
 pub use array_indentation::ArrayIndentation;
+pub use array_list_item_newline::ArrayListItemNewline;
 pub use array_opener_and_closer_newline::ArrayOpenerAndCloserNewline;
 pub use array_push::ArrayPush;
 pub use array_syntax::ArraySyntax;
@@ -269,20 +320,25 @@ pub use assign_null_coalescing_to_coalesce_equal::AssignNullCoalescingToCoalesce
 pub use attribute_block_no_spaces::AttributeBlockNoSpaces;
 pub use attribute_empty_parentheses::AttributeEmptyParentheses;
 pub use backtick_to_shell_exec::BacktickToShellExec;
+pub use binary_operator_spaces::BinaryOperatorSpaces;
 pub use blank_line_after_namespace::BlankLineAfterNamespace;
 pub use blank_line_after_opening_tag::BlankLineAfterOpeningTag;
 pub use blank_line_after_strict_types::BlankLineAfterStrictTypes;
 pub use blank_line_before_statement::BlankLineBeforeStatement;
 pub use blank_line_between_import_groups::BlankLineBetweenImportGroups;
 pub use blank_lines_before_namespace::BlankLinesBeforeNamespace;
+pub use braces_position::BracesPosition;
 pub use cast_spaces::CastSpaces;
 pub use class_attributes_separation::ClassAttributesSeparation;
 pub use class_definition::ClassDefinition;
+pub use class_keyword::ClassKeyword;
+pub use class_keyword_remove::ClassKeywordRemove;
 pub use class_reference_name_casing::ClassReferenceNameCasing;
 pub use clean_namespace::CleanNamespace;
 pub use combine_consecutive_issets::CombineConsecutiveIssets;
 pub use combine_consecutive_unsets::CombineConsecutiveUnsets;
 pub use combine_nested_dirname::CombineNestedDirname;
+pub use comment_to_phpdoc::CommentToPhpdoc;
 pub use compact_nullable_type_declaration::CompactNullableTypeDeclaration;
 pub use concat_space::ConcatSpace;
 pub use constant_case::ConstantCase;
@@ -306,6 +362,8 @@ pub use empty_loop_condition::EmptyLoopCondition;
 pub use encoding::Encoding;
 pub use error_suppression::ErrorSuppression;
 pub use explicit_indirect_variable::ExplicitIndirectVariable;
+pub use explicit_string_variable::ExplicitStringVariable;
+pub use final_class::FinalClass;
 pub use final_internal_class::FinalInternalClass;
 pub use final_public_method_for_abstract_class::FinalPublicMethodForAbstractClass;
 pub use fix_param_name_typo::FixParamNameTypo;
@@ -314,10 +372,14 @@ pub use fopen_flag_order::FopenFlagOrder;
 pub(crate) use fopen_flag_order::fix_modes;
 pub use fopen_flags::FopenFlags;
 pub use full_opening_tag::FullOpeningTag;
+pub use fully_qualified_strict_types::FullyQualifiedStrictTypes;
 pub use function_declaration::FunctionDeclaration;
 pub use function_to_constant::FunctionToConstant;
 pub use get_class_to_class_keyword::GetClassToClassKeyword;
+pub use global_namespace_import::GlobalNamespaceImport;
+pub use group_import::GroupImport;
 pub use heredoc_closing_marker::HeredocClosingMarker;
+pub use heredoc_indentation::HeredocIndentation;
 pub use heredoc_to_nowdoc::HeredocToNowdoc;
 pub use implode_call::ImplodeCall;
 pub use include::Include;
@@ -327,6 +389,7 @@ pub use integer_literal_case::IntegerLiteralCase;
 pub use is_null::IsNull;
 pub use lambda_not_used_import::LambdaNotUsedImport;
 pub use line_ending::LineEnding;
+pub use line_length::LineLength;
 pub use linebreak_after_opening_tag::LinebreakAfterOpeningTag;
 pub use list_syntax::ListSyntax;
 pub use logical_operators::LogicalOperators;
@@ -338,7 +401,9 @@ pub use magic_constant_casing::MagicConstantCasing;
 pub use magic_method_casing::MagicMethodCasing;
 pub use mb_str_functions::MbStrFunctions;
 pub use merge_doc_block_start::MergeDocBlockStart;
+pub use method_argument_space::MethodArgumentSpace;
 pub use method_chaining_indentation::MethodChainingIndentation;
+pub use method_chaining_newline::MethodChainingNewline;
 pub use modern_serialization_methods::ModernSerializationMethods;
 pub use modernize_strpos::ModernizeStrpos;
 pub use modernize_types_casting::ModernizeTypesCasting;
@@ -347,8 +412,11 @@ pub use multiline_comment_opening_closing::MultilineCommentOpeningClosing;
 pub use multiline_promoted_properties::MultilinePromotedProperties;
 pub use multiline_string_to_heredoc::MultilineStringToHeredoc;
 pub use multiline_whitespace_before_semicolons::MultilineWhitespaceBeforeSemicolons;
+pub use native_constant_invocation::NativeConstantInvocation;
 pub use native_function_casing::NativeFunctionCasing;
+pub use native_function_invocation::NativeFunctionInvocation;
 pub use native_type_declaration_casing::NativeTypeDeclarationCasing;
+pub use new_expression_parentheses::NewExpressionParentheses;
 pub use new_with_parentheses::NewWithParentheses;
 pub use no_alias_functions::NoAliasFunctions;
 pub use no_alias_language_construct_call::NoAliasLanguageConstructCall;
@@ -357,15 +425,21 @@ pub use no_binary_string::NoBinaryString;
 pub use no_blank_line_between_imports::NoBlankLineBetweenImports;
 pub use no_blank_lines_after_class_opening::NoBlankLinesAfterClassOpening;
 pub use no_blank_lines_after_phpdoc::NoBlankLinesAfterPhpdoc;
+pub use no_blank_lines_before_namespace::NoBlankLinesBeforeNamespace;
+pub use no_break_comment::NoBreakComment;
 pub use no_closing_tag::NoClosingTag;
 pub use no_empty_comment::NoEmptyComment;
 pub use no_empty_phpdoc::NoEmptyPhpdoc;
 pub use no_empty_statement::NoEmptyStatement;
+pub use no_extra_blank_lines::NoExtraBlankLines;
+pub use no_homoglyph_names::NoHomoglyphNames;
 pub use no_leading_import_slash::NoLeadingImportSlash;
 pub use no_leading_namespace_whitespace::NoLeadingNamespaceWhitespace;
 pub use no_mixed_echo_print::NoMixedEchoPrint;
 pub use no_multiline_whitespace_around_double_arrow::NoMultilineWhitespaceAroundDoubleArrow;
 pub use no_multiple_statements_per_line::NoMultipleStatementsPerLine;
+pub use no_null_property_initialization::NoNullPropertyInitialization;
+pub use no_php4_constructor::NoPhp4Constructor;
 pub use no_redundant_readonly_property::NoRedundantReadonlyProperty;
 pub use no_short_bool_cast::NoShortBoolCast;
 pub use no_singleline_whitespace_before_semicolons::NoSinglelineWhitespaceBeforeSemicolons;
@@ -373,11 +447,13 @@ pub use no_space_around_double_colon::NoSpaceAroundDoubleColon;
 pub use no_spaces_after_function_name::NoSpacesAfterFunctionName;
 pub use no_spaces_around_offset::NoSpacesAroundOffset;
 pub use no_superfluous_elseif::NoSuperfluousElseif;
+pub use no_superfluous_phpdoc_tags::NoSuperfluousPhpdocTags;
 pub use no_trailing_comma_in_singleline::NoTrailingCommaInSingleline;
 pub use no_trailing_whitespace::NoTrailingWhitespace;
 pub use no_trailing_whitespace_in_comment::NoTrailingWhitespaceInComment;
 pub use no_trailing_whitespace_in_string::NoTrailingWhitespaceInString;
 pub use no_unneeded_braces::NoUnneededBraces;
+pub use no_unneeded_control_parentheses::NoUnneededControlParentheses;
 pub use no_unneeded_final_method::NoUnneededFinalMethod;
 pub use no_unneeded_import_alias::NoUnneededImportAlias;
 pub use no_unreachable_default_argument_value::NoUnreachableDefaultArgumentValue;
@@ -395,10 +471,13 @@ pub use no_whitespace_in_blank_line::NoWhitespaceInBlankLine;
 pub use no_whitespace_in_empty_array::NoWhitespaceInEmptyArray;
 pub use non_printable_character::NonPrintableCharacter;
 pub use normalize_index_brace::NormalizeIndexBrace;
+pub use not_operator_with_space::NotOperatorWithSpace;
+pub use not_operator_with_successor_space::NotOperatorWithSuccessorSpace;
 pub use nullable_type_declaration::NullableTypeDeclaration;
 pub use nullable_type_declaration_for_default_null_value::NullableTypeDeclarationForDefaultNullValue;
 pub use numeric_literal_separator::NumericLiteralSeparator;
 pub use object_operator_without_whitespace::ObjectOperatorWithoutWhitespace;
+pub use octal_notation::OctalNotation;
 pub use operator_linebreak::OperatorLinebreak;
 pub use ordered_attributes::OrderedAttributes;
 pub use ordered_class_elements::OrderedClassElements;
@@ -406,29 +485,38 @@ pub use ordered_interfaces::OrderedInterfaces;
 pub use ordered_traits::OrderedTraits;
 pub use ordered_types::OrderedTypes;
 pub use php_unit_assert_new_names::PhpUnitAssertNewNames;
+pub use php_unit_attributes::PhpUnitAttributes;
 pub use php_unit_construct::PhpUnitConstruct;
 pub use php_unit_data_provider_method_order::PhpUnitDataProviderMethodOrder;
 pub use php_unit_data_provider_name::PhpUnitDataProviderName;
 pub use php_unit_data_provider_return_type::PhpUnitDataProviderReturnType;
 pub use php_unit_data_provider_static::PhpUnitDataProviderStatic;
+pub use php_unit_dedicate_assert::PhpUnitDedicateAssert;
 pub use php_unit_dedicate_assert_internal_type::PhpUnitDedicateAssertInternalType;
+pub use php_unit_expectation::PhpUnitExpectation;
 pub use php_unit_fqcn_annotation::PhpUnitFqcnAnnotation;
 pub use php_unit_internal_class::PhpUnitInternalClass;
 pub use php_unit_method_casing::PhpUnitMethodCasing;
 pub use php_unit_mock::PhpUnitMock;
 pub use php_unit_mock_short_will_return::PhpUnitMockShortWillReturn;
 pub use php_unit_namespaced::PhpUnitNamespaced;
+pub use php_unit_no_expectation_annotation::PhpUnitNoExpectationAnnotation;
 pub use php_unit_set_up_tear_down_visibility::PhpUnitSetUpTearDownVisibility;
 pub use php_unit_size_class::PhpUnitSizeClass;
 pub use php_unit_strict::PhpUnitStrict;
+pub use php_unit_test_annotation::PhpUnitTestAnnotation;
+pub use php_unit_test_case_static_method_calls::PhpUnitTestCaseStaticMethodCalls;
 pub use php_unit_test_class_requires_covers::PhpUnitTestClassRequiresCovers;
 pub use phpdoc_add_missing_param_annotation::PhpdocAddMissingParamAnnotation;
 pub use phpdoc_align::PhpdocAlign;
 pub use phpdoc_annotation_without_dot::PhpdocAnnotationWithoutDot;
+pub use phpdoc_array_type::PhpdocArrayType;
 pub use phpdoc_indent::PhpdocIndent;
 pub use phpdoc_inline_tag_normalizer::PhpdocInlineTagNormalizer;
 pub use phpdoc_line_span::PhpdocLineSpan;
+pub use phpdoc_list_type::PhpdocListType;
 pub use phpdoc_no_access::PhpdocNoAccess;
+pub use phpdoc_no_alias_tag::PhpdocNoAliasTag;
 pub use phpdoc_no_duplicate_types::PhpdocNoDuplicateTypes;
 pub use phpdoc_no_empty_return::PhpdocNoEmptyReturn;
 pub use phpdoc_no_package::PhpdocNoPackage;
@@ -441,9 +529,14 @@ pub use phpdoc_return_self_reference::PhpdocReturnSelfReference;
 pub use phpdoc_scalar::PhpdocScalar;
 pub use phpdoc_separation::PhpdocSeparation;
 pub use phpdoc_single_line_var_spacing::PhpdocSingleLineVarSpacing;
+pub use phpdoc_summary::PhpdocSummary;
 pub use phpdoc_tag_casing::PhpdocTagCasing;
+pub use phpdoc_tag_no_named_arguments::PhpdocTagNoNamedArguments;
 pub use phpdoc_tag_type::PhpdocTagType;
 pub use phpdoc_to_comment::PhpdocToComment;
+pub use phpdoc_to_param_type::PhpdocToParamType;
+pub use phpdoc_to_property_type::PhpdocToPropertyType;
+pub use phpdoc_to_return_type::PhpdocToReturnType;
 pub use phpdoc_trim::PhpdocTrim;
 pub use phpdoc_trim_consecutive_blank_line_separation::PhpdocTrimConsecutiveBlankLineSeparation;
 pub use phpdoc_types::PhpdocTypes;
@@ -466,6 +559,7 @@ pub use remove_slash_from_native_constant::RemoveSlashFromNativeConstant;
 pub use remove_superfluous_return_name::RemoveSuperfluousReturnName;
 pub use remove_superfluous_var_name::RemoveSuperfluousVarName;
 pub use remove_useless_default_comment::RemoveUselessDefaultComment;
+pub use return_assignment::ReturnAssignment;
 pub use return_to_yield_from::ReturnToYieldFrom;
 pub use return_type_declaration::ReturnTypeDeclaration;
 pub use self_accessor::SelfAccessor;
@@ -485,6 +579,7 @@ pub use single_line_empty_body::SingleLineEmptyBody;
 pub use single_line_inline_var_doc_block::SingleLineInlineVarDocBlock;
 pub use single_line_throw::SingleLineThrow;
 pub use single_quote::SingleQuote;
+pub use single_space_around_construct::SingleSpaceAroundConstruct;
 pub use single_trait_insert_per_statement::SingleTraitInsertPerStatement;
 pub use space_after_comma_here_now_doc::SpaceAfterCommaHereNowDoc;
 pub use space_after_semicolon::SpaceAfterSemicolon;
@@ -494,13 +589,16 @@ pub use standalone_line_in_multiline_array::StandaloneLineInMultilineArray;
 pub use standalone_line_plain_constructor_param::StandaloneLinePlainConstructorParam;
 pub use standalone_line_promoted_property::StandaloneLinePromotedProperty;
 pub use standalone_line_required_param::StandaloneLineRequiredParam;
+pub use standalone_line_symfony_attribute_param::StandaloneLineSymfonyAttributeParam;
 pub use standardize_increment::StandardizeIncrement;
 pub use standardize_not_equals::StandardizeNotEquals;
+pub use statement_indentation::StatementIndentation;
 pub use static_lambda::StaticLambda;
 pub use static_private_method::StaticPrivateMethod;
 pub use strict_comparison::StrictComparison;
 pub use strict_param::StrictParam;
 pub use string_implicit_backslashes::StringImplicitBackslashes;
+pub use string_length_to_empty::StringLengthToEmpty;
 pub use string_line_ending::StringLineEnding;
 pub use stringable_for_to_string::StringableForToString;
 pub use switch_case_semicolon_to_colon::SwitchCaseSemicolonToColon;
@@ -518,8 +616,10 @@ pub use type_to_var_tag::TypeToVarTag;
 pub use types_spaces::TypesSpaces;
 pub use unary_operator_spaces::UnaryOperatorSpaces;
 pub use use_arrow_functions::UseArrowFunctions;
+pub use void_return::VoidReturn;
 pub use whitespace_after_comma_in_array::WhitespaceAfterCommaInArray;
 pub use yield_from_array_to_yields::YieldFromArrayToYields;
+pub use yoda_style::YodaStyle;
 
 use crate::fixer::Fixer;
 
@@ -532,6 +632,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(AddMissingVarName),
         Box::new(AlignMultilineComment),
         Box::new(ArrayIndentation),
+        Box::new(ArrayListItemNewline),
         Box::new(ArrayOpenerAndCloserNewline),
         Box::new(ArrayPush),
         Box::new(ArraySyntax),
@@ -539,20 +640,25 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(AttributeBlockNoSpaces),
         Box::new(AttributeEmptyParentheses),
         Box::new(BacktickToShellExec),
+        Box::new(BinaryOperatorSpaces),
         Box::new(BlankLineAfterNamespace),
         Box::new(BlankLineAfterOpeningTag),
         Box::new(BlankLineAfterStrictTypes),
         Box::new(BlankLineBeforeStatement),
         Box::new(BlankLineBetweenImportGroups),
         Box::new(BlankLinesBeforeNamespace),
+        Box::new(BracesPosition),
         Box::new(CastSpaces),
         Box::new(ClassAttributesSeparation),
         Box::new(ClassDefinition),
+        Box::new(ClassKeyword),
+        Box::new(ClassKeywordRemove),
         Box::new(ClassReferenceNameCasing),
         Box::new(CleanNamespace),
         Box::new(CombineConsecutiveIssets),
         Box::new(CombineConsecutiveUnsets),
         Box::new(CombineNestedDirname),
+        Box::new(CommentToPhpdoc),
         Box::new(CompactNullableTypeDeclaration),
         Box::new(ConcatSpace),
         Box::new(ConstantCase::default()),
@@ -576,6 +682,8 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(Encoding),
         Box::new(ErrorSuppression),
         Box::new(ExplicitIndirectVariable),
+        Box::new(ExplicitStringVariable),
+        Box::new(FinalClass),
         Box::new(FinalInternalClass),
         Box::new(FinalPublicMethodForAbstractClass),
         Box::new(FixParamNameTypo),
@@ -583,10 +691,14 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FopenFlagOrder),
         Box::new(FopenFlags),
         Box::new(FullOpeningTag),
+        Box::new(FullyQualifiedStrictTypes),
         Box::new(FunctionDeclaration),
         Box::new(FunctionToConstant),
         Box::new(GetClassToClassKeyword),
+        Box::new(GlobalNamespaceImport),
+        Box::new(GroupImport),
         Box::new(HeredocClosingMarker),
+        Box::new(HeredocIndentation),
         Box::new(HeredocToNowdoc),
         Box::new(ImplodeCall),
         Box::new(Include),
@@ -596,6 +708,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(IsNull),
         Box::new(LambdaNotUsedImport),
         Box::new(LineEnding),
+        Box::new(LineLength),
         Box::new(LinebreakAfterOpeningTag),
         Box::new(ListSyntax),
         Box::new(LogicalOperators),
@@ -607,7 +720,9 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MagicMethodCasing),
         Box::new(MbStrFunctions),
         Box::new(MergeDocBlockStart),
+        Box::new(MethodArgumentSpace),
         Box::new(MethodChainingIndentation),
+        Box::new(MethodChainingNewline),
         Box::new(ModernSerializationMethods),
         Box::new(ModernizeStrpos),
         Box::new(ModernizeTypesCasting),
@@ -616,8 +731,11 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MultilinePromotedProperties),
         Box::new(MultilineStringToHeredoc),
         Box::new(MultilineWhitespaceBeforeSemicolons),
+        Box::new(NativeConstantInvocation),
         Box::new(NativeFunctionCasing),
+        Box::new(NativeFunctionInvocation),
         Box::new(NativeTypeDeclarationCasing),
+        Box::new(NewExpressionParentheses),
         Box::new(NewWithParentheses),
         Box::new(NoAliasFunctions),
         Box::new(NoAliasLanguageConstructCall),
@@ -626,15 +744,21 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoBlankLineBetweenImports),
         Box::new(NoBlankLinesAfterClassOpening),
         Box::new(NoBlankLinesAfterPhpdoc),
+        Box::new(NoBlankLinesBeforeNamespace),
+        Box::new(NoBreakComment),
         Box::new(NoClosingTag),
         Box::new(NoEmptyComment),
         Box::new(NoEmptyPhpdoc),
         Box::new(NoEmptyStatement),
+        Box::new(NoExtraBlankLines),
+        Box::new(NoHomoglyphNames),
         Box::new(NoLeadingImportSlash),
         Box::new(NoLeadingNamespaceWhitespace),
         Box::new(NoMixedEchoPrint),
         Box::new(NoMultilineWhitespaceAroundDoubleArrow),
         Box::new(NoMultipleStatementsPerLine),
+        Box::new(NoNullPropertyInitialization),
+        Box::new(NoPhp4Constructor),
         Box::new(NoRedundantReadonlyProperty),
         Box::new(NoShortBoolCast),
         Box::new(NoSinglelineWhitespaceBeforeSemicolons),
@@ -642,11 +766,13 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoSpacesAfterFunctionName),
         Box::new(NoSpacesAroundOffset),
         Box::new(NoSuperfluousElseif),
+        Box::new(NoSuperfluousPhpdocTags),
         Box::new(NoTrailingCommaInSingleline),
         Box::new(NoTrailingWhitespace),
         Box::new(NoTrailingWhitespaceInComment),
         Box::new(NoTrailingWhitespaceInString),
         Box::new(NoUnneededBraces),
+        Box::new(NoUnneededControlParentheses),
         Box::new(NoUnneededFinalMethod),
         Box::new(NoUnneededImportAlias),
         Box::new(NoUnreachableDefaultArgumentValue),
@@ -663,10 +789,13 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoWhitespaceInEmptyArray),
         Box::new(NonPrintableCharacter),
         Box::new(NormalizeIndexBrace),
+        Box::new(NotOperatorWithSpace),
+        Box::new(NotOperatorWithSuccessorSpace),
         Box::new(NullableTypeDeclaration),
         Box::new(NullableTypeDeclarationForDefaultNullValue),
         Box::new(NumericLiteralSeparator),
         Box::new(ObjectOperatorWithoutWhitespace),
+        Box::new(OctalNotation),
         Box::new(OperatorLinebreak),
         Box::new(OrderedAttributes),
         Box::new(OrderedClassElements),
@@ -674,29 +803,38 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(OrderedTraits),
         Box::new(OrderedTypes),
         Box::new(PhpUnitAssertNewNames),
+        Box::new(PhpUnitAttributes),
         Box::new(PhpUnitConstruct),
         Box::new(PhpUnitDataProviderMethodOrder),
         Box::new(PhpUnitDataProviderName),
         Box::new(PhpUnitDataProviderReturnType),
         Box::new(PhpUnitDataProviderStatic),
+        Box::new(PhpUnitDedicateAssert),
         Box::new(PhpUnitDedicateAssertInternalType),
+        Box::new(PhpUnitExpectation),
         Box::new(PhpUnitFqcnAnnotation),
         Box::new(PhpUnitInternalClass),
         Box::new(PhpUnitMethodCasing),
         Box::new(PhpUnitMock),
         Box::new(PhpUnitMockShortWillReturn),
         Box::new(PhpUnitNamespaced),
+        Box::new(PhpUnitNoExpectationAnnotation),
         Box::new(PhpUnitSetUpTearDownVisibility),
         Box::new(PhpUnitSizeClass),
         Box::new(PhpUnitStrict),
+        Box::new(PhpUnitTestAnnotation),
+        Box::new(PhpUnitTestCaseStaticMethodCalls),
         Box::new(PhpUnitTestClassRequiresCovers),
         Box::new(PhpdocAddMissingParamAnnotation),
         Box::new(PhpdocAlign),
         Box::new(PhpdocAnnotationWithoutDot),
+        Box::new(PhpdocArrayType),
         Box::new(PhpdocIndent),
         Box::new(PhpdocInlineTagNormalizer),
         Box::new(PhpdocLineSpan),
+        Box::new(PhpdocListType),
         Box::new(PhpdocNoAccess),
+        Box::new(PhpdocNoAliasTag),
         Box::new(PhpdocNoDuplicateTypes),
         Box::new(PhpdocNoEmptyReturn),
         Box::new(PhpdocNoPackage),
@@ -709,9 +847,14 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocScalar),
         Box::new(PhpdocSeparation),
         Box::new(PhpdocSingleLineVarSpacing),
+        Box::new(PhpdocSummary),
         Box::new(PhpdocTagCasing),
+        Box::new(PhpdocTagNoNamedArguments),
         Box::new(PhpdocTagType),
         Box::new(PhpdocToComment),
+        Box::new(PhpdocToParamType),
+        Box::new(PhpdocToPropertyType),
+        Box::new(PhpdocToReturnType),
         Box::new(PhpdocTrim),
         Box::new(PhpdocTrimConsecutiveBlankLineSeparation),
         Box::new(PhpdocTypes),
@@ -734,6 +877,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RemoveSuperfluousReturnName),
         Box::new(RemoveSuperfluousVarName),
         Box::new(RemoveUselessDefaultComment),
+        Box::new(ReturnAssignment),
         Box::new(ReturnToYieldFrom),
         Box::new(ReturnTypeDeclaration),
         Box::new(SelfAccessor),
@@ -753,6 +897,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SingleLineInlineVarDocBlock),
         Box::new(SingleLineThrow),
         Box::new(SingleQuote),
+        Box::new(SingleSpaceAroundConstruct),
         Box::new(SingleTraitInsertPerStatement),
         Box::new(SpaceAfterCommaHereNowDoc),
         Box::new(SpaceAfterSemicolon),
@@ -762,13 +907,16 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(StandaloneLinePlainConstructorParam),
         Box::new(StandaloneLinePromotedProperty),
         Box::new(StandaloneLineRequiredParam),
+        Box::new(StandaloneLineSymfonyAttributeParam),
         Box::new(StandardizeIncrement),
         Box::new(StandardizeNotEquals),
+        Box::new(StatementIndentation),
         Box::new(StaticLambda),
         Box::new(StaticPrivateMethod),
         Box::new(StrictComparison),
         Box::new(StrictParam),
         Box::new(StringImplicitBackslashes),
+        Box::new(StringLengthToEmpty),
         Box::new(StringLineEnding),
         Box::new(StringableForToString),
         Box::new(SwitchCaseSemicolonToColon),
@@ -785,8 +933,10 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(TypesSpaces),
         Box::new(UnaryOperatorSpaces),
         Box::new(UseArrowFunctions),
+        Box::new(VoidReturn),
         Box::new(WhitespaceAfterCommaInArray),
         Box::new(YieldFromArrayToYields),
+        Box::new(YodaStyle),
     ];
     // like in ECS, Symplify rules go first among those of the same priority, by full name
     fixers.sort_by_key(|f| {

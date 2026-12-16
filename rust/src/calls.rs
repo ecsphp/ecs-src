@@ -238,8 +238,7 @@ pub fn is_global_call(s: &Stream, i: usize) -> bool {
     if is_qualified {
         return true;
     }
-    let name = s.at(i).value.as_slice();
-    if name.eq_ignore_ascii_case(b"set") {
+    if s.at(i).value.eq_ignore_ascii_case(b"set") {
         if !s.is_any_punct(before, &[b"{", b";", b"}"]) {
             return true;
         }
@@ -248,7 +247,12 @@ pub fn is_global_call(s: &Stream, i: usize) -> bool {
             return false;
         }
     }
+    names_global_function(s, i) && !is_attribute(s, i)
+}
 
+/// The name at i, without a "\" before it, is of no imported or declared function.
+pub fn names_global_function(s: &Stream, i: usize) -> bool {
+    let name = s.at(i).value.as_slice();
     let index = s.call_index();
     let scopes = index.scopes.get_or_init(|| scopes(s));
     let current = scopes
@@ -277,7 +281,7 @@ pub fn is_global_call(s: &Stream, i: usize) -> bool {
     if let Some(import) = import {
         return import.short == import.full_without_slash();
     }
-    !is_attribute(s, i)
+    true
 }
 
 /// After the token at i, a name is something else than a called function.
@@ -440,7 +444,7 @@ fn import_at(s: &Stream, start: usize) -> Option<Import> {
 }
 
 /// The name at i is the class of an attribute, not a part of its arguments.
-fn is_attribute(s: &Stream, i: usize) -> bool {
+pub fn is_attribute(s: &Stream, i: usize) -> bool {
     let mut depth = 0;
     for j in (0..i).rev() {
         let at = Some(j);

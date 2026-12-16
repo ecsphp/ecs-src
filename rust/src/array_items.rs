@@ -29,7 +29,7 @@ pub fn opens_array(s: &Stream, i: usize) -> bool {
     !is_value && !s.is_any_punct(Some(p), &[b"]", b"}"])
 }
 
-fn is_destructuring(s: &Stream, i: usize) -> bool {
+pub fn is_destructuring(s: &Stream, i: usize) -> bool {
     let after = s
         .match_forward(i)
         .and_then(|close| s.next_non_whitespace(close));
@@ -50,6 +50,9 @@ fn is_destructuring(s: &Stream, i: usize) -> bool {
             }
             depth -= 1;
         } else if depth == 0 {
+            if s.is_any_punct(Some(j), &[b",", b";"]) {
+                return false;
+            }
             seen_as |= s.is_keyword(Some(j), b"as");
         }
     }
@@ -119,18 +122,29 @@ pub fn break_brackets(s: &mut Stream, open: usize, close: usize) -> bool {
 
 /// Each item gets a line of its own.
 pub fn break_items(s: &mut Stream, open: usize, close: usize) -> bool {
+    break_list(s, open, close, true)
+}
+
+/// Like break_items, without blank lines between the items and with one space
+/// between a comma and the comment after it.
+pub fn break_arguments(s: &mut Stream, open: usize, close: usize) -> bool {
+    break_list(s, open, close, false)
+}
+
+fn break_list(s: &mut Stream, open: usize, close: usize, keeps_space: bool) -> bool {
     let base = line_indent(s, open);
     let item = [b"\n", base.as_slice(), INDENT].concat();
     let commas: Vec<usize> = separators(s, open, close);
     let mut changed = set_space_before(s, close, &[b"\n", base.as_slice()].concat());
     for comma in commas.into_iter().rev() {
-        changed |= break_after_comma(s, comma, &item);
+        changed |= break_after_comma(s, comma, &item, keeps_space);
     }
     changed |= break_after_comments(s, open, close, &item);
     changed | break_after_open(s, open, &item)
 }
 
-fn line_indent(s: &Stream, i: usize) -> Vec<u8> {
+/// What the line the token at i is on starts with.
+pub fn line_indent(s: &Stream, i: usize) -> Vec<u8> {
     (0..i)
         .rev()
         .filter(|&j| s.kind(j) == Kind::Whitespace)
@@ -155,19 +169,37 @@ fn separators(s: &Stream, open: usize, close: usize) -> Vec<usize> {
         .collect()
 }
 
-fn break_after_comma(s: &mut Stream, comma: usize, item: &[u8]) -> bool {
-    let next = comma + 1 + usize::from(s.is_inline_space(comma + 1));
+fn break_after_comma(s: &mut Stream, comma: usize, item: &[u8], keeps_space: bool) -> bool {
+    let mut next = comma + 1 + usize::from(s.is_inline_space(comma + 1));
     if next < s.len() && s.at(next).is_comment() {
         // a comment on the line of the comma stays there
-        return set_space_after(s, next, item);
+        let mut changed = false;
+        if !keeps_space && !ends_line(s, next) {
+            changed = set_space_after(s, comma, b" ");
+            next = comma + 2;
+        }
+        return changed | set_space_after(s, next, item);
     }
     let breaks = match s.tokens().get(comma + 1) {
         Some(t) if t.kind == Kind::Whitespace => t.value.iter().filter(|&&c| c == b'\n').count(),
         _ => 0,
     };
-    // blank lines stay
-    let blank = b"\n".repeat(breaks.saturating_sub(1));
+    let keeps_blank_lines = keeps_space
+        || s.next_non_whitespace(comma)
+            .is_some_and(|next| s.at(next).is_comment());
+    let blank = match keeps_blank_lines {
+        true => b"\n".repeat(breaks.saturating_sub(1)),
+        false => Vec::new(),
+    };
     set_space_after(s, comma, &[blank.as_slice(), item].concat())
+}
+
+/// The token at i is a comment with a line break right after it.
+pub fn ends_line(s: &Stream, i: usize) -> bool {
+    i + 1 < s.len()
+        && s.at(i).is_comment()
+        && s.kind(i + 1) == Kind::Whitespace
+        && matches!(s.at(i + 1).value.first(), Some(b'\n' | b'\r'))
 }
 
 /// What follows a comment that starts a line goes to the next one.

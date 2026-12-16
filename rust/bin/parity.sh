@@ -28,16 +28,24 @@ for dir in "$@"; do
 done
 
 if [ "$mutate" = 1 ]; then
+    find "$work/src" -name '*.php' -print0 | sort -z | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+        s/^((?:abstract |final )?class (\w+)[^{;]*?(?:extends (\S+)[^{;]*)?\{)/$1 . ($3 ? " function $2(\$a) { \$this->__construct(\$a); }\n function zed_foo() { parent::$3(); }" : " function $2(\$a) { foo(\$a); }")/gme unless /\bnamespace\b/i;
+        # in a class within an if, the next step would put statements between methods
+        s/^\s+\}\K$/ /gm if /^    (?:abstract |final )?class \w/m'
     find "$work/src" -name '*.php' -print0 | sort -z | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
+        s/^\}$/}\n\/**\n * \@group a b\n * \@covers \\Foo\\BarTrait\n * \@covers \\Foo\\Bar::baz\n * \@covers ::foo\n * \@uses Foo\n * \@requires PHP >= 8.1\n * \@backupGlobals enabled\n * \@small\n *\/\nfinal class Qux$.Test extends TestCase {\n\/** \@test *\/\npublic function itWorks() {\n    \$this->assertTrue(is_null(\$a), \x27x\x27); \$this->assertFalse( \\file_exists( \$a ) ); self::assertTrue(is_array(\$a)); static::assertFalse(\\is_int(\$a, ));\n    \$this->assertTrue(\$a instanceof Foo); \$this->assertFalse(! \$a instanceof \\Foo\\Bar, \$b); \$this->assertTrue(str_contains(\$a, \x27b\x27)); \$this->assertSame(1, count(\$a)); \$this->assertNotEquals(\$a, \\sizeof( \$b ), \x27x\x27);\n    \$x = function () { \$this->assertTrue(empty(\$a)); }; \$this->assertThat(\$a, \$this->once()); \$this->fail(...);\n}\n\/**\n * Some text\n *\n * \@expectedException Foo\n * \@expectedExceptionMessage It\x27s\n *   long\n * \@expectedExceptionCode 12\n *\/\npublic function testB() {\n    foo();\n}\n\/**\n * \@expectedException \\Foo\\Bar\n * \@expectedExceptionMessageRegExp \/a\/\n *\/\nprotected function testC() { }\n\/**\n * \@test\n * \@depends itWorks\n * \@depends clone Foo::bar\n * \@requires extension foo 8.1\n * \@testWith [1, "a"]\n *           [2, "b"]\n * \@dataProvider Foo::bar()\n * \@group c\n *\/\n#[Foo]\npublic function zedOther() {\n    \$this->setExpectedException(A::class, \x27b\x27, 5);\n    \$this->setExpectedException( A::class, null, );\n    \$this->setExpectedExceptionRegExp(\n        A::class,\n        \x27\/a\/\x27,\n        5\n    );\n    \$this->expectExceptionMessageRegExp(\x27\/a\/\x27);\n}\n\/\/ \@var int a\n\/\/ and more\npublic \$a;\n\/* \@see foo *\/\npublic \$b;\n# \@phpstan-ignore foo\nconst C = 1;\n}\n/ if $. % 4 == 3;
         s/^\}$/}\n\/**\n * \@Foo (a : 1 ,b = {c=1,d : "x"  ,},\n *  \@Bar())\n * \@covers B\n * \@covers a\n *\/\nclass ZedTest extends TestCase implements Zed, \\Abc {\n\/** \@var int *\/\npublic \$b;\nconst A = 1;\n\n\n\/** \@dataProvider two_b *\/\npublic function test_a(\$a) { return null; }\nfunction three() {}\npublic static function two_b() { return [1234567, 0xABCDEF12]; }\n#[B, A, Foo(1)] #[A]\npublic function __construct(private int \$a, public ?string \$c = null) {}\npublic function setUp(): void { \$x = function (\$y) use (\$z, &\$w, \$v) { return \$v; }; }\nuse Foo;\n\n\/** \@depends test_a *\/\npublic function test_c() {}\n}\n/ if $. % 4 == 1;
-        s/^(\s*)\}$/$1\}\n$1\/** Just text. *\/\n$1\$a = \$b .\n$1  "\\d\\\\w\\n" . 1 . 2.5 ?\n$1 foo() :\n$1 bar(\$a &&\n$1\$b);\n$1throw new Foo(\n$1  \$a, \/\/ why\n$1  1\n$1);/ if $. % 43 == 2;
+        s/^(\s+)break;$/$1 . ("\/\/ no break", "\/* No break: why *\/", "foo(); # no break here", "if (\$a) { throw new Foo; }", "throw new Foo;", "")[$. % 6]/e if $. % 4 != 0;
+        s/^(\s+)(return\b.*;)$/$1\/\/ no break\n$1$2/ if $. % 7 == 2;
+        s/^(\s*(?:public|protected|private)(?: static)? \$\w+);$/$1 = null, \$z$. = \\NULL;/ if $. % 4 == 1;
+        s/^(\s{8,})\}$/$1\}\n$1\/** Just text. *\/\n$1\$a = \$b .\n$1  "\\d\\\\w\\n" . 1 . 2.5 ?\n$1 foo() :\n$1 bar(\$a &&\n$1\$b);\n$1throw new Foo(\n$1  \$a, \/\/ why\n$1  1\n$1);/ if $. % 43 == 2;
         s/^(\s*)\* \@(param|return|var) (\S+)(.*)$/$1* \@$2 $3|null|Foo<B|a, array{x: int|null}>$4 The text./ if $. % 7 == 3;
         s/^(\s*)\* \@param (\S+) (\$\w+)(.*)$/$1* \@param $2   $3  $4\n$1*   more text\n$1* \@method static int foo(int|null \$a)  Bar/ if $. % 11 == 3;
         s/ (&&|\|\||\?\?|=>|=) /$1\n /g if $. % 17 == 5 && !m{//|#|\*};
         s/^\}$/}\n?>\n<?= 1 ?>\n<?php/ if $. % 5 == 0;
-        s/^(\s*)\}$/$1\}\n$1while (next(\$a)) { }\n$1for (;;) { break; }\n$1do { \$i++; } while (true);\n$1\$b = `ls \$a`;/ if $. % 31 == 0;
-        s/^(\s*)\}$/$1\}\n$1if (\$a) { return 1; } else { foo(1, ); }\n$1if (\$a) { return 1; } elseif (\$b) echo 2;/ if $. % 37 == 0;
-        s/^(\s*)\}$/$1\}\n$1switch (\$a) { case 1 : break; default : }\n$1\$b = "\${a} $\${a}";/ if $. % 41 == 0;
+        s/^(\s{8,})\}$/$1\}\n$1while (next(\$a)) { }\n$1for (;;) { break; }\n$1do { \$i++; } while (true);\n$1\$b = `ls \$a`;/ if $. % 31 == 0;
+        s/^(\s{8,})\}$/$1\}\n$1if (\$a) { return 1; } else { foo(1, ); }\n$1if (\$a) { return 1; } elseif (\$b) echo 2;/ if $. % 37 == 0;
+        s/^(\s{8,})\}$/$1\}\n$1switch (\$a) { case 1 : break; default : }\n$1\$b = "\${a} $\${a}";/ if $. % 41 == 0;
         s/^(\s*)\* \@(return|throws)(.*)$/$1* \@$2$3\n$1* \@param int \$x/ if $. % 3 == 0;
         s/^(\s*)\* \@(deprecated|internal|see)(.*)$/$1* {\@$2$3}/ if $. % 2 == 1;
         s/^(\s*)\/\*\*$/$1\/**\n$1 * {\@inheritdoc}\n$1 * \@covers Foo/ if $. % 5 == 0;
@@ -45,6 +53,7 @@ if [ "$mutate" = 1 ]; then
         s/^(\s{8,})\}$/$1\}\n$1\$a = intval(\$b) + floatval(\$b->c[\x27d\x27]);\n$1\$a = strval( \$b . \x27x\x27 )[0];\n$1\$a = boolval(intval(\$b));\n$1\$a = new DateTime(\x27now\x27);\n$1\$a = \\date_create();\n$1\$a = dirname(dirname(dirname(\$b), 2));\n$1\$a = \\DateTime::createFromFormat(\x27Y-m-d\x27, \$b);\n$1\$a = fopen(\$b, \x27br+\x27);\n$1\$a = fopen(\$b, \x27rt\x27);\n$1\$a = implode(\$b) . implode(\$b, \x27, \x27);\n$1\$a = sprintf(\x27foo\x27) . \\sprintf( \x27x\x27 );\n$1printf(\x27foo\x27);/ if $. % 11 == 7;
         s/^(\s{8,})\}$/$1\}\n$1call_user_func(\x27foo\x27, 1);\n$1call_user_func_array(\$a, [1]);\n$1call_user_func(\$a->b, \$c);\n$1\\call_user_func(function (\$x) { return \$x; }, 1);\n$1\$a = array_map(fn (\$x) => \$x + 1, \$b);\n$1\$a = dirname(__FILE__) . \\dirname( __FILE__ , );\n$1trigger_error(\x27foo\x27, E_USER_DEPRECATED);\n$1\\trigger_error( \x27foo\x27, E_USER_DEPRECATED );\n$1\$a = pi() . phpversion() . \\php_sapi_name();\n$1\$a = get_class(\$this) . get_class() . get_called_class() . get_class(\$b) . \\get_class( \$b );/ if $. % 11 == 9;
         s/^(\s{8,})\}$/$1\}\n$1\$a = is_null(\$b) || !is_null(\$b[0]) || \\is_null( \$a = \$b );\n$1\$a = (int) is_null(\$b) + 1 && is_null(\$a ?? \$b) == \$c;\n$1\$a = \$b and \$c or \$d;\n$1\$a = \$a + 1;\n$1\$a->b = \$a->b . \x27x\x27;\n$1\$a[\x27b\x27] = \$a[\x27b\x27] * \$c;\n$1\$a = \$b ? \$b : 1;\n$1foo(\$a->b() ? \$a->b() : null, (\$b[\x27c\x27]) ? \$b[\x27c\x27] : 2);\n$1\$a = in_array(\$b, \$c) && array_search(\$b, \$c, );\n$1\$a = base64_decode(\$b) . mb_detect_encoding(\$b) . strlen(\$a) . substr(\$a, 1);\n$1\$a = \$b == \$c || \$b != \$d;/ if $. % 11 == 5;
+        s/^(\s{8,})\}$/$1\}\n$1\$a = strlen(\$b) === 0 || 0 < \\strlen( \$b->c ) || strlen(\$a . \$b) >= 1 || 1 > strlen((string) \$c);\n$1\$a = 0755 + 00_17;\n$1\$a = clone (\$b);\n$1print (\$a);\n$1echo (\$a) . 1;\n$1\$a = [clone (\$b->c), print (\$a)];\n$1\$a = "\$b[c] \$b->d {\$b}\$c";\n$1\$a = (new Foo(\$b))->bar() == 1;\n$1\$a = function (\$x) { \$y = foo(\$x); return \$y; };/ if $. % 11 == 3;
         s/^(namespace [\w\\]+;)$/$1\n\/** \@internal *\/ class A$. { use Zed, \\Foo\\Bar; use Alpha { foo as bar; } protected \$a; private function b() { return 1; } final private function c(): int { return \$this->b(); } function __toString() { return A$.::class; } function d(A$. \$a, \$b = 1, ?int \$c = null, int \$d = null, \$e): A$. { return new A$.; } }\n\/**\n * \@readonly\n *\/\nfinal class B$. extends A$. { protected ?int \$a; final public function b(): iterable { return [1, \x27a\x27 => [2, 3],]; } function __sleep() { return []; } function __wakeup() { \$this->a = "x  \n  \$b y\t\n"; } final protected function c() { yield from [1, 2]; yield from array(\$a => 3, 4,); } }\nabstract class C$. { public function a() { unset(\$this->a, \$b, \$c->d); unset(self::\$a); return function (\$x) use (\$y) { return \$x + \$y; }; } public static function b(\$a, &\$b, ...\$c) { return static function () { return; }; } }\nfinal class D$. { protected ?int \$a = null; protected const PROTECTED = 1; protected function b() { return \x27a\\\x27  \n\\\\ b\x27 . "c \\" \n d"; } }/ if $. % 2 == 1;
         s/^(namespace [\w\\]+;)$/$1\nclass Foo$.Test extends TestCase {\npublic function setUp(): void { \$this->assertEquals(true, \$a); \$this->assertSame( null, \$b); self::assertNotSame(FALSE , \$c); static::assertNotEquals(\$a, \$b, \x27x\x27); }\nfunction tearDown() { \$this->assertInternalType(\x27array\x27, \$a); \$this->assertNotInternalType("null", \$a); \$this->assertFileNotExists(\$a); \$this->assertRegExp(\x27a\x27, \$b); }\n\/**\n     * \@dataProvider fooData\n     *\/\npublic function testFoo(\$a) { \$m = \$this->getMock(\x27A\x27); \$m = \$this->getMock(\x27A\x27, []); \$m->expects(\$this->once())->method(\x27a\x27)->will(\$this->returnValue(1)); \$m->will( \$this->returnCallback(fn () => 1, ) ); }\npublic function fooData() { return [[1]]; }\n#[DataProvider(\x27barData\x27)] function test_bar(\$a) { if (\$a instanceof PHPUnit_Framework_TestCase) { throw new \\PHPUnit_Framework_Error; } }\nprivate function barData(): array { return [[\$this->a]]; }\n}/ if $. % 2 == 0;
         s/^final class/final readonly class/;
@@ -84,13 +93,13 @@ if [ "$mutate" = 1 ]; then
         s/\$this->(\w+)/\$this->\$$1/ if $. % 23 == 0;
         s/\@(param|return|var) int\b/\@$1 integer/ if $. % 2 == 0;
         s/\@(param|return|var) (string|bool|array)\b/\@$1 \u$2/ if $. % 3 == 0;
-        s/\} (else|elseif|catch|finally|while)\b/}\n$1/ if $. % 2 == 0;
+        s/^(.*)\} (else|elseif|catch|finally|while)\b/my ($v, $w) = ($1, $2); my ($i) = $v =~ m{^(\s*)}; "$v}\n$i$w"/e if $. % 2 == 0;
         s/(?<=[\w\x27]), (?=[\w\x27])/ , /g if $. % 3 == 2;
         s/\((?=[\$\w\x27"])/( /g if $. % 4 == 2;
         s/(?<=[\w\x27"\])])\)/ )/g if $. % 6 == 1;
         s/(?<=\w)\|(?=[\w\\])/ | /g if $. % 2 == 1 && !/\*/;
         s/(?<=\w) (?=\$\w+[,)])/  /g if $. % 5 == 1;
-        s/ \? /?/g if $. % 2 == 0;
+        s/ \? (?!>)/?/g if $. % 2 == 0;
         s/ : /:/g if $. % 3 == 0;
         s/(?<![\w\])}\x27" ])\[(\x27\w+\x27(?:, \x27\w+\x27)*)\]/array($1)/g if $. % 3 == 1;
         s/^(\s*)\[([^\[\]]*)\] = /$1list($2) = /;
@@ -120,7 +129,7 @@ if [ "$mutate" = 1 ]; then
         s/;$/; \$a = 1;/ if $. % 31 == 0 && !/^\s*(public|protected|private|const|use|abstract)\b/i;
         s/^(\s*if \(.*\)) \{$/$1: endif;\n$1 {/ if $. % 43 == 0;
         s/^(\s*)\} else \{$/$1} else {\n$1if (\$a): foo();\n$1else: bar();\n$1endif;/ if $. % 5 == 0;
-        s/^(\s+)\}$/$1}\n$1while (\$a): foo(); endwhile;/ if $. % 47 == 0;
+        s/^(\s{8,})\}$/$1}\n$1while (\$a): foo(); endwhile;/ if $. % 47 == 0;
         s/^(use .*\\(\w+));$/$1 as $2;/ if $. % 6 == 1;
         s/^(use .*;)$/$1\n\n/ if $. % 5 == 2;
         s/([(,:?|] ?)(int|string|bool|array|void|mixed)\b/$1\U$2/g if $. % 5 == 3;
@@ -132,7 +141,7 @@ if [ "$mutate" = 1 ]; then
         s/^(\s*)\/\*\*$/$1\/**\n$1 */ if $. % 6 == 3;
         s/\b(function|return|if|else|foreach|as|class|public|private|static|new|use|namespace|true|false|null|self|parent|__dir__|__class__)\b/\U$1/gi if $. % 3 == 0;
         s/\@RETURN \(/\@return (/;
-        s/\belseif\b/else if/g;
+        s/(?<!\$)\belseif\b/else if/g;
         s/(?<=\w)->(?=\w)/ -> /g if $. % 4 == 0;
         s/!=(?!=)/<>/g;
         s/\((int|bool|string|array)\)/(\U$1)/g if $. % 2 == 0;
@@ -174,10 +183,15 @@ if [ "$mutate" = 1 ]; then
         s/^(\s*)\*\/$/$1***\// if $. % 3 == 0;
         s/^(\s*)\/\*$/$1\/***/;
         s/^(\s*)\}$/$1\}\n$1\/\/\n$1#/ if $. % 13 == 0;
+        s/^(?=(?:final |abstract |readonly )*class )/#[AsCommand("a:b", description : \x27(x , y) \x27 )]\n#[\\Foo\\Route(\x27\/a\x27,name: "b",methods : [\x27GET\x27, "POST"],), Bar(1, 2)]\n#[IsGranted("A")]\n/i if $. % 2 == 0;
+        s/^(\s{8,})\}$/$1\}\n$1\$a = \$this->foo(\$b, \/* c *\/ \$c,\n$1 \$d , \/\/ e\n$1 fn (\$x) => \$x,)->bar(1)->baz([\x27a\x27 => 1, \x27b\x27 => [1,2]])->qux();\n$1if (\$a) \/\/ f\n$1\{ foo(); } else \/* g *\/ { bar(); }\n$1\$a = new class (1,2) extends A implements\nB { const A = 1,\nB = 2; public function b(): int|null { return 1; } };\n$1\$a = function () { yield   from   [1]; };\n$1foreach (\$a as [\$b,\$c]) foo(\$b);\n$1\$a = "x {\$b->c(\n1, 2)->d(3)->e()} y";/ if $. % 11 == 3;
         s/^(\s*\*.*)$/$1 \t/ if $. % 7 == 0;
         s/\n/\r\n/ if $. % 17 == 0;
         s/^(?=<\?)/\xEF\xBB\xBF/ if $. % 5 == 0;
         s/(\$\w+)\[(\d+)\]/$1\{$2\}/g if $. % 3 == 0;
+        s/(\$\w*)o(?=\w*)/$1\xd0\xbe/ if $. % 13 == 6;
+        s/(->\w*)e(?=\w*\()/$1\xd0\xb5/ if $. % 13 == 8;
+        s/"\$b\[ ?c ?\]/"\$b[c]/; # a space in there is an error
         $_ .= "?>\n" if eof && $. % 3 == 0;
         $_ .= "\n\n" if eof'
 fi
@@ -187,8 +201,9 @@ fi
 cp -r "$work/src" "$work/blink-out"
 cp -r "$work/src" "$work/rust-out"
 
+# ClassKeywordRemove: blink resolves names that other rules write to the wrong class
 "$root/rust/target/release/ecs-rust" list-checkers \
-    | jq -R . | jq -s '{rules: .}' > "$work/rules.json"
+    | grep -v 'ClassKeywordRemoveFixer$' | jq -R . | jq -s '{rules: .}' > "$work/rules.json"
 
 # blink lints each fixed file with $BLINK_PHP; /bin/true skips that, ecs-rust does not lint
 BLINK_PHP=/bin/true "$work/blink" --config "$work/rules.json" --fix --no-diffs "$work/blink-out"/* > /dev/null || true

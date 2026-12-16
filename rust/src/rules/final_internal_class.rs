@@ -43,7 +43,7 @@ impl Fixer for FinalInternalClass {
 }
 
 /// Doctrine extends its entities.
-const EXCLUDED: &[&[u8]] = &[
+pub(super) const EXCLUDED: &[&[u8]] = &[
     b"final",
     b"entity",
     b"orm\\entity",
@@ -79,7 +79,7 @@ fn is_internal(s: &Stream, class: usize) -> bool {
 }
 
 /// All names in the attributes, in lower case.
-fn attribute_names(s: &Stream, start: usize, end: usize) -> Vec<Vec<u8>> {
+pub(super) fn attribute_names(s: &Stream, start: usize, end: usize) -> Vec<Vec<u8>> {
     let tokens: Vec<&Token> = s.tokens()[start + 1..=end]
         .iter()
         .filter(|t| !t.is_trivia())
@@ -94,7 +94,7 @@ fn attribute_names(s: &Stream, start: usize, end: usize) -> Vec<Vec<u8>> {
         .collect()
 }
 
-fn tags(doc: &[u8]) -> Vec<Vec<u8>> {
+pub(super) fn tags(doc: &[u8]) -> Vec<Vec<u8>> {
     let lines = Docblock::parse(doc).map_or(Vec::new(), |doc| doc.lines);
     lines
         .iter()

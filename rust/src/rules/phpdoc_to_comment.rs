@@ -35,7 +35,7 @@ impl Fixer for PhpdocToComment {
 }
 
 /// The docblock is the first thing after "<?php" and an optional declare().
-fn is_file_header(s: &Stream, i: usize) -> bool {
+pub(super) fn is_file_header(s: &Stream, i: usize) -> bool {
     if s.next_meaningful(i).is_none() {
         return false;
     }
@@ -64,7 +64,7 @@ fn documented(s: &Stream, i: usize) -> Option<usize> {
     }
 }
 
-fn documents_code(s: &Stream, i: usize) -> bool {
+pub(super) fn documents_code(s: &Stream, i: usize) -> bool {
     let Some(next) = documented(s, i) else {
         return false;
     };

@@ -45,7 +45,7 @@ impl Fixer for StandaloneLineConstructorParam {
 }
 
 /// TokensNewliner::breakItems
-fn break_parameters(s: &mut Stream, open: usize, close: usize) -> bool {
+pub(super) fn break_parameters(s: &mut Stream, open: usize, close: usize) -> bool {
     let level = indent_level(s, open);
     let item = [b"\n", INDENT.repeat(level + 1).as_slice()].concat();
     let end = [b"\n", INDENT.repeat(level).as_slice()].concat();
@@ -60,11 +60,20 @@ fn break_parameters(s: &mut Stream, open: usize, close: usize) -> bool {
             changed |= set_space(s, i + 1, i + 1, &item);
         }
     }
+    let starts_array = opens_array(s, open + 1) && !is_method_call(s, open);
+    let insert_at = open + 1 + usize::from(starts_array);
     let at = match s.kind(open + 1) {
         Kind::Whitespace => open + 1,
         _ => open,
     };
-    changed | set_space(s, at, open + 1, &item)
+    changed | set_space(s, at, insert_at, &item)
+}
+
+/// "$a->name("
+fn is_method_call(s: &Stream, open: usize) -> bool {
+    let name = s.prev_meaningful(open);
+    let arrow = name.and_then(|name| s.prev_meaningful(name));
+    s.is_any_punct(arrow, &[b"->", b"?->"])
 }
 
 /// How many times the line the token at i is on is indented.
@@ -90,6 +99,7 @@ fn break_before_close(s: &mut Stream, open: usize, close: usize, item: &[u8], en
             .is_some_and(|start| opens_array(s, start) && s.next_meaningful(start) != Some(last));
     // for a default value like "[1, 2]", Symplify breaks the line inside the array
     if ends_filled_array
+        && !is_method_call(s, open)
         && close > open + 3
         && !s.is_any_punct(Some(close - 3), &[b"[", b"]"])
         && s.kind(close - 3) != Kind::Whitespace
