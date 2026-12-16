@@ -1,6 +1,6 @@
 use crate::calls::{ident, punct, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::{providers, test_bodies};
+use crate::phpunit::{fix_test_bodies, providers};
 use crate::stream::Stream;
 
 /// Gives data providers the return type "iterable".
@@ -24,13 +24,13 @@ impl Fixer for PhpUnitDataProviderReturnType {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             for provider in providers(s, open, close).iter().rev() {
                 changed |= return_iterable(s, provider.name).is_some();
             }
-        }
-        changed
+            changed
+        })
     }
 }
 

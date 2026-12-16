@@ -1,6 +1,6 @@
 use crate::calls::space;
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::test_bodies;
+use crate::phpunit::fix_test_bodies;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -25,8 +25,8 @@ impl Fixer for PhpUnitSetUpTearDownVisibility {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             for method in set_up_and_tear_down(s, open, close).into_iter().rev() {
                 match visibility(s, method) {
                     Some(i) if s.is_keyword(Some(i), b"public") => s.set_value(i, b"protected"),
@@ -38,8 +38,8 @@ impl Fixer for PhpUnitSetUpTearDownVisibility {
                 }
                 changed = true;
             }
-        }
-        changed
+            changed
+        })
     }
 }
 

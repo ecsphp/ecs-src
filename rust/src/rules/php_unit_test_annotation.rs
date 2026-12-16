@@ -1,6 +1,6 @@
 use crate::doc_lines::split_lines;
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::{doc_comment_place, test_bodies};
+use crate::phpunit::{doc_comment_place, fix_test_bodies};
 use crate::stream::Stream;
 use crate::tagged_comments::{ends_word, find};
 use crate::token::Kind;
@@ -26,11 +26,11 @@ impl Fixer for PhpUnitTestAnnotation {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             changed |= prefix_tests(s, open, close);
-        }
-        changed
+            changed
+        })
     }
 }
 

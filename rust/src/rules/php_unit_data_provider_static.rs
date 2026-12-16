@@ -1,6 +1,6 @@
 use crate::calls::space;
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::{providers, test_bodies};
+use crate::phpunit::{fix_test_bodies, providers};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -25,8 +25,8 @@ impl Fixer for PhpUnitDataProviderStatic {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for (open, close) in test_bodies(s).into_iter().rev() {
+        fix_test_bodies(s, |s, open, close| {
+            let mut changed = false;
             for provider in providers(s, open, close).iter().rev() {
                 let function = s
                     .prev_meaningful(provider.name)
@@ -40,8 +40,8 @@ impl Fixer for PhpUnitDataProviderStatic {
                     changed = true;
                 }
             }
-        }
-        changed
+            changed
+        })
     }
 }
 

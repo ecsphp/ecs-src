@@ -2,7 +2,8 @@
 # Fixes copies of the given directories with blink and with ecs-rust, using the
 # same rules, and fails on any byte difference. With --mutate, the copies first
 # get uppercased keywords and constants, stray whitespace and extra EOF
-# newlines, so every ported rule has work to do.
+# newlines, so every ported rule has work to do. Files where that leaves invalid
+# PHP may differ.
 #
 #   rust/bin/parity.sh [--mutate] <dir>...
 set -euo pipefail
@@ -211,6 +212,17 @@ cp -r "$work/src" "$work/rust-out"
 # blink lints each fixed file with $BLINK_PHP; /bin/true skips that, ecs-rust does not lint
 BLINK_PHP=/bin/true "$work/blink" --config "$work/rules.json" --fix --no-diffs "$work/blink-out"/* > /dev/null || true
 "$root/rust/target/release/ecs-rust" fix --config "$work/rules.json" "$work/rust-out"/* | tail -1
+
+# a mutation can break the syntax, and nothing defines how to fix such a file
+if [ "$mutate" = 1 ]; then
+    php -v > /dev/null
+    (cd "$work/blink-out" && find . -name '*.php' -print0 | sort -z) | while IFS= read -r -d '' file; do
+        if ! cmp -s "$work/blink-out/$file" "$work/rust-out/$file" && ! php -d short_open_tag=1 -l "$work/src/$file" > /dev/null 2>&1; then
+            echo "left out, the mutated source is not valid PHP: $file"
+            rm "$work/blink-out/$file" "$work/rust-out/$file"
+        fi
+    done
+fi
 
 if diff -r "$work/blink-out" "$work/rust-out" > "$work/diff.txt"; then
     echo "parity: no differences"
