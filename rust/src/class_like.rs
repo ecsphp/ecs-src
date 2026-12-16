@@ -65,10 +65,13 @@ pub fn body_open(s: &Stream, keyword: usize) -> Option<usize> {
 
 /// The members of the body opened at open, without those of nested classes.
 pub fn body_members(s: &Stream, open: usize) -> Vec<Member> {
+    s.match_forward(open)
+        .map_or(Vec::new(), |close| members_until(s, open, close))
+}
+
+/// Like body_members, for a body that ends at close.
+pub fn members_until(s: &Stream, open: usize, close: usize) -> Vec<Member> {
     let mut out = Vec::new();
-    let Some(close) = s.match_forward(open) else {
-        return out;
-    };
     let (mut braces, mut parens) = (0, 0);
     let mut k = open;
     while k + 1 < close {

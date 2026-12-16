@@ -38,6 +38,19 @@ set -euo pipefail
 # - NoBreakComment writes the moved comment after the next "case" instead of
 #   before it
 # - MbStrFunctions imports mb_strlen twice, when strlen is imported too
+# - NonPrintableCharacter halves the double backslashes of a nowdoc
+# - RequireNowdoc turns the spaces at the start of the lines of a heredoc into tabs,
+#   also of one that MultilineStringToHeredoc makes, and unescapes "<<< EOT" without
+#   quoting it
+# - DisallowDirectMagicInvokeCall turns "$a->b->__invoke()" into the method call "$a->b()"
+# - RequireTrailingCommaInCall adds a comma to "foo(...)", once LineLength breaks that line
+# - the sniffs LowerCaseKeyword, LowercaseClassKeywords and LowercaseFunctionKeywords
+#   rename the constant of "const PUBLIC = A::PUBLIC"
+# - HeredocClosingMarker breaks a constant with variables in its heredoc, which
+#   PHP rejects anyway
+# - MethodDeclaration cuts a comment right after a modifier: "static/**"
+# - NamespaceDeclaration adds a line break to a text that starts in the line of
+#   the namespace
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
     s/\bstatic\s+(?=[\w\\]+ *[|&][\w|&\\ ]+\$)//gi;
     s/->\s*(?=test_\w+ ?\()/->call_/g;
@@ -53,9 +66,11 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
     s/(\@depends\s+test)_(\w)/$1\u$2/;
     s/"((?:[^"\\]|\\.)*)"/my $v = $1; $v =~ s{(?<!\\)\$(?=\$[a-z_])}{\\\$}gi; "\"$v\""/ge;
     s/\(\s*unset\s*\)\s*(?=\$)//gi;
+    s/\(\s*\.\.\.\s*\)/()/g if length > 90;
     s/^\s*use\s+\\?function\s+\\?mb_\w+.*;\s*$/\n/i'
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
     s/(<<<[ \t]*"?(\w+)"?\r?\n)(.*?)(?=\n[ \t]*\2\b)/my ($h, $v) = ($1, $3); $v =~ s{(?<!\\)\$(?=\$[a-z_]|this\s*\??->\s*(?:setE|e)xpect)}{\\\$}gi; "$h$v"/gse;
+    s/(\bconst\s[^;={]*=\s*<<<[ \t]*"?(\w+)"?\r?\n)(.*?)(?=\n[ \t]*\2\b)/my ($h, $v) = ($1, $3); $v =~ s{(?<!\\)\$(?=[a-z_\x7b])}{\\\$}gi; "$h$v"/gise;
     s/\@readonly\b/readonly/g if /\b(public|protected|private|var|static)\s+(\w+\s+)?\$\w/i;
     s/(<<<["\x27]?(\w+)["\x27]?\s*\n.*?\n\s*\2\b)/my $h = $1; $h =~ s{\t}{    }g; $h/gse;
     s/\breadonly\s+(?=(?:(?:final|abstract)\s+)*class\b(?=[^{]*\bextends\b)[^{]*Test(?:Case)?(?:Interface)?\b)//gi;
@@ -68,14 +83,18 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
     s/\$this\s*\K\?->(?=\s*__construct\b)/->/gi;
     s/(?<!\\)"(?=[\w\\\x80-\xff]*\\[ntrvefx])([\w\\\x80-\xff]*[\w\x80-\xff])"/"$1 "/g;
     s/^(\s*use\s+const\s+)([^;{]*,[^;{]*);/join "\n", map { "$1$_;" } split m{\s*,\s*}, $2/gmie;
+    s/(\bconst\s+(?:\w+\s+)?(\w+)\s*=[^;]*::\s*)(?=\2\b)/${1}_/gi;
+    s{\b(static|final|abstract)(?=/\*)}{$1 }gi;
+    s/^(\s*(?:<\?(?:php)?\s*)?namespace\s+[\w\\]+;)(?=.*(?:<<<|"|\?>))/$1\n\n/gmi;
+    s/\}(?=[ \t]*\?>)/}\n\n/g if $namespaces;
     my %classes = map { lc, 1 } /\bclass\s+(\w+)/gi;
     s/\bextends\s+(\w+)\b(?!\s*\\)\K/$classes{lc $1} ? "_" : ""/gie'
-# the last block marks each type that PHP rejects as "resource", which is never declared
+# the next block marks each type that PHP rejects as "resource", which is never declared
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
     BEGIN {
         $doc = qr{/\*(?:(?!\*/).)*+\*/}s;
         $docs = qr{(?:$doc\s*+)++}; # rules can remove the last one
-        $body = qr{(\{(?:[^{}\x27"/\#]++|\x27(?:[^\x27\\]|\\.)*+\x27|"(?:[^"\\]|\\.)*+"|(?://|\#)[^\n]*+|/\*.*?\*/|/|(?-1))*+\})}s;
+        $body = qr{(\{(?:[^{}\x27"/\#]++|\x27(?:[^\x27\\\n]|\\.)*+\x27|"(?:[^"\\]|\\.)*+"|(?://|\#)[^\n]*+|/\*.*?\*/|/|(?-1))*+\})}s;
         $nested = qr/(?!)/;
         $nested = qr/[<({](?:[^<>(){}\n]++|$nested)*+[>)}]/ for 1 .. 4;
         $value = qr/(?:[-+]?[\d.]|\x27|"|\\?(?:true|false|null)\b|\[|array\b)/i;
@@ -135,3 +154,13 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
             ($is_static && $type =~ /[|&]/) || grep { !fits($tag, $type, $_) } @values;
         }) . $head;
     }gsie'
+find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+    s{(?://|\#(?!\[))[^\n]*|/\*.*?\*/|<<<[ \t]*["\x27]?(\w+)["\x27]?\r?\n(?:.*?\n)??[ \t]*\1\b|("(?:[^"\\]|\\.)*+"|\x27(?:[^\x27\\]|\\.)*+\x27)}{my ($v, $string) = ($&, $2); $v =~ s/\n\K(?: {4}| *\t)[ \t]*/  /g , $v =~ /\n/ && $v =~ s/\t/  /g if $string; $v}gse;
+    s/<<<\K[ \t]+(?=["\x27\w])//g;
+    s/(?:->|::)\s*\$?\w+\s*->\s*\K__invoke\b/invoke/gi;
+    s/<<<"?(\w+)"?(?=(\r?\n(?:(?:[^\n\\\$]|\\[^\nnrtvef0-7xu]|\\(?=\n))*\n)*?[ \t]*\1\b))/my ($l, $v) = ($1, $2); $v =~ m{\t|^    |\r\n(?s:.*)[^\r]\n}m ? "<<<\x27$l\x27" : $&/ge'
+# once more over the heredocs, as the steps above change where they end, and no
+# third semicolon in a "for (;;)"
+find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+    s{(<<<[ \t]*(["\x27]?)(\w+)\2.*?\n[ \t]*\3\b)}{my ($h, $q) = ($1, $2); $q eq "\x27" ? $h =~ s/\\{2,}/\\/gr : $h =~ s/\\{3,}/\\\\/gr}gse;
+    s/(\bfor\s*\([^;{}]*;[^;{}]*;);+/$1/gi'

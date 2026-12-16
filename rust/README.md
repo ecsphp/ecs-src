@@ -35,6 +35,34 @@ Without one, all rules run except the risky ones, which can change what code doe
 
 ## Ported fixers
 
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\DisallowLongArraySyntaxSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\EndFileNewlineSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\DisallowMultipleStatementsSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceAfterCastSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceBeforeCastSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseConstantSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseKeywordSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowTabIndentSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\LanguageConstructSpacingSniff`
+- `PHP_CodeSniffer\Standards\PEAR\Sniffs\WhiteSpace\ScopeClosingBraceSniff`
+- `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\ClassInstantiationSniff`
+- `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\OpeningBraceSpaceSniff`
+- `PHP_CodeSniffer\Standards\PSR12\Sniffs\Functions\ReturnTypeDeclarationSniff`
+- `PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\PropertyDeclarationSniff`
+- `PHP_CodeSniffer\Standards\PSR2\Sniffs\Files\ClosingTagSniff`
+- `PHP_CodeSniffer\Standards\PSR2\Sniffs\Files\EndFileNewlineSniff`
+- `PHP_CodeSniffer\Standards\PSR2\Sniffs\Methods\FunctionClosingBraceSniff`
+- `PHP_CodeSniffer\Standards\PSR2\Sniffs\Methods\MethodDeclarationSniff`
+- `PHP_CodeSniffer\Standards\PSR2\Sniffs\Namespaces\NamespaceDeclarationSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayBracketSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\LowercaseClassKeywordsSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\LowercaseFunctionKeywordsSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\FunctionOpeningBraceSpaceSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\LogicalOperatorSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\ScopeClosingBraceSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\SemicolonSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\SuperfluousWhitespaceSniff`
 - `PhpCsFixer\Fixer\Alias\ArrayPushFixer`
 - `PhpCsFixer\Fixer\Alias\BacktickToShellExecFixer`
 - `PhpCsFixer\Fixer\Alias\MbStrFunctionsFixer`
@@ -310,6 +338,18 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PhpCsFixer\Fixer\Whitespace\StatementIndentationFixer`
 - `PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer`
 - `PhpCsFixer\Fixer\Whitespace\TypesSpacesFixer`
+- `SlevomatCodingStandard\Sniffs\Classes\DisallowStringExpressionPropertyFetchSniff`
+- `SlevomatCodingStandard\Sniffs\Classes\UselessLateStaticBindingSniff`
+- `SlevomatCodingStandard\Sniffs\Exceptions\RequireNonCapturingCatchSniff`
+- `SlevomatCodingStandard\Sniffs\Functions\RequireTrailingCommaInCallSniff`
+- `SlevomatCodingStandard\Sniffs\Functions\RequireTrailingCommaInClosureUseSniff`
+- `SlevomatCodingStandard\Sniffs\Functions\RequireTrailingCommaInDeclarationSniff`
+- `SlevomatCodingStandard\Sniffs\PHP\DisallowDirectMagicInvokeCallSniff`
+- `SlevomatCodingStandard\Sniffs\PHP\ReferenceSpacingSniff`
+- `SlevomatCodingStandard\Sniffs\PHP\RequireNowdocSniff`
+- `SlevomatCodingStandard\Sniffs\PHP\ShortListSniff`
+- `SlevomatCodingStandard\Sniffs\PHP\UselessSemicolonSniff`
+- `SlevomatCodingStandard\Sniffs\TypeHints\LongTypeHintsSniff`
 - `Symplify\CodingStandard\Fixer\Annotation\RemoveEventSubscriberDescriptionFixer`
 - `Symplify\CodingStandard\Fixer\Annotation\RemoveMethodNameDuplicateDescriptionFixer`
 - `Symplify\CodingStandard\Fixer\Annotation\RemovePHPStormAnnotationFixer`
