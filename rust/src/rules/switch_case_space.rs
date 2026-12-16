@@ -127,7 +127,7 @@ fn opens_block(s: &Stream, open: usize) -> bool {
 }
 
 /// The ":" or ";" that ends the case at i, past blocks and ternaries.
-fn case_colon(s: &Stream, i: usize) -> Option<usize> {
+pub(super) fn case_colon(s: &Stream, i: usize) -> Option<usize> {
     let mut ternaries = 0;
     let mut j = i;
     while j + 1 < s.len() {

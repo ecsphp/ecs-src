@@ -1,6 +1,7 @@
 //! How PHP_CodeSniffer sees the stream: its "//" and "#" comments end with
 //! their line break, and tabs count up to the next multiple of 4 columns.
 
+use crate::function_body::after_last_break;
 use crate::stream::Stream;
 use crate::token::{Kind, Part};
 
@@ -185,6 +186,17 @@ pub fn char_count(v: &[u8]) -> usize {
         .sum()
 }
 
+/// What Slevomat writes has tabs for the spaces at the start of a line.
+pub fn spaces_to_tabs(v: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(v.len());
+    for line in v.split_inclusive(|&c| c == b'\n') {
+        let spaces = line.iter().take_while(|&&c| c == b' ').count();
+        out.resize(out.len() + spaces / TAB_WIDTH, b'\t');
+        out.extend_from_slice(&line[spaces - spaces % TAB_WIDTH..]);
+    }
+    out
+}
+
 /// v with each tab replaced by spaces up to the next multiple of 4 columns,
 /// and the column after it. Columns start at 0.
 pub fn expand_tabs(v: &[u8], mut col: usize) -> (Vec<u8>, usize) {
@@ -219,6 +231,19 @@ pub fn width(s: &Stream, i: usize) -> usize {
     }
     let col = expand_tabs(&line, 0).1;
     expand_tabs(&s.at(i).value, col).1 - col
+}
+
+/// The column of the token at i, from 0.
+pub fn column(s: &Stream, i: usize) -> usize {
+    let mut line: Vec<&[u8]> = Vec::new();
+    for t in s.tokens()[..i].iter().rev() {
+        line.push(after_last_break(&t.value));
+        if t.has_newline() {
+            break;
+        }
+    }
+    line.reverse();
+    expand_tabs(&line.concat(), 0).1
 }
 
 /// The ")" of the cast that opens at i. PHP lexes "(int)" as one wherever it is.

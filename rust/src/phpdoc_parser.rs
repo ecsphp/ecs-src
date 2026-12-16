@@ -59,17 +59,9 @@ pub struct TypeName {
 /// The names in the types of the valid tags of a doc comment, in order.
 pub fn type_names(doc: &[u8]) -> Vec<TypeName> {
     let tokens = lex(doc);
-    let mut p = Parser {
-        doc,
-        tokens: &tokens,
-        i: 0,
-        skips_eol: false,
-        names: Vec::new(),
-    };
-    p.skip_irrelevant();
-    if p.parse().is_none() {
+    let Some(p) = parse(doc, &tokens) else {
         return Vec::new();
-    }
+    };
     p.names
         .iter()
         .map(|n| TypeName {
@@ -77,6 +69,46 @@ pub fn type_names(doc: &[u8]) -> Vec<TypeName> {
             node: tokens[n.start].range.start..tokens[n.end].range.end,
         })
         .collect()
+}
+
+/// The names of the tags of a doc comment, with the "@".
+pub fn tags(doc: &[u8]) -> Vec<Range<usize>> {
+    let tokens = lex(doc);
+    let tags = parse(doc, &tokens).map_or(Vec::new(), |p| p.tags);
+    tags.iter().map(|&i| tokens[i].range.clone()).collect()
+}
+
+/// Where a comma is missing after the last item of an array shape over several lines.
+pub fn missing_shape_commas(doc: &[u8]) -> Vec<usize> {
+    let tokens = lex(doc);
+    let shapes = parse(doc, &tokens).map_or(Vec::new(), |p| p.shapes);
+    let last_item = |&(open, close): &(usize, usize)| {
+        if !doc[tokens[open].range.start..tokens[close].range.start].contains(&b'\n') {
+            return None;
+        }
+        let is_item =
+            |&i: &usize| !matches!(tokens[i].kind, Kind::Space | Kind::Eol | Kind::Comment);
+        let last = (open + 1..close).rev().find(is_item)?;
+        (tokens[last].kind != Kind::Comma).then_some(tokens[last].range.end)
+    };
+    let mut commas: Vec<usize> = shapes.iter().filter_map(last_item).collect();
+    commas.sort_unstable();
+    commas
+}
+
+fn parse<'a>(doc: &'a [u8], tokens: &'a [Token]) -> Option<Parser<'a>> {
+    let mut p = Parser {
+        doc,
+        tokens,
+        i: 0,
+        skips_eol: false,
+        names: Vec::new(),
+        tags: Vec::new(),
+        shapes: Vec::new(),
+    };
+    p.skip_irrelevant();
+    p.parse()?;
+    Some(p)
 }
 
 fn is_name_start(c: u8) -> bool {
@@ -399,6 +431,9 @@ struct Parser<'a> {
     i: usize,
     skips_eol: bool,
     names: Vec<Name>,
+    tags: Vec<usize>,
+    /// The "{" and "}" of array shapes.
+    shapes: Vec<(usize, usize)>,
 }
 
 impl Parser<'_> {
@@ -455,11 +490,12 @@ impl Parser<'_> {
 
     /// Goes back to where it was when parse fails.
     fn attempt<T>(&mut self, parse: impl FnOnce(&mut Self) -> Option<T>) -> Option<T> {
-        let (i, len) = (self.i, self.names.len());
+        let (i, names, shapes) = (self.i, self.names.len(), self.shapes.len());
         let result = parse(self);
         if result.is_none() {
             self.i = i;
-            self.names.truncate(len);
+            self.names.truncate(names);
+            self.shapes.truncate(shapes);
         }
         result
     }
@@ -514,6 +550,9 @@ impl Parser<'_> {
     /// A tag or, with None, a text.
     fn child(&mut self) -> Option<Value> {
         let start = self.i;
+        if self.is(&[Kind::Tag, Kind::DoctrineTag]) {
+            self.tags.push(start);
+        }
         if self.accept(Kind::Tag) {
             let tag = self.value_at(start).to_vec();
             return Some(self.tag_value(|p| p.value_of(&tag)));
@@ -590,10 +629,13 @@ impl Parser<'_> {
 
     /// The tag after a text on the same line is one of its own.
     fn starts_tag(&mut self) -> bool {
-        let (start, len) = (self.i, self.names.len());
+        let (start, names) = (self.i, self.names.len());
+        let (tags, shapes) = (self.tags.len(), self.shapes.len());
         let value = self.child();
         self.i = start;
-        self.names.truncate(len);
+        self.names.truncate(names);
+        self.tags.truncate(tags);
+        self.shapes.truncate(shapes);
         match value {
             Some(Value::Generic | Value::Doctrine) => true,
             Some(Value::Invalid) => {
@@ -1068,7 +1110,13 @@ impl Parser<'_> {
         );
         if self.is(&[Kind::OpenCurly]) && !self.follows_space() && (is_object || is_array) {
             let has_key = self.value_at(token) == b"array";
+            let open = self.i;
             self.shape(is_array, has_key)?;
+            if is_array {
+                let is_close = |&i: &usize| self.tokens[i].kind == Kind::CloseCurly;
+                self.shapes
+                    .push((open, (open..self.i).rev().find(is_close)?));
+            }
             self.offsets(None);
             return Some(None);
         }

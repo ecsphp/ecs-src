@@ -52,6 +52,14 @@ set -euo pipefail
 # - MethodDeclaration cuts a comment right after a modifier: "static/**"
 # - NamespaceDeclaration adds a line break to a text that starts in the line of
 #   the namespace
+# - the sniff Traits\UseDeclaration stops halfway at "use A, B; use C;" on one
+#   line, a second run goes on
+# - RequireMultiLineMethodSignature indents the parameters with the first token of
+#   the line, when that is code
+# - ModernClassNameReference uses self and static outside of classes
+# - AnnotationName changes other lines or crashes when a comment has other line breaks
+#   than the first one of the file
+# - EmptyComment stops at the second of two empty comments in a row
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
     s/\bstatic\s+(?=[\w\\]+ *[|&][\w|&\\ ]+\$)//gi;
     s/->\s*(?=test_\w+ ?\()/->call_/g;
@@ -165,4 +173,13 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
 # third semicolon in a "for (;;)"
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
     s{(<<<[ \t]*(["\x27]?)(\w+)\2.*?\n[ \t]*\3\b)}{my ($h, $q) = ($1, $2); $q eq "\x27" ? $h =~ s/\\{2,}/\\/gr : $h =~ s/\\{3,}/\\\\/gr}gse;
-    s/(\bfor\s*\([^;{}]*;[^;{}]*;);+/$1/gi'
+    s/(\bfor\s*\([^;{}]*;[^;{}]*;);+/$1/gi;
+    s/(\buse\s[^;{}()]*,[^;{}()]*;)[ \t]*(?=use\b)/$1\n/gi'
+find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+    s{^(?=\S)([^\n]*?[;\{\}]\h)(?=(?:(?:public|protected|private|static|final|abstract)\h+)*function\h+&?\w+\h*\(\h*[^)\s])}{$1\n    }gim;
+    s/\b(get_class|get_called_class)\h*\(\h*(?:\$this\h*)?\)/foo()/gi if /^function\h+(?!three\b|tearDown\b)\w|\bif\h*\(\h*!\h*\\?function_exists\b/im;
+    if (/\@(?:[A-Z]{2}|inheritdoc)/) {
+        s{/\*\*.*?\*/}{$& =~ s/\r\n/\n/gr}gse;
+        s/\A[^\n]*\K\r\n/\n/;
+    }
+    s{^\h*//\h*\r?\n(?=\h*#\h*\r?$)}{}gm'

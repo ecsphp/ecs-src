@@ -1,5 +1,6 @@
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::phpcs::spaces_to_tabs;
 use crate::phpdoc_parser::type_names;
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -23,37 +24,45 @@ impl Fixer for LongTypeHints {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        let eol = first_eol(s);
-        for i in 0..s.len() {
-            let v = &s.at(i).value;
-            let may_have_name = |name: &[u8]| {
-                v.windows(name.len())
-                    .any(|part| part.eq_ignore_ascii_case(name))
-            };
-            if s.kind(i) != Kind::DocComment
-                || !(may_have_name(b"integer") || may_have_name(b"boolean"))
-            {
-                continue;
-            }
-            let column = column(s, i);
-            // PHP_CodeSniffer stops after two changes of one comment
-            for _ in 0..2 {
-                let Some(fixed) = shorten(&expand_tabs(&s.at(i).value, column, eol)) else {
-                    break;
-                };
-                s.set_value(i, fixed);
-                changed = true;
-            }
-        }
-        if changed {
-            relex(s);
-        }
-        changed
+        let may_have_name = |v: &[u8], name: &[u8]| {
+            v.windows(name.len())
+                .any(|part| part.eq_ignore_ascii_case(name))
+        };
+        let is_candidate = |v: &[u8]| may_have_name(v, b"integer") || may_have_name(v, b"boolean");
+        rewrite_docs(s, is_candidate, shorten)
     }
 }
 
-/// Changes the first long name. PHP_CodeSniffer indents what it wrote with tabs.
+/// Changes doc comments as a whole. PHP_CodeSniffer sees them without tabs, and
+/// indents what it writes with tabs.
+pub(super) fn rewrite_docs(
+    s: &mut Stream,
+    is_candidate: impl Fn(&[u8]) -> bool,
+    rewrite: impl Fn(&[u8]) -> Option<Vec<u8>>,
+) -> bool {
+    let mut changed = false;
+    let eol = first_eol(s);
+    for i in 0..s.len() {
+        if s.kind(i) != Kind::DocComment || !is_candidate(&s.at(i).value) {
+            continue;
+        }
+        let column = column(s, i);
+        // PHP_CodeSniffer stops after two changes of one comment
+        for _ in 0..2 {
+            let Some(fixed) = rewrite(&expand_tabs(&s.at(i).value, column, eol)) else {
+                break;
+            };
+            s.set_value(i, spaces_to_tabs(&fixed));
+            changed = true;
+        }
+    }
+    if changed {
+        relex(s);
+    }
+    changed
+}
+
+/// Changes the first long name.
 fn shorten(doc: &[u8]) -> Option<Vec<u8>> {
     let (node, short) = type_names(doc).into_iter().find_map(|t| {
         let name = &doc[t.name];
@@ -65,18 +74,7 @@ fn shorten(doc: &[u8]) -> Option<Vec<u8>> {
             None
         }
     })?;
-    let fixed = [&doc[..node.start], short, &doc[node.end..]].concat();
-    Some(indent_with_tabs(&fixed))
-}
-
-fn indent_with_tabs(doc: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(doc.len());
-    for line in doc.split_inclusive(|&c| c == b'\n') {
-        let spaces = line.iter().take_while(|&&c| c == b' ').count();
-        out.resize(out.len() + spaces / TAB_WIDTH, b'\t');
-        out.extend_from_slice(&line[spaces - spaces % TAB_WIDTH..]);
-    }
-    out
+    Some([&doc[..node.start], short, &doc[node.end..]].concat())
 }
 
 fn first_eol(s: &Stream) -> &'static [u8] {
