@@ -7,6 +7,8 @@
 #
 #   rust/bin/parity.sh [--mutate] <dir>...
 set -euo pipefail
+# the mutations depend on the order of the files
+export LC_ALL=C
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 mutate=0
