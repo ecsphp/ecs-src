@@ -1,5 +1,8 @@
+mod add_missing_param_name;
+mod add_missing_var_name;
 mod align_multiline_comment;
 mod array_indentation;
+mod array_opener_and_closer_newline;
 mod array_push;
 mod array_syntax;
 mod assign_null_coalescing_to_coalesce_equal;
@@ -8,6 +11,7 @@ mod attribute_empty_parentheses;
 mod backtick_to_shell_exec;
 mod blank_line_after_namespace;
 mod blank_line_after_opening_tag;
+mod blank_line_after_strict_types;
 mod blank_line_before_statement;
 mod blank_line_between_import_groups;
 mod blank_lines_before_namespace;
@@ -34,6 +38,7 @@ mod doctrine_annotation_array_assignment;
 mod doctrine_annotation_braces;
 mod doctrine_annotation_indentation;
 mod doctrine_annotation_spaces;
+mod double_asterisk_inline_var;
 mod echo_tag_syntax;
 mod elseif;
 mod empty_loop_body;
@@ -43,6 +48,8 @@ mod error_suppression;
 mod explicit_indirect_variable;
 mod final_internal_class;
 mod final_public_method_for_abstract_class;
+mod fix_param_name_typo;
+mod fix_tag_typo;
 mod fopen_flag_order;
 mod fopen_flags;
 mod full_opening_tag;
@@ -69,6 +76,7 @@ mod lowercase_static_reference;
 mod magic_constant_casing;
 mod magic_method_casing;
 mod mb_str_functions;
+mod merge_doc_block_start;
 mod method_chaining_indentation;
 mod modern_serialization_methods;
 mod modernize_strpos;
@@ -85,6 +93,7 @@ mod no_alias_functions;
 mod no_alias_language_construct_call;
 mod no_alternative_syntax;
 mod no_binary_string;
+mod no_blank_line_between_imports;
 mod no_blank_lines_after_class_opening;
 mod no_blank_lines_after_phpdoc;
 mod no_closing_tag;
@@ -183,6 +192,18 @@ mod pow_to_exponentiation;
 mod protected_to_private;
 mod random_api_migration;
 mod regular_callable_call;
+mod remove_dead_param;
+mod remove_dead_var_this;
+mod remove_event_subscriber_description;
+mod remove_method_name_duplicate_description;
+mod remove_param_description_duplicate_name;
+mod remove_param_name_reference;
+mod remove_php_storm_annotation;
+mod remove_property_variable_name_description;
+mod remove_slash_from_native_constant;
+mod remove_superfluous_return_name;
+mod remove_superfluous_var_name;
+mod remove_useless_default_comment;
 mod return_to_yield_from;
 mod return_type_declaration;
 mod self_accessor;
@@ -199,11 +220,18 @@ mod single_line_after_imports;
 mod single_line_comment_spacing;
 mod single_line_comment_style;
 mod single_line_empty_body;
+mod single_line_inline_var_doc_block;
 mod single_line_throw;
 mod single_quote;
 mod single_trait_insert_per_statement;
+mod space_after_comma_here_now_doc;
 mod space_after_semicolon;
 mod spaces_inside_parentheses;
+mod standalone_line_constructor_param;
+mod standalone_line_in_multiline_array;
+mod standalone_line_plain_constructor_param;
+mod standalone_line_promoted_property;
+mod standalone_line_required_param;
 mod standardize_increment;
 mod standardize_not_equals;
 mod static_lambda;
@@ -216,20 +244,25 @@ mod stringable_for_to_string;
 mod switch_case_semicolon_to_colon;
 mod switch_case_space;
 mod switch_continue_to_break;
+mod switched_type_and_name;
 mod ternary_operator_spaces;
 mod ternary_to_elvis_operator;
 mod ternary_to_null_coalescing;
 mod trailing_comma_in_multiline;
 mod trim_array_spaces;
 mod type_declaration_spaces;
+mod type_to_var_tag;
 mod types_spaces;
 mod unary_operator_spaces;
 mod use_arrow_functions;
 mod whitespace_after_comma_in_array;
 mod yield_from_array_to_yields;
 
+pub use add_missing_param_name::AddMissingParamName;
+pub use add_missing_var_name::AddMissingVarName;
 pub use align_multiline_comment::AlignMultilineComment;
 pub use array_indentation::ArrayIndentation;
+pub use array_opener_and_closer_newline::ArrayOpenerAndCloserNewline;
 pub use array_push::ArrayPush;
 pub use array_syntax::ArraySyntax;
 pub use assign_null_coalescing_to_coalesce_equal::AssignNullCoalescingToCoalesceEqual;
@@ -238,6 +271,7 @@ pub use attribute_empty_parentheses::AttributeEmptyParentheses;
 pub use backtick_to_shell_exec::BacktickToShellExec;
 pub use blank_line_after_namespace::BlankLineAfterNamespace;
 pub use blank_line_after_opening_tag::BlankLineAfterOpeningTag;
+pub use blank_line_after_strict_types::BlankLineAfterStrictTypes;
 pub use blank_line_before_statement::BlankLineBeforeStatement;
 pub use blank_line_between_import_groups::BlankLineBetweenImportGroups;
 pub use blank_lines_before_namespace::BlankLinesBeforeNamespace;
@@ -264,6 +298,7 @@ pub use doctrine_annotation_array_assignment::DoctrineAnnotationArrayAssignment;
 pub use doctrine_annotation_braces::DoctrineAnnotationBraces;
 pub use doctrine_annotation_indentation::DoctrineAnnotationIndentation;
 pub use doctrine_annotation_spaces::DoctrineAnnotationSpaces;
+pub use double_asterisk_inline_var::DoubleAsteriskInlineVar;
 pub use echo_tag_syntax::EchoTagSyntax;
 pub use elseif::Elseif;
 pub use empty_loop_body::EmptyLoopBody;
@@ -273,6 +308,8 @@ pub use error_suppression::ErrorSuppression;
 pub use explicit_indirect_variable::ExplicitIndirectVariable;
 pub use final_internal_class::FinalInternalClass;
 pub use final_public_method_for_abstract_class::FinalPublicMethodForAbstractClass;
+pub use fix_param_name_typo::FixParamNameTypo;
+pub use fix_tag_typo::FixTagTypo;
 pub use fopen_flag_order::FopenFlagOrder;
 pub(crate) use fopen_flag_order::fix_modes;
 pub use fopen_flags::FopenFlags;
@@ -300,6 +337,7 @@ pub use lowercase_static_reference::LowercaseStaticReference;
 pub use magic_constant_casing::MagicConstantCasing;
 pub use magic_method_casing::MagicMethodCasing;
 pub use mb_str_functions::MbStrFunctions;
+pub use merge_doc_block_start::MergeDocBlockStart;
 pub use method_chaining_indentation::MethodChainingIndentation;
 pub use modern_serialization_methods::ModernSerializationMethods;
 pub use modernize_strpos::ModernizeStrpos;
@@ -316,6 +354,7 @@ pub use no_alias_functions::NoAliasFunctions;
 pub use no_alias_language_construct_call::NoAliasLanguageConstructCall;
 pub use no_alternative_syntax::NoAlternativeSyntax;
 pub use no_binary_string::NoBinaryString;
+pub use no_blank_line_between_imports::NoBlankLineBetweenImports;
 pub use no_blank_lines_after_class_opening::NoBlankLinesAfterClassOpening;
 pub use no_blank_lines_after_phpdoc::NoBlankLinesAfterPhpdoc;
 pub use no_closing_tag::NoClosingTag;
@@ -415,6 +454,18 @@ pub use pow_to_exponentiation::PowToExponentiation;
 pub use protected_to_private::ProtectedToPrivate;
 pub use random_api_migration::RandomApiMigration;
 pub use regular_callable_call::RegularCallableCall;
+pub use remove_dead_param::RemoveDeadParam;
+pub use remove_dead_var_this::RemoveDeadVarThis;
+pub use remove_event_subscriber_description::RemoveEventSubscriberDescription;
+pub use remove_method_name_duplicate_description::RemoveMethodNameDuplicateDescription;
+pub use remove_param_description_duplicate_name::RemoveParamDescriptionDuplicateName;
+pub use remove_param_name_reference::RemoveParamNameReference;
+pub use remove_php_storm_annotation::RemovePHPStormAnnotation;
+pub use remove_property_variable_name_description::RemovePropertyVariableNameDescription;
+pub use remove_slash_from_native_constant::RemoveSlashFromNativeConstant;
+pub use remove_superfluous_return_name::RemoveSuperfluousReturnName;
+pub use remove_superfluous_var_name::RemoveSuperfluousVarName;
+pub use remove_useless_default_comment::RemoveUselessDefaultComment;
 pub use return_to_yield_from::ReturnToYieldFrom;
 pub use return_type_declaration::ReturnTypeDeclaration;
 pub use self_accessor::SelfAccessor;
@@ -431,11 +482,18 @@ pub use single_line_after_imports::SingleLineAfterImports;
 pub use single_line_comment_spacing::SingleLineCommentSpacing;
 pub use single_line_comment_style::SingleLineCommentStyle;
 pub use single_line_empty_body::SingleLineEmptyBody;
+pub use single_line_inline_var_doc_block::SingleLineInlineVarDocBlock;
 pub use single_line_throw::SingleLineThrow;
 pub use single_quote::SingleQuote;
 pub use single_trait_insert_per_statement::SingleTraitInsertPerStatement;
+pub use space_after_comma_here_now_doc::SpaceAfterCommaHereNowDoc;
 pub use space_after_semicolon::SpaceAfterSemicolon;
 pub use spaces_inside_parentheses::SpacesInsideParentheses;
+pub use standalone_line_constructor_param::StandaloneLineConstructorParam;
+pub use standalone_line_in_multiline_array::StandaloneLineInMultilineArray;
+pub use standalone_line_plain_constructor_param::StandaloneLinePlainConstructorParam;
+pub use standalone_line_promoted_property::StandaloneLinePromotedProperty;
+pub use standalone_line_required_param::StandaloneLineRequiredParam;
 pub use standardize_increment::StandardizeIncrement;
 pub use standardize_not_equals::StandardizeNotEquals;
 pub use static_lambda::StaticLambda;
@@ -448,6 +506,7 @@ pub use stringable_for_to_string::StringableForToString;
 pub use switch_case_semicolon_to_colon::SwitchCaseSemicolonToColon;
 pub use switch_case_space::SwitchCaseSpace;
 pub use switch_continue_to_break::SwitchContinueToBreak;
+pub use switched_type_and_name::SwitchedTypeAndName;
 pub use ternary_operator_spaces::TernaryOperatorSpaces;
 pub(crate) use ternary_operator_spaces::{is_nullable_type, is_type_colon};
 pub use ternary_to_elvis_operator::TernaryToElvisOperator;
@@ -455,6 +514,7 @@ pub use ternary_to_null_coalescing::TernaryToNullCoalescing;
 pub use trailing_comma_in_multiline::TrailingCommaInMultiline;
 pub use trim_array_spaces::TrimArraySpaces;
 pub use type_declaration_spaces::TypeDeclarationSpaces;
+pub use type_to_var_tag::TypeToVarTag;
 pub use types_spaces::TypesSpaces;
 pub use unary_operator_spaces::UnaryOperatorSpaces;
 pub use use_arrow_functions::UseArrowFunctions;
@@ -468,8 +528,11 @@ use crate::fixer::Fixer;
 pub fn all() -> Vec<Box<dyn Fixer>> {
     // by rule name; the stable sort keeps that order within a priority
     let mut fixers: Vec<Box<dyn Fixer>> = vec![
+        Box::new(AddMissingParamName),
+        Box::new(AddMissingVarName),
         Box::new(AlignMultilineComment),
         Box::new(ArrayIndentation),
+        Box::new(ArrayOpenerAndCloserNewline),
         Box::new(ArrayPush),
         Box::new(ArraySyntax),
         Box::new(AssignNullCoalescingToCoalesceEqual),
@@ -478,6 +541,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(BacktickToShellExec),
         Box::new(BlankLineAfterNamespace),
         Box::new(BlankLineAfterOpeningTag),
+        Box::new(BlankLineAfterStrictTypes),
         Box::new(BlankLineBeforeStatement),
         Box::new(BlankLineBetweenImportGroups),
         Box::new(BlankLinesBeforeNamespace),
@@ -504,6 +568,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DoctrineAnnotationBraces),
         Box::new(DoctrineAnnotationIndentation),
         Box::new(DoctrineAnnotationSpaces),
+        Box::new(DoubleAsteriskInlineVar),
         Box::new(EchoTagSyntax),
         Box::new(Elseif),
         Box::new(EmptyLoopBody),
@@ -513,6 +578,8 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ExplicitIndirectVariable),
         Box::new(FinalInternalClass),
         Box::new(FinalPublicMethodForAbstractClass),
+        Box::new(FixParamNameTypo),
+        Box::new(FixTagTypo),
         Box::new(FopenFlagOrder),
         Box::new(FopenFlags),
         Box::new(FullOpeningTag),
@@ -539,6 +606,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MagicConstantCasing),
         Box::new(MagicMethodCasing),
         Box::new(MbStrFunctions),
+        Box::new(MergeDocBlockStart),
         Box::new(MethodChainingIndentation),
         Box::new(ModernSerializationMethods),
         Box::new(ModernizeStrpos),
@@ -555,6 +623,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoAliasLanguageConstructCall),
         Box::new(NoAlternativeSyntax),
         Box::new(NoBinaryString),
+        Box::new(NoBlankLineBetweenImports),
         Box::new(NoBlankLinesAfterClassOpening),
         Box::new(NoBlankLinesAfterPhpdoc),
         Box::new(NoClosingTag),
@@ -653,6 +722,18 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ProtectedToPrivate),
         Box::new(RandomApiMigration),
         Box::new(RegularCallableCall),
+        Box::new(RemoveDeadParam),
+        Box::new(RemoveDeadVarThis),
+        Box::new(RemoveEventSubscriberDescription),
+        Box::new(RemoveMethodNameDuplicateDescription),
+        Box::new(RemoveParamDescriptionDuplicateName),
+        Box::new(RemoveParamNameReference),
+        Box::new(RemovePHPStormAnnotation),
+        Box::new(RemovePropertyVariableNameDescription),
+        Box::new(RemoveSlashFromNativeConstant),
+        Box::new(RemoveSuperfluousReturnName),
+        Box::new(RemoveSuperfluousVarName),
+        Box::new(RemoveUselessDefaultComment),
         Box::new(ReturnToYieldFrom),
         Box::new(ReturnTypeDeclaration),
         Box::new(SelfAccessor),
@@ -669,11 +750,18 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SingleLineCommentSpacing),
         Box::new(SingleLineCommentStyle),
         Box::new(SingleLineEmptyBody),
+        Box::new(SingleLineInlineVarDocBlock),
         Box::new(SingleLineThrow),
         Box::new(SingleQuote),
         Box::new(SingleTraitInsertPerStatement),
+        Box::new(SpaceAfterCommaHereNowDoc),
         Box::new(SpaceAfterSemicolon),
         Box::new(SpacesInsideParentheses),
+        Box::new(StandaloneLineConstructorParam),
+        Box::new(StandaloneLineInMultilineArray),
+        Box::new(StandaloneLinePlainConstructorParam),
+        Box::new(StandaloneLinePromotedProperty),
+        Box::new(StandaloneLineRequiredParam),
         Box::new(StandardizeIncrement),
         Box::new(StandardizeNotEquals),
         Box::new(StaticLambda),
@@ -686,18 +774,25 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SwitchCaseSemicolonToColon),
         Box::new(SwitchCaseSpace),
         Box::new(SwitchContinueToBreak),
+        Box::new(SwitchedTypeAndName),
         Box::new(TernaryOperatorSpaces),
         Box::new(TernaryToElvisOperator),
         Box::new(TernaryToNullCoalescing),
         Box::new(TrailingCommaInMultiline),
         Box::new(TrimArraySpaces),
         Box::new(TypeDeclarationSpaces),
+        Box::new(TypeToVarTag),
         Box::new(TypesSpaces),
         Box::new(UnaryOperatorSpaces),
         Box::new(UseArrowFunctions),
         Box::new(WhitespaceAfterCommaInArray),
         Box::new(YieldFromArrayToYields),
     ];
-    fixers.sort_by_key(|f| std::cmp::Reverse(f.priority()));
+    // like in ECS, Symplify rules go first among those of the same priority, by full name
+    fixers.sort_by_key(|f| {
+        let symplify = f.name().strip_prefix("Symplify");
+        let name = symplify.unwrap_or_default();
+        (std::cmp::Reverse(f.priority()), symplify.is_none(), name)
+    });
     fixers
 }

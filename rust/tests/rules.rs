@@ -15,10 +15,10 @@ use ecs_rust::rules::{
     NoUselessElse, NoUselessPrintf, NoUselessReturn, NoUselessSprintf, NoWhitespaceInBlankLine,
     NonPrintableCharacter, NumericLiteralSeparator, ObjectOperatorWithoutWhitespace, OrderedTypes,
     PhpUnitDataProviderName, PhpUnitMethodCasing, PhpdocReadonlyClassCommentToKeyword,
-    PhpdocTagType, RegularCallableCall, SemicolonAfterInstruction, ShortScalarCast,
-    SimpleToComplexStringVariable, SimplifiedNullReturn, SingleBlankLineAtEof,
-    SingleImportPerStatement, StandardizeNotEquals, StrictParam, StringImplicitBackslashes,
-    YieldFromArrayToYields, all,
+    PhpdocTagType, RegularCallableCall, RemoveDeadParam, RemoveDeadVarThis,
+    SemicolonAfterInstruction, ShortScalarCast, SimpleToComplexStringVariable,
+    SimplifiedNullReturn, SingleBlankLineAtEof, SingleImportPerStatement, StandardizeNotEquals,
+    StrictParam, StringImplicitBackslashes, YieldFromArrayToYields, all,
 };
 use ecs_rust::runner::fix_source;
 use ecs_rust::stream::Stream;
@@ -1033,4 +1033,46 @@ fn strict_types_stays_the_first_statement() {
         &DeclareStrictTypes,
         "#!/usr/bin/env php\n<html><?php\necho 1;\n",
     );
+}
+
+#[test]
+fn doc_lines_go_only_when_the_comment_stays_whole() {
+    // blink removes the line with the start or the end of the comment
+    assert_keeps(
+        &RemoveDeadParam,
+        "<?php\n/** @param $a\n * @param int $b */\nfunction a($a, $b) {}\n",
+    );
+    assert_keeps(
+        &RemoveDeadVarThis,
+        "<?php\n/** Foo\n * @var A $this */\n$a = 1;\n",
+    );
+    assert_fixes(
+        &RemoveDeadParam,
+        "<?php\n/**\n * @param $a\n * @param int $b\n */\nfunction a($a, $b) {}\n",
+        "<?php\n/**\n * @param int $b\n */\nfunction a($a, $b) {}\n",
+    );
+}
+
+#[test]
+fn a_removed_comment_still_separates_code() {
+    // blink writes "elsed();"
+    assert_fixes(
+        &RemoveDeadParam,
+        "<?php\nif ($a) { c(); } else// @param $a\n d();\n",
+        "<?php\nif ($a) { c(); } else\n d();\n",
+    );
+}
+
+#[test]
+fn symplify_rules_go_first_among_equal_priorities() {
+    let rules = ecs_rust::rules::all();
+    let position = |name: &str| {
+        rules
+            .iter()
+            .position(|rule| rule.name().ends_with(name))
+            .unwrap()
+    };
+    let symplify = position(r"\BlankLineAfterStrictTypesFixer");
+    assert_eq!(rules[symplify].priority(), 0);
+    assert!(symplify < position(r"\ArrayPushFixer"));
 }

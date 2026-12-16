@@ -1,4 +1,5 @@
 pub mod analysis;
+pub mod array_items;
 pub mod calls;
 pub mod class_elements;
 pub mod class_like;
@@ -14,6 +15,7 @@ pub mod phpunit;
 pub mod rules;
 pub mod runner;
 pub mod stream;
+pub mod tagged_comments;
 pub mod text;
 pub mod token;
 pub mod type_expression;
