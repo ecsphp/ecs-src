@@ -116,7 +116,7 @@ fn ends_label(s: &Stream, i: usize) -> bool {
 }
 
 /// "if (...):" or "else:"
-fn opens_alternative_block(s: &Stream, i: usize) -> bool {
+pub(super) fn opens_alternative_block(s: &Stream, i: usize) -> bool {
     let previous = s.prev_meaningful(i);
     if s.is_keyword(previous, b"else") {
         return true;

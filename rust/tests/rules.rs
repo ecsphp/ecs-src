@@ -141,6 +141,7 @@ fn all_rules_run_in_priority_order() {
             r"PhpCsFixer\Fixer\PhpTag\BlankLineAfterOpeningTagFixer",
             r"PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer",
             r"PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer",
+            r"PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer",
             r"PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer",
         ]
     );
@@ -660,6 +661,8 @@ mod blink_cases;
 /// or that it does not fix in full.
 #[rustfmt::skip]
 const BROKEN_BY_BLINK: &[&[u8]] = &[
+    b"<?php $a = 0 === strlen($b,);\n",
+    b"<?php\n                    function a()\n                    {\n                        $A = $c + 1; /*\nvar names are case-insensitive */ return $a   ;}\n                ",
     b"<?php\ndo {\n} while (true) ?>\n",
     b"<?php echo \"\\\\$${a}\";",
     b"<?php\n\"\\b\";\n\"\\\\b\";\n\"\\\\\\b\";\n\"\\\\\\\\b\";\n\"\\\\\\\\\\b\";\n\"\\\\\\\\\\\\b\";\n\"\\\\\\\\\\\\\\b\";\n\"\\\\\\\\\\\\\\\\b\";\n\"\\$v\";\n\"\\\\$v\";\n\"\\{$v}\";\n\"\\\\{$v}\";\n\"\\n\";\n\"\\\\n\";",

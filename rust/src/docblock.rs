@@ -81,6 +81,19 @@ impl Docblock {
         !trim_space(self.open.strip_prefix(b"/**").unwrap_or(&self.open)).is_empty()
     }
 
+    /// "/** @tag" on the first of several lines.
+    pub fn opens_with_tag(&self) -> bool {
+        trim_space(self.open.strip_prefix(b"/**").unwrap_or(&self.open)).starts_with(b"@")
+    }
+
+    /// The line as written; the closing line comes after the last one.
+    pub fn raw_line(&self, i: usize) -> Option<Vec<u8>> {
+        match self.lines.get(i) {
+            Some(line) => Some([line.prefix.as_slice(), &line.content].concat()),
+            None => (i == self.lines.len() && !self.single_line).then(|| self.close.clone()),
+        }
+    }
+
     /// "/** ... */" on one line.
     pub fn is_single_line(&self) -> bool {
         self.single_line

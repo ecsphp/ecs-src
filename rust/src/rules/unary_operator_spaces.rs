@@ -45,7 +45,7 @@ fn is_inc_dec(v: &[u8]) -> bool {
 }
 
 /// TokensAnalyzer::isUnarySuccessorOperator
-fn is_successor(s: &Stream, i: usize) -> bool {
+pub(super) fn is_successor(s: &Stream, i: usize) -> bool {
     if !is_inc_dec(&s.at(i).value) {
         return false;
     }
@@ -57,7 +57,7 @@ fn is_successor(s: &Stream, i: usize) -> bool {
 }
 
 /// TokensAnalyzer::isUnaryPredecessorOperator
-fn is_predecessor(s: &Stream, i: usize) -> bool {
+pub(super) fn is_predecessor(s: &Stream, i: usize) -> bool {
     let v = s.at(i).value.as_slice();
     match v {
         b"++" | b"--" => return !is_successor(s, i),
@@ -107,7 +107,7 @@ fn is_in_function_header(s: &Stream, i: usize) -> bool {
 
 /// The "}" at i closes a dynamic property, variable or index brace:
 /// "$a->{$b}", "${$b}", "$a{0}", "$a->b{0}", "$a[0]{1}".
-fn is_dynamic_brace_close(s: &Stream, i: usize) -> bool {
+pub(super) fn is_dynamic_brace_close(s: &Stream, i: usize) -> bool {
     if !s.is_punct(Some(i), b"}") {
         return false;
     }

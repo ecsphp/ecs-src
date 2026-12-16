@@ -116,7 +116,7 @@ fn starts_or_ends_statement(s: &Stream, j: usize) -> bool {
     }
 }
 
-fn is_exit(s: &Stream, j: usize) -> bool {
+pub(super) fn is_exit(s: &Stream, j: usize) -> bool {
     let v = &s.at(j).value;
     (v.eq_ignore_ascii_case(b"exit") || v.eq_ignore_ascii_case(b"die")) && is_construct(s, j)
 }

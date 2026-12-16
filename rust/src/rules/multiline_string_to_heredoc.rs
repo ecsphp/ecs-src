@@ -62,7 +62,7 @@ fn to_heredoc(v: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// The tokens with the text of the interpolated string that starts at head.
-fn chunks(s: &Stream, head: usize) -> Option<Vec<usize>> {
+pub(super) fn chunks(s: &Stream, head: usize) -> Option<Vec<usize>> {
     let mut chunks = vec![head];
     let mut depth = 0;
     for i in head + 1..s.len() {

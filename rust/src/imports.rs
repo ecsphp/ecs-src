@@ -5,6 +5,7 @@
 
 use std::collections::HashSet;
 
+use crate::calls::is_attribute;
 use crate::rules::{is_nullable_type, is_type_colon};
 use crate::stream::Stream;
 use crate::text::trim_space;
@@ -31,6 +32,23 @@ pub struct Import {
 }
 
 impl Import {
+    /// The full name, when the import is of a class with this short name.
+    pub fn class_named(&self, short: &[u8]) -> Option<&[u8]> {
+        let is_found = self.kind == ImportKind::Class && self.short.eq_ignore_ascii_case(short);
+        is_found.then_some(&self.full)
+    }
+
+    /// The full and the short name, when it is of a class.
+    pub fn class(&self) -> Option<(&[u8], &[u8])> {
+        let full = self.full.strip_prefix(b"\\").unwrap_or(&self.full);
+        (self.kind == ImportKind::Class).then_some((full, &self.short))
+    }
+
+    /// The short name, when it is of a constant.
+    pub fn constant(&self) -> Option<&[u8]> {
+        (self.kind == ImportKind::Const).then_some(&self.short)
+    }
+
     /// The name is of the namespace itself, so the import does nothing.
     pub fn is_in(&self, namespace: &Namespace) -> bool {
         let full = self.full.strip_prefix(b"\\").unwrap_or(&self.full);
@@ -330,6 +348,15 @@ impl Imports {
             ImportKind::Class
         };
         used_as == kind
+    }
+
+    /// The name at i is the one of a constant that is read.
+    pub fn is_constant_invocation(&self, s: &Stream, i: usize) -> bool {
+        is_name(s, Some(i))
+            && !s.is_any_punct(s.prev_meaningful(i), &[b"::", b"->", b"?->"])
+            && !ends_goto_label(s, s.next_meaningful(i))
+            && !is_attribute(s, i)
+            && self.is_constant(s, i)
     }
 
     /// TokensAnalyzer::isConstantInvocation

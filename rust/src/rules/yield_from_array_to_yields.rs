@@ -47,7 +47,7 @@ impl Fixer for YieldFromArrayToYields {
     }
 }
 
-fn is_yield_from(s: &Stream, i: usize) -> bool {
+pub(super) fn is_yield_from(s: &Stream, i: usize) -> bool {
     let t = s.at(i);
     t.kind == Kind::Keyword && t.value.len() > 5 && t.value[..5].eq_ignore_ascii_case(b"yield")
 }

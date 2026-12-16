@@ -74,14 +74,14 @@ enum Scope {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Square {
+pub(super) enum Square {
     Index,
     Destructuring,
     Array,
 }
 
 /// SquareBraceTransformer: the kind of each "[", by index.
-fn square_kinds(s: &Stream) -> Vec<Square> {
+pub(super) fn square_kinds(s: &Stream) -> Vec<Square> {
     let mut kinds = vec![Square::Index; s.len()];
     for i in 0..s.len() {
         if !s.is_punct(Some(i), b"[") || kinds[i] != Square::Index {
@@ -138,7 +138,7 @@ fn is_destructuring(s: &Stream, i: usize) -> bool {
 }
 
 /// The "{" of "$a->{...}" or "${...}".
-fn is_dynamic_brace(s: &Stream, open: usize) -> bool {
+pub(super) fn is_dynamic_brace(s: &Stream, open: usize) -> bool {
     let before = open.checked_sub(1);
     s.is_punct(before, b"->")
         || s.is_punct(before, b"?->")
@@ -162,7 +162,7 @@ fn ends_indexable(s: &Stream, p: usize) -> bool {
 }
 
 /// The "(" of "(new Foo)", a custom token in PHP-CS-Fixer.
-fn opens_instantiation(s: &Stream, open: usize) -> bool {
+pub(super) fn opens_instantiation(s: &Stream, open: usize) -> bool {
     if !s.is_keyword(s.next_meaningful(open), b"new") {
         return false;
     }
