@@ -13,7 +13,7 @@
 # Both tools first fix a copy of the corpus; the script fails if the results
 # differ, apart from code that blink breaks (rust/bin/neutralize.sh). The timed
 # runs then check that copy, fixed until nothing changes, as a CI run on a clean
-# project does: for each
+# project does, without the files that blink would still change: for each
 # file it would change, blink also builds a diff, which ecs-rust cannot do yet,
 # and on an unfixed corpus those diffs dominate the time and memory of blink.
 # Times include process start.
@@ -84,6 +84,8 @@ fi
 
 "$WORKDIR/ecs-rust" list-checkers | jq -R . | jq -s '{rules: .}' > "$WORKDIR/rules.json"
 
+# ClassKeywordRemove: blink resolves names that other rules write to the wrong class
+jq '.rules -= ["PhpCsFixer\\Fixer\\LanguageConstruct\\ClassKeywordRemoveFixer"]' "$WORKDIR/rules.json" > "$WORKDIR/same.json"
 echo "==> checking that both tools fix the corpus the same way" >&2
 for tool in blink ecs-rust; do
     for i in "${!paths[@]}"; do
@@ -93,8 +95,8 @@ for tool in blink ecs-rust; do
     "$REPO_ROOT/rust/bin/neutralize.sh" "$WORKDIR/fix-$tool"
 done
 # blink lints each fixed file with $BLINK_PHP; ecs-rust does not lint
-BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/rules.json" --fix --no-diffs "$WORKDIR"/fix-blink/* >/dev/null || true
-"$WORKDIR/ecs-rust" fix --config "$WORKDIR/rules.json" "$WORKDIR"/fix-ecs-rust/* >/dev/null
+BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/same.json" --fix --no-diffs "$WORKDIR"/fix-blink/* >/dev/null || true
+"$WORKDIR/ecs-rust" fix --config "$WORKDIR/same.json" "$WORKDIR"/fix-ecs-rust/* >/dev/null
 diff -rq "$WORKDIR/fix-blink" "$WORKDIR/fix-ecs-rust" >&2 || fail "blink and ecs-rust fix the corpus differently"
 
 summary=$("$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${paths[@]}" | tail -n 1 || true)
@@ -104,10 +106,20 @@ for _ in 1 2 3 4 5; do
     if "$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${fixed[@]}" >/dev/null; then break; fi
     "$WORKDIR/ecs-rust" fix --config "$WORKDIR/rules.json" "${fixed[@]}" >/dev/null
 done
+# a file that only blink would still change costs it a diff, so leave those out
+cp -r "$WORKDIR/fix-ecs-rust" "$WORKDIR/again"
+BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/rules.json" --fix --no-diffs "$WORKDIR"/again/* >/dev/null || true
+skipped=0
+while IFS= read -r -d '' file; do
+    if ! cmp -s "$file" "$WORKDIR/again/${file#"$WORKDIR/fix-ecs-rust/"}"; then
+        rm "$file"
+        skipped=$((skipped + 1))
+    fi
+done < <(find "$WORKDIR/fix-ecs-rust" -name '*.php' -print0)
 left=$("$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${fixed[@]}" | tail -n 1 || true)
 echo "==> $RUNS runs each" >&2
 echo
-echo "corpus: $label ($summary; timed on the fixed copy: $left)"
+echo "corpus: $label ($summary; timed on the fixed copy: $left, $skipped files left out)"
 echo "rules run: $("$WORKDIR/ecs-rust" list-checkers | wc -l)"
 
 megabytes() { stat -c %s "$1" | awk '{ printf "%.2f", $1 / 1048576 }'; }
