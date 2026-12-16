@@ -5,7 +5,14 @@ pub const SOURCE_BASE: &str = "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob
 pub const SYMPLIFY_SOURCE_BASE: &str =
     "https://github.com/ecsphp/ecs-src/blob/main/packages/coding-standard/src/Fixer/";
 
+pub const PHPCS_SOURCE_BASE: &str =
+    "https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/4.x/src/";
+
+pub const SLEVOMAT_SOURCE_BASE: &str =
+    "https://github.com/slevomat/coding-standard/blob/master/SlevomatCodingStandard/";
+
 /// Inspects a token stream and mutates it in place, mirroring a PHP-CS-Fixer fixer.
+/// A sniff only fixes: what it can just report stays silent.
 pub trait Fixer: Send + Sync {
     /// Checker identifier (the PHP-CS-Fixer FQCN) shown in reports.
     fn name(&self) -> &'static str;

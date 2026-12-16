@@ -938,11 +938,12 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(YieldFromArrayToYields),
         Box::new(YodaStyle),
     ];
-    // like in ECS, Symplify rules go first among those of the same priority, by full name
+    // like in ECS, sniffs and Symplify rules go first among those of the same
+    // priority, by full name
     fixers.sort_by_key(|f| {
-        let symplify = f.name().strip_prefix("Symplify");
-        let name = symplify.unwrap_or_default();
-        (std::cmp::Reverse(f.priority()), symplify.is_none(), name)
+        let is_native = f.name().starts_with(r"PhpCsFixer\");
+        let name = if is_native { "" } else { f.name() };
+        (std::cmp::Reverse(f.priority()), is_native, name)
     });
     fixers
 }
