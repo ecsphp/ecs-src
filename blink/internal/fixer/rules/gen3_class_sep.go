@@ -23,9 +23,9 @@ const (
 // PHP-CS-Fixer: https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/ClassNotation/ClassAttributesSeparationFixer.php
 //
 // ClassAttributesSeparation normalizes the blank lines between two consecutive
-// top-level class members per the fixer's DEFAULT config: one blank line between
-// methods, properties and consts; none between trait imports or enum cases. It
-// is conservative - see the caveats on Fix.
+// top-level class members: by default one blank line between methods, properties,
+// consts and enum cases (PHP-CS-Fixer defaults to none for cases); none between
+// trait imports. It is conservative - see the caveats on Fix.
 //
 // elements mirrors the "elements" option (element -> one|none|only_if_meta); a
 // nil value (the zero value) means the default map below. A member type absent
@@ -36,7 +36,7 @@ type ClassAttributesSeparation struct {
 
 var classSepDefaultSpacing = map[string]string{
 	"const": "one", "method": "one", "property": "one",
-	"trait_import": "none", "case": "none",
+	"case": "one", "trait_import": "none",
 }
 
 func (f ClassAttributesSeparation) WithConfig(config map[string]any) fixer.Fixer {

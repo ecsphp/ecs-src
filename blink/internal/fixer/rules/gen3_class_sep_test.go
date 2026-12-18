@@ -90,23 +90,30 @@ func TestGen3ClassSepTraitImportsStayTight(t *testing.T) {
 	}
 }
 
-func TestGen3ClassSepEnumCasesStayTight(t *testing.T) {
+func TestGen3ClassSepEnumCases(t *testing.T) {
 	t.Parallel()
-	src := "<?php enum Suit {\n" +
+	tight := "<?php enum Suit {\n" +
 		"    case Hearts;\n" +
 		"    case Spades;\n" +
 		"}"
-	if got, changed := apply(t, ClassAttributesSeparation{}, src); changed || got != src {
-		t.Fatalf("consecutive enum cases must stay tight: changed=%v got=%q", changed, got)
-	}
 	blank := "<?php enum Suit {\n" +
 		"    case Hearts;\n" +
 		"\n" +
 		"    case Spades;\n" +
 		"}"
-	got, changed := apply(t, ClassAttributesSeparation{}, blank)
-	if !changed || got != src {
-		t.Fatalf("blank between enum cases must collapse: changed=%v got=%q", changed, got)
+	if got, changed := apply(t, ClassAttributesSeparation{}, tight); !changed || got != blank {
+		t.Fatalf("enum cases must be separated by default: changed=%v got=%q", changed, got)
+	}
+	if got, changed := apply(t, ClassAttributesSeparation{}, blank); changed || got != blank {
+		t.Fatalf("separated enum cases must be kept: changed=%v got=%q", changed, got)
+	}
+
+	// case=none collapses the blank line
+	cfg := ClassAttributesSeparation{}.WithConfig(map[string]any{
+		"elements": map[string]any{"case": "none"},
+	})
+	if got, changed := apply(t, cfg, blank); !changed || got != tight {
+		t.Fatalf("case=none must collapse: changed=%v got=%q", changed, got)
 	}
 }
 
