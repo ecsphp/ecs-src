@@ -1,0 +1,248 @@
+use crate::calls::{block_end, space};
+use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::stream::Stream;
+use crate::token::{Kind, Token};
+
+/// Returns a value instead of a variable that only holds it:
+/// "$a = 1; return $a;" -> "return 1;". Leaves values that end with "}" alone.
+pub struct ReturnAssignment;
+
+impl Fixer for ReturnAssignment {
+    fn name(&self) -> &'static str {
+        r"PhpCsFixer\Fixer\ReturnNotation\ReturnAssignmentFixer"
+    }
+
+    fn source_url(&self) -> String {
+        format!("{SOURCE_BASE}ReturnNotation/ReturnAssignmentFixer.php")
+    }
+
+    fn priority(&self) -> i32 {
+        -15
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        let mut changed = false;
+        let mut i = 0;
+        while i + 1 < s.len() {
+            i += 1;
+            if !s.is_keyword(Some(i), b"function") || s.is_punct(s.next_meaningful(i), b"&") {
+                continue;
+            }
+            let Some((open, mut close)) = body(s, i) else {
+                continue;
+            };
+            loop {
+                let added = fix_function(s, i, open, close);
+                if added == 0 {
+                    break;
+                }
+                changed = true;
+                close += added;
+            }
+            i = close;
+        }
+        s.clear_empty_tokens();
+        changed
+    }
+}
+
+/// The braces of the function at i; None when it is abstract.
+fn body(s: &Stream, i: usize) -> Option<(usize, usize)> {
+    let open = s.next_punct(i, &[b"{", b";"])?;
+    Some((open, s.match_forward(open)?))
+}
+
+/// Fixes the function and the ones in it. Returns how many tokens it added.
+fn fix_function(s: &mut Stream, function: usize, open: usize, mut close: usize) -> usize {
+    let mut added = 0;
+    let mut returns = Vec::new();
+    let mut is_risky = (function..open).any(|i| s.is_punct(Some(i), b"&"));
+    let mut i = open;
+    while i + 1 < close {
+        i += 1;
+        if s.is_keyword(Some(i), b"function") {
+            let Some((nested_open, nested_close)) = body(s, i) else {
+                continue;
+            };
+            let nested = fix_function(s, i, nested_open, nested_close);
+            i = nested_close + nested;
+            close += nested;
+            added += nested;
+        } else if s.is_keyword(Some(i), b"return") {
+            returns.push(i);
+        } else {
+            is_risky = is_risky || can_change_variables(s, i);
+        }
+    }
+    if !is_risky {
+        for &i in returns.iter().rev() {
+            added += fix_return(s, i, open, close).unwrap_or(0);
+        }
+    }
+    added
+}
+
+/// The token at i can read or change variables in a way that is hard to see.
+fn can_change_variables(s: &Stream, i: usize) -> bool {
+    const KEYWORDS: &[&[u8]] = &[
+        b"global",
+        b"include",
+        b"include_once",
+        b"require",
+        b"require_once",
+    ];
+    const SUPER_GLOBALS: &[&[u8]] = &[
+        b"$GLOBALS",
+        b"$_SERVER",
+        b"$_GET",
+        b"$_POST",
+        b"$_REQUEST",
+        b"$_SESSION",
+        b"$_ENV",
+        b"$_COOKIE",
+        b"$_FILES",
+    ];
+    let t = s.at(i);
+    match t.kind {
+        Kind::Punct => t.value == b"&",
+        Kind::Ident => t.value.eq_ignore_ascii_case(b"eval"),
+        Kind::Variable => {
+            t.value == b"$"
+                || SUPER_GLOBALS
+                    .iter()
+                    .any(|v| t.value.eq_ignore_ascii_case(v))
+        }
+        Kind::Keyword if s.is_keyword(Some(i), b"static") => {
+            !s.is_keyword(s.next_meaningful(i), b"function")
+        }
+        Kind::Keyword => s.is_any_keyword(Some(i), KEYWORDS),
+        _ => false,
+    }
+}
+
+fn fix_return(s: &mut Stream, keyword: usize, open: usize, close: usize) -> Option<usize> {
+    let variable = s
+        .next_meaningful(keyword)
+        .filter(|&i| s.kind(i) == Kind::Variable)?;
+    let end = s
+        .next_meaningful(variable)
+        .filter(|&i| s.is_punct(Some(i), b";") || s.kind(i) == Kind::CloseTag)?;
+    let semicolon = s
+        .prev_meaningful(keyword)
+        .filter(|&i| s.is_punct(Some(i), b";"))?;
+    let mut value_end = semicolon;
+    while let Some(i) = s
+        .prev_meaningful(value_end)
+        .filter(|&i| s.is_punct(Some(i), b")"))
+    {
+        value_end = s.match_backward(i)?;
+    }
+    let equal = (0..value_end)
+        .rev()
+        .find(|&i| s.kind(i) == Kind::OpenTag || s.is_any_punct(Some(i), &[b"=", b";", b"{", b"}"]))
+        .filter(|&i| s.is_punct(Some(i), b"="))?;
+    let assigned = s
+        .prev_meaningful(equal)
+        .filter(|&i| s.at(i).is(Kind::Variable, &s.at(variable).value))?;
+    let before = s.prev_meaningful(assigned);
+    if !s.is_any_punct(before, &[b";", b"{", b"}"])
+        || has_weak_operator(s, equal, semicolon)
+        || is_used_after_try(s, variable, open, close)
+    {
+        return None;
+    }
+    Some(replace(s, assigned, equal, keyword, end))
+}
+
+/// "$a = $b or $c" assigns $b only.
+pub(super) fn has_weak_operator(s: &Stream, start: usize, end: usize) -> bool {
+    let mut i = start;
+    while i < end {
+        if s.is_any_keyword(Some(i), &[b"and", b"or", b"xor"]) {
+            return true;
+        }
+        i = block_end(s, i).unwrap_or(i) + 1;
+    }
+    false
+}
+
+/// A catch or finally block of the last try before the variable, or of one
+/// around it, reads the variable.
+pub(super) fn is_used_after_try(s: &Stream, variable: usize, open: usize, close: usize) -> bool {
+    let mut is_last = true;
+    (open + 1..variable)
+        .rev()
+        .filter(|&i| s.is_keyword(Some(i), b"try"))
+        .any(|i| {
+            let end = s.next_punct(i, &[b"{"]).and_then(|o| s.match_forward(o));
+            let is_relevant = is_last || end.is_some_and(|end| end > variable);
+            is_last = false;
+            is_relevant
+                && end.is_some_and(|end| is_used_in_handlers(s, end, &s.at(variable).value, close))
+        })
+}
+
+fn is_used_in_handlers(s: &Stream, try_end: usize, name: &[u8], close: usize) -> bool {
+    let mut end = try_end;
+    while let Some(i) = s
+        .next_meaningful(end)
+        .filter(|&i| i < close && s.is_any_keyword(Some(i), &[b"catch", b"finally"]))
+    {
+        let Some(open) = s.next_punct(i, &[b"{"]) else {
+            return false;
+        };
+        let Some(block_end) = s.match_forward(open) else {
+            return false;
+        };
+        if (open..block_end).any(|i| s.at(i).is(Kind::Variable, name)) {
+            return true;
+        }
+        end = block_end;
+    }
+    false
+}
+
+/// Moves the return to the assignment. Returns how many tokens it added.
+fn replace(s: &mut Stream, assigned: usize, equal: usize, keyword: usize, end: usize) -> usize {
+    let is_space = |s: &Stream, i: usize| s.kind(i) == Kind::Whitespace;
+    let indent = is_space(s, assigned - 1).then(|| s.at(assigned - 1).value.clone());
+    if s.is_punct(Some(end), b";") {
+        s.clear_and_merge_space(end);
+    }
+    for i in keyword..end {
+        clear_code(s, i);
+    }
+    if is_space(s, keyword - 1) {
+        let v = &s.at(keyword - 1).value;
+        let last_line = v.iter().rposition(|&c| c == b'\n');
+        let v = last_line.map_or(b" ".to_vec(), |n| v[n..].to_vec());
+        s.set_value(keyword - 1, v);
+    }
+    for i in assigned..=equal {
+        clear_code(s, i);
+    }
+    s.insert_at(assigned, Token::new(Kind::Keyword, b"return"));
+    if let Some(indent) = indent
+        && is_space(s, assigned - 1)
+    {
+        s.set_value(assigned - 1, indent);
+    }
+    let next = (assigned + 1..s.len()).find(|&i| !s.at(i).value.is_empty());
+    match next.filter(|&i| !is_space(s, i)) {
+        Some(i) => {
+            s.insert_at(i, space());
+            2
+        }
+        None => 1,
+    }
+}
+
+/// Comments stay, and the space after them.
+fn clear_code(s: &mut Stream, i: usize) {
+    let is_after_comment = s.kind(i) == Kind::Whitespace
+        && s.prev_non_whitespace(i)
+            .is_some_and(|p| s.at(p).is_comment());
+    if !s.at(i).is_comment() && !is_after_comment {
+        s.clear_and_merge_space(i);
+    }
+}

@@ -1,0 +1,323 @@
+//! Flat, mutable, index-addressable token stream: the PHP-CS-Fixer working
+//! model. Port of blink's `internal/tokens`.
+
+use std::cell::OnceCell;
+use std::rc::Rc;
+
+use crate::calls::CallIndex;
+use crate::lexer::lex;
+use crate::token::{Kind, Token};
+
+/// One level of indentation.
+pub const INDENT: &[u8] = b"    ";
+
+pub struct Stream {
+    toks: Vec<Token>,
+    /// Lets clear_empty_tokens skip the scan when no empty value was written.
+    may_have_empty: bool,
+    /// Built on demand, every change drops it.
+    call_index: OnceCell<Rc<CallIndex>>,
+}
+
+impl Stream {
+    pub fn new(toks: Vec<Token>) -> Self {
+        Stream {
+            toks,
+            may_have_empty: true,
+            call_index: OnceCell::new(),
+        }
+    }
+
+    pub fn from_source(src: &[u8]) -> Self {
+        Self::new(lex(src))
+    }
+
+    pub fn len(&self) -> usize {
+        self.toks.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.toks.is_empty()
+    }
+
+    pub fn at(&self, i: usize) -> &Token {
+        &self.toks[i]
+    }
+
+    pub fn kind(&self, i: usize) -> Kind {
+        self.toks[i].kind
+    }
+
+    pub fn tokens(&self) -> &[Token] {
+        &self.toks
+    }
+
+    pub fn set(&mut self, i: usize, t: Token) {
+        self.note_change(&t.value);
+        self.toks[i] = t;
+    }
+
+    /// Replaces only the value of the token at i, keeping its kind.
+    pub fn set_value(&mut self, i: usize, v: impl Into<Vec<u8>>) {
+        let v = v.into();
+        self.note_change(&v);
+        self.toks[i].value = v;
+    }
+
+    pub fn remove_at(&mut self, i: usize) {
+        self.call_index.take();
+        self.toks.remove(i);
+    }
+
+    pub fn insert_at(&mut self, i: usize, t: Token) {
+        self.note_change(&t.value);
+        self.toks.insert(i, t);
+    }
+
+    /// Inserts ts at i in one splice.
+    pub fn insert_slice_at(&mut self, i: usize, ts: Vec<Token>) {
+        self.replace_range_exclusive(i, i, ts);
+    }
+
+    /// Swaps tokens [start, end] (inclusive) for repl.
+    pub fn replace_range(&mut self, start: usize, end: usize, repl: Vec<Token>) {
+        self.replace_range_exclusive(start, end + 1, repl);
+    }
+
+    fn replace_range_exclusive(&mut self, start: usize, end: usize, repl: Vec<Token>) {
+        if repl.iter().any(|t| t.value.is_empty()) {
+            self.may_have_empty = true;
+        }
+        self.call_index.take();
+        self.toks.splice(start..end, repl);
+    }
+
+    fn note_change(&mut self, v: &[u8]) {
+        self.call_index.take();
+        if v.is_empty() {
+            self.may_have_empty = true;
+        }
+    }
+
+    /// Index of the delimiter matching the opener at i ("(", "{" or "[").
+    pub fn match_forward(&self, i: usize) -> Option<usize> {
+        let (open, close) = self.pair_at(i)?;
+        if !matches!(open, b"(" | b"{" | b"[") {
+            return None;
+        }
+        let mut depth = 0;
+        for j in i..self.toks.len() {
+            if let Some(d) = self.depth_step(j, open, close) {
+                depth += d;
+                if depth == 0 {
+                    return Some(j);
+                }
+            }
+        }
+        None
+    }
+
+    /// Index of the delimiter matching the closer at i (")", "}" or "]").
+    pub fn match_backward(&self, i: usize) -> Option<usize> {
+        let (close, open) = self.pair_at(i)?;
+        if !matches!(close, b")" | b"}" | b"]") {
+            return None;
+        }
+        let mut depth = 0;
+        for j in (0..=i).rev() {
+            if let Some(d) = self.depth_step(j, close, open) {
+                depth += d;
+                if depth == 0 {
+                    return Some(j);
+                }
+            }
+        }
+        None
+    }
+
+    /// The delimiter at i and its counterpart.
+    fn pair_at(&self, i: usize) -> Option<(&'static [u8], &'static [u8])> {
+        let t = self.toks.get(i)?;
+        if t.kind != Kind::Punct {
+            return None;
+        }
+        let pair: (&[u8], &[u8]) = match t.value.as_slice() {
+            b"(" => (b"(", b")"),
+            b"{" => (b"{", b"}"),
+            b"[" => (b"[", b"]"),
+            b")" => (b")", b"("),
+            b"}" => (b"}", b"{"),
+            b"]" => (b"]", b"["),
+            _ => return None,
+        };
+        Some(pair)
+    }
+
+    fn depth_step(&self, j: usize, inc: &[u8], dec: &[u8]) -> Option<i32> {
+        let t = &self.toks[j];
+        if t.kind != Kind::Punct {
+            return None;
+        }
+        if t.value == inc {
+            Some(1)
+        } else if t.value == dec {
+            Some(-1)
+        } else {
+            None
+        }
+    }
+
+    /// Index of the AttributeEnd closing the AttributeStart at i. Attributes
+    /// never nest, so the next AttributeEnd is the match.
+    pub fn attribute_end(&self, i: usize) -> Option<usize> {
+        if self.toks.get(i)?.kind != Kind::AttributeStart {
+            return None;
+        }
+        (i + 1..self.toks.len()).find(|&j| self.toks[j].kind == Kind::AttributeEnd)
+    }
+
+    /// Index of the AttributeStart matching the AttributeEnd at i.
+    pub fn attribute_start_of(&self, i: usize) -> Option<usize> {
+        if self.toks.get(i)?.kind != Kind::AttributeEnd {
+            return None;
+        }
+        (0..i)
+            .rev()
+            .find(|&j| self.toks[j].kind == Kind::AttributeStart)
+    }
+
+    /// First token before i that is not whitespace or a comment, like
+    /// Tokens::getPrevMeaningfulToken.
+    pub fn prev_meaningful(&self, i: usize) -> Option<usize> {
+        (0..i).rev().find(|&j| !self.toks[j].is_trivia())
+    }
+
+    /// First token after i that is not whitespace or a comment.
+    pub fn next_meaningful(&self, i: usize) -> Option<usize> {
+        (i + 1..self.toks.len()).find(|&j| !self.toks[j].is_trivia())
+    }
+
+    /// First token before i that is not whitespace (comments count).
+    pub fn prev_non_whitespace(&self, i: usize) -> Option<usize> {
+        (0..i)
+            .rev()
+            .find(|&j| self.toks[j].kind != Kind::Whitespace)
+    }
+
+    /// First token after i that is not whitespace (comments count).
+    pub fn next_non_whitespace(&self, i: usize) -> Option<usize> {
+        (i + 1..self.toks.len()).find(|&j| self.toks[j].kind != Kind::Whitespace)
+    }
+
+    /// The token at i is the punctuation v.
+    pub fn is_punct(&self, i: Option<usize>, v: &[u8]) -> bool {
+        i.is_some_and(|i| self.toks[i].is(Kind::Punct, v))
+    }
+
+    /// The token at i is the keyword name, in any case.
+    pub fn is_keyword(&self, i: Option<usize>, name: &[u8]) -> bool {
+        i.is_some_and(|i| {
+            self.toks[i].kind == Kind::Keyword && self.toks[i].value.eq_ignore_ascii_case(name)
+        })
+    }
+
+    /// The token at i is one of the punctuations.
+    pub fn is_any_punct(&self, i: Option<usize>, values: &[&[u8]]) -> bool {
+        values.iter().any(|v| self.is_punct(i, v))
+    }
+
+    /// The token at i is one of the keywords, in any case.
+    pub fn is_any_keyword(&self, i: Option<usize>, names: &[&[u8]]) -> bool {
+        names.iter().any(|name| self.is_keyword(i, name))
+    }
+
+    /// First of the punctuations after i.
+    pub fn next_punct(&self, i: usize, values: &[&[u8]]) -> Option<usize> {
+        (i + 1..self.toks.len()).find(|&j| self.is_any_punct(Some(j), values))
+    }
+
+    /// Index of the type in the cast opened by the "(" at i. Casts are not lexed
+    /// as one token, so "(type)" after a name, variable, ")" or "]" is no cast.
+    pub fn cast_type_at(&self, i: usize) -> Option<usize> {
+        if !self.is_punct(Some(i), b"(") {
+            return None;
+        }
+        let skip_space = |j: usize| {
+            j + usize::from(self.toks.get(j).is_some_and(|t| t.kind == Kind::Whitespace))
+        };
+        let type_idx = skip_space(i + 1);
+        let t = self.toks.get(type_idx)?;
+        if !t.names_cast_type() {
+            return None;
+        }
+        if !self
+            .toks
+            .get(skip_space(type_idx + 1))?
+            .is(Kind::Punct, b")")
+        {
+            return None;
+        }
+        let prev = self.prev_non_whitespace(i).map(|p| &self.toks[p]);
+        if prev.is_some_and(|p| {
+            matches!(p.kind, Kind::Ident | Kind::Variable) || p.value == b")" || p.value == b"]"
+        }) {
+            return None;
+        }
+        Some(type_idx)
+    }
+
+    /// Tokens::isMonolithicPhp: one open tag and no inline HTML but a leading
+    /// shebang line. T_CLOSE_TAG takes the newline right after "?>".
+    pub fn is_monolithic_php(&self) -> bool {
+        let (mut opens, mut html) = (0, 0);
+        for (i, t) in self.toks.iter().enumerate() {
+            match t.kind {
+                Kind::OpenTag => opens += 1,
+                Kind::InlineHtml => {
+                    let after_close = i > 0 && self.toks[i - 1].kind == Kind::CloseTag;
+                    if !(after_close && matches!(t.value.as_slice(), b"\n" | b"\r\n" | b"\r")) {
+                        html += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let shebang = || {
+            let t = &self.toks[0];
+            let is_line =
+                t.value.iter().filter(|&&c| c == b'\n').count() <= 1 && t.value.ends_with(b"\n");
+            t.kind == Kind::InlineHtml && t.value.starts_with(b"#!") && is_line
+        };
+        opens == 1 && (html == 0 || (html == 1 && shebang()))
+    }
+
+    /// Drops empty tokens left by clearing, like Tokens::clearEmptyTokens.
+    pub fn clear_empty_tokens(&mut self) {
+        if self.may_have_empty {
+            let len = self.toks.len();
+            self.toks.retain(|t| !t.value.is_empty());
+            if self.toks.len() != len {
+                self.call_index.take();
+            }
+            self.may_have_empty = false;
+        }
+    }
+
+    /// The calls in the file, found once until a token changes.
+    pub fn call_index(&self) -> Rc<CallIndex> {
+        let index = self
+            .call_index
+            .get_or_init(|| Rc::new(CallIndex::new(self)));
+        Rc::clone(index)
+    }
+
+    /// Concatenates every token value back into source.
+    pub fn render(&self) -> Vec<u8> {
+        let n = self.toks.iter().map(|t| t.value.len()).sum();
+        let mut out = Vec::with_capacity(n);
+        for t in &self.toks {
+            out.extend_from_slice(&t.value);
+        }
+        out
+    }
+}
