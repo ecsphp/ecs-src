@@ -124,6 +124,17 @@ func TestFixParamNameTypo(t *testing.T) {
 	if got, changed := apply(t, FixParamNameTypo{}, src); changed || got != src {
 		t.Fatalf("line-comment @param must be left alone: changed=%v got=%q", changed, got)
 	}
+
+	// $this in a generic type is not the param name
+	src = "<?php\nclass A {\n    /**\n     * @param Builder<$this>  $query\n     */\n    function f($query, $kind) {}\n}\n"
+	if got, changed := apply(t, FixParamNameTypo{}, src); changed || got != src {
+		t.Fatalf("$this type must be left alone: changed=%v got=%q", changed, got)
+	}
+
+	got, changed = apply(t, FixParamNameTypo{}, "<?php\nclass A {\n    /**\n     * @param Builder<$this> $qurey\n     */\n    function f($query) {}\n}\n")
+	if want := "<?php\nclass A {\n    /**\n     * @param Builder<$this> $query\n     */\n    function f($query) {}\n}\n"; !changed || got != want {
+		t.Fatalf("changed=%v got=%q want=%q", changed, got, want)
+	}
 }
 
 // TestSymplifyDocBlockSourceURLs verifies each SourceURL matches SourceURLFor(Name()).

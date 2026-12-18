@@ -29,6 +29,9 @@ type FixParamNameTypo struct{}
 
 var fpntParamNameRe = regexp.MustCompile(`@param(\s+)(callable)?(.*?)(\$\w+)`)
 
+// fpntThisTypeRe matches the $this type, e.g. Builder<$this>, which is never a param name.
+var fpntThisTypeRe = regexp.MustCompile(`\$this\b`)
+
 // fpntParamAnnRe gates a line to a real doc-block @param annotation, mirroring
 // PhpCsFixer DocBlock::getAnnotationsOfType (a tag line has `* ` before `@`).
 // This stops mid-text "@param" inside // comments from counting as a param.
@@ -122,7 +125,7 @@ func fpntParamNames(content string) map[int]string {
 		if !fpntParamAnnRe.MatchString(line) {
 			continue
 		}
-		m := fpntParamNameRe.FindStringSubmatch(line)
+		m := fpntParamNameRe.FindStringSubmatch(fpntThisTypeRe.ReplaceAllString(line, "this"))
 		if m == nil {
 			continue
 		}
