@@ -24,7 +24,7 @@ final class FixParamNameTypoFixer extends AbstractDocBlockFixer
     /**
      * @see https://regex101.com/r/5szHlw/1
      */
-    private const string PARAM_NAME_REGEX = '#@param(\s+)(?<callable>callable)?(.*?)(?<paramName>\$\w+)#';
+    private const string PARAM_NAME_REGEX = '#@param(\s+)(?<callable>callable)?(.*?)(?<paramName>\$(?!this\b)\w+)#';
 
     public function __construct(
         TokenReverser $tokenReverser,
