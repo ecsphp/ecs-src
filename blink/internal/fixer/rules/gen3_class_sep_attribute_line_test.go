@@ -131,10 +131,9 @@ func TestClassAttributesSeparationAttributeLine(t *testing.T) {
 	}
 }
 
-// With the default configuration every member type is separated, so a
-// property, a constant or an enum case also goes below its docblock or
+// With every member type configured, a property, a constant or an enum case also goes below its docblock or
 // attribute.
-func TestClassAttributesSeparationAttributeLineDefault(t *testing.T) {
+func TestClassAttributesSeparationAttributeLineAllElements(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ name, src, want string }{
 		{
@@ -150,7 +149,7 @@ func TestClassAttributesSeparationAttributeLineDefault(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			assertFix(t, ClassAttributesSeparation{}, c.src, c.want, true)
+			assertFix(t, classSepWithCases(), c.src, c.want, true)
 		})
 	}
 }

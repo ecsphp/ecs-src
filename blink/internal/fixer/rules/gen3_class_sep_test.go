@@ -6,6 +6,16 @@ import (
 	"github.com/ecsphp/ecs-src/blink/internal/fixer"
 )
 
+// classSepWithCases uses the PHP-CS-Fixer defaults, enum cases included.
+func classSepWithCases() fixer.Fixer {
+	return ClassAttributesSeparation{}.WithConfig(map[string]any{
+		"elements": map[string]any{
+			"const": "one", "method": "one", "property": "one",
+			"trait_import": "none", "case": "none",
+		},
+	})
+}
+
 func TestGen3ClassSepMethods(t *testing.T) {
 	t.Parallel()
 	src := "<?php class A {\n" +
@@ -90,23 +100,26 @@ func TestGen3ClassSepTraitImportsStayTight(t *testing.T) {
 	}
 }
 
-func TestGen3ClassSepEnumCasesStayTight(t *testing.T) {
+func TestGen3ClassSepEnumCasesAreKept(t *testing.T) {
 	t.Parallel()
-	src := "<?php enum Suit {\n" +
+	tight := "<?php enum Suit {\n" +
 		"    case Hearts;\n" +
 		"    case Spades;\n" +
 		"}"
-	if got, changed := apply(t, ClassAttributesSeparation{}, src); changed || got != src {
-		t.Fatalf("consecutive enum cases must stay tight: changed=%v got=%q", changed, got)
-	}
 	blank := "<?php enum Suit {\n" +
 		"    case Hearts;\n" +
 		"\n" +
 		"    case Spades;\n" +
 		"}"
-	got, changed := apply(t, ClassAttributesSeparation{}, blank)
-	if !changed || got != src {
-		t.Fatalf("blank between enum cases must collapse: changed=%v got=%q", changed, got)
+	for _, src := range []string{tight, blank} {
+		if got, changed := apply(t, ClassAttributesSeparation{}, src); changed || got != src {
+			t.Fatalf("enum case spacing must be kept by default: changed=%v got=%q", changed, got)
+		}
+	}
+
+	// case=none collapses the blank line
+	if got, changed := apply(t, classSepWithCases(), blank); !changed || got != tight {
+		t.Fatalf("case=none must collapse: changed=%v got=%q", changed, got)
 	}
 }
 
@@ -234,10 +247,10 @@ func TestGen3ClassSepLastMemberToClosingBrace(t *testing.T) {
 		{"<?php\nclass A\n{\r\n    public $a;\r\n\r\n}\r\n", "<?php\nclass A\n{\r\n    public $a;\r\n}\r\n"},
 	}
 	for _, c := range cases {
-		if got, _ := apply(t, ClassAttributesSeparation{}, c.src); got != c.want {
+		if got, _ := apply(t, classSepWithCases(), c.src); got != c.want {
 			t.Errorf("src: %q\n got: %q\nwant: %q", c.src, got, c.want)
 		}
-		if got, changed := apply(t, ClassAttributesSeparation{}, c.want); changed || got != c.want {
+		if got, changed := apply(t, classSepWithCases(), c.want); changed || got != c.want {
 			t.Errorf("second run must be a no-op: %q", got)
 		}
 	}
