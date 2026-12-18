@@ -31,7 +31,7 @@ final class ECSConfig extends Container
 {
     /**
      * Used when a rule is registered without configuration, instead of the PHP-CS-Fixer defaults.
-     * Enum cases are left out, so blank lines between them are kept.
+     * Enum cases are separated by one blank line, as other class elements.
      *
      * @var array<class-string<FixerInterface>, mixed[]>
      */
@@ -41,6 +41,7 @@ final class ECSConfig extends Container
                 'const' => 'one',
                 'method' => 'one',
                 'property' => 'one',
+                'case' => 'one',
                 'trait_import' => 'none',
             ],
         ],

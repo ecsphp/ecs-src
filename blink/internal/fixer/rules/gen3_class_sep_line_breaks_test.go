@@ -7,7 +7,7 @@ import "testing"
 // surplus ones from the start.
 func TestClassAttributesSeparationLineBreaks(t *testing.T) {
 	t.Parallel()
-	f := classSepWithCases()
+	f := ClassAttributesSeparation{}
 	for _, c := range []struct{ name, src, want string }{
 		{
 			"blank line holding spaces is kept",
@@ -30,9 +30,9 @@ func TestClassAttributesSeparationLineBreaks(t *testing.T) {
 			"<?php\nclass M\n{\n    public $a;    \n\n    public $b;\n}\n",
 		},
 		{
-			"enum cases configured to no blank line",
-			"<?php\nenum E: string\n{\n    case A = 'a';\n    \n    case B = 'b';\n}\n",
-			"<?php\nenum E: string\n{\n    case A = 'a';    \n    case B = 'b';\n}\n",
+			"enum cases default to one blank line",
+			"<?php\nenum E: string\n{\n    case A = 'a';\n    case B = 'b';\n}\n",
+			"<?php\nenum E: string\n{\n    case A = 'a';\n\n    case B = 'b';\n}\n",
 		},
 	} {
 		got, _ := apply(t, f, c.src)

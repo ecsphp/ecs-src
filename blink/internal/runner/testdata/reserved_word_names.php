@@ -7,82 +7,159 @@ namespace App;
 enum Keyword: string
 {
     case ABSTRACT = 'abstract';
+
     case AND = 'and';
+
     case ARRAY = 'array';
+
     case AS = 'as';
+
     case BREAK = 'break';
+
     case CALLABLE = 'callable';
+
     case CASE = 'case';
+
     case CATCH = 'catch';
+
     case CLONE = 'clone';
+
     case CONST = 'const';
+
     case CONTINUE = 'continue';
+
     case DECLARE = 'declare';
+
     case DEFAULT = 'default';
+
     case DIE = 'die';
+
     case DO = 'do';
+
     case ECHO = 'echo';
+
     case ELSE = 'else';
+
     case ELSEIF = 'elseif';
+
     case EMPTY = 'empty';
+
     case ENDDECLARE = 'enddeclare';
+
     case ENDFOR = 'endfor';
+
     case ENDFOREACH = 'endforeach';
+
     case ENDIF = 'endif';
+
     case ENDSWITCH = 'endswitch';
+
     case ENDWHILE = 'endwhile';
+
     case ENUM = 'enum';
+
     case EVAL = 'eval';
+
     case EXIT = 'exit';
+
     case EXTENDS = 'extends';
+
     case FINAL = 'final';
+
     case FINALLY = 'finally';
+
     case FN = 'fn';
+
     case FOR = 'for';
+
     case FOREACH = 'foreach';
+
     case FUNCTION = 'function';
+
     case GLOBAL = 'global';
+
     case GOTO = 'goto';
+
     case IF = 'if';
+
     case IMPLEMENTS = 'implements';
+
     case INCLUDE = 'include';
+
     case INCLUDE_ONCE = 'include_once';
+
     case INSTANCEOF = 'instanceof';
+
     case INSTEADOF = 'insteadof';
+
     case INTERFACE = 'interface';
+
     case ISSET = 'isset';
+
     case LIST = 'list';
+
     case MATCH = 'match';
+
     case NAMESPACE = 'namespace';
+
     case NEW = 'new';
+
     case OR = 'or';
+
     case PRINT = 'print';
+
     case PRIVATE = 'private';
+
     case PROTECTED = 'protected';
+
     case PUBLIC = 'public';
+
     case READONLY = 'readonly';
+
     case REQUIRE = 'require';
+
     case REQUIRE_ONCE = 'require_once';
+
     case RETURN = 'return';
+
     case STATIC = 'static';
+
     case SWITCH = 'switch';
+
     case THROW = 'throw';
+
     case TRAIT = 'trait';
+
     case TRY = 'try';
+
     case UNSET = 'unset';
+
     case USE = 'use';
+
     case VAR = 'var';
+
     case WHILE = 'while';
+
     case XOR = 'xor';
+
     case YIELD = 'yield';
+
     case __CLASS__ = '__class__';
+
     case __DIR__ = '__dir__';
+
     case __FILE__ = '__file__';
+
     case __FUNCTION__ = '__function__';
+
     case __LINE__ = '__line__';
+
     case __METHOD__ = '__method__';
+
     case __NAMESPACE__ = '__namespace__';
+
     case __PROPERTY__ = '__property__';
+
     case __TRAIT__ = '__trait__';
 
     public function isLoop(): bool
@@ -97,82 +174,159 @@ enum Keyword: string
 enum Pure
 {
     case Abstract;
+
     case And;
+
     case Array;
+
     case As;
+
     case Break;
+
     case Callable;
+
     case Case;
+
     case Catch;
+
     case Clone;
+
     case Const;
+
     case Continue;
+
     case Declare;
+
     case Default;
+
     case Die;
+
     case Do;
+
     case Echo;
+
     case Else;
+
     case Elseif;
+
     case Empty;
+
     case Enddeclare;
+
     case Endfor;
+
     case Endforeach;
+
     case Endif;
+
     case Endswitch;
+
     case Endwhile;
+
     case Enum;
+
     case Eval;
+
     case Exit;
+
     case Extends;
+
     case Final;
+
     case Finally;
+
     case Fn;
+
     case For;
+
     case Foreach;
+
     case Function;
+
     case Global;
+
     case Goto;
+
     case If;
+
     case Implements;
+
     case Include;
+
     case Include_once;
+
     case Instanceof;
+
     case Insteadof;
+
     case Interface;
+
     case Isset;
+
     case List;
+
     case Match;
+
     case Namespace;
+
     case New;
+
     case Or;
+
     case Print;
+
     case Private;
+
     case Protected;
+
     case Public;
+
     case Readonly;
+
     case Require;
+
     case Require_once;
+
     case Return;
+
     case Static;
+
     case Switch;
+
     case Throw;
+
     case Trait;
+
     case Try;
+
     case Unset;
+
     case Use;
+
     case Var;
+
     case While;
+
     case Xor;
+
     case Yield;
+
     case __class__;
+
     case __dir__;
+
     case __file__;
+
     case __function__;
+
     case __line__;
+
     case __method__;
+
     case __namespace__;
+
     case __property__;
+
     case __trait__;
 }
 
