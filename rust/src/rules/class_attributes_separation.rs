@@ -2,8 +2,7 @@ use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
-/// Separates the members of classes with one blank line, but not trait imports
-/// and enum cases.
+/// Separates the members of classes with one blank line, but not trait imports.
 pub struct ClassAttributesSeparation;
 
 impl Fixer for ClassAttributesSeparation {
@@ -161,7 +160,7 @@ fn fix_gap_between(s: &mut Stream, previous: usize, start: usize) -> bool {
     if space + 1 < start {
         return is_attached(s, space + 1, start) && set_line_breaks(s, space, 2);
     }
-    let is_grouped = matches!(kind, Member::TraitImport | Member::Case)
+    let is_grouped = kind == Member::TraitImport
         && member_kind(s, previous) == Some(kind)
         && !has_doc_or_attribute_above(s, previous);
     set_line_breaks(s, space, if is_grouped { 1 } else { 2 })

@@ -71,7 +71,10 @@ fn documented_names(v: &[u8]) -> impl Iterator<Item = &[u8]> {
             let Some(start) = skip_space(line, tag + 6) else {
                 continue;
             };
-            let name = (start..line.len()).find_map(|i| Some(&line[i..variable_end(line, i)?]))?;
+            // $this is a type, e.g. in Builder<$this>
+            let name = (start..line.len())
+                .filter_map(|i| Some(&line[i..variable_end(line, i)?]))
+                .find(|name| *name != b"$this")?;
             return (!line[start..].starts_with(b"callable")).then_some(name);
         }
         None
