@@ -28,7 +28,8 @@ type MethodArgumentSpace struct {
 	// pulls a comma on its own line up onto the heredoc-closing line.
 	pullCommaAfterHeredoc bool
 	// attributePlacement is "standalone" (each attribute and the parameter on its
-	// own line) or "same_line"; "" resolves to the php-cs-fixer default "standalone".
+	// own line) or "same_line"; "" is "standalone" that leaves a lone
+	// #[\SensitiveParameter] where it is.
 	attributePlacement string
 }
 
@@ -57,15 +58,6 @@ func (f MethodArgumentSpace) WithConfig(config map[string]any) fixer.Fixer {
 	return f
 }
 
-// resolvedAttributePlacement returns the effective attribute_placement, defaulting
-// to php-cs-fixer's "standalone".
-func (f MethodArgumentSpace) resolvedAttributePlacement() string {
-	if f.attributePlacement == "" {
-		return "standalone"
-	}
-	return f.attributePlacement
-}
-
 func (f MethodArgumentSpace) Fix(s *tokens.Stream) bool {
 	changed := false
 	switch f.onMultiline {
@@ -87,7 +79,7 @@ func (f MethodArgumentSpace) Fix(s *tokens.Stream) bool {
 		if collapseAttributeArgs(s, true) {
 			changed = true
 		}
-		if applyAttributePlacement(s, f.resolvedAttributePlacement()) {
+		if applyAttributePlacement(s, f.attributePlacement) {
 			changed = true
 		}
 	default:
@@ -96,7 +88,7 @@ func (f MethodArgumentSpace) Fix(s *tokens.Stream) bool {
 		if reflowMultilineArgs(s) {
 			changed = true
 		}
-		if applyAttributePlacement(s, f.resolvedAttributePlacement()) {
+		if applyAttributePlacement(s, f.attributePlacement) {
 			changed = true
 		}
 	}
@@ -510,7 +502,8 @@ func collapseAttributeText(attr string, singleArgOnly bool) (string, bool) {
 
 // applyAttributePlacement enforces attribute_placement inside every multiline
 // call/declaration paren. "standalone" puts each attribute, and the parameter it
-// decorates, on its own line; "same_line" keeps them on one line.
+// decorates, on its own line; "same_line" keeps them on one line. The default ""
+// is "standalone" that skips #[\SensitiveParameter].
 func applyAttributePlacement(s *tokens.Stream, placement string) bool {
 	if placement == "ignore" {
 		return false
@@ -558,6 +551,9 @@ func placeAttributesInParen(s *tokens.Stream, open, closeIdx int, placement stri
 	}
 	changed := false
 	for _, a := range slices.Backward(attrs) {
+		if placement == "" && isSensitiveParameterAttribute(s, a) {
+			continue
+		}
 		var want string
 		if placement == "same_line" {
 			want = " "
@@ -570,6 +566,14 @@ func placeAttributesInParen(s *tokens.Stream, open, closeIdx int, placement stri
 		}
 	}
 	return changed
+}
+
+// isSensitiveParameterAttribute reports whether the attribute at start is a lone
+// #[SensitiveParameter], a short marker that reads best next to its parameter.
+func isSensitiveParameterAttribute(s *tokens.Stream, start int) bool {
+	text := attributeText(s, start, s.AttributeEnd(start))
+	name := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(text, "#["), "]"))
+	return strings.EqualFold(strings.TrimPrefix(name, `\`), "SensitiveParameter")
 }
 
 // reflowParen puts each top-level argument of the paren at open on its own line,
