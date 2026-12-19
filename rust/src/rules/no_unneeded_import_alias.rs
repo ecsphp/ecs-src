@@ -36,7 +36,7 @@ impl Fixer for NoUnneededImportAlias {
     }
 }
 
-fn unneeded_alias(s: &Stream, i: usize) -> Option<usize> {
+pub(super) fn unneeded_alias(s: &Stream, i: usize) -> Option<usize> {
     let alias = s.next_meaningful(i).filter(|&n| s.kind(n) == Kind::Ident)?;
     let name = s.prev_meaningful(i).filter(|&p| s.kind(p) == Kind::Ident)?;
     if s.at(name).value != s.at(alias).value {

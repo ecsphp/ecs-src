@@ -49,6 +49,11 @@ const TAGS: &[&[u8]] = &[
 
 /// Calls map for each type, inner ones too, after a tag at the start of a line.
 pub(super) fn edit_types(s: &mut Stream, map: fn(&[u8]) -> Option<Vec<u8>>) -> bool {
+    edit_tag_types(s, |types| map_types(types, &mut |ty| map(ty)))
+}
+
+/// Calls rewrite for all that stands after such a tag.
+pub(super) fn edit_tag_types(s: &mut Stream, rewrite: impl Fn(&[u8]) -> Option<Vec<u8>>) -> bool {
     edit_docblocks(s, |doc| {
         let mut changed = false;
         for line in &mut doc.lines {
@@ -62,7 +67,7 @@ pub(super) fn edit_types(s: &mut Stream, map: fn(&[u8]) -> Option<Vec<u8>>) -> b
                 continue;
             };
             let old = &line.content[start..types.end];
-            if let Some(new) = map_types(old, &mut |ty| map(ty)).filter(|new| new != old) {
+            if let Some(new) = rewrite(old).filter(|new| new != old) {
                 line.content.splice(start..types.end, new);
                 changed = true;
             }

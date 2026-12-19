@@ -28,7 +28,7 @@ impl Fixer for ConstantSpacing {
     }
 }
 
-/// Sets the blank lines after the constants or the properties.
+/// Sets the blank lines after the constants, enum cases or properties.
 pub(super) fn space_statements(s: &mut Stream, kind: StatementKind) -> bool {
     let eol = line_end(s);
     let mut spaces = Vec::new();
@@ -120,8 +120,17 @@ fn is_spaced(s: &Stream, next: usize, member: &ClassStatement, kind: StatementKi
             .find(|&i| is_function(i) || s.kind(i) == Kind::Variable)
             .is_some_and(|i| s.kind(i) == Kind::Variable);
     }
-    if member.kind == StatementKind::Const || next != member.key {
-        return member.kind == StatementKind::Const;
+    if member.kind == kind || next != member.key {
+        return member.kind == kind;
+    }
+    if kind == StatementKind::EnumCase {
+        return (next + 1..s.len())
+            .find(|&i| {
+                is_function(i)
+                    || s.kind(i) == Kind::Variable
+                    || s.is_any_keyword(Some(i), &[b"case", b"const", b"use"])
+            })
+            .is_some_and(|i| s.is_keyword(Some(i), b"case"));
     }
     // after a trait or an enum case, the member behind it counts
     (next + 1..s.len())

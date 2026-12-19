@@ -254,13 +254,14 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
 
 # what blink's sniffs break: PhpUnitSetUpTearDownVisibility skips a test class
 # after one where it added "protected", StaticClosure and RequireArrowFunction
-# take comments, $this or the value of a "return;" from a closure or write an
-# arrow function in an attribute,
+# cut off a returned class, take comments, $this or the value of a "return;"
+# from a closure or write an arrow function in an attribute,
 # RequireAbstractOrFinal makes parents final, and AttributeAndTargetSpacing
 # deletes comments. UselessIfConditionWithReturn takes "\true" for false,
 # RequireConstructorPropertyPromotion reads "@var self :: A" as "@var self::A",
 # PSR2 EndFileNewline hides a ";" at the end of the file from later rules, and
-# NonPrintableCharacter writes "\u{a0}" into a b'string'.
+# NonPrintableCharacter writes "\u{a0}" into a b'string'. PSR2 UseDeclaration
+# splits "use FUNCTION a, b" into "use FUNCTION a; use b".
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
     BEGIN {
         $body = qr/(?<body>\{(?:[^{}]++|(?&body))*+\})/;
@@ -280,7 +281,10 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
     s/\bb(?=\x27[^\x27\n]*\xc2\xa0)//gi;
     s/\breturn\s+\K\\(?=(?:true|false)\s*;)//gi;
     s{($closure\{\s*return)(\s*;)}{$1 1$2}gi;
+    s{($closure\{\s*return\b(?:[^;\{\}\x27]|\x27[^\x27\n]*\x27)*+;)(?:\s*$comment)+}{$1\n}gi;
+    s{($closure\{\s*)(?=return\s+new\s[^;(]*?class\b)}{$1foo(); }gi;
     s{\)\s*\??->\s*\K(?:call|bindTo)(?=\s*\()}{foo}gi;
     s{;\s*\$a = 1\s*;(?=\s*\})}{;}gi;
     s{^(\h*\#\[[^\n]*\]\h*)\n?(?:\s*$comment)+}{$1\n}gm;
+    s/^(\s*use\s+)(function|const)\b/$1\L$2/gmi;
     s/\h+(;+\s*)\z/$1/'

@@ -39,7 +39,7 @@ impl Fixer for NativeTypeDeclarationCasing {
     }
 }
 
-fn follows_type_boundary(s: &Stream, i: usize) -> bool {
+pub(super) fn follows_type_boundary(s: &Stream, i: usize) -> bool {
     s.prev_non_whitespace(i).is_some_and(|p| {
         s.is_property_modifier(p)
             || (s.kind(p) == Kind::Punct
@@ -50,7 +50,7 @@ fn follows_type_boundary(s: &Stream, i: usize) -> bool {
     })
 }
 
-fn precedes_type_boundary(s: &Stream, i: usize) -> bool {
+pub(super) fn precedes_type_boundary(s: &Stream, i: usize) -> bool {
     s.next_non_whitespace(i)
         .map(|n| s.at(n))
         .is_some_and(|next| {

@@ -221,6 +221,40 @@ pub fn map_types(v: &[u8], map: &mut impl FnMut(&[u8]) -> Option<Vec<u8>>) -> Op
     })
 }
 
+/// TypeExpression::removeDuplicateTypes: the members of every union and
+/// intersection once, in whatever order their own members are.
+pub fn unique_types(v: &[u8]) -> Option<Vec<u8>> {
+    let composite = parse_all(v)?.composite();
+    let spans = match &composite {
+        Some((spans, _)) => spans.clone(),
+        None => parse_type(v, 0)?.inner_spans()?,
+    };
+    let mut value = Vec::with_capacity(v.len());
+    let mut last = 0;
+    for (start, end) in spans {
+        value.extend_from_slice(&v[last..start]);
+        value.extend(unique_types(&v[start..end])?);
+        last = end;
+    }
+    value.extend_from_slice(&v[last..]);
+    let (types, Some(glue)) = members(&value) else {
+        return Some(value);
+    };
+    if composite.is_none() {
+        return Some(value);
+    }
+    let mut seen = Vec::new();
+    let mut unique = Vec::new();
+    for ty in types {
+        let sorted = sort_types(ty, |a, b| a.cmp(b)).unwrap_or_else(|| ty.to_vec());
+        if !seen.contains(&sorted) {
+            seen.push(sorted);
+            unique.push(ty);
+        }
+    }
+    Some(unique.join(&glue))
+}
+
 /// End of the single type at i.
 pub fn type_end(v: &[u8], i: usize) -> Option<usize> {
     parse_type(v, i).map(|t| t.end)
