@@ -251,3 +251,36 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
         }ge;
         $d . $head;
     }gsie'
+
+# what blink's sniffs break: PhpUnitSetUpTearDownVisibility skips a test class
+# after one where it added "protected", StaticClosure and RequireArrowFunction
+# take comments, $this or the value of a "return;" from a closure or write an
+# arrow function in an attribute,
+# RequireAbstractOrFinal makes parents final, and AttributeAndTargetSpacing
+# deletes comments. UselessIfConditionWithReturn takes "\true" for false,
+# RequireConstructorPropertyPromotion reads "@var self :: A" as "@var self::A",
+# PSR2 EndFileNewline hides a ";" at the end of the file from later rules, and
+# NonPrintableCharacter writes "\u{a0}" into a b'string'.
+find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+    BEGIN {
+        $body = qr/(?<body>\{(?:[^{}]++|(?&body))*+\})/;
+        $include = qr/\b(?:include|require)(?:_once)?\b/i;
+        $comment = qr{(?://|\#(?!\[))[^\n]*\n|/\*.*?\*/}s;
+        $closure = qr{\bfunction\s*&?\s*\([^\{;]*}i;
+    }
+    s/^(\h*)(?=function\s+(?:setUp|tearDown)\b)/$1protected /gmi if (() = /\bclass\s+\w+\s+extends\b/gi) > 1;
+    my %classes = map { lc $_ => 1 } /\bclass\s+(\w+)/gi;
+    s/(\bextends\s+)(\\?(?:\w+\s*\\\s*)*(\w+))/$classes{lc $3} ? "$1${2}Base" : $&/gie;
+    s{^(\#\[[^\n]*?)\bstatic\s+function\b[^\{\n]*$body}{$1 1}gmi;
+    s{$closure$body}{$& =~ s/$include/-/gr}ge;
+    s{\bfn\s*\([^;]*?=>[^;]*}{$& =~ s/$include/-/gr}gie;
+    s{($closure\{)(?:\s*$comment)+(?=\s*return\b)}{$1\n}gi;
+    s{($closure\{\s*return\b[^;\{\}]*;)\s*\$a = 1\s*;}{$1}gi;
+    s/^(\h*\*[^\n]*)/$1 =~ s{\w\K :: (?=\w)}{::}gr/gme;
+    s/\bb(?=\x27[^\x27\n]*\xc2\xa0)//gi;
+    s/\breturn\s+\K\\(?=(?:true|false)\s*;)//gi;
+    s{($closure\{\s*return)(\s*;)}{$1 1$2}gi;
+    s{\)\s*\??->\s*\K(?:call|bindTo)(?=\s*\()}{foo}gi;
+    s{;\s*\$a = 1\s*;(?=\s*\})}{;}gi;
+    s{^(\h*\#\[[^\n]*\]\h*)\n?(?:\s*$comment)+}{$1\n}gm;
+    s/\h+(;+\s*)\z/$1/'

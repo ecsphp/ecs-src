@@ -239,6 +239,13 @@ impl Stream {
     /// Index of the type in the cast opened by the "(" at i. Casts are not lexed
     /// as one token, so "(type)" after a name, variable, ")" or "]" is no cast.
     pub fn cast_type_at(&self, i: usize) -> Option<usize> {
+        let prev = self.prev_non_whitespace(i);
+        self.phpcs_cast_type_at(i)
+            .filter(|_| !self.is_punct(prev, b")"))
+    }
+
+    /// Like cast_type_at, but also sees the second cast in "(string) (int) $a".
+    pub fn phpcs_cast_type_at(&self, i: usize) -> Option<usize> {
         if !self.is_punct(Some(i), b"(") {
             return None;
         }
@@ -258,9 +265,7 @@ impl Stream {
             return None;
         }
         let prev = self.prev_non_whitespace(i).map(|p| &self.toks[p]);
-        if prev.is_some_and(|p| {
-            matches!(p.kind, Kind::Ident | Kind::Variable) || p.value == b")" || p.value == b"]"
-        }) {
+        if prev.is_some_and(|p| matches!(p.kind, Kind::Ident | Kind::Variable) || p.value == b"]") {
             return None;
         }
         Some(type_idx)

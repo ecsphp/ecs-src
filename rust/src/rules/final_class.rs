@@ -82,7 +82,7 @@ fn is_entity(s: &Stream, class: usize) -> bool {
 }
 
 /// Another class of the file has the class as its parent.
-fn is_extended(s: &Stream, class: usize) -> bool {
+pub(super) fn is_extended(s: &Stream, class: usize) -> bool {
     let Some(name) = s.next_meaningful(class).map(|name| &s.at(name).value) else {
         return false;
     };

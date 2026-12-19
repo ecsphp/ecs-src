@@ -138,7 +138,7 @@ fn interpolates_this(v: &[u8]) -> bool {
 }
 
 /// "(function () {})->bindTo($a)" fails for static functions.
-fn is_bound(s: &Stream, i: usize, end: usize) -> bool {
+pub(super) fn is_bound(s: &Stream, i: usize, end: usize) -> bool {
     let Some(close) = s
         .next_meaningful(end)
         .filter(|&n| s.is_punct(Some(n), b")"))
