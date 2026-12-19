@@ -1,5 +1,5 @@
-//! The type names in a doc comment, as phpstan/phpdoc-parser finds them: a port
-//! of its lexer and of the way its parsers walk over the tokens.
+//! The tags and types in a doc comment, as phpstan/phpdoc-parser finds them: a
+//! port of its lexer and of the way its parsers walk over the tokens.
 
 use std::ops::Range;
 
@@ -72,10 +72,12 @@ pub fn type_names(doc: &[u8]) -> Vec<TypeName> {
 }
 
 /// The names of the tags of a doc comment, with the "@".
-pub fn tags(doc: &[u8]) -> Vec<Range<usize>> {
+pub fn tag_names(doc: &[u8]) -> Vec<Range<usize>> {
     let tokens = lex(doc);
     let tags = parse(doc, &tokens).map_or(Vec::new(), |p| p.tags);
-    tags.iter().map(|&i| tokens[i].range.clone()).collect()
+    tags.iter()
+        .map(|tag| tokens[tag.start].range.clone())
+        .collect()
 }
 
 /// Where a comma is missing after the last item of an array shape over several lines.
@@ -96,6 +98,57 @@ pub fn missing_shape_commas(doc: &[u8]) -> Vec<usize> {
     commas
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypeKind {
+    Name,
+    This,
+    Generic,
+    Callable,
+    Shape,
+    ObjectShape,
+    Constant,
+    /// "Foo[]"
+    Array,
+    /// "Foo['bar']"
+    Offset,
+    Union,
+    Intersection,
+    Nullable,
+    Conditional,
+}
+
+pub struct DocType {
+    pub kind: TypeKind,
+    pub range: Range<usize>,
+    /// How Printer::print writes it, but for parentheses that it does not need.
+    pub text: Vec<u8>,
+    /// The types of a union or intersection, or the one that an array has.
+    pub members: Vec<DocType>,
+}
+
+/// A tag of a doc comment.
+pub struct DocTag {
+    /// The name with its "@".
+    pub name: Range<usize>,
+    /// The end of the last text of the tag.
+    pub end: usize,
+    /// The parser understands what follows the name.
+    pub is_valid: bool,
+    /// The type of a valid "@param", "@return", "@var" or "@throws".
+    pub doc_type: Option<DocType>,
+    pub variable: Option<Range<usize>>,
+    pub has_description: bool,
+    /// The first "Foo[]" in it, with the innermost union that this is a member of.
+    pub array: Option<(DocType, Option<DocType>)>,
+}
+
+/// The tags of a doc comment, or None when the parser rejects it.
+pub fn tags(doc: &[u8]) -> Option<Vec<DocTag>> {
+    let tokens = lex(doc);
+    let p = parse(doc, &tokens)?;
+    Some(p.tags.iter().map(|tag| p.doc_tag(tag)).collect())
+}
+
 fn parse<'a>(doc: &'a [u8], tokens: &'a [Token]) -> Option<Parser<'a>> {
     let mut p = Parser {
         doc,
@@ -103,7 +156,10 @@ fn parse<'a>(doc: &'a [u8], tokens: &'a [Token]) -> Option<Parser<'a>> {
         i: 0,
         skips_eol: false,
         names: Vec::new(),
+        arrays: Vec::new(),
+        lists: Vec::new(),
         tags: Vec::new(),
+        typed: Typed::default(),
         shapes: Vec::new(),
     };
     p.skip_irrelevant();
@@ -113,6 +169,13 @@ fn parse<'a>(doc: &'a [u8], tokens: &'a [Token]) -> Option<Parser<'a>> {
 
 fn is_name_start(c: u8) -> bool {
     c.is_ascii_alphabetic() || c == b'_' || c >= 0x80
+}
+
+fn is_closing(kind: Option<Kind>) -> bool {
+    matches!(
+        kind,
+        Some(Kind::CloseParen | Kind::CloseAngle | Kind::CloseCurly)
+    )
 }
 
 fn is_name_char(c: u8) -> bool {
@@ -414,8 +477,35 @@ enum Value {
     Typed,
 }
 
-/// A parsed type: the index of its name in Parser::names, when it is just one.
-type Type = Option<usize>;
+/// A parsed type from its first to its last token.
+#[derive(Clone, Copy)]
+struct Type {
+    kind: TypeKind,
+    start: usize,
+    end: usize,
+    /// Its index in Parser::names, arrays or lists, when it is one of these.
+    slot: usize,
+}
+
+/// What a valid tag with a type has.
+#[derive(Clone, Copy, Default)]
+struct Typed {
+    doc_type: Option<Type>,
+    variable: Option<usize>,
+    /// The first token after the type and the variable.
+    rest: usize,
+}
+
+struct Tag {
+    start: usize,
+    end: usize,
+    value: Value,
+    typed: Typed,
+    has_description: bool,
+    /// The first and the next index in Parser::arrays and lists.
+    arrays: (usize, usize),
+    lists: (usize, usize),
+}
 
 /// Indexes of tokens.
 struct Name {
@@ -431,7 +521,12 @@ struct Parser<'a> {
     i: usize,
     skips_eol: bool,
     names: Vec<Name>,
-    tags: Vec<usize>,
+    /// Each "Foo[]" and its "Foo".
+    arrays: Vec<(Type, Type)>,
+    /// Unions and intersections.
+    lists: Vec<(Type, Vec<Type>)>,
+    tags: Vec<Tag>,
+    typed: Typed,
     /// The "{" and "}" of array shapes.
     shapes: Vec<(usize, usize)>,
 }
@@ -490,14 +585,27 @@ impl Parser<'_> {
 
     /// Goes back to where it was when parse fails.
     fn attempt<T>(&mut self, parse: impl FnOnce(&mut Self) -> Option<T>) -> Option<T> {
-        let (i, names, shapes) = (self.i, self.names.len(), self.shapes.len());
+        let (i, sizes) = (self.i, self.sizes());
         let result = parse(self);
         if result.is_none() {
             self.i = i;
-            self.names.truncate(names);
-            self.shapes.truncate(shapes);
+            self.truncate(sizes);
         }
         result
+    }
+
+    fn sizes(&self) -> [usize; 5] {
+        let (names, arrays) = (self.names.len(), self.arrays.len());
+        let (lists, tags) = (self.lists.len(), self.tags.len());
+        [names, arrays, lists, tags, self.shapes.len()]
+    }
+
+    fn truncate(&mut self, [names, arrays, lists, tags, shapes]: [usize; 5]) {
+        self.names.truncate(names);
+        self.arrays.truncate(arrays);
+        self.lists.truncate(lists);
+        self.tags.truncate(tags);
+        self.shapes.truncate(shapes);
     }
 
     fn skip_lines_and_comments(&mut self) {
@@ -517,20 +625,163 @@ impl Parser<'_> {
             start: token,
             end: token,
         });
-        Some(self.names.len() - 1)
+        Type {
+            kind: TypeKind::Name,
+            start: token,
+            end: token,
+            slot: self.names.len() - 1,
+        }
     }
 
-    /// Lets a type that is just a name span from start to the last token.
-    fn extend(&mut self, t: Type, start: usize) -> Type {
+    /// The type of the tokens from start to the last one.
+    fn node(&self, kind: TypeKind, start: usize) -> Type {
+        Type {
+            kind,
+            start,
+            end: self.last_token(),
+            slot: 0,
+        }
+    }
+
+    fn last_token(&self) -> usize {
         let mut end = self.i.saturating_sub(1);
         while end > 0 && self.skips(self.tokens[end].kind) {
             end -= 1;
         }
-        if let Some(name) = t {
-            self.names[name].start = start;
-            self.names[name].end = end;
+        end
+    }
+
+    /// Lets a type span from start to the last token.
+    fn extend(&mut self, mut t: Type, start: usize) -> Type {
+        (t.start, t.end) = (start, self.last_token());
+        match t.kind {
+            TypeKind::Name => {
+                (self.names[t.slot].start, self.names[t.slot].end) = (t.start, t.end);
+            }
+            TypeKind::Array => self.arrays[t.slot].0 = t,
+            TypeKind::Union | TypeKind::Intersection => self.lists[t.slot].0 = t,
+            _ => {}
         }
         t
+    }
+
+    fn doc_tag(&self, tag: &Tag) -> DocTag {
+        let range = |token: usize| self.tokens[token].range.clone();
+        let arrays = &self.arrays[tag.arrays.0..tag.arrays.1];
+        let first = arrays
+            .iter()
+            .min_by_key(|(array, _)| (array.start, usize::MAX - array.end));
+        let array = first.map(|&(array, _)| {
+            let is_member = |t: &Type| t.kind == TypeKind::Array && t.slot == array.slot;
+            let union = self.lists[tag.lists.0..tag.lists.1]
+                .iter()
+                .find(|(list, members)| {
+                    list.kind == TypeKind::Union && members.iter().any(is_member)
+                });
+            (self.doc_type(array), union.map(|&(t, _)| self.doc_type(t)))
+        });
+        DocTag {
+            name: range(tag.start),
+            end: range(tag.end).end,
+            is_valid: tag.value != Value::Invalid,
+            doc_type: tag.typed.doc_type.map(|t| self.doc_type(t)),
+            variable: tag.typed.variable.map(range),
+            has_description: tag.has_description,
+            array,
+        }
+    }
+
+    fn doc_type(&self, t: Type) -> DocType {
+        let members: &[Type] = match t.kind {
+            TypeKind::Array => std::slice::from_ref(&self.arrays[t.slot].1),
+            TypeKind::Union | TypeKind::Intersection => &self.lists[t.slot].1,
+            _ => &[],
+        };
+        DocType {
+            kind: t.kind,
+            range: self.tokens[t.start].range.start..self.tokens[t.end].range.end,
+            text: self.print(t),
+            members: members.iter().map(|&t| self.doc_type(t)).collect(),
+        }
+    }
+
+    fn print(&self, t: Type) -> Vec<u8> {
+        let is_relevant = |&i: &usize| {
+            let kind = self.tokens[i].kind;
+            !matches!(kind, Kind::Space | Kind::Eol | Kind::Comment)
+        };
+        let mut tokens: Vec<usize> = (t.start..=t.end).filter(is_relevant).collect();
+        while self.is_in_parentheses(&tokens) {
+            tokens = tokens[1..tokens.len() - 1].to_vec();
+        }
+        let mut out = Vec::new();
+        let mut conditions = 0;
+        let mut before = None;
+        for (at, &token) in tokens.iter().enumerate() {
+            let kind = self.tokens[token].kind;
+            let next = tokens.get(at + 1).map(|&next| self.tokens[next].kind);
+            let follows_type = matches!(
+                before,
+                Some(
+                    Kind::Identifier
+                        | Kind::This
+                        | Kind::Variable
+                        | Kind::CloseParen
+                        | Kind::CloseAngle
+                        | Kind::CloseSquare
+                        | Kind::CloseCurly
+                        | Kind::Integer
+                        | Kind::SingleQuoted
+                        | Kind::DoubleQuoted
+                )
+            );
+            let value = self.value_at(token);
+            let text: &[&[u8]] = match kind {
+                Kind::Comma if is_closing(next) => &[],
+                Kind::Comma => &[b", "],
+                Kind::Nullable if follows_type && next != Some(Kind::Colon) => {
+                    conditions += 1;
+                    &[b" ? "]
+                }
+                Kind::Colon if conditions > 0 => {
+                    conditions -= 1;
+                    &[b" : "]
+                }
+                Kind::Colon => &[b": "],
+                Kind::Identifier
+                | Kind::This
+                | Kind::Variable
+                | Kind::Reference
+                | Kind::Variadic
+                    if follows_type =>
+                {
+                    &[b" ", value]
+                }
+                _ => &[value],
+            };
+            out.extend(text.concat());
+            before = Some(kind);
+        }
+        if t.kind == TypeKind::Conditional {
+            return [b"(", out.as_slice(), b")"].concat();
+        }
+        out
+    }
+
+    /// The first parenthesis belongs to the last one.
+    fn is_in_parentheses(&self, tokens: &[usize]) -> bool {
+        let mut depth = 0;
+        for (at, &token) in tokens.iter().enumerate() {
+            match self.tokens[token].kind {
+                Kind::OpenParen => depth += 1,
+                Kind::CloseParen => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                return at > 0 && at == tokens.len() - 1;
+            }
+        }
+        false
     }
 
     fn parse(&mut self) -> Option<()> {
@@ -550,18 +801,33 @@ impl Parser<'_> {
     /// A tag or, with None, a text.
     fn child(&mut self) -> Option<Value> {
         let start = self.i;
-        if self.is(&[Kind::Tag, Kind::DoctrineTag]) {
-            self.tags.push(start);
-        }
-        if self.accept(Kind::Tag) {
+        let [_, arrays, lists, ..] = self.sizes();
+        let value = if self.accept(Kind::Tag) {
             let tag = self.value_at(start).to_vec();
-            return Some(self.tag_value(|p| p.value_of(&tag)));
-        }
-        if self.accept(Kind::DoctrineTag) {
-            return Some(self.tag_value(Self::doctrine_value));
-        }
-        self.text();
-        None
+            self.typed = Typed::default();
+            self.tag_value(|p| p.value_of(&tag))
+        } else if self.accept(Kind::DoctrineTag) {
+            self.tag_value(Self::doctrine_value)
+        } else {
+            self.text();
+            return None;
+        };
+        let typed = match value {
+            Value::Typed => std::mem::take(&mut self.typed),
+            _ => Typed::default(),
+        };
+        let is_text = |t: &Token| !matches!(t.kind, Kind::Space | Kind::Eol);
+        let rest = self.tokens.get(typed.rest..self.i);
+        self.tags.push(Tag {
+            start,
+            end: self.last_token(),
+            value,
+            typed,
+            has_description: typed.rest > 0 && rest.is_some_and(|rest| rest.iter().any(is_text)),
+            arrays: (arrays, self.arrays.len()),
+            lists: (lists, self.lists.len()),
+        });
+        Some(value)
     }
 
     fn tag_value(&mut self, parse: impl FnOnce(&mut Self) -> Option<Value>) -> Value {
@@ -629,13 +895,10 @@ impl Parser<'_> {
 
     /// The tag after a text on the same line is one of its own.
     fn starts_tag(&mut self) -> bool {
-        let (start, names) = (self.i, self.names.len());
-        let (tags, shapes) = (self.tags.len(), self.shapes.len());
+        let (start, sizes) = (self.i, self.sizes());
         let value = self.child();
         self.i = start;
-        self.names.truncate(names);
-        self.tags.truncate(tags);
-        self.shapes.truncate(shapes);
+        self.truncate(sizes);
         match value {
             Some(Value::Generic | Value::Doctrine) => true,
             Some(Value::Invalid) => {
@@ -662,12 +925,19 @@ impl Parser<'_> {
     fn value_of(&mut self, tag: &[u8]) -> Option<Value> {
         match tag {
             b"@param" | b"@phpstan-param" | b"@psalm-param" | b"@phan-param" => {
+                let mut doc_type = None;
                 if !self.is(&[Kind::Reference, Kind::Variadic, Kind::Variable]) {
-                    self.parse_type()?;
+                    doc_type = Some(self.parse_type()?);
                 }
                 self.accept(Kind::Reference);
                 self.accept(Kind::Variadic);
+                let variable = Some(self.i);
                 self.consume(Kind::Variable)?;
+                self.typed = Typed {
+                    doc_type,
+                    variable,
+                    rest: self.i,
+                };
                 self.text();
             }
             b"@param-immediately-invoked-callable"
@@ -703,8 +973,15 @@ impl Parser<'_> {
                 self.text();
             }
             b"@var" | b"@phpstan-var" | b"@psalm-var" | b"@phan-var" => {
-                self.parse_type()?;
-                if self.accept(Kind::Variable) || self.accept(Kind::This) {
+                let doc_type = Some(self.parse_type()?);
+                let variable = Some(self.i);
+                let has_variable = self.accept(Kind::Variable) || self.accept(Kind::This);
+                self.typed = Typed {
+                    doc_type,
+                    variable: variable.filter(|_| has_variable),
+                    rest: self.i,
+                };
+                if has_variable {
                     self.text();
                 } else {
                     self.separate_text()?;
@@ -729,7 +1006,11 @@ impl Parser<'_> {
             | b"@phpstan-self-out"
             | b"@psalm-this-out"
             | b"@psalm-self-out" => {
-                self.parse_type()?;
+                self.typed = Typed {
+                    doc_type: Some(self.parse_type()?),
+                    variable: None,
+                    rest: self.i,
+                };
                 self.separate_text()?;
             }
             b"@deprecated" => self.text(),
@@ -823,14 +1104,16 @@ impl Parser<'_> {
 
     fn method(&mut self) -> Option<()> {
         let mut result = self.parse_type()?;
-        let is_static =
-            result.is_some_and(|name| self.value_at(self.names[name].token) == b"static");
+        let is_static = result.kind == TypeKind::Name && self.value_at(result.start) == b"static";
         if is_static {
             result = self.parse_type()?;
         }
         if !self.accept(Kind::Identifier) {
             // it was the name of the method
-            self.names.truncate(result?);
+            if result.kind != TypeKind::Name {
+                return None;
+            }
+            self.names.truncate(result.slot);
         }
         if self.accept(Kind::OpenAngle) {
             loop {
@@ -939,13 +1222,13 @@ impl Parser<'_> {
     }
 
     /// A name that is no "Foo::BAR"
-    fn identifier(&mut self) -> Type {
+    fn identifier(&mut self) -> Option<Type> {
         let start = self.i;
         self.attempt(|p| {
             p.consume(Kind::Identifier)?;
             (p.kind() != Kind::DoubleColon).then_some(())
         })?;
-        self.add_name(start)
+        Some(self.add_name(start))
     }
 
     fn doctrine_item(&mut self) -> Option<()> {
@@ -971,35 +1254,32 @@ impl Parser<'_> {
 
     fn parse_type(&mut self) -> Option<Type> {
         let start = self.i;
-        let t = if self.accept(Kind::Nullable) {
+        if self.accept(Kind::Nullable) {
             self.atomic()?;
-            None
-        } else {
-            let t = self.atomic()?;
-            let on_next_line = self.attempt(|p| {
-                p.skip_lines_and_comments();
-                p.members()
-            });
-            match on_next_line {
-                Some(()) => None,
-                None if self.is(&[Kind::Union, Kind::Intersection]) => {
-                    self.members()?;
-                    None
-                }
-                None => t,
-            }
+            return Some(self.node(TypeKind::Nullable, start));
+        }
+        let t = self.atomic()?;
+        let on_next_line = self.attempt(|p| {
+            p.skip_lines_and_comments();
+            p.members(t)
+        });
+        let t = match on_next_line {
+            Some(list) => list,
+            None if self.is(&[Kind::Union, Kind::Intersection]) => self.members(t)?,
+            None => t,
         };
         Some(self.extend(t, start))
     }
 
     /// The rest of a union or intersection.
-    fn members(&mut self) -> Option<()> {
+    fn members(&mut self, first: Type) -> Option<Type> {
         let separator = self.kind();
         if !self.is(&[Kind::Union, Kind::Intersection]) {
             return None;
         }
+        let mut members = vec![first];
         while self.accept(separator) {
-            self.atomic()?;
+            members.push(self.atomic()?);
             let end = self.i;
             self.skip_lines_and_comments();
             if self.kind() != separator {
@@ -1007,40 +1287,51 @@ impl Parser<'_> {
                 break;
             }
         }
-        Some(())
+        Some(self.add_list(separator, members))
+    }
+
+    fn add_list(&mut self, separator: Kind, members: Vec<Type>) -> Type {
+        let kind = match separator {
+            Kind::Union => TypeKind::Union,
+            _ => TypeKind::Intersection,
+        };
+        let list = Type {
+            slot: self.lists.len(),
+            ..self.node(kind, members[0].start)
+        };
+        self.lists.push((list, members));
+        list
     }
 
     fn sub_type(&mut self) -> Option<Type> {
         let start = self.i;
-        let t = if self.accept(Kind::Nullable) {
+        if self.accept(Kind::Nullable) {
             self.atomic()?;
-            None
-        } else if self.accept(Kind::Variable) {
+            return Some(self.node(TypeKind::Nullable, start));
+        }
+        if self.accept(Kind::Variable) {
             if self.value() != b"is" {
                 return None;
             }
             self.conditional()?;
-            None
-        } else {
-            let t = self.atomic()?;
-            if self.value() == b"is" {
-                self.conditional()?;
-                None
-            } else {
+            return Some(self.node(TypeKind::Conditional, start));
+        }
+        let mut t = self.atomic()?;
+        if self.value() == b"is" {
+            self.conditional()?;
+            return Some(self.node(TypeKind::Conditional, start));
+        }
+        self.skip_lines_and_comments();
+        let separator = self.kind();
+        if self.is(&[Kind::Union, Kind::Intersection]) {
+            let mut members = vec![t];
+            while self.accept(separator) {
                 self.skip_lines_and_comments();
-                let separator = self.kind();
-                if self.is(&[Kind::Union, Kind::Intersection]) {
-                    while self.accept(separator) {
-                        self.skip_lines_and_comments();
-                        self.atomic()?;
-                        self.skip_lines_and_comments();
-                    }
-                    None
-                } else {
-                    t
-                }
+                members.push(self.atomic()?);
+                self.skip_lines_and_comments();
             }
-        };
+            t = self.add_list(separator, members);
+        }
         Some(self.extend(t, start))
     }
 
@@ -1069,47 +1360,56 @@ impl Parser<'_> {
             let t = self.sub_type()?;
             self.skip_lines_and_comments();
             self.consume(Kind::CloseParen)?;
-            let t = self.offsets(t);
+            let t = self.offsets(t, start);
             return Some(self.extend(t, start));
         }
-        if self.accept(Kind::This) {
-            self.offsets(None);
-            return Some(None);
-        }
         let Some(name) = self.identifier() else {
-            let is_array = self.constant(false)?;
-            self.offsets(None);
-            return (!is_array).then_some(None);
+            return self.this_or_constant(start);
         };
         let t = match self.kind() {
             Kind::OpenAngle => {
                 if self.is_html() {
-                    return Some(Some(name));
+                    return Some(name);
                 }
-                if self.attempt(|p| p.callable(true)).is_none() {
+                if self.attempt(|p| p.callable(true)).is_some() {
+                    self.node(TypeKind::Callable, start)
+                } else {
                     self.generic()?;
-                    self.offsets(None);
+                    let t = self.node(TypeKind::Generic, start);
+                    self.offsets(t, start)
                 }
-                None
             }
             Kind::OpenParen => match self.attempt(|p| p.callable(false)) {
-                Some(()) => None,
-                None => Some(name),
+                Some(()) => self.node(TypeKind::Callable, start),
+                None => name,
             },
             _ => self.shape_or_offsets(name)?,
         };
         Some(self.extend(t, start))
     }
 
-    fn shape_or_offsets(&mut self, name: usize) -> Option<Type> {
-        let token = self.names[name].token;
-        let is_object = self.value_at(token) == b"object";
+    fn this_or_constant(&mut self, start: usize) -> Option<Type> {
+        let kind = if self.accept(Kind::This) {
+            TypeKind::This
+        } else {
+            if self.constant(false)? {
+                return None;
+            }
+            TypeKind::Constant
+        };
+        let t = self.node(kind, start);
+        Some(self.offsets(t, start))
+    }
+
+    fn shape_or_offsets(&mut self, name: Type) -> Option<Type> {
+        let start = name.start;
+        let is_object = self.value_at(start) == b"object";
         let is_array = matches!(
-            self.value_at(token),
+            self.value_at(start),
             b"array" | b"list" | b"non-empty-array" | b"non-empty-list"
         );
         if self.is(&[Kind::OpenCurly]) && !self.follows_space() && (is_object || is_array) {
-            let has_key = self.value_at(token) == b"array";
+            let has_key = self.value_at(start) == b"array";
             let open = self.i;
             self.shape(is_array, has_key)?;
             if is_array {
@@ -1117,10 +1417,11 @@ impl Parser<'_> {
                 self.shapes
                     .push((open, (open..self.i).rev().find(is_close)?));
             }
-            self.offsets(None);
-            return Some(None);
+            let kind = [TypeKind::ObjectShape, TypeKind::Shape][usize::from(is_array)];
+            let t = self.node(kind, start);
+            return Some(self.offsets(t, start));
         }
-        Some(self.offsets(Some(name)))
+        Some(self.offsets(name, start))
     }
 
     /// The text goes on with "<b>...</b>"
@@ -1205,48 +1506,55 @@ impl Parser<'_> {
     }
 
     fn callable_result(&mut self) -> Option<Type> {
+        let start = self.i;
         if self.accept(Kind::Nullable) {
             self.atomic()?;
-            return Some(None);
+            return Some(self.node(TypeKind::Nullable, start));
         }
         if self.accept(Kind::OpenParen) {
             let t = self.sub_type()?;
             self.consume(Kind::CloseParen)?;
-            return Some(self.offsets(t));
-        }
-        if self.accept(Kind::This) {
-            return Some(self.offsets(None));
+            return Some(self.offsets(t, start));
         }
         let Some(name) = self.identifier() else {
-            let is_array = self.constant(false)?;
-            self.offsets(None);
-            return (!is_array).then_some(None);
+            return self.this_or_constant(start);
         };
         if self.is(&[Kind::OpenAngle]) {
             self.generic()?;
-            return Some(self.offsets(None));
+            let t = self.node(TypeKind::Generic, start);
+            return Some(self.offsets(t, start));
         }
         self.shape_or_offsets(name)
     }
 
     /// "[]" and "[offset]", any number of them
-    fn offsets(&mut self, t: Type) -> Type {
-        let mut result = t;
+    fn offsets(&mut self, mut t: Type, start: usize) -> Type {
         while self.is(&[Kind::OpenSquare]) {
             let can_be_offset = !self.follows_space();
+            let mut is_array = true;
             let offset = self.attempt(|p| {
                 p.consume(Kind::OpenSquare)?;
                 if can_be_offset && !p.is(&[Kind::CloseSquare]) {
                     p.parse_type()?;
+                    is_array = false;
                 }
                 p.consume(Kind::CloseSquare)
             });
             if offset.is_none() {
                 break;
             }
-            result = None;
+            if is_array {
+                let array = Type {
+                    slot: self.arrays.len(),
+                    ..self.node(TypeKind::Array, start)
+                };
+                self.arrays.push((array, t));
+                t = array;
+            } else {
+                t = self.node(TypeKind::Offset, start);
+            }
         }
-        result
+        t
     }
 
     fn shape(&mut self, is_array: bool, has_key: bool) -> Option<()> {

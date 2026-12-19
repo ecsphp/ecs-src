@@ -1,0 +1,92 @@
+use super::native_constant_invocation::is_declared;
+use crate::calls::{is_name, is_namespace_operator, punct, relex};
+use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::imports::Imports;
+use crate::stream::Stream;
+
+/// Adds a leading "\" to global constants in a namespace.
+pub struct FullyQualifiedGlobalConstants;
+
+impl Fixer for FullyQualifiedGlobalConstants {
+    fn name(&self) -> &'static str {
+        r"SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedGlobalConstantsSniff"
+    }
+
+    fn source_url(&self) -> String {
+        format!("{SLEVOMAT_SOURCE_BASE}Sniffs/Namespaces/FullyQualifiedGlobalConstantsSniff.php")
+    }
+
+    fn priority(&self) -> i32 {
+        0
+    }
+
+    fn is_risky(&self) -> bool {
+        true
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        let has_namespace = (0..s.len())
+            .any(|i| s.is_keyword(Some(i), b"namespace") && !is_namespace_operator(s, i));
+        let opens_group =
+            |i: usize| s.is_punct(Some(i), b"{") && s.is_punct(s.prev_meaningful(i), b"\\");
+        if !has_namespace || (0..s.len()).any(opens_group) {
+            return false;
+        }
+        let imports = Imports::find(s);
+        let imported = imports.parse(s);
+        let mut constants = Vec::new();
+        let mut i = 0;
+        while i < s.len() {
+            if let Some(end) = s.attribute_end(i) {
+                i = end;
+            } else if s.is_keyword(Some(i), b"use") && !s.is_punct(s.next_meaningful(i), b"(") {
+                // names of imports and traits
+                i = s.next_punct(i, &[b";", b"{"]).unwrap_or(s.len());
+                if s.is_punct(Some(i), b"{") {
+                    i = s.match_forward(i).unwrap_or(s.len());
+                }
+            } else if is_name(s, i)
+                && !is_literal(&s.at(i).value)
+                && !s.is_punct(s.prev_meaningful(i), b"\\")
+                && !is_cast(s, i)
+                && !s.prev_meaningful(i).is_some_and(|p| is_name(s, p))
+                && !s.next_meaningful(i).is_some_and(|n| is_name(s, n))
+                // "declare(strict_types=1)"
+                && !s.is_punct(s.next_meaningful(i), b"=")
+                && imports.is_constant_invocation(s, i)
+            {
+                let name = &s.at(i).value;
+                // the "\" would name another constant
+                let is_other = imported
+                    .iter()
+                    .any(|import| import.constant() == Some(name) && import.full_name() != name)
+                    || is_declared(s, name);
+                if !is_other {
+                    constants.push(i);
+                }
+            }
+            i += 1;
+        }
+        for &i in constants.iter().rev() {
+            s.insert_at(i, punct(b"\\"));
+        }
+        if !constants.is_empty() {
+            relex(s);
+        }
+        !constants.is_empty()
+    }
+}
+
+/// "(int)", also after the ")" of another cast.
+fn is_cast(s: &Stream, i: usize) -> bool {
+    s.at(i).names_cast_type()
+        && s.is_punct(s.prev_meaningful(i), b"(")
+        && s.is_punct(s.next_meaningful(i), b")")
+}
+
+fn is_literal(name: &[u8]) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_slice(),
+        b"true" | b"false" | b"null" | b"exit" | b"die"
+    )
+}

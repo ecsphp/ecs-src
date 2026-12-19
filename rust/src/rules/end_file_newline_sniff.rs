@@ -1,5 +1,5 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs::{has_open_tag, last_token, line_end};
+use crate::phpcs::{end_line, has_open_tag, last_token, line_end};
 use crate::stream::Stream;
 
 /// Ends a file that has PHP code with a line break.
@@ -25,7 +25,7 @@ impl Fixer for EndFileNewlineSniff {
         let end = line_end(s);
         match last_token(s).filter(|&i| !s.at(i).value.ends_with(end)) {
             Some(last) => {
-                s.set_value(last, [&s.at(last).value, end].concat());
+                end_line(s, last, end);
                 true
             }
             None => false,

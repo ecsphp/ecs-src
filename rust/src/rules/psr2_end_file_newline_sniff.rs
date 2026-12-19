@@ -1,5 +1,5 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs::{after_close_tag, has_open_tag, last_token, line_end};
+use crate::phpcs::{after_close_tag, end_line, has_open_tag, last_token, line_end};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -28,7 +28,7 @@ impl Fixer for Psr2EndFileNewlineSniff {
         };
         let end = line_end(s);
         if !s.at(last).value.ends_with(b"\n") {
-            s.set_value(last, [&s.at(last).value, end].concat());
+            end_line(s, last, end);
             return true;
         }
         let is_code = |c: &u8| !matches!(c, b' ' | b'\t' | b'\r' | b'\n');
@@ -49,10 +49,11 @@ impl Fixer for Psr2EndFileNewlineSniff {
         if breaks <= 1 {
             return false;
         }
-        s.set_value(code, [&v[..len], end].concat());
+        s.set_value(code, v[..len].to_vec());
         if code < last {
             s.replace_range(code + 1, last, Vec::new());
         }
+        end_line(s, code, end);
         true
     }
 }

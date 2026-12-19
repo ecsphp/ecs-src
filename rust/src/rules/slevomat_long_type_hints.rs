@@ -3,7 +3,7 @@ use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::phpcs::spaces_to_tabs;
 use crate::phpdoc_parser::type_names;
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 
 const TAB_WIDTH: usize = 4;
 
@@ -77,7 +77,7 @@ fn shorten(doc: &[u8]) -> Option<Vec<u8>> {
     Some([&doc[..node.start], short, &doc[node.end..]].concat())
 }
 
-fn first_eol(s: &Stream) -> &'static [u8] {
+pub(super) fn first_eol(s: &Stream) -> &'static [u8] {
     let is_break = |c: &u8| matches!(c, b'\r' | b'\n');
     for t in s.tokens() {
         if let Some(p) = t.value.iter().position(is_break) {
@@ -94,7 +94,16 @@ fn first_eol(s: &Stream) -> &'static [u8] {
 /// Number of characters before the token at i on its line.
 pub(super) fn column(s: &Stream, i: usize) -> usize {
     let mut line = Vec::new();
-    for t in s.tokens()[..i].iter().rev() {
+    for (j, t) in s.tokens()[..i].iter().enumerate().rev() {
+        // PHP_CodeSniffer does not count the "\" of "\true"
+        let is_literal = |next: &Token| {
+            [&b"true"[..], b"false", b"null"]
+                .iter()
+                .any(|name| next.value.eq_ignore_ascii_case(name))
+        };
+        if t.value == b"\\" && s.tokens().get(j + 1).is_some_and(is_literal) {
+            continue;
+        }
         if let Some(p) = t.value.iter().rposition(|&c| c == b'\n') {
             line.push(&t.value[p + 1..]);
             break;

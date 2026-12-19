@@ -105,6 +105,15 @@ pub fn last_token(s: &Stream) -> Option<usize> {
     s.tokens().iter().rposition(|t| !t.value.is_empty())
 }
 
+/// Adds a line break after the last token.
+pub fn end_line(s: &mut Stream, last: usize, line_break: &[u8]) {
+    if matches!(s.kind(last), Kind::Whitespace | Kind::InlineHtml) {
+        s.set_value(last, [&s.at(last).value, line_break].concat());
+    } else {
+        s.insert_at(last + 1, Token::new(Kind::Whitespace, line_break));
+    }
+}
+
 /// Whitespace as PHP's trim() sees it, without line breaks.
 pub fn is_blank(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | b'\0' | b'\x0b')

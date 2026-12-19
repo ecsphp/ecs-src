@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
-use crate::phpdoc_parser::tags;
+use crate::phpdoc_parser::tag_names;
 use crate::stream::Stream;
 use crate::symbols::Symbols;
 use crate::token::Kind;
@@ -154,7 +154,7 @@ impl Fixer for AnnotationName {
                 continue;
             }
             let mut v = s.at(i).value.clone();
-            for tag in tags(&v) {
+            for tag in tag_names(&v) {
                 let is_class = names.iter().any(|(full, short)| {
                     short.eq_ignore_ascii_case(&v[tag.start + 1..tag.end])
                         && full.as_slice() != &v[tag.start + 1..tag.end]

@@ -49,6 +49,11 @@ impl Import {
         (self.kind == ImportKind::Const).then_some(&self.short)
     }
 
+    /// The name without a leading "\\".
+    pub fn full_name(&self) -> &[u8] {
+        self.full.strip_prefix(b"\\").unwrap_or(&self.full)
+    }
+
     /// The name is of the namespace itself, so the import does nothing.
     pub fn is_in(&self, namespace: &Namespace) -> bool {
         let full = self.full.strip_prefix(b"\\").unwrap_or(&self.full);
@@ -65,6 +70,12 @@ pub struct Namespace {
     name: Vec<u8>,
     pub start: usize,
     pub end: usize,
+}
+
+impl Namespace {
+    pub fn name(&self) -> &[u8] {
+        &self.name
+    }
 }
 
 /// The namespaces of the file, or the file as one namespace without a name.

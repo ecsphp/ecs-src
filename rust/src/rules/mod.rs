@@ -35,6 +35,7 @@ mod combine_nested_dirname;
 mod comment_to_phpdoc;
 mod compact_nullable_type_declaration;
 mod concat_space;
+mod concatenation_spacing;
 mod constant_case;
 mod constant_spacing;
 mod control_structure_braces;
@@ -97,6 +98,7 @@ mod increment_style;
 mod indentation_type;
 mod inline_comment_sniff;
 mod inline_control_structure;
+mod inline_if_declaration;
 mod integer_literal_case;
 mod is_null;
 mod lambda_not_used_import;
@@ -271,6 +273,7 @@ mod phpdoc_types;
 mod phpdoc_types_order;
 mod phpdoc_var_annotation_correct_order;
 mod phpdoc_var_without_name;
+mod post_statement_comment_sniff;
 mod pow_to_exponentiation;
 mod property_declaration;
 mod property_spacing;
@@ -323,26 +326,43 @@ mod single_quote;
 mod single_space_around_construct;
 mod single_trait_insert_per_statement;
 mod slevomat_annotation_name;
+mod slevomat_block_control_structure_spacing;
+mod slevomat_catch_exceptions_order;
+mod slevomat_disallow_array_type_hint_syntax;
 mod slevomat_disallow_attributes_joining;
+mod slevomat_disallow_comment_after_code;
 mod slevomat_disallow_direct_magic_invoke_call;
+mod slevomat_disallow_one_line_property_doc_comment;
 mod slevomat_empty_comment;
+mod slevomat_fully_qualified_global_constants;
+mod slevomat_jump_statements_spacing;
 mod slevomat_long_type_hints;
 mod slevomat_modern_class_name_reference;
+mod slevomat_multi_line_array_end_bracket_placement;
 mod slevomat_new_with_parentheses;
 mod slevomat_parent_call_spacing;
 mod slevomat_property_declaration;
 mod slevomat_reference_spacing;
+mod slevomat_require_constructor_property_promotion;
+mod slevomat_require_multi_line_condition;
 mod slevomat_require_multi_line_method_signature;
 mod slevomat_require_non_capturing_catch;
 mod slevomat_require_nowdoc;
 mod slevomat_require_self_reference;
+mod slevomat_require_ternary_operator;
 mod slevomat_require_trailing_comma_in_array_shape;
 mod slevomat_require_trailing_comma_in_call;
 mod slevomat_require_trailing_comma_in_closure_use;
 mod slevomat_require_trailing_comma_in_declaration;
 mod slevomat_short_list;
+mod slevomat_throws_annotations_order;
 mod slevomat_trait_use_declaration;
 mod slevomat_trait_use_order;
+mod slevomat_use_from_same_namespace;
+mod slevomat_useless_constant_type_hint;
+mod slevomat_useless_function_doc_comment;
+mod slevomat_useless_inherit_doc_comment;
+mod slevomat_useless_parentheses;
 mod slevomat_useless_semicolon;
 mod space_after_cast_sniff;
 mod space_after_comma_here_now_doc;
@@ -433,6 +453,7 @@ pub use combine_nested_dirname::CombineNestedDirname;
 pub use comment_to_phpdoc::CommentToPhpdoc;
 pub use compact_nullable_type_declaration::CompactNullableTypeDeclaration;
 pub use concat_space::ConcatSpace;
+pub use concatenation_spacing::ConcatenationSpacing;
 pub use constant_case::ConstantCase;
 pub use constant_spacing::ConstantSpacing;
 pub use control_structure_braces::ControlStructureBraces;
@@ -496,6 +517,7 @@ pub use increment_style::IncrementStyle;
 pub use indentation_type::IndentationType;
 pub use inline_comment_sniff::InlineCommentSniff;
 pub use inline_control_structure::InlineControlStructure;
+pub use inline_if_declaration::InlineIfDeclaration;
 pub use integer_literal_case::IntegerLiteralCase;
 pub use is_null::IsNull;
 pub use lambda_not_used_import::LambdaNotUsedImport;
@@ -671,6 +693,7 @@ pub use phpdoc_types::PhpdocTypes;
 pub use phpdoc_types_order::PhpdocTypesOrder;
 pub use phpdoc_var_annotation_correct_order::PhpdocVarAnnotationCorrectOrder;
 pub use phpdoc_var_without_name::PhpdocVarWithoutName;
+pub use post_statement_comment_sniff::PostStatementCommentSniff;
 pub use pow_to_exponentiation::PowToExponentiation;
 pub use property_declaration::PropertyDeclaration;
 pub use property_spacing::PropertySpacing;
@@ -723,26 +746,43 @@ pub use single_quote::SingleQuote;
 pub use single_space_around_construct::SingleSpaceAroundConstruct;
 pub use single_trait_insert_per_statement::SingleTraitInsertPerStatement;
 pub use slevomat_annotation_name::AnnotationName;
+pub use slevomat_block_control_structure_spacing::BlockControlStructureSpacing;
+pub use slevomat_catch_exceptions_order::CatchExceptionsOrder;
+pub use slevomat_disallow_array_type_hint_syntax::DisallowArrayTypeHintSyntax;
 pub use slevomat_disallow_attributes_joining::DisallowAttributesJoining;
+pub use slevomat_disallow_comment_after_code::DisallowCommentAfterCode;
 pub use slevomat_disallow_direct_magic_invoke_call::DisallowDirectMagicInvokeCall;
+pub use slevomat_disallow_one_line_property_doc_comment::DisallowOneLinePropertyDocComment;
 pub use slevomat_empty_comment::EmptyComment;
+pub use slevomat_fully_qualified_global_constants::FullyQualifiedGlobalConstants;
+pub use slevomat_jump_statements_spacing::JumpStatementsSpacing;
 pub use slevomat_long_type_hints::LongTypeHints;
 pub use slevomat_modern_class_name_reference::ModernClassNameReference;
+pub use slevomat_multi_line_array_end_bracket_placement::MultiLineArrayEndBracketPlacement;
 pub use slevomat_new_with_parentheses::SlevomatNewWithParentheses;
 pub use slevomat_parent_call_spacing::ParentCallSpacing;
 pub use slevomat_property_declaration::SlevomatPropertyDeclaration;
 pub use slevomat_reference_spacing::ReferenceSpacing;
+pub use slevomat_require_constructor_property_promotion::RequireConstructorPropertyPromotion;
+pub use slevomat_require_multi_line_condition::RequireMultiLineCondition;
 pub use slevomat_require_multi_line_method_signature::RequireMultiLineMethodSignature;
 pub use slevomat_require_non_capturing_catch::RequireNonCapturingCatch;
 pub use slevomat_require_nowdoc::RequireNowdoc;
 pub use slevomat_require_self_reference::RequireSelfReference;
+pub use slevomat_require_ternary_operator::RequireTernaryOperator;
 pub use slevomat_require_trailing_comma_in_array_shape::RequireTrailingCommaInArrayShape;
 pub use slevomat_require_trailing_comma_in_call::RequireTrailingCommaInCall;
 pub use slevomat_require_trailing_comma_in_closure_use::RequireTrailingCommaInClosureUse;
 pub use slevomat_require_trailing_comma_in_declaration::RequireTrailingCommaInDeclaration;
 pub use slevomat_short_list::ShortList;
+pub use slevomat_throws_annotations_order::ThrowsAnnotationsOrder;
 pub use slevomat_trait_use_declaration::SlevomatTraitUseDeclaration;
 pub use slevomat_trait_use_order::TraitUseOrder;
+pub use slevomat_use_from_same_namespace::UseFromSameNamespace;
+pub use slevomat_useless_constant_type_hint::UselessConstantTypeHint;
+pub use slevomat_useless_function_doc_comment::UselessFunctionDocComment;
+pub use slevomat_useless_inherit_doc_comment::UselessInheritDocComment;
+pub use slevomat_useless_parentheses::UselessParentheses;
 pub use slevomat_useless_semicolon::UselessSemicolon;
 pub use space_after_cast_sniff::SpaceAfterCastSniff;
 pub use space_after_comma_here_now_doc::SpaceAfterCommaHereNowDoc;
@@ -841,6 +881,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(CommentToPhpdoc),
         Box::new(CompactNullableTypeDeclaration),
         Box::new(ConcatSpace),
+        Box::new(ConcatenationSpacing),
         Box::new(ConstantCase::default()),
         Box::new(ConstantSpacing),
         Box::new(ControlStructureBraces),
@@ -903,6 +944,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(IndentationType),
         Box::new(InlineCommentSniff),
         Box::new(InlineControlStructure),
+        Box::new(InlineIfDeclaration),
         Box::new(IntegerLiteralCase),
         Box::new(IsNull),
         Box::new(LambdaNotUsedImport),
@@ -1077,6 +1119,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocTypesOrder),
         Box::new(PhpdocVarAnnotationCorrectOrder),
         Box::new(PhpdocVarWithoutName),
+        Box::new(PostStatementCommentSniff),
         Box::new(PowToExponentiation),
         Box::new(PropertyDeclaration),
         Box::new(PropertySpacing),
@@ -1129,26 +1172,43 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SingleSpaceAroundConstruct),
         Box::new(SingleTraitInsertPerStatement),
         Box::new(AnnotationName),
+        Box::new(BlockControlStructureSpacing),
+        Box::new(CatchExceptionsOrder),
+        Box::new(DisallowArrayTypeHintSyntax),
         Box::new(DisallowAttributesJoining),
+        Box::new(DisallowCommentAfterCode),
         Box::new(DisallowDirectMagicInvokeCall),
+        Box::new(DisallowOneLinePropertyDocComment),
         Box::new(EmptyComment),
+        Box::new(FullyQualifiedGlobalConstants),
+        Box::new(JumpStatementsSpacing),
         Box::new(LongTypeHints),
         Box::new(ModernClassNameReference),
+        Box::new(MultiLineArrayEndBracketPlacement),
         Box::new(SlevomatNewWithParentheses),
         Box::new(ParentCallSpacing),
         Box::new(SlevomatPropertyDeclaration),
         Box::new(ReferenceSpacing),
+        Box::new(RequireConstructorPropertyPromotion),
+        Box::new(RequireMultiLineCondition),
         Box::new(RequireMultiLineMethodSignature),
         Box::new(RequireNonCapturingCatch),
         Box::new(RequireNowdoc),
         Box::new(RequireSelfReference),
+        Box::new(RequireTernaryOperator),
         Box::new(RequireTrailingCommaInArrayShape),
         Box::new(RequireTrailingCommaInCall),
         Box::new(RequireTrailingCommaInClosureUse),
         Box::new(RequireTrailingCommaInDeclaration),
         Box::new(ShortList),
+        Box::new(ThrowsAnnotationsOrder),
         Box::new(SlevomatTraitUseDeclaration),
         Box::new(TraitUseOrder),
+        Box::new(UseFromSameNamespace),
+        Box::new(UselessConstantTypeHint),
+        Box::new(UselessFunctionDocComment),
+        Box::new(UselessInheritDocComment),
+        Box::new(UselessParentheses),
         Box::new(UselessSemicolon),
         Box::new(SpaceAfterCastSniff),
         Box::new(SpaceAfterCommaHereNowDoc),

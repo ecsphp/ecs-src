@@ -73,7 +73,7 @@ fn is_native(name: &[u8]) -> bool {
 }
 
 /// The file has a "const NAME =" outside of classes.
-fn is_declared(s: &Stream, name: &[u8]) -> bool {
+pub(super) fn is_declared(s: &Stream, name: &[u8]) -> bool {
     (0..s.len()).any(|i| {
         s.at(i).value == name
             && s.is_punct(s.next_meaningful(i), b"=")

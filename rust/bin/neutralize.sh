@@ -49,6 +49,9 @@ set -euo pipefail
 #   rename the constant of "const PUBLIC = A::PUBLIC"
 # - HeredocClosingMarker breaks a constant with variables in its heredoc, which
 #   PHP rejects anyway
+# - EndFileNewline adds the line break to the last ";", so SemicolonSpacing does not
+#   see the blank before it
+# - ConstantSpacing deletes a comment between the last constant and an empty line
 # - MethodDeclaration cuts a comment right after a modifier: "static/**"
 # - SelfMemberReference turns "Foo::create()" into "self::create()", which changes
 #   what "static" stands for in create()
@@ -64,6 +67,22 @@ set -euo pipefail
 # - AnnotationName changes other lines or crashes when a comment has other line breaks
 #   than the first one of the file
 # - EmptyComment stops at the second of two empty comments in a row
+# - UselessParentheses turns "@($a / $b)" into "@$a / $b" and "$a && (0 === $b || c())"
+#   into "$a && 0 === $b || c()", and "1 . (2.5) ? a() : b()" into "1 .2.5 ? a() : b()"
+# - RequireConstructorPropertyPromotion keeps a property with a comment behind it,
+#   that it adds to the constructor too, and the second line of "$this->a =\n$a;"
+# - UseFromSameNamespace takes "namespace A \ B" for "A", and drops all names of
+#   "use A\B, C\D" and "use A\{B, C}" for the first one
+# - UselessConstantTypeHint drops the other tags of the comment too
+# - ThrowsAnnotationsOrder drops the tags between two "@throws"
+# - DisallowArrayTypeHintSyntax writes "array|null<A>", "mixed<A>" and, for an array
+#   in another type, the native type of the whole parameter
+# - the Slevomat sniffs find no tags in "\n" lines, when the file or the comment
+#   starts with a "\r\n" one
+# - DisallowCommentAfterCode moves a comment after "<?php" before it, one after a
+#   doc comment into that, and the doc comment of an anonymous class off it
+# - FullyQualifiedGlobalConstants adds a "\" in "use A, B { c as private d; }", and
+#   none in "(A & $b)"
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -pi -e '
     s/\bstatic\s+(?=[\w\\]+ *[|&][\w|&\\ ]+\$)//gi;
     s/->\s*(?=test_\w+ ?\()/->call_/g;
@@ -172,6 +191,11 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
     s{(?://|\#(?!\[))[^\n]*|/\*.*?\*/|<<<[ \t]*["\x27]?(\w+)["\x27]?\r?\n(?:.*?\n)??[ \t]*\1\b|("(?:[^"\\]|\\.)*+"|\x27(?:[^\x27\\]|\\.)*+\x27)}{my ($v, $string) = ($&, $2); $v =~ s/\n\K(?: {4}| *\t)[ \t]*/  /g , $v =~ /\n/ && $v =~ s/\t|^.\K {4,}/  /g if $string; $v}gse;
     s/<<<\K[ \t]+(?=["\x27\w])//g;
+    s/\@(?=\(\$)//g;
+    s/ \. \K[\d.]+(?=\s*\?)/\$x/g;
+    s/\$this\s*->\s*\w+\s*=\K\s*\n\s*(?=\$\w+\s*;)/ /gi;
+    s/[^\w\s\)]\s*\(\s*\K(?:true|false|null|\d+)(?=\s*[!=]==)/_x/gi;
+    s{^\s*(?:(?:private|protected|public|readonly)\s[^;=\n()]*\$\w+\s*(?:=[^;\n]*)?;)\K[ \t]*(?://|\#|/\*)(?:(?!\*/).)*(?:\*/)?$}{}gmi;
     s/(?:->|::)\s*\$?\w+\s*->\s*\K__invoke\b/invoke/gi;
     s/\bnew\s+[\w\\]+\s*(\((?:[^()]++|(?1))*+\))?\s*\)?\s*->\s*\K__invoke\b/invoke/gi;
     s/<<<"?(\w+)"?(?=(\r?\n(?:(?:[^\n\\\$]|\\[^\nnrtvef0-7xu]|\\(?=\n))*\n)*?[ \t]*\1\b))/my ($l, $v) = ($1, $2); $v =~ m{\t|^    |\r\n(?s:.*)[^\r]\n}m ? "<<<\x27$l\x27" : $&/ge'
@@ -189,3 +213,41 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
         s/\A[^\n]*\K\r\n/\n/;
     }
     s{^\h*//\h*\r?\n(?=\h*#\h*\r?$)}{}gm'
+
+find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+    BEGIN { $doc = qr{/\*\*(?:(?!\*/).)*+\*/}s; $name = qr/[\w\\]+/ }
+    s{^((?:\t|    ){1,2}\w[^\n]*;)[ \t]*//[^\n]*(?=\r?\n\h*\r?\n)}{$1}gm;
+    if (/[^\r]\n/) {
+        s/\A([^\n]*)\r\n/$1\n/;
+        s{$doc}{$& =~ s/\r\n/\n/gr}gse;
+    }
+    s{(<\?(?:php)?)[ \t]+(?=/[*/]|\#)}{$1\n}gi;
+    s/[ \t]+(?=;\s*\z)//;
+    s{(\*/)[ \t]+(?=//)}{$1\n}g;
+    s/(\bnew\s+)(?:$doc\s*)?(class\b[^{;]*?\bextends\s+)[\w\\]*Test\w*/$1$2Foo/gi;
+    s/(^\s*use\s[\w\\,\s]*\w)\s*\{[^{}]*\}/$1;/gmi;
+    s/(\(\s*\\?[A-Z]+_[A-Z_]+\s*)&(?=\s*\$)/$1+/g;
+    s/(\buse\s+)([\w\\][\w\\, \t]*[;\x7b])/my ($k, $n) = ($1, $2); $k . $n =~ s{\s*\\\s*}{\\}gr/gmie;
+    s/^(\s*(?:<\?(?:php)?\s*)?namespace\s+)(\w+(?:\s*\\\s*\w+)+)/my ($k, $n) = ($1, $2); $k . $n =~ s{\s+}{}gr/gmie;
+    my ($namespace) = /^\s*(?:<\?(?:php)?\s*)?namespace\s+($name)/mi;
+    if ($namespace) {
+        s/^(\s*use\s+)(\\?\Q$namespace\E\\\w+\s*),\s*([^;{]+;)/$1$2;\n$1$3/gmi;
+    } else {
+        s/^\s*use\s+[^;({]*\\\s*\{[^;}]*\}\s*;//gmi;
+        s/^(\s*use\s+\\?\w+\s*),\s*([^;{]+;)/$1;\nuse $2/gmi;
+    }
+    s{($doc)(?=(?:\s++|\#\[[^\n]*\]|/\*.*?\*/|//[^\n]*|final\b|public\b|protected\b|private\b)*+const\b)}{my $d = $1; $d =~ /\@var\b/ && $d =~ /\@(?!var\b)\w/ ? $d =~ s/\@var\b/\@type/gr : $d}gsie;
+    s{$doc}{my $d = $&; $d =~ /\@throws\b(?:(?!\@throws).)*\n[\s*]*\@(?!throws).*\@throws/s ? $d =~ s/\@throws/\@see/gr : $d}gse;
+    s{($doc)((?:(?!/\*\*)[^;\x7b])*)}{
+        my ($d, $head) = ($1, $2);
+        my $flat = $head =~ s/\s*\|\s*/|/gr;
+        my $takes_types = sub { my $hint = shift; $hint !~ /[|&()]|^\??(?:mixed|object|callable|string|int|float|bool|true|false|null|void|never)$/i };
+        $d =~ s{(\@(?:\w+-)?(param|return)\s+)([^\n]*)}{
+            my ($tag, $kind, $rest) = ($1, $2, $3);
+            my ($variable) = $rest =~ /(\$\w+)/;
+            my ($hint) = $kind eq "param" ? ($variable ? $flat =~ /([\w\\|&?]+)\s*&?\s*(?:\.\.\.\s*)?\Q$variable\E\b/ : ()) : $flat =~ /\)\s*:\s*([\w\\|&?]+)\s*$/;
+            $rest =~ s/(?<=[\w>)\x7d\]])\s*\[\s*\]//g if $hint && $hint !~ /^array$/ && ($rest !~ /^[\w\\]+(\[\])+(\s|$)/ || !$takes_types->($hint));
+            $tag . $rest;
+        }ge;
+        $d . $head;
+    }gsie'
