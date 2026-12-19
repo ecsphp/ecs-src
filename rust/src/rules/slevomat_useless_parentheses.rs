@@ -3,7 +3,7 @@ use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::code_tokens;
 use crate::phpcs::cast_close;
-use crate::statements::{identifier_end, join_space};
+use crate::statements::{identifier_end, with_joined_space};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -24,42 +24,43 @@ impl Fixer for UselessParentheses {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        join_space(s);
-        let mut changed = false;
-        loop {
-            let found: Vec<Parentheses> = code_tokens(s)
-                .into_iter()
-                .filter_map(|i| Parentheses::new(s, i).filter(Parentheses::are_useless))
-                .collect();
-            if found.is_empty() {
-                return changed;
-            }
-            let ranges: Vec<(usize, usize)> = found
-                .iter()
-                .flat_map(|p| [(p.open, p.first - 1), (p.last + 1, p.close)])
-                .collect();
-            drop(found);
-            for (from, to) in ranges {
-                for i in from..=to {
-                    s.clear(i);
+        with_joined_space(s, |s| {
+            let mut changed = false;
+            loop {
+                let found: Vec<Parentheses> = code_tokens(s)
+                    .into_iter()
+                    .filter_map(|i| Parentheses::new(s, i).filter(Parentheses::are_useless))
+                    .collect();
+                if found.is_empty() {
+                    return changed;
                 }
-                // "return(a())"
-                let last = s.tokens()[..from]
+                let ranges: Vec<(usize, usize)> = found
                     .iter()
-                    .rev()
-                    .find_map(|t| t.value.last().copied());
-                let next = s.tokens()[to..]
-                    .iter()
-                    .find_map(|t| t.value.first().copied());
-                let is_word =
-                    |c: u8| c == b'_' || c == b'\\' || c >= 0x80 || c.is_ascii_alphanumeric();
-                if last.is_some_and(is_word) && next.is_some_and(is_word) {
-                    s.set(from, Token::new(Kind::Whitespace, b" "));
+                    .flat_map(|p| [(p.open, p.first - 1), (p.last + 1, p.close)])
+                    .collect();
+                drop(found);
+                for (from, to) in ranges {
+                    for i in from..=to {
+                        s.clear(i);
+                    }
+                    // "return(a())"
+                    let last = s.tokens()[..from]
+                        .iter()
+                        .rev()
+                        .find_map(|t| t.value.last().copied());
+                    let next = s.tokens()[to..]
+                        .iter()
+                        .find_map(|t| t.value.first().copied());
+                    let is_word =
+                        |c: u8| c == b'_' || c == b'\\' || c >= 0x80 || c.is_ascii_alphanumeric();
+                    if last.is_some_and(is_word) && next.is_some_and(is_word) {
+                        s.set(from, Token::new(Kind::Whitespace, b" "));
+                    }
                 }
+                relex(s);
+                changed = true;
             }
-            relex(s);
-            changed = true;
-        }
+        })
     }
 }
 

@@ -2,7 +2,7 @@ use crate::array_items::set_space_after;
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::phpcs::{expand_tabs, line_end};
-use crate::statements::{breaks_between, condition, join_space, line_start, spaces_to_tabs};
+use crate::statements::{breaks_between, condition, line_start, spaces_to_tabs, with_joined_space};
 use crate::stream::Stream;
 
 const MIN_LINE_LENGTH: usize = 121;
@@ -25,24 +25,25 @@ impl Fixer for RequireMultiLineCondition {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        join_space(s);
-        let mut changed = false;
-        for i in (0..s.len()).rev() {
-            if s.is_any_keyword(Some(i), &[b"if", b"elseif", b"while"])
-                && let Some((open, close)) = condition(s, i)
-                && let Some(mut breaks) = breaks(s, open, close)
-            {
-                breaks.sort_by_key(|&(left, _)| std::cmp::Reverse(left));
-                for (left, space) in breaks {
-                    set_space_after(s, left, &spaces_to_tabs(&space));
+        with_joined_space(s, |s| {
+            let mut changed = false;
+            for i in (0..s.len()).rev() {
+                if s.is_any_keyword(Some(i), &[b"if", b"elseif", b"while"])
+                    && let Some((open, close)) = condition(s, i)
+                    && let Some(mut breaks) = breaks(s, open, close)
+                {
+                    breaks.sort_by_key(|&(left, _)| std::cmp::Reverse(left));
+                    for (left, space) in breaks {
+                        set_space_after(s, left, &spaces_to_tabs(&space));
+                    }
+                    changed = true;
                 }
-                changed = true;
             }
-        }
-        if changed {
-            relex(s);
-        }
-        changed
+            if changed {
+                relex(s);
+            }
+            changed
+        })
     }
 }
 

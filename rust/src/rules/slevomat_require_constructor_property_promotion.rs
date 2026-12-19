@@ -3,7 +3,7 @@ use crate::class_like::{MemberKind, body_members, body_open};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::phpcs::line_end;
 use crate::statements::{
-    breaks_between, condition, join_space, line_breaks, semicolon, spaces_to_tabs,
+    breaks_between, condition, line_breaks, semicolon, spaces_to_tabs, with_joined_space,
 };
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -27,17 +27,18 @@ impl Fixer for RequireConstructorPropertyPromotion {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        join_space(s);
-        let mut changed = false;
-        while let Some(promotion) = (0..s.len())
-            .filter(|&i| s.is_class_like(i))
-            .find_map(|i| find_promotion(s, i))
-        {
-            promotion.apply(s);
-            relex(s);
-            changed = true;
-        }
-        changed
+        with_joined_space(s, |s| {
+            let mut changed = false;
+            while let Some(promotion) = (0..s.len())
+                .filter(|&i| s.is_class_like(i))
+                .find_map(|i| find_promotion(s, i))
+            {
+                promotion.apply(s);
+                relex(s);
+                changed = true;
+            }
+            changed
+        })
     }
 }
 

@@ -1,6 +1,6 @@
 use crate::calls::{punct, relex, space};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
-use crate::statements::{braces, condition, identifier_end, join_space};
+use crate::statements::{braces, condition, identifier_end, with_joined_space};
 use crate::stream::Stream;
 use crate::ternary::ternaries;
 use crate::token::{Kind, Token};
@@ -23,19 +23,20 @@ impl Fixer for RequireTernaryOperator {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        join_space(s);
-        let mut changed = false;
-        // from the end, so an inner if goes before the one around it
-        for i in (0..s.len()).rev() {
-            if s.is_keyword(Some(i), b"if")
-                && let Some((end, tokens)) = ternary(s, i)
-            {
-                s.replace_range(i, end, tokens);
-                relex(s);
-                changed = true;
+        with_joined_space(s, |s| {
+            let mut changed = false;
+            // from the end, so an inner if goes before the one around it
+            for i in (0..s.len()).rev() {
+                if s.is_keyword(Some(i), b"if")
+                    && let Some((end, tokens)) = ternary(s, i)
+                {
+                    s.replace_range(i, end, tokens);
+                    relex(s);
+                    changed = true;
+                }
             }
-        }
-        changed
+            changed
+        })
     }
 }
 

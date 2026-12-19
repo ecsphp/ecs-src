@@ -7,7 +7,7 @@ use crate::array_items::set_space_after;
 use crate::calls::relex;
 use crate::phpcs::line_end;
 use crate::statements::{
-    body_end, braces, breaks_between, condition, join_space, line_breaks, semicolon,
+    body_end, braces, breaks_between, condition, line_breaks, semicolon, with_joined_space,
 };
 use crate::stream::Stream;
 use crate::ternary::ternaries;
@@ -39,41 +39,42 @@ type Removals = HashMap<usize, (usize, usize)>;
 
 /// Runs check for each token until it leaves the spacing as it is.
 pub fn space_lines(s: &mut Stream, check: impl Fn(&mut Lines, usize)) -> bool {
-    join_space(s);
-    let mut changed = false;
-    let mut removals = Removals::new();
-    for pass in 1..=100 {
-        let mut lines = Lines {
-            s,
-            eol: line_end(s),
-            elses: ternaries(s).into_iter().map(|(_, colon)| colon).collect(),
-            edits: Vec::new(),
-            removals: &mut removals,
-            pass,
-            is_stuck: false,
-            at: 0,
-            breaks: 0,
-        };
-        lines.elses.sort_unstable();
-        for i in 0..s.len() {
-            if s.kind(i) == Kind::Keyword {
-                check(&mut lines, i);
+    with_joined_space(s, |s| {
+        let mut changed = false;
+        let mut removals = Removals::new();
+        for pass in 1..=100 {
+            let mut lines = Lines {
+                s,
+                eol: line_end(s),
+                elses: ternaries(s).into_iter().map(|(_, colon)| colon).collect(),
+                edits: Vec::new(),
+                removals: &mut removals,
+                pass,
+                is_stuck: false,
+                at: 0,
+                breaks: 0,
+            };
+            lines.elses.sort_unstable();
+            for i in 0..s.len() {
+                if s.kind(i) == Kind::Keyword {
+                    check(&mut lines, i);
+                }
             }
+            let mut edits = lines.edits;
+            if edits.is_empty() {
+                break;
+            }
+            edits.sort_by_key(|&(left, _)| std::cmp::Reverse(left));
+            for (left, space) in edits {
+                set_space_after(s, left, &space);
+            }
+            changed = true;
         }
-        let mut edits = lines.edits;
-        if edits.is_empty() {
-            break;
+        if changed {
+            relex(s);
         }
-        edits.sort_by_key(|&(left, _)| std::cmp::Reverse(left));
-        for (left, space) in edits {
-            set_space_after(s, left, &space);
-        }
-        changed = true;
-    }
-    if changed {
-        relex(s);
-    }
-    changed
+        changed
+    })
 }
 
 impl Lines<'_> {

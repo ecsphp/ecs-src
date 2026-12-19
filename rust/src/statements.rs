@@ -1,18 +1,24 @@
 //! Bodies of control structures and the lines that statements take.
 
-use crate::calls::relex;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Joins whitespace that other rules left in several tokens.
-pub fn join_space(s: &mut Stream) {
+/// Runs a rule on the source split anew, as other rules leave whitespace in
+/// several tokens. They stay as they were when the rule changes nothing.
+pub fn with_joined_space(s: &mut Stream, fix: impl FnOnce(&mut Stream) -> bool) -> bool {
     let is_split = s
         .tokens()
         .windows(2)
         .any(|pair| pair.iter().all(|t| t.kind == Kind::Whitespace));
-    if is_split {
-        relex(s);
+    if !is_split {
+        return fix(s);
     }
+    let mut joined = Stream::from_source(&s.render());
+    let changed = fix(&mut joined);
+    if changed {
+        *s = joined;
+    }
+    changed
 }
 
 pub fn line_breaks(v: &[u8]) -> usize {
