@@ -33,17 +33,31 @@ With a config, only the rules it lists run. It is blink's format, but any key ot
 
 Without one, all rules run except the risky ones, which can change what code does, and those that undo another rule, like `DisallowShortArraySyntaxSniff`.
 
+Some sniffs fix nothing. They run only when a config lists them, and `check` and `fix` print what they find and then exit with 1:
+
+```
+src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\TodoSniff.TaskFound)
+```
+
 ## Ported fixers
 
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\ArrayIndentSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\DisallowLongArraySyntaxSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\DisallowShortArraySyntaxSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Classes\OpeningBraceSameLineSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\EmptyStatementSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\DocCommentSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\FixmeSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\TodoSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\ControlStructures\InlineControlStructureSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\EndFileNewlineSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\EndFileNoNewlineSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\InlineHTMLSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\LineEndingsSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\OneClassPerFileSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\OneInterfacePerFileSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\OneObjectStructurePerFileSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\OneTraitPerFileSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\DisallowMultipleStatementsSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceAfterCastSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceAfterNotSniff`
@@ -51,6 +65,13 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Functions\FunctionCallArgumentSpacingSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Functions\OpeningFunctionBraceBsdAllmanSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Functions\OpeningFunctionBraceKernighanRitchieSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Metrics\CyclomaticComplexitySniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\NamingConventions\CamelCapsFunctionNameSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\NamingConventions\InterfaceNameSuffixSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\NamingConventions\TraitNameSuffixSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\BacktickOperatorSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\ClosingPHPTagSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\DisallowRequestSuperglobalSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\DisallowShortOpenTagSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseConstantSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseKeywordSniff`
@@ -75,6 +96,7 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\PEAR\Sniffs\WhiteSpace\ScopeClosingBraceSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\AnonClassDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\ClassInstantiationSniff`
+- `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\ClosingBraceSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\OpeningBraceSpaceSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\ControlStructures\BooleanOperatorPlacementSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\ControlStructures\ControlStructureSpacingSniff`
@@ -87,6 +109,8 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Keywords\ShortFormTypeKeywordsSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Operators\OperatorSpacingSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Traits\UseDeclarationSniff`
+- `PHP_CodeSniffer\Standards\PSR1\Sniffs\Classes\ClassDeclarationSniff`
+- `PHP_CodeSniffer\Standards\PSR1\Sniffs\Methods\CamelCapsMethodNameSniff`
 - `PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\ClassDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\PropertyDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR2\Sniffs\ControlStructures\ControlStructureSpacingSniff`
@@ -103,8 +127,10 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\LowercaseClassKeywordsSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\SelfMemberReferenceSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\BlockCommentSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\ClassCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\ClosingDeclarationCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\DocCommentAlignmentSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\EmptyCatchCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\FunctionCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\InlineCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\LongConditionClosingCommentSniff`
@@ -119,10 +145,20 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\SwitchDeclarationSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Formatting\OperatorBracketSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\FunctionDeclarationArgumentSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\FunctionDuplicateArgumentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\LowercaseFunctionKeywordsSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\MultiLineFunctionDeclarationSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\NamingConventions\ValidFunctionNameSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Objects\ObjectInstantiationSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Operators\ValidLogicalOperatorsSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\DisallowBooleanStatementSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\DisallowComparisonAssignmentSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\DisallowInlineIfSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\DisallowSizeFunctionsInLoopsSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\EmbeddedPhpSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\LowercasePHPFunctionsSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Scope\MethodScopeSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Scope\StaticThisUsageSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\EchoedStringsSniff`
@@ -566,7 +602,7 @@ Without one, all rules run except the risky ones, which can change what code doe
 ## Adding a fixer
 
 1. Port the blink rule from `blink/internal/fixer/rules/` to `src/rules/<name>.rs`, implementing `Fixer` with the priority from blink's `priorities.go`.
-2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true. If it undoes what a default rule does, let `is_opposite` return true.
+2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true. If it undoes what a default rule does, let `is_opposite` return true. If it only reports, implement `ReportOnly` from `src/phpcs_report.rs` instead.
 3. Run `bin/blink-cases.sh` (needs `go` and `jq`): it adds every source in blink's tests for the rule, with blink's result, to `tests/blink_cases.rs`.
 4. Extend the mutation in `bin/parity.sh` so the rule has work to do.
 

@@ -1,0 +1,363 @@
+//! Sniffs that report what they cannot fix, and what several of them share.
+
+use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs_file::{PhpcsFile, trim};
+use crate::phpcs_scope::Code;
+use crate::stream::Stream;
+use crate::token::Kind;
+
+/// Something that has to be fixed by hand.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CodingError {
+    pub line: usize,
+    pub message: String,
+    /// The rule with the code of the error: "...\TodoSniff.TaskFound".
+    pub checker: String,
+}
+
+pub struct Report<'a> {
+    file: &'a PhpcsFile,
+    rule: &'static str,
+    errors: Vec<CodingError>,
+}
+
+impl Report<'_> {
+    /// Reports the line of the token at i.
+    pub fn add(&mut self, i: usize, code: &str, message: impl Into<String>) {
+        self.add_on_line(self.file.line(i), code, message);
+    }
+
+    pub fn add_on_line(&mut self, line: usize, code: &str, message: impl Into<String>) {
+        self.errors.push(CodingError {
+            line,
+            message: message.into(),
+            checker: format!("{}.{code}", self.rule),
+        });
+    }
+}
+
+/// A sniff of PHP_CodeSniffer that fixes nothing. It only runs when a config
+/// lists it.
+pub trait ReportOnly: Send + Sync {
+    const NAME: &'static str;
+
+    fn check(&self, f: &PhpcsFile, report: &mut Report);
+}
+
+impl<T: ReportOnly> Fixer for T {
+    fn name(&self) -> &'static str {
+        T::NAME
+    }
+
+    fn source_url(&self) -> String {
+        let path = T::NAME.trim_start_matches(r"PHP_CodeSniffer\");
+        format!("{PHPCS_SOURCE_BASE}{}.php", path.replace('\\', "/"))
+    }
+
+    fn priority(&self) -> i32 {
+        0
+    }
+
+    fn is_report_only(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile) -> Vec<CodingError> {
+        let mut report = Report {
+            file: f,
+            rule: T::NAME,
+            errors: Vec::new(),
+        };
+        self.check(f, &mut report);
+        report.errors
+    }
+
+    fn fix(&self, _: &mut Stream) -> bool {
+        false
+    }
+}
+
+const CLASS_LIKE: &[Code] = &["class", "interface", "trait", "enum"];
+
+/// The source text of the token, for a message.
+pub fn text(f: &PhpcsFile, i: usize) -> String {
+    String::from_utf8_lossy(f.orig(i)).into_owned()
+}
+
+/// The keyword at i declares a class, interface, trait or enum, not an
+/// anonymous class.
+pub fn declares_class_like(f: &PhpcsFile, i: usize) -> bool {
+    if !f.is_class_like(i) || f.is_member_access(f.prev_effective(i)) {
+        return false;
+    }
+    if f.is_keyword(i, b"enum") {
+        let next = f.next_effective(i + 1);
+        return next.is_some_and(|next| f.kind(next) == Kind::Ident);
+    }
+    !is_new_class(f, i)
+}
+
+/// The "class" at i is behind a "new".
+fn is_new_class(f: &PhpcsFile, i: usize) -> bool {
+    let mut prev = f.prev_effective(i);
+    while let Some(p) = prev {
+        if f.kind(p) == Kind::AttributeEnd {
+            prev = f.partner(p).and_then(|open| f.prev_effective(open));
+        } else if f.is_keyword(p, b"readonly") {
+            prev = f.prev_effective(p);
+        } else {
+            break;
+        }
+    }
+    f.is_keyword(i, b"class") && f.is_keyword(prev, b"new")
+}
+
+/// The "class" at i has no name.
+pub fn is_unnamed_class(f: &PhpcsFile, i: usize) -> bool {
+    let next = f.next_effective(i + 1);
+    f.scopes().codes[i] == "class" && next.is_none_or(|next| f.kind(next) != Kind::Ident)
+}
+
+/// The "function" at i belongs to a function or method with a name.
+pub fn is_function(f: &PhpcsFile, i: usize) -> bool {
+    f.scopes().codes[i] == "function" && !f.is_closure(i)
+}
+
+/// The token at i is a name without "\", also a keyword that names a function.
+pub fn is_simple_name(f: &PhpcsFile, i: usize) -> bool {
+    match f.kind(i) {
+        Kind::Ident => f.scopes().codes[i] == "string" && !f.orig(i).contains(&b'\\'),
+        Kind::Keyword => {
+            let mut prev = f.prev_effective(i);
+            if let Some(amp) = prev.filter(|&p| f.is(p, b"&")) {
+                prev = f.prev_effective(amp);
+            }
+            f.is_keyword(prev, b"function")
+        }
+        _ => false,
+    }
+}
+
+/// File::getDeclarationName.
+pub fn declaration_name(f: &PhpcsFile, i: usize) -> Option<String> {
+    let paren = f
+        .scopes()
+        .paren_closer(i)
+        .and_then(|close| f.partner(close));
+    let stop = paren.or(f.scopes().scopes[i].opener).unwrap_or(f.len());
+    let name = (i..stop).find(|&j| is_simple_name(f, j))?;
+    Some(text(f, name))
+}
+
+/// The token at i is a name, not a constant like "true" or "self".
+pub fn is_plain_name(f: &PhpcsFile, i: usize) -> bool {
+    const WORDS: &[&[u8]] = &[
+        b"true", b"false", b"null", b"self", b"parent", b"exit", b"die", b"eval",
+    ];
+    if f.kind(i) != Kind::Ident {
+        return false;
+    }
+    let name = f.orig(i).strip_prefix(b"\\").unwrap_or(f.orig(i));
+    let prev = f.prev_effective(i);
+    !WORDS.iter().any(|word| name.eq_ignore_ascii_case(word))
+        || f.is_member_access(prev)
+        || f.is_any_keyword(prev, &[b"function", b"const"])
+}
+
+pub fn is_boolean_operator(f: &PhpcsFile, i: usize) -> bool {
+    f.is_any(i, &[b"&&", b"||"]) || f.is_any_keyword(i, &[b"and", b"or", b"xor"])
+}
+
+pub enum Place {
+    /// The body of this class.
+    Class(usize),
+    /// Outside of any class.
+    Outside,
+    /// Somewhere else, like a function in a method.
+    Other,
+}
+
+/// Where the function at i is declared.
+pub fn place(f: &PhpcsFile, i: usize) -> Place {
+    let scopes = f.scopes();
+    let conditions = scopes.conditions(i);
+    let is_class = |&&c: &&usize| CLASS_LIKE.contains(&scopes.codes[c]);
+    match conditions.last() {
+        Some(class) if is_class(&class) => Place::Class(*class),
+        _ if conditions.iter().any(|c| is_class(&c)) => Place::Other,
+        _ => Place::Outside,
+    }
+}
+
+/// The name of the class at i, for a message.
+pub fn class_name(f: &PhpcsFile, i: usize) -> String {
+    if is_unnamed_class(f, i) {
+        return "[Anonymous Class]".to_string();
+    }
+    declaration_name(f, i).unwrap_or_default()
+}
+
+#[derive(Default)]
+pub struct Modifiers {
+    /// Capitalized, for a message: "Public".
+    pub visibility: Option<&'static str>,
+    pub is_static: bool,
+}
+
+/// File::getMethodProperties.
+pub fn modifiers(f: &PhpcsFile, i: usize) -> Modifiers {
+    let mut found = Modifiers::default();
+    for j in (1..i).rev().filter(|&j| !f.is_space(j)) {
+        if f.is_plain_comment(j) {
+            continue;
+        }
+        if f.is_keyword(j, b"static") {
+            found.is_static = true;
+        } else if f.is_closure(i) {
+            break;
+        } else if f.is_keyword(j, b"public") {
+            found.visibility = Some("Public");
+        } else if f.is_keyword(j, b"protected") {
+            found.visibility = Some("Protected");
+        } else if f.is_keyword(j, b"private") {
+            found.visibility = Some("Private");
+        } else if !f.is_any_keyword(j, &[b"final", b"abstract"]) {
+            break;
+        }
+    }
+    found
+}
+
+/// Common::isCamelCaps; a strict name has no two capitals in a row.
+pub fn is_camel_caps(name: &str, is_strict: bool) -> bool {
+    let name = name.as_bytes();
+    let is_upper = |i: usize| name.get(i).is_some_and(u8::is_ascii_uppercase);
+    let starts_well = name.first().is_some_and(u8::is_ascii_lowercase)
+        || (!is_strict && is_upper(0) && is_upper(1));
+    starts_well
+        && name.iter().all(u8::is_ascii_alphanumeric)
+        && !(is_strict && (1..name.len()).any(|i| is_upper(i) && is_upper(i + 1)))
+}
+
+/// What follows the "__" of the name, in lower case.
+pub fn magic_name(name: &str) -> Option<String> {
+    let rest = name.strip_prefix("__")?;
+    (!rest.is_empty() && !rest.starts_with('_')).then(|| rest.to_lowercase())
+}
+
+pub fn is_magic_method(name: &str) -> bool {
+    matches!(
+        name,
+        "construct"
+            | "destruct"
+            | "call"
+            | "callstatic"
+            | "get"
+            | "set"
+            | "isset"
+            | "unset"
+            | "sleep"
+            | "wakeup"
+            | "serialize"
+            | "unserialize"
+            | "tostring"
+            | "invoke"
+            | "set_state"
+            | "clone"
+            | "debuginfo"
+    )
+}
+
+/// The methods of SoapClient.
+pub fn is_soap_method(name: &str) -> bool {
+    matches!(
+        name,
+        "dorequest"
+            | "getcookies"
+            | "getfunctions"
+            | "getlastrequest"
+            | "getlastrequestheaders"
+            | "getlastresponse"
+            | "getlastresponseheaders"
+            | "gettypes"
+            | "setcookie"
+            | "setlocation"
+            | "setsoapheaders"
+            | "soapcall"
+    )
+}
+
+/// The name is that of the class, like a constructor of PHP 4.
+pub fn is_named_after(name: &str, class: &str) -> bool {
+    let (name, class) = (name.to_lowercase(), class.to_lowercase());
+    name.strip_prefix('_').unwrap_or(&name) == class || name == class
+}
+
+/// Comments with the word, like "TODO", and the task behind it.
+pub fn report_tasks(f: &PhpcsFile, report: &mut Report, word: &str) {
+    for i in 0..f.len() {
+        if !matches!(f.kind(i), Kind::Comment | Kind::DocComment)
+            || f.kind(i) == Kind::Comment && f.is_annotation(i)
+        {
+            continue;
+        }
+        let comment = String::from_utf8_lossy(f.content(i));
+        let Some(task) = task(&comment, word) else {
+            continue;
+        };
+        let message = format!("Comment refers to a {word} task");
+        if task.is_empty() {
+            report.add(i, "CommentFound", message);
+        } else {
+            report.add(i, "TaskFound", format!("{message} \"{task}\""));
+        }
+    }
+}
+
+fn task<'a>(comment: &'a str, word: &str) -> Option<&'a str> {
+    let lower = comment.to_ascii_lowercase();
+    let word = word.to_ascii_lowercase();
+    let is_whole = |&(at, _): &(usize, &str)| {
+        let after = comment[at + word.len()..].chars().next();
+        !comment[..at].ends_with(char::is_alphabetic) && !after.is_some_and(char::is_alphabetic)
+    };
+    let (at, _) = lower.match_indices(&word).find(is_whole)?;
+    let behind = &comment[at + word.len()..];
+    let text = behind.find(char::is_alphabetic).unwrap_or(behind.len());
+    let end = behind[text..].find('\n').map_or(behind.len(), |n| text + n);
+    let task = std::str::from_utf8(trim(&behind.as_bytes()[..end])).unwrap_or_default();
+    Some(task.trim_matches(|c| "-:[](). ".contains(c)))
+}
+
+/// Each declaration of these kinds that has another one behind it.
+pub fn report_more_than_one(f: &PhpcsFile, report: &mut Report, keywords: &[&[u8]], message: &str) {
+    let declares = |i: usize| f.is_any_keyword(i, keywords) && !is_new_class(f, i);
+    for i in (0..f.len()).filter(|&i| declares(i)) {
+        let open = f.next(i + 1, |j| f.is_any(j, &[b"{", b";"]));
+        let close = open.filter(|&j| f.is(j, b"{")).and_then(|j| f.closer(j));
+        if let Some(next) = f.next(close.unwrap_or(i) + 1, declares) {
+            report.add(next, "MultipleFound", message);
+        }
+    }
+}
+
+/// Declarations with a name that does not end in the suffix.
+pub fn report_missing_suffix(f: &PhpcsFile, report: &mut Report, suffix: &str) {
+    let keyword = suffix.to_ascii_lowercase();
+    for i in 0..f.len() {
+        if !f.is_keyword(i, keyword.as_bytes()) || !declares_class_like(f, i) {
+            continue;
+        }
+        let Some(next) = f.next_effective(i + 1) else {
+            continue;
+        };
+        let name = f.orig(next);
+        let end = &name[name.len().saturating_sub(suffix.len())..];
+        if f.kind(next) == Kind::Ident && !end.eq_ignore_ascii_case(suffix.as_bytes()) {
+            let name = text(f, next);
+            let message =
+                format!("{suffix} names must be suffixed with \"{suffix}\"; found \"{name}\"");
+            report.add(i, "Missing", message);
+        }
+    }
+}

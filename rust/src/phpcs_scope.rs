@@ -199,7 +199,7 @@ impl PhpcsScopes {
     fn mark_inline_elses(&mut self, f: &PhpcsFile) {
         let mut ternaries = Vec::new();
         for (i, code) in self.codes.iter_mut().enumerate() {
-            if f.is(i, b"?") && is_inline_then(f, i) {
+            if is_inline_then(f, i) {
                 ternaries.push(i);
             } else if f.is(i, b":")
                 && let Some(&then) = ternaries.last()
@@ -731,7 +731,11 @@ fn is_enum_case(f: &PhpcsFile, i: usize) -> bool {
     f.is_keyword(owner, b"enum")
 }
 
-fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
+/// The "?" at i belongs to a ternary, not to a nullable type.
+pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
+    if !f.is(i, b"?") {
+        return false;
+    }
     // PHP has tokens of their own for these
     let is_magic = |v: &[u8]| {
         matches!(
@@ -753,7 +757,7 @@ fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
             continue;
         }
         let t = &f.toks[j];
-        if (t.kind == Kind::Ident && !is_magic(f.orig(i)))
+        if (t.kind == Kind::Ident && !is_magic(f.orig(j)))
             || f.is_keyword(j, b"array")
             || f.is_keyword(j, b"namespace")
             || f.is(j, b"\\")
