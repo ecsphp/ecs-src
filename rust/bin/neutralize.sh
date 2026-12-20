@@ -288,3 +288,16 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
     s{^(\h*\#\[[^\n]*\]\h*)\n?(?:\s*$comment)+}{$1\n}gm;
     s/^(\s*use\s+)(function|const)\b/$1\L$2/gmi;
     s/\h+(;+\s*)\z/$1/'
+
+# - DisallowShortTernaryOperator turns "A::$a ?: $b" into "A::$a ? $a : $b"
+# - DisallowYodaComparison turns "a(): ?array { null === $b || c(); }" into
+#   "a(): ?$b === array { null || c(); }"
+# - OpeningBraceSameLine adds another " {" to a "phpcs:" comment with each pass
+# - NewWithoutParentheses turns "new ($a->b())" into "new ($a->b)"
+# - NullTypeHintOnLastPosition turns "null|(callable(): int)" into "callable(): int|null"
+find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
+    s/(?:::|[).+*\/-]|&&|\|\|)\s*\$\w+\s*\K\?:/??/g;
+    s/\{\s*\K(?=null\s*===\s*\$)/\$a = /gi;
+    s{^((?:\w+\h+)*(?:class|interface|trait|enum)\h+\w[^\n]*?)\h*//\h*phpcs:[^\n]*}{$1}gmi;
+    s/\bnew\s*\(\$[\w>-]+\K\(\)(?=\))//gi;
+    s/^\h*\/?\*[^\n]*/$& =~ s{\((\\?(?:callable|[\w\\]*Closure)(\((?:[^()]++|(?2))*+\)))\s*:(?:[^()]|(?2))*\)}{$1}gir/gme'

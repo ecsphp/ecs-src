@@ -74,7 +74,7 @@ fn is_declare_equal(s: &Stream, i: usize) -> bool {
 }
 
 /// TokensAnalyzer::isBinaryOperator
-pub(super) fn is_binary_operator(s: &Stream, i: usize) -> bool {
+pub(crate) fn is_binary_operator(s: &Stream, i: usize) -> bool {
     if s.kind(i) == Kind::Keyword {
         return s.is_any_keyword(Some(i), &[b"and", b"or", b"xor"])
             && !s

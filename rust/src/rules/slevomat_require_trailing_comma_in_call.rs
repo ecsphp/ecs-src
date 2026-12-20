@@ -67,7 +67,7 @@ pub(super) fn add_commas(s: &mut Stream, mut after: Vec<usize>) -> bool {
     !after.is_empty()
 }
 
-fn opens_call(s: &Stream, open: usize) -> bool {
+pub(super) fn opens_call(s: &Stream, open: usize) -> bool {
     let Some(p) = s.prev_meaningful(open) else {
         return false;
     };

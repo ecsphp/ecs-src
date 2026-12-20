@@ -9,7 +9,7 @@ pub const TAB_WIDTH: usize = 4;
 
 impl Stream {
     /// How many bytes of the whitespace at i belong to the line comment before it.
-    fn comment_newline(&self, i: usize) -> usize {
+    pub fn comment_newline(&self, i: usize) -> usize {
         if i == 0 || !self.at(i - 1).is_line_comment() {
             return 0;
         }

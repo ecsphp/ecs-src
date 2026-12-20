@@ -24,6 +24,10 @@ pub trait Fixer: Send + Sync {
     fn is_risky(&self) -> bool {
         false
     }
+    /// The rule goes against the default ones, so it only runs when a config lists it.
+    fn is_opposite(&self) -> bool {
+        false
+    }
     /// Mutates the stream and reports whether it changed anything.
     fn fix(&self, s: &mut Stream) -> bool;
 }

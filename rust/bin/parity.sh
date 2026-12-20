@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fixes copies of the given directories with blink and with ecs-rust, using the
-# same rules, and fails on any byte difference. With --mutate, the copies first
+# same rules, and fails on any byte difference. The rules that undo another one
+# run in a second round. With --mutate, the copies first
 # get uppercased keywords and constants, stray whitespace and extra EOF
 # newlines, so every ported rule has work to do. Files where that leaves invalid
 # PHP may differ.
@@ -210,34 +211,55 @@ fi
 
 "$root/rust/bin/neutralize.sh" "$work/src"
 
-cp -r "$work/src" "$work/blink-out"
-cp -r "$work/src" "$work/rust-out"
+# a rule that undoes another runs apart from it
+grep -l 'fn is_opposite' "$root"/rust/src/rules/*.rs | xargs grep -hoE 'r"(PhpCsFixer|Symplify|PHP_CodeSniffer|SlevomatCodingStandard)\\[^"]+"' \
+    | sed 's/^r"//;s/"$//' | sort > "$work/opposites.txt"
 
 # ClassKeywordRemove: blink resolves names that other rules write to the wrong class
 # AlphabeticallySortedByKeys: blink drops commas, moves "...$a" to the front, and
 # stops at arrays in arrays
+# RequireYodaComparison: writes the "!($a && (0 === $b))" that UselessParentheses breaks
+# in blink
+# DisallowShortArraySyntax: blink writes "array($a) = $b", which is no PHP
+# ClosingDeclarationComment, TraitUseSpacing, UseSpacing: blink deletes the code or the
+# comments next to what they change
 "$root/rust/target/release/ecs-rust" list-checkers \
-    | grep -vE '(ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff)$' | jq -R . | jq -s '{rules: .}' > "$work/rules.json"
+    | grep -vE '(ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
+    | sort > "$work/rules.txt"
 
-# blink lints each fixed file with $BLINK_PHP; /bin/true skips that, ecs-rust does not lint
-BLINK_PHP=/bin/true "$work/blink" --config "$work/rules.json" --fix --no-diffs "$work/blink-out"/* > /dev/null || true
-"$root/rust/target/release/ecs-rust" fix --config "$work/rules.json" "$work/rust-out"/* | tail -1
+failed=0
+for set in rest opposites; do
+    if [ "$set" = rest ]; then
+        comm -23 "$work/rules.txt" "$work/opposites.txt"
+    else
+        comm -12 "$work/rules.txt" "$work/opposites.txt"
+    fi | jq -R . | jq -s '{rules: .}' > "$work/rules.json"
 
-# a mutation can break the syntax, and nothing defines how to fix such a file
-if [ "$mutate" = 1 ]; then
-    php -v > /dev/null
-    (cd "$work/blink-out" && find . -name '*.php' -print0 | sort -z) | while IFS= read -r -d '' file; do
-        if ! cmp -s "$work/blink-out/$file" "$work/rust-out/$file" && ! php -d short_open_tag=1 -l "$work/src/$file" > /dev/null 2>&1; then
-            echo "left out, the mutated source is not valid PHP: $file"
-            rm "$work/blink-out/$file" "$work/rust-out/$file"
-        fi
-    done
-fi
+    rm -rf "$work/blink-out" "$work/rust-out"
+    cp -r "$work/src" "$work/blink-out"
+    cp -r "$work/src" "$work/rust-out"
 
-if diff -r "$work/blink-out" "$work/rust-out" > "$work/diff.txt"; then
-    echo "parity: no differences"
-    exit 0
-fi
-echo "parity: blink and ecs-rust differ in $(grep -c '^diff -r' "$work/diff.txt") files"
-head -200 "$work/diff.txt"
-exit 1
+    # blink lints each fixed file with $BLINK_PHP; /bin/true skips that, ecs-rust does not lint
+    BLINK_PHP=/bin/true "$work/blink" --config "$work/rules.json" --fix --no-diffs "$work/blink-out"/* > /dev/null || true
+    "$root/rust/target/release/ecs-rust" fix --config "$work/rules.json" "$work/rust-out"/* | tail -1
+
+    # a mutation can break the syntax, and nothing defines how to fix such a file
+    if [ "$mutate" = 1 ]; then
+        php -v > /dev/null
+        (cd "$work/blink-out" && find . -name '*.php' -print0 | sort -z) | while IFS= read -r -d '' file; do
+            if ! cmp -s "$work/blink-out/$file" "$work/rust-out/$file" && ! php -d short_open_tag=1 -l "$work/src/$file" > /dev/null 2>&1; then
+                echo "left out, the mutated source is not valid PHP: $file"
+                rm "$work/blink-out/$file" "$work/rust-out/$file"
+            fi
+        done
+    fi
+
+    if diff -r "$work/blink-out" "$work/rust-out" > "$work/diff-$set.txt"; then
+        echo "parity of $(jq '.rules | length' "$work/rules.json") rules: no differences"
+        continue
+    fi
+    echo "parity: blink and ecs-rust differ in $(grep -c '^diff -r' "$work/diff-$set.txt") files"
+    head -200 "$work/diff-$set.txt"
+    failed=1
+done
+exit "$failed"

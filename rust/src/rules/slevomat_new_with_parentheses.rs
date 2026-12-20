@@ -39,7 +39,7 @@ impl Fixer for SlevomatNewWithParentheses {
 
 /// The last token of the class that the "new" at i creates; None for an
 /// anonymous one.
-fn class_end(s: &Stream, i: usize) -> Option<usize> {
+pub(super) fn class_end(s: &Stream, i: usize) -> Option<usize> {
     let mut class = s.next_meaningful(i)?;
     while s.kind(class) == Kind::AttributeStart {
         class = s.next_meaningful(s.attribute_end(class)?)?;

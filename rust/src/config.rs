@@ -1,12 +1,15 @@
-//! The rules to run: those of a config file like {"rules": ["..."]}, which is
-//! the format of blink too, or all that are not risky.
+//! The rules to run: those of a config file like {"rules": ["..."]}, which is the
+//! format of blink too, or all that are neither risky nor the opposite of another.
 
 use crate::fixer::Fixer;
 use crate::rules;
 
 /// The rules that run without a config file.
 pub fn default_fixers() -> Vec<Box<dyn Fixer>> {
-    rules::all().into_iter().filter(|f| !f.is_risky()).collect()
+    rules::all()
+        .into_iter()
+        .filter(|f| !f.is_risky() && !f.is_opposite())
+        .collect()
 }
 
 /// The rules that the config lists, in the order they run.

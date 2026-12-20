@@ -149,6 +149,18 @@ pub fn tags(doc: &[u8]) -> Option<Vec<DocTag>> {
     Some(p.tags.iter().map(|tag| p.doc_tag(tag)).collect())
 }
 
+/// The unions in the types of the valid tags of a doc comment, outer ones first.
+pub fn unions(doc: &[u8]) -> Vec<DocType> {
+    let tokens = lex(doc);
+    let Some(p) = parse(doc, &tokens) else {
+        return Vec::new();
+    };
+    let unions = p.lists.iter().filter(|(t, _)| t.kind == TypeKind::Union);
+    let mut unions: Vec<DocType> = unions.map(|&(t, _)| p.doc_type(t)).collect();
+    unions.sort_by_key(|t| (t.range.start, usize::MAX - t.range.end));
+    unions
+}
+
 fn parse<'a>(doc: &'a [u8], tokens: &'a [Token]) -> Option<Parser<'a>> {
     let mut p = Parser {
         doc,

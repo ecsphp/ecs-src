@@ -31,23 +31,30 @@ With a config, only the rules it lists run. It is blink's format, but any key ot
 {"rules": ["PhpCsFixer\\Fixer\\Strict\\StrictComparisonFixer"]}
 ```
 
-Without one, all rules run except the risky ones, which can change what code does.
+Without one, all rules run except the risky ones, which can change what code does, and those that undo another rule, like `DisallowShortArraySyntaxSniff`.
 
 ## Ported fixers
 
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\DisallowLongArraySyntaxSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\DisallowShortArraySyntaxSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Classes\OpeningBraceSameLineSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\ControlStructures\InlineControlStructureSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\EndFileNewlineSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\EndFileNoNewlineSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Files\LineEndingsSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\DisallowMultipleStatementsSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceAfterCastSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceAfterNotSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceBeforeCastSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Functions\FunctionCallArgumentSpacingSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Functions\OpeningFunctionBraceBsdAllmanSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\Functions\OpeningFunctionBraceKernighanRitchieSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\DisallowShortOpenTagSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseConstantSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseKeywordSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\LowerCaseTypeSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\UpperCaseConstantSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\ArbitraryParenthesesSpacingSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowTabIndentSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\GotoTargetSpacingSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\HereNowdocIdentifierSpacingSniff`
@@ -65,6 +72,7 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Functions\NullableTypeDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Functions\ReturnTypeDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Keywords\ShortFormTypeKeywordsSniff`
+- `PHP_CodeSniffer\Standards\PSR12\Sniffs\Operators\OperatorSpacingSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Traits\UseDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\PropertyDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR2\Sniffs\ControlStructures\SwitchDeclarationSniff`
@@ -77,10 +85,13 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayBracketSpacingSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\LowercaseClassKeywordsSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\SelfMemberReferenceSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\ClosingDeclarationCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\DocCommentAlignmentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\InlineCommentSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\LongConditionClosingCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\PostStatementCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ElseIfDeclarationSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ForEachLoopDeclarationSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ForLoopDeclarationSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\InlineIfDeclarationSniff`
@@ -91,8 +102,11 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\EchoedStringsSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\CastSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\FunctionClosingBraceSpaceSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\FunctionOpeningBraceSpaceSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\LogicalOperatorSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\ObjectOperatorSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\OperatorSpacingSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\ScopeKeywordSpacingSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\SemicolonSpacingSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\SuperfluousWhitespaceSniff`
@@ -228,6 +242,7 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer`
 - `PhpCsFixer\Fixer\Import\NoUnneededImportAliasFixer`
 - `PhpCsFixer\Fixer\Import\NoUnusedImportsFixer`
+- `PhpCsFixer\Fixer\Import\OrderedImportsFixer`
 - `PhpCsFixer\Fixer\Import\SingleImportPerStatementFixer`
 - `PhpCsFixer\Fixer\Import\SingleLineAfterImportsFixer`
 - `PhpCsFixer\Fixer\LanguageConstruct\ClassKeywordFixer`
@@ -395,6 +410,7 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `SlevomatCodingStandard\Sniffs\Classes\DisallowMultiConstantDefinitionSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\DisallowMultiPropertyDefinitionSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\DisallowStringExpressionPropertyFetchSniff`
+- `SlevomatCodingStandard\Sniffs\Classes\EmptyLinesAroundClassBracesSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\EnumCaseSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\MethodSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\ModernClassNameReferenceSniff`
@@ -408,33 +424,43 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `SlevomatCodingStandard\Sniffs\Classes\RequireSelfReferenceSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\TraitUseDeclarationSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\TraitUseOrderSniff`
+- `SlevomatCodingStandard\Sniffs\Classes\TraitUseSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\UselessLateStaticBindingSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\AnnotationNameSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\DisallowCommentAfterCodeSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\DisallowOneLinePropertyDocCommentSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\EmptyCommentSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\InlineDocCommentDeclarationSniff`
+- `SlevomatCodingStandard\Sniffs\Commenting\RequireOneLineDocCommentSniff`
+- `SlevomatCodingStandard\Sniffs\Commenting\RequireOneLinePropertyDocCommentSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\ThrowsAnnotationsOrderSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\UselessFunctionDocCommentSniff`
 - `SlevomatCodingStandard\Sniffs\Commenting\UselessInheritDocCommentSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\BlockControlStructureSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\DisallowContinueWithoutIntegerOperandInSwitchSniff`
+- `SlevomatCodingStandard\Sniffs\ControlStructures\DisallowShortTernaryOperatorSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\DisallowTrailingMultiLineTernaryOperatorSniff`
+- `SlevomatCodingStandard\Sniffs\ControlStructures\DisallowYodaComparisonSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\JumpStatementsSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\LanguageConstructWithParenthesesSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\NewWithParenthesesSniff`
+- `SlevomatCodingStandard\Sniffs\ControlStructures\NewWithoutParenthesesSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\RequireMultiLineConditionSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\RequireNullCoalesceEqualOperatorSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\RequireNullCoalesceOperatorSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\RequireNullSafeObjectOperatorSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\RequireShortTernaryOperatorSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\RequireTernaryOperatorSniff`
+- `SlevomatCodingStandard\Sniffs\ControlStructures\RequireYodaComparisonSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\UselessIfConditionWithReturnSniff`
 - `SlevomatCodingStandard\Sniffs\ControlStructures\UselessTernaryOperatorSniff`
 - `SlevomatCodingStandard\Sniffs\Exceptions\CatchExceptionsOrderSniff`
 - `SlevomatCodingStandard\Sniffs\Exceptions\ReferenceThrowableOnlySniff`
 - `SlevomatCodingStandard\Sniffs\Exceptions\RequireNonCapturingCatchSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\ArrowFunctionDeclarationSniff`
+- `SlevomatCodingStandard\Sniffs\Functions\DisallowTrailingCommaInCallSniff`
+- `SlevomatCodingStandard\Sniffs\Functions\DisallowTrailingCommaInClosureUseSniff`
+- `SlevomatCodingStandard\Sniffs\Functions\DisallowTrailingCommaInDeclarationSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\NamedArgumentSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\RequireArrowFunctionSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\RequireTrailingCommaInCallSniff`
@@ -448,7 +474,9 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `SlevomatCodingStandard\Sniffs\Namespaces\NamespaceSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\UseDoesNotStartWithBackslashSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\UseFromSameNamespaceSniff`
+- `SlevomatCodingStandard\Sniffs\Namespaces\UseSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\UselessAliasSniff`
+- `SlevomatCodingStandard\Sniffs\Numbers\DisallowNumericLiteralSeparatorSniff`
 - `SlevomatCodingStandard\Sniffs\Operators\DisallowEqualOperatorsSniff`
 - `SlevomatCodingStandard\Sniffs\Operators\NegationOperatorSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Operators\RequireCombinedAssignmentOperatorSniff`
@@ -462,12 +490,14 @@ Without one, all rules run except the risky ones, which can change what code doe
 - `SlevomatCodingStandard\Sniffs\PHP\UselessSemicolonSniff`
 - `SlevomatCodingStandard\Sniffs\TypeHints\DisallowArrayTypeHintSyntaxSniff`
 - `SlevomatCodingStandard\Sniffs\TypeHints\LongTypeHintsSniff`
+- `SlevomatCodingStandard\Sniffs\TypeHints\NullTypeHintOnLastPositionSniff`
 - `SlevomatCodingStandard\Sniffs\TypeHints\NullableTypeForNullDefaultValueSniff`
 - `SlevomatCodingStandard\Sniffs\TypeHints\ParameterTypeHintSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\TypeHints\RequireTrailingCommaInArrayShapeSniff`
 - `SlevomatCodingStandard\Sniffs\TypeHints\ReturnTypeHintSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\TypeHints\UselessConstantTypeHintSniff`
 - `SlevomatCodingStandard\Sniffs\Variables\UselessVariableSniff`
+- `SlevomatCodingStandard\Sniffs\Whitespaces\DuplicateSpacesSniff`
 - `Symplify\CodingStandard\Fixer\Annotation\RemoveEventSubscriberDescriptionFixer`
 - `Symplify\CodingStandard\Fixer\Annotation\RemoveMethodNameDuplicateDescriptionFixer`
 - `Symplify\CodingStandard\Fixer\Annotation\RemovePHPStormAnnotationFixer`
@@ -506,7 +536,7 @@ Without one, all rules run except the risky ones, which can change what code doe
 ## Adding a fixer
 
 1. Port the blink rule from `blink/internal/fixer/rules/` to `src/rules/<name>.rs`, implementing `Fixer` with the priority from blink's `priorities.go`.
-2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true.
+2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true. If it undoes what a default rule does, let `is_opposite` return true.
 3. Run `bin/blink-cases.sh` (needs `go` and `jq`): it adds every source in blink's tests for the rule, with blink's result, to `tests/blink_cases.rs`.
 4. Extend the mutation in `bin/parity.sh` so the rule has work to do.
 

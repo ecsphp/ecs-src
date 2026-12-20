@@ -46,15 +46,15 @@ impl Fixer for BlankLineBetweenImportGroups {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum ImportKind {
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum ImportKind {
     Class,
     Function,
     Const,
 }
 
 /// The ";" and kind of the import at i; None for a group, closure or trait use.
-fn import(s: &Stream, i: usize) -> Option<(usize, ImportKind)> {
+pub(super) fn import(s: &Stream, i: usize) -> Option<(usize, ImportKind)> {
     if !s.is_keyword(Some(i), b"use") || s.in_class_like_body(i) {
         return None;
     }
