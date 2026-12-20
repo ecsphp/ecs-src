@@ -445,6 +445,7 @@ mod single_quote;
 mod single_space_around_construct;
 mod single_trait_insert_per_statement;
 mod slevomat_alphabetically_sorted_by_keys;
+mod slevomat_alphabetically_sorted_uses;
 mod slevomat_annotation_name;
 mod slevomat_array_access;
 mod slevomat_assignment_in_condition;
@@ -455,6 +456,7 @@ mod slevomat_catch_exceptions_order;
 mod slevomat_class_keyword_order;
 mod slevomat_class_structure;
 mod slevomat_dead_catch;
+mod slevomat_declare_strict_types;
 mod slevomat_disallow_array_type_hint_syntax;
 mod slevomat_disallow_attributes_joining;
 mod slevomat_disallow_comment_after_code;
@@ -471,6 +473,7 @@ mod slevomat_disallow_trailing_comma_in_closure_use;
 mod slevomat_disallow_trailing_comma_in_declaration;
 mod slevomat_disallow_yoda_comparison;
 mod slevomat_duplicate_spaces;
+mod slevomat_early_exit;
 mod slevomat_empty_comment;
 mod slevomat_empty_lines_around_class_braces;
 mod slevomat_enum_case_spacing;
@@ -496,8 +499,10 @@ mod slevomat_require_abstract_or_final;
 mod slevomat_require_arrow_function;
 mod slevomat_require_attribute_after_doc_comment;
 mod slevomat_require_constructor_property_promotion;
+mod slevomat_require_multi_line_call;
 mod slevomat_require_multi_line_condition;
 mod slevomat_require_multi_line_method_signature;
+mod slevomat_require_multi_line_ternary_operator;
 mod slevomat_require_non_capturing_catch;
 mod slevomat_require_nowdoc;
 mod slevomat_require_null_safe_object_operator;
@@ -505,6 +510,9 @@ mod slevomat_require_one_line_doc_comment;
 mod slevomat_require_one_line_property_doc_comment;
 mod slevomat_require_self_reference;
 mod slevomat_require_short_ternary_operator;
+mod slevomat_require_single_line_call;
+mod slevomat_require_single_line_condition;
+mod slevomat_require_single_line_method_signature;
 mod slevomat_require_ternary_operator;
 mod slevomat_require_trailing_comma_in_array_shape;
 mod slevomat_require_trailing_comma_in_call;
@@ -1059,6 +1067,7 @@ pub use single_quote::SingleQuote;
 pub use single_space_around_construct::SingleSpaceAroundConstruct;
 pub use single_trait_insert_per_statement::SingleTraitInsertPerStatement;
 pub use slevomat_alphabetically_sorted_by_keys::AlphabeticallySortedByKeys;
+pub use slevomat_alphabetically_sorted_uses::AlphabeticallySortedUses;
 pub use slevomat_annotation_name::AnnotationName;
 pub use slevomat_array_access::ArrayAccess;
 pub use slevomat_assignment_in_condition::SlevomatAssignmentInCondition;
@@ -1069,6 +1078,7 @@ pub use slevomat_catch_exceptions_order::CatchExceptionsOrder;
 pub use slevomat_class_keyword_order::ClassKeywordOrder;
 pub use slevomat_class_structure::ClassStructure;
 pub use slevomat_dead_catch::DeadCatch;
+pub use slevomat_declare_strict_types::DeclareStrictTypesSniff;
 pub use slevomat_disallow_array_type_hint_syntax::DisallowArrayTypeHintSyntax;
 pub use slevomat_disallow_attributes_joining::DisallowAttributesJoining;
 pub use slevomat_disallow_comment_after_code::DisallowCommentAfterCode;
@@ -1085,6 +1095,7 @@ pub use slevomat_disallow_trailing_comma_in_closure_use::DisallowTrailingCommaIn
 pub use slevomat_disallow_trailing_comma_in_declaration::DisallowTrailingCommaInDeclaration;
 pub use slevomat_disallow_yoda_comparison::DisallowYodaComparison;
 pub use slevomat_duplicate_spaces::DuplicateSpaces;
+pub use slevomat_early_exit::EarlyExit;
 pub use slevomat_empty_comment::EmptyComment;
 pub use slevomat_empty_lines_around_class_braces::EmptyLinesAroundClassBraces;
 pub use slevomat_enum_case_spacing::EnumCaseSpacing;
@@ -1110,8 +1121,10 @@ pub use slevomat_require_abstract_or_final::RequireAbstractOrFinal;
 pub use slevomat_require_arrow_function::RequireArrowFunction;
 pub use slevomat_require_attribute_after_doc_comment::RequireAttributeAfterDocComment;
 pub use slevomat_require_constructor_property_promotion::RequireConstructorPropertyPromotion;
+pub use slevomat_require_multi_line_call::RequireMultiLineCall;
 pub use slevomat_require_multi_line_condition::RequireMultiLineCondition;
 pub use slevomat_require_multi_line_method_signature::RequireMultiLineMethodSignature;
+pub use slevomat_require_multi_line_ternary_operator::RequireMultiLineTernaryOperator;
 pub use slevomat_require_non_capturing_catch::RequireNonCapturingCatch;
 pub use slevomat_require_nowdoc::RequireNowdoc;
 pub use slevomat_require_null_safe_object_operator::RequireNullSafeObjectOperator;
@@ -1119,6 +1132,9 @@ pub use slevomat_require_one_line_doc_comment::RequireOneLineDocComment;
 pub use slevomat_require_one_line_property_doc_comment::RequireOneLinePropertyDocComment;
 pub use slevomat_require_self_reference::RequireSelfReference;
 pub use slevomat_require_short_ternary_operator::RequireShortTernaryOperator;
+pub use slevomat_require_single_line_call::RequireSingleLineCall;
+pub use slevomat_require_single_line_condition::RequireSingleLineCondition;
+pub use slevomat_require_single_line_method_signature::RequireSingleLineMethodSignature;
 pub use slevomat_require_ternary_operator::RequireTernaryOperator;
 pub use slevomat_require_trailing_comma_in_array_shape::RequireTrailingCommaInArrayShape;
 pub use slevomat_require_trailing_comma_in_call::RequireTrailingCommaInCall;
@@ -1678,6 +1694,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SingleSpaceAroundConstruct),
         Box::new(SingleTraitInsertPerStatement),
         Box::new(AlphabeticallySortedByKeys),
+        Box::new(AlphabeticallySortedUses),
         Box::new(AnnotationName),
         Box::new(ArrayAccess),
         Box::new(SlevomatAssignmentInCondition),
@@ -1688,6 +1705,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ClassKeywordOrder),
         Box::new(ClassStructure),
         Box::new(DeadCatch),
+        Box::new(DeclareStrictTypesSniff),
         Box::new(DisallowArrayTypeHintSyntax),
         Box::new(DisallowAttributesJoining),
         Box::new(DisallowCommentAfterCode),
@@ -1704,6 +1722,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DisallowTrailingCommaInDeclaration),
         Box::new(DisallowYodaComparison),
         Box::new(DuplicateSpaces),
+        Box::new(EarlyExit),
         Box::new(EmptyComment),
         Box::new(EmptyLinesAroundClassBraces),
         Box::new(EnumCaseSpacing),
@@ -1729,8 +1748,10 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RequireArrowFunction),
         Box::new(RequireAttributeAfterDocComment),
         Box::new(RequireConstructorPropertyPromotion),
+        Box::new(RequireMultiLineCall),
         Box::new(RequireMultiLineCondition),
         Box::new(RequireMultiLineMethodSignature),
+        Box::new(RequireMultiLineTernaryOperator),
         Box::new(RequireNonCapturingCatch),
         Box::new(RequireNowdoc),
         Box::new(RequireNullSafeObjectOperator),
@@ -1738,6 +1759,9 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RequireOneLinePropertyDocComment),
         Box::new(RequireSelfReference),
         Box::new(RequireShortTernaryOperator),
+        Box::new(RequireSingleLineCall),
+        Box::new(RequireSingleLineCondition),
+        Box::new(RequireSingleLineMethodSignature),
         Box::new(RequireTernaryOperator),
         Box::new(RequireTrailingCommaInArrayShape),
         Box::new(RequireTrailingCommaInCall),

@@ -501,7 +501,9 @@ fn halt_compiler_data_is_left_alone() {
     let src = "<?php\n\n$a = 1;\n__halt_compiler();\nSTRLEN('x'); if ($a) { echo 1 ; }\n";
     for f in all() {
         let (got, _) = apply(f.as_ref(), src);
-        assert_eq!(got, src, "{}", f.name());
+        // DeclareStrictTypes adds its declare at the top
+        let data = |v: &str| v.split_once("__halt_compiler();").unwrap().1.to_string();
+        assert_eq!(data(&got), data(src), "{}", f.name());
     }
 }
 

@@ -233,11 +233,16 @@ rules_with '^impl ReportOnly' > "$work/reports.txt"
 # ArrayDeclaration: blink writes a second comma behind the one of a heredoc
 # FullyQualifiedExceptions, ReferenceUsedNamesOnly: blink writes the name over the whole
 # string or heredoc it is from, or over "#["
+# EarlyExit: with UselessParentheses, blink turns "!($a & 1 !== 0)" into "!$a & 1 !== 0";
+# with the opposite rules, it writes "} else continue;" over the code
+# DeclareStrictTypes: blink writes the declare behind HTML or a byte order mark,
+# where PHP fails
+# RequireMultiLineCall: blink indents empty lines and tabs the text of strings
 # PsrAutoloading: blink writes "class function" in function.php
 # ClosingDeclarationComment, TraitUseSpacing, UseSpacing: blink deletes the code or the
 # comments next to what they change
 "$root/rust/target/release/ecs-rust" list-checkers \
-    | grep -vE '(ArrayDeclarationSniff|FullyQualifiedExceptionsSniff|PsrAutoloadingFixer|ReferenceUsedNamesOnlySniff|ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|ArrayIndentSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
+    | grep -vE '(ArrayDeclarationSniff|DeclareStrictTypesSniff|EarlyExitSniff|RequireMultiLineCallSniff|FullyQualifiedExceptionsSniff|PsrAutoloadingFixer|ReferenceUsedNamesOnlySniff|ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|ArrayIndentSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
     | grep -vxFf "$work/reports.txt" | sort > "$work/rules.txt"
 
 failed=0
