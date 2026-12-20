@@ -92,7 +92,7 @@ fn sort_arrays(s: &mut Stream) -> bool {
         return false;
     }
     out.extend_from_slice(&file.source[from..]);
-    *s = Stream::from_source(&out);
+    s.reload(&out);
     true
 }
 

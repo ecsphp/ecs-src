@@ -103,6 +103,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\HereNowdocIdentifierSpacingSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\IncrementDecrementSpacingSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\LanguageConstructSpacingSniff`
+- `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\ScopeIndentSniff`
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\SpreadOperatorSpacingAfterSniff`
 - `PHP_CodeSniffer\Standards\PEAR\Sniffs\Classes\ClassDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PEAR\Sniffs\Commenting\ClassCommentSniff`
@@ -121,6 +122,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `PHP_CodeSniffer\Standards\PEAR\Sniffs\NamingConventions\ValidVariableNameSniff`
 - `PHP_CodeSniffer\Standards\PEAR\Sniffs\WhiteSpace\ObjectOperatorIndentSniff`
 - `PHP_CodeSniffer\Standards\PEAR\Sniffs\WhiteSpace\ScopeClosingBraceSniff`
+- `PHP_CodeSniffer\Standards\PEAR\Sniffs\WhiteSpace\ScopeIndentSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\AnonClassDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\ClassInstantiationSniff`
 - `PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\ClosingBraceSniff`
@@ -151,6 +153,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `PHP_CodeSniffer\Standards\PSR2\Sniffs\Namespaces\NamespaceDeclarationSniff`
 - `PHP_CodeSniffer\Standards\PSR2\Sniffs\Namespaces\UseDeclarationSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayBracketSpacingSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayDeclarationSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\ClassDeclarationSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\ClassFileNameSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\LowercaseClassKeywordsSniff`
@@ -248,6 +251,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `PhpCsFixer\Fixer\Basic\NonPrintableCharacterFixer`
 - `PhpCsFixer\Fixer\Basic\NumericLiteralSeparatorFixer`
 - `PhpCsFixer\Fixer\Basic\OctalNotationFixer`
+- `PhpCsFixer\Fixer\Basic\PsrAutoloadingFixer`
 - `PhpCsFixer\Fixer\Basic\SingleLineEmptyBodyFixer`
 - `PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer`
 - `PhpCsFixer\Fixer\Casing\ConstantCaseFixer`
@@ -513,6 +517,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\ClassKeywordOrderSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\ClassMemberSpacingSniff`
+- `SlevomatCodingStandard\Sniffs\Classes\ClassStructureSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\ConstantSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\DisallowLateStaticBindingForConstantsSniff`
 - `SlevomatCodingStandard\Sniffs\Classes\DisallowMultiConstantDefinitionSniff`
@@ -579,10 +584,13 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `SlevomatCodingStandard\Sniffs\Functions\StaticClosureSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\UnusedInheritedVariablePassedToClosureSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\UselessParameterDefaultValueSniff`
+- `SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedExceptionsSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedGlobalConstantsSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedGlobalFunctionsSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\NamespaceDeclarationSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\NamespaceSpacingSniff`
+- `SlevomatCodingStandard\Sniffs\Namespaces\ReferenceUsedNamesOnlySniff`
+- `SlevomatCodingStandard\Sniffs\Namespaces\UnusedUsesSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\UseDoesNotStartWithBackslashSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\UseFromSameNamespaceSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\UseSpacingSniff`

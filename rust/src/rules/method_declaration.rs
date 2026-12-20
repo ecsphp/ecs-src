@@ -23,7 +23,7 @@ impl Fixer for MethodDeclaration {
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         while fix_all(s) {
-            *s = Stream::from_source(&s.render());
+            s.reload(&s.render());
             changed = true;
         }
         changed

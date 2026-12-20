@@ -26,7 +26,7 @@ impl Fixer for DisallowTabIndentSniff {
         let mut changed = false;
         // PHP_CodeSniffer lexes the file again after each pass
         while expand_all_tabs(s) {
-            *s = Stream::from_source(&s.render());
+            s.reload(&s.render());
             changed = true;
         }
         changed

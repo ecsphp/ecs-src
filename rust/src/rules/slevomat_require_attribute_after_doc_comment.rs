@@ -23,7 +23,7 @@ impl Fixer for RequireAttributeAfterDocComment {
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         while let Some(source) = with_moved_comment(s) {
-            *s = Stream::from_source(&source);
+            s.reload(&source);
             changed = true;
         }
         changed

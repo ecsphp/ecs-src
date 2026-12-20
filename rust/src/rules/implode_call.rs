@@ -52,7 +52,9 @@ impl Fixer for ImplodeCall {
             if pieces.iter().any(|t| t.value.is_empty()) {
                 // PHP-CS-Fixer fails on nested calls, and ECS skips the file
                 if let Some(original) = original {
+                    let path = s.path.take();
                     *s = Stream::new(original);
+                    s.path = path;
                 }
                 return false;
             }

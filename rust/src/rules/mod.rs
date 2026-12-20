@@ -4,6 +4,7 @@ mod align_multiline_comment;
 mod anon_class_declaration_sniff;
 mod arbitrary_parentheses_spacing_sniff;
 mod array_bracket_spacing_sniff;
+mod array_declaration_sniff;
 mod array_indent_sniff;
 mod array_indentation;
 mod array_list_item_newline;
@@ -312,6 +313,7 @@ mod pear_function_call_signature_sniff;
 mod pear_function_comment_sniff;
 mod pear_function_declaration_sniff;
 mod pear_scope_closing_brace_sniff;
+mod pear_scope_indent_sniff;
 mod pear_valid_class_name_sniff;
 mod pear_valid_function_name_sniff;
 mod pear_valid_variable_name_sniff;
@@ -390,6 +392,7 @@ mod psr2_control_structure_spacing_sniff;
 mod psr2_end_file_newline_sniff;
 mod psr2_function_call_signature_sniff;
 mod psr2_switch_declaration;
+mod psr_autoloading;
 mod random_api_migration;
 mod regular_callable_call;
 mod remove_dead_param;
@@ -414,6 +417,7 @@ mod return_type_declaration;
 mod return_type_declaration_sniff;
 mod return_type_hint_spacing;
 mod sapi_usage_sniff;
+mod scope_indent_sniff;
 mod scope_keyword_spacing_sniff;
 mod self_accessor;
 mod self_member_reference;
@@ -449,6 +453,7 @@ mod slevomat_backed_enum_type_spacing;
 mod slevomat_block_control_structure_spacing;
 mod slevomat_catch_exceptions_order;
 mod slevomat_class_keyword_order;
+mod slevomat_class_structure;
 mod slevomat_dead_catch;
 mod slevomat_disallow_array_type_hint_syntax;
 mod slevomat_disallow_attributes_joining;
@@ -469,6 +474,7 @@ mod slevomat_duplicate_spaces;
 mod slevomat_empty_comment;
 mod slevomat_empty_lines_around_class_braces;
 mod slevomat_enum_case_spacing;
+mod slevomat_fully_qualified_exceptions;
 mod slevomat_fully_qualified_global_constants;
 mod slevomat_fully_qualified_global_functions;
 mod slevomat_inline_doc_comment_declaration;
@@ -485,6 +491,7 @@ mod slevomat_property_declaration;
 mod slevomat_readonly_class;
 mod slevomat_reference_spacing;
 mod slevomat_reference_throwable_only;
+mod slevomat_reference_used_names_only;
 mod slevomat_require_abstract_or_final;
 mod slevomat_require_arrow_function;
 mod slevomat_require_attribute_after_doc_comment;
@@ -511,6 +518,7 @@ mod slevomat_trait_use_declaration;
 mod slevomat_trait_use_order;
 mod slevomat_trait_use_spacing;
 mod slevomat_type_cast;
+mod slevomat_unused_uses;
 mod slevomat_use_does_not_start_with_backslash;
 mod slevomat_use_from_same_namespace;
 mod slevomat_use_spacing;
@@ -607,6 +615,7 @@ pub use align_multiline_comment::AlignMultilineComment;
 pub use anon_class_declaration_sniff::AnonClassDeclarationSniff;
 pub use arbitrary_parentheses_spacing_sniff::ArbitraryParenthesesSpacingSniff;
 pub use array_bracket_spacing_sniff::ArrayBracketSpacingSniff;
+pub use array_declaration_sniff::ArrayDeclarationSniff;
 pub use array_indent_sniff::ArrayIndentSniff;
 pub use array_indentation::ArrayIndentation;
 pub use array_list_item_newline::ArrayListItemNewline;
@@ -918,6 +927,7 @@ pub use pear_function_call_signature_sniff::PearFunctionCallSignatureSniff;
 pub use pear_function_comment_sniff::PearFunctionCommentSniff;
 pub use pear_function_declaration_sniff::PearFunctionDeclarationSniff;
 pub use pear_scope_closing_brace_sniff::PearScopeClosingBraceSniff;
+pub use pear_scope_indent_sniff::PearScopeIndentSniff;
 pub use pear_valid_class_name_sniff::PearValidClassNameSniff;
 pub use pear_valid_function_name_sniff::PearValidFunctionNameSniff;
 pub use pear_valid_variable_name_sniff::PearValidVariableNameSniff;
@@ -986,6 +996,7 @@ pub use pow_to_exponentiation::PowToExponentiation;
 pub use property_declaration::PropertyDeclaration;
 pub use property_spacing::PropertySpacing;
 pub use protected_to_private::ProtectedToPrivate;
+pub use psr_autoloading::PsrAutoloading;
 pub use psr1_class_declaration_sniff::Psr1ClassDeclarationSniff;
 pub use psr2_class_declaration_sniff::Psr2ClassDeclarationSniff;
 pub use psr2_closing_tag_sniff::Psr2ClosingTagSniff;
@@ -1020,6 +1031,7 @@ pub use return_type_declaration::ReturnTypeDeclaration;
 pub use return_type_declaration_sniff::ReturnTypeDeclarationSniff;
 pub use return_type_hint_spacing::ReturnTypeHintSpacing;
 pub use sapi_usage_sniff::SAPIUsageSniff;
+pub use scope_indent_sniff::ScopeIndentSniff;
 pub use scope_keyword_spacing_sniff::ScopeKeywordSpacingSniff;
 pub use self_accessor::SelfAccessor;
 pub use self_member_reference::SelfMemberReference;
@@ -1055,6 +1067,7 @@ pub use slevomat_backed_enum_type_spacing::BackedEnumTypeSpacing;
 pub use slevomat_block_control_structure_spacing::BlockControlStructureSpacing;
 pub use slevomat_catch_exceptions_order::CatchExceptionsOrder;
 pub use slevomat_class_keyword_order::ClassKeywordOrder;
+pub use slevomat_class_structure::ClassStructure;
 pub use slevomat_dead_catch::DeadCatch;
 pub use slevomat_disallow_array_type_hint_syntax::DisallowArrayTypeHintSyntax;
 pub use slevomat_disallow_attributes_joining::DisallowAttributesJoining;
@@ -1075,6 +1088,7 @@ pub use slevomat_duplicate_spaces::DuplicateSpaces;
 pub use slevomat_empty_comment::EmptyComment;
 pub use slevomat_empty_lines_around_class_braces::EmptyLinesAroundClassBraces;
 pub use slevomat_enum_case_spacing::EnumCaseSpacing;
+pub use slevomat_fully_qualified_exceptions::FullyQualifiedExceptions;
 pub use slevomat_fully_qualified_global_constants::FullyQualifiedGlobalConstants;
 pub use slevomat_fully_qualified_global_functions::FullyQualifiedGlobalFunctions;
 pub use slevomat_inline_doc_comment_declaration::InlineDocCommentDeclaration;
@@ -1091,6 +1105,7 @@ pub use slevomat_property_declaration::SlevomatPropertyDeclaration;
 pub use slevomat_readonly_class::ReadonlyClass;
 pub use slevomat_reference_spacing::ReferenceSpacing;
 pub use slevomat_reference_throwable_only::ReferenceThrowableOnly;
+pub use slevomat_reference_used_names_only::ReferenceUsedNamesOnly;
 pub use slevomat_require_abstract_or_final::RequireAbstractOrFinal;
 pub use slevomat_require_arrow_function::RequireArrowFunction;
 pub use slevomat_require_attribute_after_doc_comment::RequireAttributeAfterDocComment;
@@ -1117,6 +1132,7 @@ pub use slevomat_trait_use_declaration::SlevomatTraitUseDeclaration;
 pub use slevomat_trait_use_order::TraitUseOrder;
 pub use slevomat_trait_use_spacing::TraitUseSpacing;
 pub use slevomat_type_cast::TypeCast;
+pub use slevomat_unused_uses::UnusedUses;
 pub use slevomat_use_does_not_start_with_backslash::UseDoesNotStartWithBackslash;
 pub use slevomat_use_from_same_namespace::UseFromSameNamespace;
 pub use slevomat_use_spacing::UseSpacing;
@@ -1221,6 +1237,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(AnonClassDeclarationSniff),
         Box::new(ArbitraryParenthesesSpacingSniff),
         Box::new(ArrayBracketSpacingSniff),
+        Box::new(ArrayDeclarationSniff),
         Box::new(ArrayIndentSniff),
         Box::new(ArrayIndentation),
         Box::new(ArrayListItemNewline),
@@ -1529,6 +1546,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PearFunctionCommentSniff),
         Box::new(PearFunctionDeclarationSniff),
         Box::new(PearScopeClosingBraceSniff),
+        Box::new(PearScopeIndentSniff),
         Box::new(PearValidClassNameSniff),
         Box::new(PearValidFunctionNameSniff),
         Box::new(PearValidVariableNameSniff),
@@ -1607,6 +1625,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(Psr2EndFileNewlineSniff),
         Box::new(Psr2FunctionCallSignatureSniff),
         Box::new(Psr2SwitchDeclaration),
+        Box::new(PsrAutoloading),
         Box::new(RandomApiMigration),
         Box::new(RegularCallableCall),
         Box::new(RemoveDeadParam),
@@ -1631,6 +1650,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ReturnTypeDeclarationSniff),
         Box::new(ReturnTypeHintSpacing),
         Box::new(SAPIUsageSniff),
+        Box::new(ScopeIndentSniff),
         Box::new(ScopeKeywordSpacingSniff),
         Box::new(SelfAccessor),
         Box::new(SelfMemberReference),
@@ -1666,6 +1686,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(BlockControlStructureSpacing),
         Box::new(CatchExceptionsOrder),
         Box::new(ClassKeywordOrder),
+        Box::new(ClassStructure),
         Box::new(DeadCatch),
         Box::new(DisallowArrayTypeHintSyntax),
         Box::new(DisallowAttributesJoining),
@@ -1686,6 +1707,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(EmptyComment),
         Box::new(EmptyLinesAroundClassBraces),
         Box::new(EnumCaseSpacing),
+        Box::new(FullyQualifiedExceptions),
         Box::new(FullyQualifiedGlobalConstants),
         Box::new(FullyQualifiedGlobalFunctions),
         Box::new(InlineDocCommentDeclaration),
@@ -1702,6 +1724,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ReadonlyClass),
         Box::new(ReferenceSpacing),
         Box::new(ReferenceThrowableOnly),
+        Box::new(ReferenceUsedNamesOnly),
         Box::new(RequireAbstractOrFinal),
         Box::new(RequireArrowFunction),
         Box::new(RequireAttributeAfterDocComment),
@@ -1728,6 +1751,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(TraitUseOrder),
         Box::new(TraitUseSpacing),
         Box::new(TypeCast),
+        Box::new(UnusedUses),
         Box::new(UseDoesNotStartWithBackslash),
         Box::new(UseFromSameNamespace),
         Box::new(UseSpacing),

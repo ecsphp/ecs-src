@@ -40,7 +40,7 @@ impl Fixer for LineEndingsSniff {
             out.push(b'\n');
             rest = after;
         }
-        *s = Stream::from_source(&out);
+        s.reload(&out);
         true
     }
 }

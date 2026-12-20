@@ -104,7 +104,7 @@ pub fn space() -> Token {
 
 /// Splits the source again, after edits that leave other tokens than the lexer.
 pub fn relex(s: &mut Stream) {
-    *s = Stream::from_source(&s.render());
+    s.reload(&s.render());
 }
 
 /// A T_STRING; PHP has own tokens for magic constants like __DIR__.

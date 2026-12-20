@@ -2,6 +2,7 @@
 //! model. Port of blink's `internal/tokens`.
 
 use std::cell::OnceCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::calls::CallIndex;
@@ -14,6 +15,8 @@ pub const INDENT: &[u8] = b"    ";
 
 pub struct Stream {
     toks: Vec<Token>,
+    /// The file that the source is from.
+    pub path: Option<PathBuf>,
     /// Lets clear_empty_tokens skip the scan when no empty value was written.
     may_have_empty: bool,
     /// Built on demand, every change drops it.
@@ -26,10 +29,18 @@ impl Stream {
     pub fn new(toks: Vec<Token>) -> Self {
         Stream {
             toks,
+            path: None,
             may_have_empty: true,
             call_index: OnceCell::new(),
             phpcs_file: OnceCell::new(),
         }
+    }
+
+    /// Replaces all tokens with those of src, the file stays the same.
+    pub fn reload(&mut self, src: &[u8]) {
+        let path = self.path.take();
+        *self = Stream::from_source(src);
+        self.path = path;
     }
 
     pub fn from_source(src: &[u8]) -> Self {

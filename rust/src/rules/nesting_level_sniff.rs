@@ -10,7 +10,7 @@ impl ReportOnly for NestingLevelSniff {
         r"PHP_CodeSniffer\Standards\Generic\Sniffs\Metrics\NestingLevelSniff";
 
     fn check(&self, f: &PhpcsFile, report: &mut Report) {
-        let levels = PhpcsScopes::levels(f);
+        let levels = PhpcsScopes::level_map(f).levels;
         for i in (0..f.len()).filter(|&i| is_function(f, i)) {
             let scope = f.scopes().scopes[i];
             let (Some(open), Some(close)) = (scope.opener, scope.closer) else {

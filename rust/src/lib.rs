@@ -26,6 +26,7 @@ pub mod phpcs_comments;
 pub mod phpcs_file;
 pub mod phpcs_fixer;
 pub mod phpcs_functions;
+pub mod phpcs_names;
 pub mod phpcs_operators;
 pub mod phpcs_parameters;
 pub mod phpcs_patterns;

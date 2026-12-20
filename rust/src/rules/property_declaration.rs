@@ -27,7 +27,7 @@ impl Fixer for PropertyDeclaration {
             changed = true;
         }
         if changed {
-            *s = Stream::from_source(&s.render());
+            s.reload(&s.render());
         }
         changed
     }
