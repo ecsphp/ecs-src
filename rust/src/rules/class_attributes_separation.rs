@@ -1,0 +1,248 @@
+use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::stream::Stream;
+use crate::token::{Kind, Token};
+
+/// Separates the members of classes with one blank line, but not trait imports.
+pub struct ClassAttributesSeparation;
+
+impl Fixer for ClassAttributesSeparation {
+    fn name(&self) -> &'static str {
+        r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer"
+    }
+
+    fn source_url(&self) -> String {
+        format!("{SOURCE_BASE}ClassNotation/ClassAttributesSeparationFixer.php")
+    }
+
+    fn priority(&self) -> i32 {
+        55
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        let mut changed = false;
+        // from the end, as it adds and removes tokens
+        for i in (0..s.len()).rev() {
+            if !s.is_punct(Some(i), b"{")
+                || !s.brace_owner(i).is_some_and(|owner| s.is_class_like(owner))
+            {
+                continue;
+            }
+            let starts = member_starts(s, i);
+            if let Some(&last) = starts.last() {
+                changed |= fix_gap_after_last(s, last);
+            }
+            // from the end, so that the other starts stay valid
+            for (k, &start) in starts.iter().enumerate().rev() {
+                let (start, is_fixed) = fix_gap_below_doc(s, start);
+                changed |= is_fixed;
+                if k > 0 {
+                    changed |= fix_gap_between(s, starts[k - 1], start);
+                }
+            }
+        }
+        changed
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Member {
+    Const,
+    Method,
+    Property,
+    TraitImport,
+    Case,
+}
+
+/// The first token of each member of the body opened at open.
+fn member_starts(s: &Stream, open: usize) -> Vec<usize> {
+    let mut starts = Vec::new();
+    let Some(close) = s.match_forward(open) else {
+        return starts;
+    };
+    let mut is_start = true;
+    let mut i = open;
+    while i + 1 < close {
+        i += 1;
+        if s.at(i).is_trivia() {
+            continue;
+        }
+        if s.kind(i) == Kind::AttributeStart {
+            i = s.attribute_end(i).unwrap_or(i);
+            continue;
+        }
+        if is_start {
+            starts.push(i);
+            is_start = false;
+        }
+        if s.is_any_punct(Some(i), &[b"{", b"(", b"["]) {
+            is_start = s.is_punct(Some(i), b"{");
+            i = s.match_forward(i).unwrap_or(i);
+        } else if s.is_punct(Some(i), b";") {
+            is_start = true;
+        }
+    }
+    starts
+}
+
+/// The ";" or "}" of the member.
+fn member_end(s: &Stream, start: usize) -> Option<usize> {
+    let mut i = start;
+    while i < s.len() {
+        let at = Some(i);
+        if s.is_any_punct(at, &[b"(", b"["]) {
+            i = s.match_forward(i)?;
+        } else if s.is_punct(at, b"{") {
+            return s.match_forward(i);
+        } else if s.is_punct(at, b";") {
+            return at;
+        } else if s.is_punct(at, b"}") {
+            return None;
+        }
+        i += 1;
+    }
+    None
+}
+
+fn member_kind(s: &Stream, start: usize) -> Option<Member> {
+    let end = member_end(s, start)?;
+    let mut i = start;
+    while s.is_property_modifier(i) || s.is_any_keyword(Some(i), &[b"abstract", b"final"]) {
+        i = s.next_non_whitespace(i)?;
+    }
+    let words: [(&[u8], Member); 4] = [
+        (b"use", Member::TraitImport),
+        (b"const", Member::Const),
+        (b"function", Member::Method),
+        (b"case", Member::Case),
+    ];
+    for (word, member) in words {
+        if s.is_keyword(Some(i), word) {
+            return Some(member);
+        }
+    }
+    while i <= end {
+        if s.kind(i) == Kind::Variable {
+            return Some(Member::Property);
+        }
+        if s.is_any_punct(Some(i), &[b"(", b"[", b"{"]) {
+            i = s.match_forward(i).unwrap_or(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn has_doc_or_attribute_above(s: &Stream, start: usize) -> bool {
+    s.prev_non_whitespace(start)
+        .is_some_and(|p| matches!(s.kind(p), Kind::DocComment | Kind::AttributeEnd))
+}
+
+/// One line break between the member and a docblock or attribute right above it.
+fn fix_gap_below_doc(s: &mut Stream, start: usize) -> (usize, bool) {
+    if !has_doc_or_attribute_above(s, start) || member_kind(s, start).is_none() {
+        return (start, false);
+    }
+    if s.kind(start - 1) != Kind::Whitespace {
+        s.insert_at(start, Token::new(Kind::Whitespace, b"\n"));
+        return (start + 1, true);
+    }
+    (start, set_line_breaks(s, start - 1, 1))
+}
+
+fn fix_gap_between(s: &mut Stream, previous: usize, start: usize) -> bool {
+    let (Some(end), Some(kind)) = (member_end(s, previous), member_kind(s, start)) else {
+        return false;
+    };
+    let space = end + 1;
+    if space >= start || s.kind(space) != Kind::Whitespace || !s.at(space).has_newline() {
+        return false;
+    }
+    if space + 1 < start {
+        return is_attached(s, space + 1, start) && set_line_breaks(s, space, 2);
+    }
+    let is_grouped = kind == Member::TraitImport
+        && member_kind(s, previous) == Some(kind)
+        && !has_doc_or_attribute_above(s, previous);
+    set_line_breaks(s, space, if is_grouped { 1 } else { 2 })
+}
+
+/// Only comments and attributes are in from..member, without a blank line.
+fn is_attached(s: &Stream, from: usize, member: usize) -> bool {
+    let mut i = from;
+    while i < member {
+        match s.kind(i) {
+            Kind::AttributeStart => i = s.attribute_end(i).unwrap_or(i),
+            Kind::Comment | Kind::DocComment => {}
+            Kind::Whitespace => {
+                let breaks = s.at(i).value.iter().filter(|&&c| c == b'\n').count();
+                if breaks > 1 || (breaks == 0 && i + 1 == member) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+        i += 1;
+    }
+    true
+}
+
+/// One line break between the last member and the "}".
+fn fix_gap_after_last(s: &mut Stream, start: usize) -> bool {
+    let (Some(mut end), Some(kind)) = (member_end(s, start), member_kind(s, start)) else {
+        return false;
+    };
+    // a promoted property is the last element for PHP-CS-Fixer, which it skips
+    if kind == Member::Method && promotes_property(s, start, end) {
+        return false;
+    }
+    if !s.tokens()[start + 1..end].iter().any(Token::has_newline) {
+        while end + 1 < s.len()
+            && (s.is_inline_space(end + 1)
+                || (s.kind(end + 1) == Kind::Comment && !s.at(end + 1).has_newline()))
+        {
+            end += 1;
+        }
+        if s.kind(end) == Kind::Whitespace {
+            end -= 1;
+        }
+    }
+    let space = end + 1;
+    space + 1 < s.len()
+        && s.kind(space) == Kind::Whitespace
+        && s.at(space).has_newline()
+        && s.is_punct(Some(space + 1), b"}")
+        && set_line_breaks(s, space, 1)
+}
+
+fn promotes_property(s: &Stream, start: usize, end: usize) -> bool {
+    let function = (start..end).find(|&i| s.is_keyword(Some(i), b"function"));
+    let parameters = function
+        .and_then(|f| s.next_non_whitespace(f))
+        .filter(|&name| s.at(name).value == b"__construct")
+        .and_then(|name| s.next_non_whitespace(name))
+        .and_then(|open| Some((open, s.match_forward(open)?)));
+    parameters.is_some_and(|(open, close)| {
+        (open..close).any(|i| {
+            s.is_property_modifier(i) || s.is_any_keyword(Some(i), &[b"final", b"abstract"])
+        })
+    })
+}
+
+/// Adds line breaks to the space at i, or removes its first ones.
+fn set_line_breaks(s: &mut Stream, i: usize, count: usize) -> bool {
+    let v = &s.at(i).value;
+    let breaks: Vec<usize> = (0..v.len()).filter(|&at| v[at] == b'\n').collect();
+    if breaks.len() == count {
+        return false;
+    }
+    let fixed = if breaks.len() < count {
+        [vec![b'\n'; count - breaks.len()], v.clone()].concat()
+    } else {
+        let surplus = &breaks[..breaks.len() - count];
+        let is_kept =
+            |at: &usize| !surplus.contains(at) && !(v[*at] == b'\r' && surplus.contains(&(at + 1)));
+        (0..v.len()).filter(is_kept).map(|at| v[at]).collect()
+    };
+    s.set_value(i, fixed);
+    true
+}

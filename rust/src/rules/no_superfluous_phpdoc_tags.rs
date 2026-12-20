@@ -1,0 +1,441 @@
+use std::collections::HashMap;
+
+use crate::doc_lines::{has_tag, has_text};
+use crate::docblock::Docblock;
+use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::stream::Stream;
+use crate::symbols::is_reserved_type;
+use crate::tagged_comments::{skip, skip_space, variable_end};
+use crate::text::{is_space, trim_space};
+use crate::token::Kind;
+
+/// Removes @param, @return and @var that say no more than the native type.
+pub struct NoSuperfluousPhpdocTags;
+
+impl Fixer for NoSuperfluousPhpdocTags {
+    fn name(&self) -> &'static str {
+        r"PhpCsFixer\Fixer\Phpdoc\NoSuperfluousPhpdocTagsFixer"
+    }
+
+    fn source_url(&self) -> String {
+        format!("{SOURCE_BASE}Phpdoc/NoSuperfluousPhpdocTagsFixer.php")
+    }
+
+    fn priority(&self) -> i32 {
+        6
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        let mut changed = false;
+        let mut names = Names::default();
+        let mut class_end = None;
+        for i in 0..s.len() {
+            if class_end == Some(i) {
+                names.class = None;
+                class_end = None;
+            }
+            if s.is_keyword(Some(i), b"namespace") {
+                if !s.is_punct(s.next_meaningful(i), b"\\") {
+                    names.enter_namespace(s, i);
+                }
+            } else if s.is_keyword(Some(i), b"use") {
+                if class_end.is_none() {
+                    names.add_imports(s, i);
+                }
+            } else if s.is_class_like(i) {
+                if let Some((name, end)) = class_at(s, i) {
+                    // PHP-CS-Fixer keeps the "self" of a trait
+                    names.class = (!s.is_keyword(Some(i), b"trait")).then_some(name);
+                    class_end = Some(end);
+                }
+            } else if s.kind(i) == Kind::DocComment
+                && let Some(mut doc) = Docblock::parse(&s.at(i).value)
+                && let Some(documented) = documented_at(s, i)
+                && remove_tags(&mut doc, &documented, &names)
+            {
+                let is_empty = doc.is_single_line() && doc.lines.is_empty();
+                let v = if is_empty {
+                    b"/**  */".to_vec()
+                } else {
+                    doc.render()
+                };
+                s.set_value(i, v);
+                changed = true;
+            }
+        }
+        changed
+    }
+}
+
+/// What the doc comment stands before, with native types, empty for none.
+enum Documented {
+    Function {
+        params: HashMap<Vec<u8>, Vec<u8>>,
+        returns: Vec<u8>,
+    },
+    Property(Vec<u8>),
+}
+
+/// What class names mean. All names are lowercase.
+#[derive(Default)]
+struct Names {
+    namespace: Vec<u8>,
+    imports: HashMap<Vec<u8>, Vec<u8>>,
+    class: Option<Vec<u8>>,
+}
+
+impl Names {
+    fn enter_namespace(&mut self, s: &Stream, i: usize) {
+        self.imports.clear();
+        self.namespace = s.tokens()[i + 1..]
+            .iter()
+            .filter(|t| t.kind != Kind::Whitespace)
+            .take_while(|t| t.kind == Kind::Ident || t.is(Kind::Punct, b"\\"))
+            .flat_map(|t| t.value.to_ascii_lowercase())
+            .collect();
+    }
+
+    /// Adds the classes of "use A, B as C;" at i, which is no group.
+    fn add_imports(&mut self, s: &Stream, i: usize) {
+        let first = s.next_non_whitespace(i);
+        if s.is_punct(first, b"(") || s.is_any_keyword(first, &[b"function", b"const"]) {
+            return;
+        }
+        let (mut full, mut short) = (Vec::new(), Vec::new());
+        let mut has_alias = false;
+        for t in &s.tokens()[i + 1..] {
+            match t.value.as_slice() {
+                _ if t.kind == Kind::Whitespace => {}
+                _ if t.kind == Kind::Ident => {
+                    short = t.value.to_ascii_lowercase();
+                    if !has_alias {
+                        full.extend_from_slice(&short);
+                    }
+                }
+                b"\\" => full.push(b'\\'),
+                b"," | b";" => {
+                    let full = std::mem::take(&mut full);
+                    let full = full.strip_prefix(b"\\").unwrap_or(&full).to_vec();
+                    self.imports.insert(std::mem::take(&mut short), full);
+                    has_alias = false;
+                    if t.value == b";" {
+                        return;
+                    }
+                }
+                v if v.eq_ignore_ascii_case(b"as") => has_alias = true,
+                _ => return,
+            }
+        }
+    }
+
+    /// The type in a form that is the same for types that mean the same.
+    fn normalize(&self, ty: &[u8]) -> Vec<Vec<u8>> {
+        let ty = trim_space(ty);
+        let union = ty.strip_prefix(b"?").unwrap_or(ty);
+        let mut members: Vec<Vec<u8>> = union
+            .split(|c| matches!(c, b'|' | b'&'))
+            .filter(|member| !member.is_empty())
+            .map(|member| self.full_name(member))
+            .collect();
+        if ty.starts_with(b"?") {
+            members.push(b"null".to_vec());
+        }
+        members.sort();
+        members
+    }
+
+    fn full_name(&self, ty: &[u8]) -> Vec<u8> {
+        let name = match &self.class {
+            Some(class) if ty == b"self" => class.clone(),
+            _ => ty.to_ascii_lowercase(),
+        };
+        if let Some(full) = self.imports.get(&name) {
+            return full.clone();
+        }
+        if let Some(full) = name.strip_prefix(b"\\") {
+            return full.to_vec();
+        }
+        if self.namespace.is_empty() || is_reserved_type(&name) {
+            return name;
+        }
+        [self.namespace.as_slice(), b"\\", &name].concat()
+    }
+
+    /// The phpdoc type says no more than the native one.
+    fn is_superfluous(&self, ty: &[u8], native: &[u8]) -> bool {
+        if ty.is_empty() {
+            return true;
+        }
+        let union = ty.strip_prefix(b"?").unwrap_or(ty);
+        let lacks_member = union
+            .split(|c| matches!(c, b'|' | b'&'))
+            .any(<[u8]>::is_empty);
+        if lacks_member || ty.iter().any(|c| matches!(c, b'<' | b'{' | b'(')) {
+            return false;
+        }
+        if native.is_empty() {
+            return self.normalize(ty) == [b"mixed".to_vec()];
+        }
+        let native = self.normalize(native);
+        self.normalize(ty) == native || self.normalize(&[ty, b"|null"].concat()) == native
+    }
+}
+
+/// The lowercase name of the class-like at i, and the end of its body.
+fn class_at(s: &Stream, i: usize) -> Option<(Vec<u8>, usize)> {
+    if s.is_punct(s.prev_non_whitespace(i), b"::") {
+        return None;
+    }
+    let name = s
+        .next_non_whitespace(i)
+        .filter(|&name| s.kind(name) == Kind::Ident)?;
+    let open = s
+        .next_punct(name, &[b"{", b";"])
+        .filter(|&open| s.is_punct(Some(open), b"{"))?;
+    Some((
+        s.at(name).value.to_ascii_lowercase(),
+        s.match_forward(open)?,
+    ))
+}
+
+fn documented_at(s: &Stream, doc: usize) -> Option<Documented> {
+    let mut has_modifier = false;
+    let mut i = doc + 1;
+    while i < s.len() {
+        let at = Some(i);
+        match s.kind(i) {
+            Kind::Whitespace | Kind::Comment => {}
+            Kind::AttributeStart => i = s.attribute_end(i)?,
+            Kind::Keyword if s.is_keyword(at, b"function") => return signature(s, i),
+            Kind::Keyword if s.is_any_keyword(at, &[b"const", b"var"]) => return None,
+            Kind::Keyword
+                if s.is_property_modifier(i) || s.is_any_keyword(at, &[b"final", b"abstract"]) =>
+            {
+                let is_visibility = s.is_any_keyword(at, &[b"public", b"protected", b"private"]);
+                if is_visibility && is_constructor_parameter(s, i) {
+                    return None;
+                }
+                has_modifier = true;
+            }
+            Kind::Keyword | Kind::Ident | Kind::Punct => return property(s, i),
+            Kind::Variable if has_modifier => return property(s, i),
+            _ => return None,
+        }
+        i += 1;
+    }
+    None
+}
+
+fn is_constructor_parameter(s: &Stream, i: usize) -> bool {
+    s.enclosing_parameter_list(i)
+        .and_then(|open| s.prev_meaningful(open))
+        .is_some_and(|name| s.at(name).value.eq_ignore_ascii_case(b"__construct"))
+}
+
+fn property(s: &Stream, start: usize) -> Option<Documented> {
+    let mut ty = Vec::new();
+    for i in start..s.len() {
+        match s.kind(i) {
+            Kind::Whitespace | Kind::Comment => {}
+            Kind::Variable => return Some(Documented::Property(ty)),
+            Kind::Ident => ty.extend_from_slice(&s.at(i).value),
+            _ if s.is_keyword(Some(i), b"array")
+                || s.is_any_punct(Some(i), &[b"?", b"|", b"&", b"\\"]) =>
+            {
+                ty.extend_from_slice(&s.at(i).value);
+            }
+            _ => return None,
+        }
+    }
+    None
+}
+
+fn signature(s: &Stream, function: usize) -> Option<Documented> {
+    let mut open = s.next_non_whitespace(function)?;
+    while s.kind(open) != Kind::Punct {
+        open = s.next_non_whitespace(open)?;
+    }
+    if s.is_punct(Some(open), b"&") {
+        open = s.next_non_whitespace(open)?;
+    }
+    if !s.is_punct(Some(open), b"(") {
+        return None;
+    }
+    let close = s.match_forward(open)?;
+    let colon = s
+        .next_non_whitespace(close)
+        .filter(|&colon| s.is_punct(Some(colon), b":"));
+    let mut returns = Vec::new();
+    if let Some(colon) = colon {
+        let end = s.next_punct(colon, &[b"{", b";"]).unwrap_or(s.len());
+        let tokens = s.tokens()[colon + 1..end].iter();
+        returns = tokens
+            .filter(|t| t.kind != Kind::Whitespace)
+            .flat_map(|t| t.value.clone())
+            .collect();
+    }
+    Some(Documented::Function {
+        params: parameters(s, open, close),
+        returns,
+    })
+}
+
+/// The native type of each parameter by its name.
+fn parameters(s: &Stream, open: usize, close: usize) -> HashMap<Vec<u8>, Vec<u8>> {
+    let mut params = HashMap::new();
+    let (mut ty, mut name) = (Vec::new(), None);
+    let mut has_default = false;
+    let mut i = open + 1;
+    while i < close {
+        let at = Some(i);
+        let t = s.at(i);
+        if let Some(end) = s.attribute_end(i) {
+            i = end;
+        } else if s.is_punct(at, b",") {
+            if let Some(name) = name.take() {
+                params.insert(name, std::mem::take(&mut ty));
+            }
+            ty.clear();
+            has_default = false;
+        } else if s.is_any_punct(at, &[b"(", b"[", b"{"]) {
+            i = s.match_forward(i).unwrap_or(close);
+        } else if s.is_punct(at, b"=") {
+            has_default = true;
+            // a type with a default of null is nullable, also when it says so itself
+            let is_null = s
+                .next_meaningful(i)
+                .is_some_and(|value| s.at(value).value.eq_ignore_ascii_case(b"null"));
+            if is_null && !ty.starts_with(b"?") && ty.iter().any(|&c| c != b'&') {
+                ty.extend_from_slice(b"|null");
+            }
+        } else if has_default {
+            // part of the default value
+        } else if t.kind == Kind::Variable {
+            name = Some(t.value.clone());
+        } else if t.kind == Kind::Ident
+            || s.is_any_punct(at, &[b"?", b"|", b"&", b"\\"])
+            || (t.kind == Kind::Keyword
+                && (!s.is_property_modifier(i) || s.is_any_keyword(at, &[b"static", b"var"])))
+        {
+            ty.extend_from_slice(&t.value);
+        }
+        i += 1;
+    }
+    if let Some(name) = name {
+        params.insert(name, ty);
+    }
+    params
+}
+
+fn remove_tags(doc: &mut Docblock, documented: &Documented, names: &Names) -> bool {
+    let keeps: Vec<bool> = (0..doc.lines.len())
+        .map(|i| {
+            !is_superfluous(&doc.lines[i].content, documented, names) || has_continuation(doc, i)
+        })
+        .collect();
+    let mut keeps = keeps.into_iter();
+    let count = doc.lines.len();
+    doc.lines.retain(|_| keeps.next().unwrap_or(true));
+    doc.lines.len() != count
+}
+
+/// Text follows the tag at line i, also after one blank line.
+fn has_continuation(doc: &Docblock, i: usize) -> bool {
+    let is_blank = |line: &Vec<u8>| !has_tag(line) && !has_text(line);
+    let mut next = doc.raw_line(i + 1);
+    if next.as_ref().is_some_and(is_blank) {
+        next = doc.raw_line(i + 2);
+    }
+    next.is_some_and(|line| !has_tag(&line) && has_text(&line))
+}
+
+fn is_superfluous(line: &[u8], documented: &Documented, names: &Names) -> bool {
+    let start = skip(line, 0, |c| c == b' ');
+    let tag_end = skip(line, start, |c| !is_space(c));
+    let tag = line[start..tag_end].to_ascii_lowercase();
+    let text = &line[skip_space(line, tag_end).unwrap_or(line.len())..];
+    match (tag.as_slice(), documented) {
+        (b"@var", Documented::Property(native)) => {
+            let ty = if starts_with_variable(text) {
+                b""
+            } else {
+                first_word(text)
+            };
+            let rest = &text[ty.len()..];
+            let at = skip(rest, 0, is_space);
+            let rest = match variable_end(rest, at) {
+                Some(end) if rest.get(end).is_none_or(|&c| is_space(c)) => &rest[end..],
+                _ => rest,
+            };
+            trim_space(rest).is_empty() && names.is_superfluous(ty, native)
+        }
+        (b"@param", Documented::Function { params, .. }) => {
+            is_superfluous_param(text, params, names)
+        }
+        (b"@return", Documented::Function { returns, .. }) => {
+            let ty = first_word(text);
+            trim_space(&text[ty.len()..]).is_empty() && names.is_superfluous(ty, returns)
+        }
+        _ => false,
+    }
+}
+
+fn is_superfluous_param(text: &[u8], params: &HashMap<Vec<u8>, Vec<u8>>, names: &Names) -> bool {
+    if trim_space(text).is_empty() {
+        return true;
+    }
+    let ty = first_word(text);
+    let typed = skip_space(text, ty.len()).and_then(|at| Some((at, parameter_end(text, at)?)));
+    let (ty, (start, end)) = match typed {
+        Some(name) => (ty, name),
+        None => {
+            let Some(end) =
+                parameter_end(text, 0).filter(|&end| text.get(end).is_none_or(|&c| is_space(c)))
+            else {
+                return false;
+            };
+            // a lone "$this" is a type
+            let ty = if is_own_type(&text[..end]) {
+                &text[..end]
+            } else {
+                b""
+            };
+            (ty, (0, end))
+        }
+    };
+    if !trim_space(&text[end..]).is_empty() {
+        return false;
+    }
+    let dollar = skip(text, start, |c| c != b'$');
+    match params.get(&text[dollar..end]) {
+        Some(native) => names.is_superfluous(ty, native),
+        None => true,
+    }
+}
+
+/// End of the "&...$name" at i.
+fn parameter_end(v: &[u8], i: usize) -> Option<usize> {
+    let mut at = i + usize::from(v.get(i) == Some(&b'&'));
+    let dots = skip(v, at, |c| c == b'.');
+    if dots - at > 3 {
+        return None;
+    }
+    at = dots;
+    variable_end(v, at).filter(|_| !v[at + 1].is_ascii_digit())
+}
+
+fn first_word(v: &[u8]) -> &[u8] {
+    &v[..skip(v, 0, |c| !is_space(c))]
+}
+
+/// The text starts with a "$name" that is no type.
+fn starts_with_variable(text: &[u8]) -> bool {
+    text.starts_with(b"$") && !variable_end(text, 0).is_some_and(|end| is_own_type(&text[..end]))
+}
+
+fn is_own_type(v: &[u8]) -> bool {
+    matches!(
+        v.to_ascii_lowercase().as_slice(),
+        b"$this" | b"$self" | b"$static"
+    )
+}
