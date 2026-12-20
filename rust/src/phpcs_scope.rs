@@ -163,6 +163,23 @@ fn continues_in_brace(code: Code) -> bool {
 
 impl PhpcsScopes {
     pub fn new(f: &PhpcsFile) -> Self {
+        let mut map = Self::map(f);
+        map.fix_cases(f);
+        for (i, scope) in map.scopes.iter().enumerate() {
+            if scope.condition == Some(i)
+                && let (Some(open), Some(close)) = (scope.opener, scope.closer)
+                && i < open
+                && open < close
+            {
+                map.bodies.push((i, open, close));
+            }
+        }
+        map.map_arrows(f);
+        map
+    }
+
+    /// Tokenizer::createScopeMap, before PHP::processAdditional.
+    fn map(f: &PhpcsFile) -> Self {
         let len = f.len();
         let mut map = PhpcsScopes {
             codes: codes(f),
@@ -181,18 +198,73 @@ impl PhpcsScopes {
             }
             i += 1;
         }
-        map.fix_cases(f);
-        for (i, scope) in map.scopes.iter().enumerate() {
-            if scope.condition == Some(i)
-                && let (Some(open), Some(close)) = (scope.opener, scope.closer)
-                && i < open
-                && open < close
+        map
+    }
+
+    /// Tokenizer::createLevelMap: how many scopes are around each token. A closer
+    /// that several scopes share can bring it out of step with the conditions.
+    pub fn levels(f: &PhpcsFile) -> Vec<isize> {
+        let map = Self::map(f);
+        let closer = |open: usize| map.scopes[open].closer;
+        let shares = |a: usize, b: usize| {
+            opener(map.codes[a]).is_some_and(|entry| entry.with.contains(&map.codes[b]))
+        };
+        let first_end = |i: usize| opener(map.codes[i]).map(|entry| entry.end[0]);
+        let mut levels = vec![0; f.len()];
+        let mut level = 0;
+        let mut conditions: Vec<usize> = Vec::new();
+        let mut open_scopes: Vec<usize> = Vec::new();
+        let mut last = None;
+        for i in 0..f.len() {
+            levels[i] = level;
+            let Some(condition) = map.scopes[i].condition else {
+                continue;
+            };
+            if map.scopes[i].opener == Some(i) {
+                if let Some(last) = last
+                    && closer(last) == closer(i)
+                    && let Some(other) = map.scopes[last].condition
+                    && shares(condition, other)
+                    && first_end(condition) == first_end(other)
+                {
+                    levels[condition..=i].iter_mut().for_each(|l| *l -= 1);
+                    conditions.retain(|&c| c != other);
+                    open_scopes.retain(|&open| open != last);
+                    level -= 1;
+                }
+                level += 1;
+                if !conditions.contains(&condition) {
+                    conditions.push(condition);
+                }
+                last = Some(i);
+                if !open_scopes.contains(&i) {
+                    open_scopes.push(i);
+                }
+                continue;
+            }
+            if last.and_then(closer) != Some(i) {
+                continue;
+            }
+            for _ in open_scopes
+                .clone()
+                .iter()
+                .filter(|&&o| closer(o) == Some(i))
             {
-                map.bodies.push((i, open, close));
+                let Some(open) = open_scopes.pop() else {
+                    break;
+                };
+                last = open_scopes.last().copied();
+                let is_same = conditions.pop().is_some_and(|old| {
+                    map.codes[old] == map.codes[condition] || shares(old, condition)
+                });
+                if !is_same {
+                    levels[open + 1..=i].iter_mut().for_each(|l| *l -= 1);
+                }
+                level -= 1;
+                levels[i] = level;
             }
         }
-        map.map_arrows(f);
-        map
+        levels
     }
 
     /// Retags the ":" of a ternary.

@@ -30,13 +30,16 @@ pub fn fix_source(fixers: &[Box<dyn Fixer>], src: &[u8]) -> (Vec<u8>, Vec<&'stat
 }
 
 /// What the rules find in a source and cannot fix, by line.
-pub fn find_errors(fixers: &[Box<dyn Fixer>], src: &[u8]) -> Vec<CodingError> {
+pub fn find_errors(fixers: &[Box<dyn Fixer>], src: &[u8], path: &Path) -> Vec<CodingError> {
     let reporting: Vec<_> = fixers.iter().filter(|f| f.is_report_only()).collect();
     if reporting.is_empty() {
         return Vec::new();
     }
     let file = PhpcsFile::new(src.to_vec());
-    let mut errors: Vec<_> = reporting.iter().flat_map(|f| f.errors(&file)).collect();
+    let mut errors: Vec<_> = reporting
+        .iter()
+        .flat_map(|f| f.errors(&file, path))
+        .collect();
     errors.sort_by_key(|e| e.line);
     errors
 }
@@ -105,7 +108,7 @@ pub fn run(
 
 fn fix_file(fixers: &[Box<dyn Fixer>], path: &Path, write: bool) -> io::Result<FileResult> {
     let src = fs::read(path)?;
-    let errors = find_errors(fixers, &src);
+    let errors = find_errors(fixers, &src, path);
     let (after, applied_rules) = fix_source(fixers, &src);
     if write && !applied_rules.is_empty() {
         fs::write(path, after)?;

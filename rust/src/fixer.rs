@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::CodingError;
 use crate::stream::Stream;
@@ -36,7 +38,7 @@ pub trait Fixer: Send + Sync {
         false
     }
     /// What has to be fixed by hand in the original file.
-    fn errors(&self, _: &PhpcsFile) -> Vec<CodingError> {
+    fn errors(&self, _: &PhpcsFile, _: &Path) -> Vec<CodingError> {
         Vec::new()
     }
     /// Mutates the stream and reports whether it changed anything.
