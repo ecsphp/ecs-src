@@ -27,6 +27,7 @@ pub mod phpcs_file;
 pub mod phpcs_fixer;
 pub mod phpcs_functions;
 pub mod phpcs_operators;
+pub mod phpcs_report;
 pub mod phpcs_scope;
 pub mod phpdoc_parser;
 pub mod phpdoc_to_type;

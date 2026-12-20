@@ -1,5 +1,6 @@
 //! The rules to run: those of a config file like {"rules": ["..."]}, which is the
-//! format of blink too, or all that are neither risky nor the opposite of another.
+//! format of blink too, or all that are neither risky, nor the opposite of another, nor
+//! just report.
 
 use crate::fixer::Fixer;
 use crate::rules;
@@ -8,7 +9,7 @@ use crate::rules;
 pub fn default_fixers() -> Vec<Box<dyn Fixer>> {
     rules::all()
         .into_iter()
-        .filter(|f| !f.is_risky() && !f.is_opposite())
+        .filter(|f| !f.is_risky() && !f.is_opposite() && !f.is_report_only())
         .collect()
 }
 

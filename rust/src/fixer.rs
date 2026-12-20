@@ -1,3 +1,5 @@
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::CodingError;
 use crate::stream::Stream;
 
 pub const SOURCE_BASE: &str = "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/";
@@ -12,7 +14,8 @@ pub const SLEVOMAT_SOURCE_BASE: &str =
     "https://github.com/slevomat/coding-standard/blob/master/SlevomatCodingStandard/";
 
 /// Inspects a token stream and mutates it in place, mirroring a PHP-CS-Fixer fixer.
-/// A sniff only fixes: what it can just report stays silent.
+/// A sniff that fixes does not report what is left; one that only reports is a
+/// `ReportOnly`.
 pub trait Fixer: Send + Sync {
     /// Checker identifier (the PHP-CS-Fixer FQCN) shown in reports.
     fn name(&self) -> &'static str;
@@ -27,6 +30,14 @@ pub trait Fixer: Send + Sync {
     /// The rule goes against the default ones, so it only runs when a config lists it.
     fn is_opposite(&self) -> bool {
         false
+    }
+    /// The rule fixes nothing, so it only runs when a config lists it.
+    fn is_report_only(&self) -> bool {
+        false
+    }
+    /// What has to be fixed by hand in the original file.
+    fn errors(&self, _: &PhpcsFile) -> Vec<CodingError> {
+        Vec::new()
     }
     /// Mutates the stream and reports whether it changed anything.
     fn fix(&self, s: &mut Stream) -> bool;

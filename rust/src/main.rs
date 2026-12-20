@@ -64,13 +64,29 @@ fn main() -> ExitCode {
             println!("  - {rule}");
         }
     }
+    let mut errors = 0;
+    for r in &results {
+        errors += r.errors.len();
+        for e in &r.errors {
+            println!(
+                "{}:{}: {} ({})",
+                r.path.display(),
+                e.line,
+                e.message,
+                e.checker
+            );
+        }
+    }
     if changed.is_empty() {
         println!("No files to fix");
-        return ExitCode::SUCCESS;
+    } else {
+        let verb = if write { "fixed" } else { "need fixing" };
+        println!("{} of {} files {verb}", changed.len(), results.len());
     }
-    let verb = if write { "fixed" } else { "need fixing" };
-    println!("{} of {} files {verb}", changed.len(), results.len());
-    if write {
+    if errors > 0 {
+        println!("{errors} errors to fix by hand");
+    }
+    if errors == 0 && (write || changed.is_empty()) {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE

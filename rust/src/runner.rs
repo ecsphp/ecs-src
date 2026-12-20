@@ -6,11 +6,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 use crate::fixer::{Fixer, apply};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::CodingError;
 use crate::stream::Stream;
 
 pub struct FileResult {
     pub path: PathBuf,
     pub applied_rules: Vec<&'static str>,
+    /// By line.
+    pub errors: Vec<CodingError>,
 }
 
 /// Fixes one source and returns the result with the rules that changed it.
@@ -23,6 +27,18 @@ pub fn fix_source(fixers: &[Box<dyn Fixer>], src: &[u8]) -> (Vec<u8>, Vec<&'stat
         return (after, Vec::new());
     }
     (after, applied)
+}
+
+/// What the rules find in a source and cannot fix, by line.
+pub fn find_errors(fixers: &[Box<dyn Fixer>], src: &[u8]) -> Vec<CodingError> {
+    let reporting: Vec<_> = fixers.iter().filter(|f| f.is_report_only()).collect();
+    if reporting.is_empty() {
+        return Vec::new();
+    }
+    let file = PhpcsFile::new(src.to_vec());
+    let mut errors: Vec<_> = reporting.iter().flat_map(|f| f.errors(&file)).collect();
+    errors.sort_by_key(|e| e.line);
+    errors
 }
 
 /// Collects .php files under paths, sorted.
@@ -89,6 +105,7 @@ pub fn run(
 
 fn fix_file(fixers: &[Box<dyn Fixer>], path: &Path, write: bool) -> io::Result<FileResult> {
     let src = fs::read(path)?;
+    let errors = find_errors(fixers, &src);
     let (after, applied_rules) = fix_source(fixers, &src);
     if write && !applied_rules.is_empty() {
         fs::write(path, after)?;
@@ -96,5 +113,6 @@ fn fix_file(fixers: &[Box<dyn Fixer>], path: &Path, write: bool) -> io::Result<F
     Ok(FileResult {
         path: path.to_path_buf(),
         applied_rules,
+        errors,
     })
 }

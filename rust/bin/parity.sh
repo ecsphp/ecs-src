@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fixes copies of the given directories with blink and with ecs-rust, using the
 # same rules, and fails on any byte difference. The rules that undo another one
-# run in a second round. With --mutate, the copies first
+# run in a second round, and the errors of those that only report are compared in a
+# third. With --mutate, the copies first
 # get uppercased keywords and constants, stray whitespace and extra EOF
 # newlines, so every ported rule has work to do. Files where that leaves invalid
 # PHP may differ.
@@ -212,8 +213,12 @@ fi
 "$root/rust/bin/neutralize.sh" "$work/src"
 
 # a rule that undoes another runs apart from it
-grep -l 'fn is_opposite' "$root"/rust/src/rules/*.rs | xargs grep -hoE 'r"(PhpCsFixer|Symplify|PHP_CodeSniffer|SlevomatCodingStandard)\\[^"]+"' \
-    | sed 's/^r"//;s/"$//' | sort > "$work/opposites.txt"
+rules_with() {
+    grep -l "$1" "$root"/rust/src/rules/*.rs | xargs grep -hoE 'r"(PhpCsFixer|Symplify|PHP_CodeSniffer|SlevomatCodingStandard)\\[^"]+"' \
+        | sed 's/^r"//;s/"$//' | sort
+}
+rules_with 'fn is_opposite' > "$work/opposites.txt"
+rules_with '^impl ReportOnly' > "$work/reports.txt"
 
 # ClassKeywordRemove: blink resolves names that other rules write to the wrong class
 # AlphabeticallySortedByKeys: blink drops commas, moves "...$a" to the front, and
@@ -229,7 +234,7 @@ grep -l 'fn is_opposite' "$root"/rust/src/rules/*.rs | xargs grep -hoE 'r"(PhpCs
 # comments next to what they change
 "$root/rust/target/release/ecs-rust" list-checkers \
     | grep -vE '(ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|ArrayIndentSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
-    | sort > "$work/rules.txt"
+    | grep -vxFf "$work/reports.txt" | sort > "$work/rules.txt"
 
 failed=0
 for set in rest opposites; do
@@ -266,4 +271,17 @@ for set in rest opposites; do
     head -200 "$work/diff-$set.txt"
     failed=1
 done
+
+jq -R . "$work/reports.txt" | jq -s '{rules: .}' > "$work/rules.json"
+"$work/blink" --config "$work/rules.json" --output-format=json "$work/src"/* \
+    | jq -r '.files[].errors[]? | "\(.file_path):\(.line): \(.message) (\(.source_class))"' | sort > "$work/blink-errors.txt" || true
+"$root/rust/target/release/ecs-rust" check --config "$work/rules.json" "$work/src"/* \
+    | grep -aE '^/.*:[0-9]+: ' | sort > "$work/rust-errors.txt" || true
+if diff "$work/blink-errors.txt" "$work/rust-errors.txt" > "$work/diff-errors.txt"; then
+    echo "parity of $(jq '.rules | length' "$work/rules.json") report-only rules: $(wc -l < "$work/rust-errors.txt") errors, no differences"
+else
+    echo "parity: blink and ecs-rust report $(grep -c '^[<>]' "$work/diff-errors.txt") different errors"
+    head -100 "$work/diff-errors.txt"
+    failed=1
+fi
 exit "$failed"
