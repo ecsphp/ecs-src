@@ -7,11 +7,15 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use crate::lexer::lex;
+use crate::phpcs::spaces_to_tabs;
 use crate::phpcs_file::PhpcsFile;
 use crate::stream::Stream;
 
 /// ECS gives up on a file that still changes after so many passes.
 const MAX_PASSES: usize = 100;
+
+/// A file that grows beyond this many times its size will not settle.
+const MAX_GROWTH: usize = 50;
 
 /// The fixes of one pass, they leave the tokens as they are.
 pub struct PhpcsFixer {
@@ -69,7 +73,11 @@ pub fn fix_file(s: &mut Stream, process: impl Fn(&PhpcsFixer)) -> bool {
             s.keep_phpcs_file(file);
             return true;
         }
-        file = Rc::new(PhpcsFile::new(next.unwrap_or_default()));
+        let next = next.unwrap_or_default();
+        if next.len() > original.src.len().max(1000) * MAX_GROWTH {
+            return false;
+        }
+        file = Rc::new(PhpcsFile::new(next));
     }
     false
 }
@@ -132,6 +140,12 @@ impl PhpcsFixer {
 
     pub fn prepend(&self, i: usize, v: &[u8]) {
         self.replace(i, [v, &self.text(i)].concat());
+    }
+
+    /// Puts v in the place of the tokens, with tabs like Slevomat's FixerHelper.
+    pub fn change(&self, start: usize, end: usize, v: &[u8]) {
+        (start..=end).for_each(|i| self.clear(i));
+        self.replace(start, spaces_to_tabs(v));
     }
 
     /// Does all fixes of body, or none when one of them is refused.

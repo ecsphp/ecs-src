@@ -63,7 +63,7 @@ impl Fixer for BacktickToShellExec {
         }
         if changed {
             // splits the new argument into its tokens
-            *s = Stream::from_source(&s.render());
+            s.reload(&s.render());
         }
         changed
     }

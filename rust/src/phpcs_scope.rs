@@ -27,6 +27,31 @@ pub struct PhpcsScopes {
     parens: Vec<Option<usize>>,
     /// Condition, opener and closer of each scope.
     bodies: Vec<(usize, usize, usize)>,
+    /// The "case" statements that got a braced block as their scope.
+    case_blocks: Vec<CaseBlock>,
+}
+
+struct CaseBlock {
+    case: usize,
+    close: usize,
+    /// The closer that the "case" had before.
+    old_close: usize,
+}
+
+/// A scope around a token.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Condition {
+    pub keyword: usize,
+    /// PHP::processAdditional puts an index in the place of the keyword.
+    is_index: bool,
+}
+
+pub struct LevelMap {
+    /// The scopes around each token, outermost first.
+    pub conditions: Vec<Vec<Condition>>,
+    /// How many there are. A closer that several scopes share can bring it out
+    /// of step with the conditions.
+    pub levels: Vec<isize>,
 }
 
 /// An entry of Tokenizer::$scopeOpeners.
@@ -188,6 +213,7 @@ impl PhpcsScopes {
             paren_owners: vec![None; len],
             parens: vec![None; len],
             bodies: Vec::new(),
+            case_blocks: Vec::new(),
         };
         map.mark_inline_elses(f);
         map.map_parens(f);
@@ -201,9 +227,8 @@ impl PhpcsScopes {
         map
     }
 
-    /// Tokenizer::createLevelMap: how many scopes are around each token. A closer
-    /// that several scopes share can bring it out of step with the conditions.
-    pub fn levels(f: &PhpcsFile) -> Vec<isize> {
+    /// Tokenizer::createLevelMap, with the changes of PHP::processAdditional.
+    pub fn level_map(f: &PhpcsFile) -> LevelMap {
         let map = Self::map(f);
         let closer = |open: usize| map.scopes[open].closer;
         let shares = |a: usize, b: usize| {
@@ -211,12 +236,17 @@ impl PhpcsScopes {
         };
         let first_end = |i: usize| opener(map.codes[i]).map(|entry| entry.end[0]);
         let mut levels = vec![0; f.len()];
+        let mut all = vec![Vec::new(); f.len()];
+        let mut next_index = vec![0; f.len()];
         let mut level = 0;
-        let mut conditions: Vec<usize> = Vec::new();
+        let mut index = 0;
+        let mut conditions: Vec<Condition> = Vec::new();
         let mut open_scopes: Vec<usize> = Vec::new();
         let mut last = None;
         for i in 0..f.len() {
             levels[i] = level;
+            all[i].clone_from(&conditions);
+            next_index[i] = index;
             let Some(condition) = map.scopes[i].condition else {
                 continue;
             };
@@ -228,13 +258,20 @@ impl PhpcsScopes {
                     && first_end(condition) == first_end(other)
                 {
                     levels[condition..=i].iter_mut().for_each(|l| *l -= 1);
-                    conditions.retain(|&c| c != other);
+                    for held in &mut all[condition..=i] {
+                        held.retain(|c| c.keyword != other);
+                    }
+                    conditions.retain(|c| c.keyword != other);
                     open_scopes.retain(|&open| open != last);
                     level -= 1;
                 }
                 level += 1;
-                if !conditions.contains(&condition) {
-                    conditions.push(condition);
+                if !conditions.iter().any(|c| c.keyword == condition) {
+                    conditions.push(Condition {
+                        keyword: condition,
+                        is_index: false,
+                    });
+                    index = index.max(condition + 1);
                 }
                 last = Some(i);
                 if !open_scopes.contains(&i) {
@@ -254,17 +291,40 @@ impl PhpcsScopes {
                     break;
                 };
                 last = open_scopes.last().copied();
-                let is_same = conditions.pop().is_some_and(|old| {
+                let old = conditions.pop().map(|c| c.keyword);
+                if old.is_some_and(|old| old + 1 == index) {
+                    index -= 1;
+                }
+                let is_same = old.is_some_and(|old| {
                     map.codes[old] == map.codes[condition] || shares(old, condition)
                 });
                 if !is_same {
                     levels[open + 1..=i].iter_mut().for_each(|l| *l -= 1);
+                    let owner = map.scopes[open].condition;
+                    for held in &mut all[open + 1..=i] {
+                        held.retain(|c| Some(c.keyword) != owner);
+                    }
                 }
                 level -= 1;
                 levels[i] = level;
+                all[i].clone_from(&conditions);
+                next_index[i] = index;
             }
         }
-        levels
+        for block in &f.scopes().case_blocks {
+            all[block.old_close].push(Condition {
+                keyword: next_index[block.old_close],
+                is_index: true,
+            });
+            next_index[block.old_close] += 1;
+            for held in all.iter_mut().take(block.old_close).skip(block.close) {
+                held.retain(|c| c.is_index || map.codes[c.keyword] != map.codes[block.case]);
+            }
+        }
+        LevelMap {
+            conditions: all,
+            levels,
+        }
     }
 
     /// Retags the ":" of a ternary.
@@ -501,6 +561,11 @@ impl PhpcsScopes {
             if self.codes[first] != "{" || self.scopes[first].condition.is_some() {
                 continue;
             }
+            self.case_blocks.push(CaseBlock {
+                case: i,
+                close: new_close,
+                old_close: close,
+            });
             for j in [i, first, new_close] {
                 self.set(j, i, first, new_close);
             }
@@ -588,7 +653,13 @@ impl PhpcsScopes {
     }
 
     /// File::findStartOfStatement.
-    pub fn start_of_statement(&self, f: &PhpcsFile, mut start: usize) -> usize {
+    pub fn start_of_statement(&self, f: &PhpcsFile, start: usize) -> usize {
+        self.start_of_statement_over(f, start, &[])
+    }
+
+    /// The start of the statement, which tokens of the types in over do not end.
+    pub fn start_of_statement_over(&self, f: &PhpcsFile, mut start: usize, over: &[Code]) -> usize {
+        let ends = |i: usize| self.ends_statement(i) && !over.contains(&self.codes[i]);
         if let Some(&condition) = self.conditions(start).last()
             && self.codes[condition] == "match"
             && self.parens[condition] == self.parens[start]
@@ -596,8 +667,7 @@ impl PhpcsScopes {
         {
             return first;
         }
-        while start > 0 && (self.ends_statement(start) || self.scopes[start].closer == Some(start))
-        {
+        while start > 0 && (ends(start) || self.scopes[start].closer == Some(start)) {
             start = self.scopes[start].condition.unwrap_or(start - 1);
         }
         let mut last = start;
@@ -608,8 +678,7 @@ impl PhpcsScopes {
             let closes_body = self.scopes[i].closer == Some(i)
                 && !CASE_ENDS.contains(&code)
                 && !matches!(code, ")" | "end_heredoc");
-            if matches!(code, "{" | "[" | "(" | "open_tag") || self.ends_statement(i) || closes_body
-            {
+            if matches!(code, "{" | "[" | "(" | "open_tag") || ends(i) || closes_body {
                 return last;
             }
             if code == "close_use_group" || f.is_any(i, &[b"]", b"}", b")"]) {

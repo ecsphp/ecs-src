@@ -28,7 +28,7 @@ impl Fixer for SimpleToComplexStringVariable {
         }
         if changed {
             // splits the new variables into their tokens
-            *s = Stream::from_source(&s.render());
+            s.reload(&s.render());
         }
         changed
     }

@@ -20,7 +20,25 @@ pub struct FileResult {
 /// Fixes one source and returns the result with the rules that changed it.
 /// Rules that fight to a draw report nothing, like PHP-CS-Fixer.
 pub fn fix_source(fixers: &[Box<dyn Fixer>], src: &[u8]) -> (Vec<u8>, Vec<&'static str>) {
+    fix_stream(fixers, src, Stream::from_source(src))
+}
+
+/// Like fix_source(), for rules that also look at the path.
+pub fn fix_source_of(
+    fixers: &[Box<dyn Fixer>],
+    src: &[u8],
+    path: &Path,
+) -> (Vec<u8>, Vec<&'static str>) {
     let mut s = Stream::from_source(src);
+    s.path = Some(path.to_path_buf());
+    fix_stream(fixers, src, s)
+}
+
+fn fix_stream(
+    fixers: &[Box<dyn Fixer>],
+    src: &[u8],
+    mut s: Stream,
+) -> (Vec<u8>, Vec<&'static str>) {
     let applied = apply(fixers, &mut s);
     let after = s.render();
     if after == src {
@@ -109,7 +127,7 @@ pub fn run(
 fn fix_file(fixers: &[Box<dyn Fixer>], path: &Path, write: bool) -> io::Result<FileResult> {
     let src = fs::read(path)?;
     let errors = find_errors(fixers, &src, path);
-    let (after, applied_rules) = fix_source(fixers, &src);
+    let (after, applied_rules) = fix_source_of(fixers, &src, path);
     if write && !applied_rules.is_empty() {
         fs::write(path, after)?;
     }

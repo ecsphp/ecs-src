@@ -230,10 +230,14 @@ rules_with '^impl ReportOnly' > "$work/reports.txt"
 # FullyQualifiedGlobalFunctions: blink writes "\eval()", and "\foo()" for the foo() of the namespace
 # OperatorBracket: blink writes "($a ?? $b ??) null"
 # PEAR's FunctionCallSignature: blink indents the end of a heredoc, but not its text
+# ArrayDeclaration: blink writes a second comma behind the one of a heredoc
+# FullyQualifiedExceptions, ReferenceUsedNamesOnly: blink writes the name over the whole
+# string or heredoc it is from, or over "#["
+# PsrAutoloading: blink writes "class function" in function.php
 # ClosingDeclarationComment, TraitUseSpacing, UseSpacing: blink deletes the code or the
 # comments next to what they change
 "$root/rust/target/release/ecs-rust" list-checkers \
-    | grep -vE '(ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|ArrayIndentSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
+    | grep -vE '(ArrayDeclarationSniff|FullyQualifiedExceptionsSniff|PsrAutoloadingFixer|ReferenceUsedNamesOnlySniff|ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|ArrayIndentSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
     | grep -vxFf "$work/reports.txt" | sort > "$work/rules.txt"
 
 failed=0

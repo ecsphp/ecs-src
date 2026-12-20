@@ -32,7 +32,7 @@ impl Fixer for UselessSemicolon {
             if useless.is_empty() {
                 return changed;
             }
-            *s = Stream::from_source(&without(s, &useless));
+            s.reload(&without(s, &useless));
             changed = true;
         }
     }
