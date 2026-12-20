@@ -453,6 +453,7 @@ mod slevomat_attribute_and_target_spacing;
 mod slevomat_backed_enum_type_spacing;
 mod slevomat_block_control_structure_spacing;
 mod slevomat_catch_exceptions_order;
+mod slevomat_class_constant_type_hint;
 mod slevomat_class_keyword_order;
 mod slevomat_class_structure;
 mod slevomat_dead_catch;
@@ -472,11 +473,13 @@ mod slevomat_disallow_trailing_comma_in_call;
 mod slevomat_disallow_trailing_comma_in_closure_use;
 mod slevomat_disallow_trailing_comma_in_declaration;
 mod slevomat_disallow_yoda_comparison;
+mod slevomat_doc_comment_spacing;
 mod slevomat_duplicate_spaces;
 mod slevomat_early_exit;
 mod slevomat_empty_comment;
 mod slevomat_empty_lines_around_class_braces;
 mod slevomat_enum_case_spacing;
+mod slevomat_fully_qualified_class_name_in_annotation;
 mod slevomat_fully_qualified_exceptions;
 mod slevomat_fully_qualified_global_constants;
 mod slevomat_fully_qualified_global_functions;
@@ -489,8 +492,10 @@ mod slevomat_namespace_declaration;
 mod slevomat_new_with_parentheses;
 mod slevomat_new_without_parentheses;
 mod slevomat_null_type_hint_on_last_position;
+mod slevomat_parameter_type_hint;
 mod slevomat_parent_call_spacing;
 mod slevomat_property_declaration;
+mod slevomat_property_type_hint;
 mod slevomat_readonly_class;
 mod slevomat_reference_spacing;
 mod slevomat_reference_throwable_only;
@@ -499,6 +504,7 @@ mod slevomat_require_abstract_or_final;
 mod slevomat_require_arrow_function;
 mod slevomat_require_attribute_after_doc_comment;
 mod slevomat_require_constructor_property_promotion;
+mod slevomat_require_explicit_assertion;
 mod slevomat_require_multi_line_call;
 mod slevomat_require_multi_line_condition;
 mod slevomat_require_multi_line_method_signature;
@@ -519,6 +525,7 @@ mod slevomat_require_trailing_comma_in_call;
 mod slevomat_require_trailing_comma_in_closure_use;
 mod slevomat_require_trailing_comma_in_declaration;
 mod slevomat_require_yoda_comparison;
+mod slevomat_return_type_hint;
 mod slevomat_short_list;
 mod slevomat_static_closure;
 mod slevomat_throws_annotations_order;
@@ -526,6 +533,7 @@ mod slevomat_trait_use_declaration;
 mod slevomat_trait_use_order;
 mod slevomat_trait_use_spacing;
 mod slevomat_type_cast;
+mod slevomat_type_hints_shared;
 mod slevomat_unused_uses;
 mod slevomat_use_does_not_start_with_backslash;
 mod slevomat_use_from_same_namespace;
@@ -1075,6 +1083,7 @@ pub use slevomat_attribute_and_target_spacing::AttributeAndTargetSpacing;
 pub use slevomat_backed_enum_type_spacing::BackedEnumTypeSpacing;
 pub use slevomat_block_control_structure_spacing::BlockControlStructureSpacing;
 pub use slevomat_catch_exceptions_order::CatchExceptionsOrder;
+pub use slevomat_class_constant_type_hint::ClassConstantTypeHint;
 pub use slevomat_class_keyword_order::ClassKeywordOrder;
 pub use slevomat_class_structure::ClassStructure;
 pub use slevomat_dead_catch::DeadCatch;
@@ -1094,11 +1103,13 @@ pub use slevomat_disallow_trailing_comma_in_call::DisallowTrailingCommaInCall;
 pub use slevomat_disallow_trailing_comma_in_closure_use::DisallowTrailingCommaInClosureUse;
 pub use slevomat_disallow_trailing_comma_in_declaration::DisallowTrailingCommaInDeclaration;
 pub use slevomat_disallow_yoda_comparison::DisallowYodaComparison;
+pub use slevomat_doc_comment_spacing::DocCommentSpacing;
 pub use slevomat_duplicate_spaces::DuplicateSpaces;
 pub use slevomat_early_exit::EarlyExit;
 pub use slevomat_empty_comment::EmptyComment;
 pub use slevomat_empty_lines_around_class_braces::EmptyLinesAroundClassBraces;
 pub use slevomat_enum_case_spacing::EnumCaseSpacing;
+pub use slevomat_fully_qualified_class_name_in_annotation::FullyQualifiedClassNameInAnnotation;
 pub use slevomat_fully_qualified_exceptions::FullyQualifiedExceptions;
 pub use slevomat_fully_qualified_global_constants::FullyQualifiedGlobalConstants;
 pub use slevomat_fully_qualified_global_functions::FullyQualifiedGlobalFunctions;
@@ -1111,8 +1122,10 @@ pub use slevomat_namespace_declaration::SlevomatNamespaceDeclaration;
 pub use slevomat_new_with_parentheses::SlevomatNewWithParentheses;
 pub use slevomat_new_without_parentheses::NewWithoutParentheses;
 pub use slevomat_null_type_hint_on_last_position::NullTypeHintOnLastPosition;
+pub use slevomat_parameter_type_hint::ParameterTypeHint;
 pub use slevomat_parent_call_spacing::ParentCallSpacing;
 pub use slevomat_property_declaration::SlevomatPropertyDeclaration;
+pub use slevomat_property_type_hint::PropertyTypeHint;
 pub use slevomat_readonly_class::ReadonlyClass;
 pub use slevomat_reference_spacing::ReferenceSpacing;
 pub use slevomat_reference_throwable_only::ReferenceThrowableOnly;
@@ -1121,6 +1134,7 @@ pub use slevomat_require_abstract_or_final::RequireAbstractOrFinal;
 pub use slevomat_require_arrow_function::RequireArrowFunction;
 pub use slevomat_require_attribute_after_doc_comment::RequireAttributeAfterDocComment;
 pub use slevomat_require_constructor_property_promotion::RequireConstructorPropertyPromotion;
+pub use slevomat_require_explicit_assertion::RequireExplicitAssertion;
 pub use slevomat_require_multi_line_call::RequireMultiLineCall;
 pub use slevomat_require_multi_line_condition::RequireMultiLineCondition;
 pub use slevomat_require_multi_line_method_signature::RequireMultiLineMethodSignature;
@@ -1141,6 +1155,7 @@ pub use slevomat_require_trailing_comma_in_call::RequireTrailingCommaInCall;
 pub use slevomat_require_trailing_comma_in_closure_use::RequireTrailingCommaInClosureUse;
 pub use slevomat_require_trailing_comma_in_declaration::RequireTrailingCommaInDeclaration;
 pub use slevomat_require_yoda_comparison::RequireYodaComparison;
+pub use slevomat_return_type_hint::ReturnTypeHint;
 pub use slevomat_short_list::ShortList;
 pub use slevomat_static_closure::StaticClosure;
 pub use slevomat_throws_annotations_order::ThrowsAnnotationsOrder;
@@ -1702,6 +1717,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(BackedEnumTypeSpacing),
         Box::new(BlockControlStructureSpacing),
         Box::new(CatchExceptionsOrder),
+        Box::new(ClassConstantTypeHint),
         Box::new(ClassKeywordOrder),
         Box::new(ClassStructure),
         Box::new(DeadCatch),
@@ -1721,11 +1737,13 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DisallowTrailingCommaInClosureUse),
         Box::new(DisallowTrailingCommaInDeclaration),
         Box::new(DisallowYodaComparison),
+        Box::new(DocCommentSpacing),
         Box::new(DuplicateSpaces),
         Box::new(EarlyExit),
         Box::new(EmptyComment),
         Box::new(EmptyLinesAroundClassBraces),
         Box::new(EnumCaseSpacing),
+        Box::new(FullyQualifiedClassNameInAnnotation),
         Box::new(FullyQualifiedExceptions),
         Box::new(FullyQualifiedGlobalConstants),
         Box::new(FullyQualifiedGlobalFunctions),
@@ -1738,8 +1756,10 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SlevomatNewWithParentheses),
         Box::new(NewWithoutParentheses),
         Box::new(NullTypeHintOnLastPosition),
+        Box::new(ParameterTypeHint),
         Box::new(ParentCallSpacing),
         Box::new(SlevomatPropertyDeclaration),
+        Box::new(PropertyTypeHint),
         Box::new(ReadonlyClass),
         Box::new(ReferenceSpacing),
         Box::new(ReferenceThrowableOnly),
@@ -1748,6 +1768,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RequireArrowFunction),
         Box::new(RequireAttributeAfterDocComment),
         Box::new(RequireConstructorPropertyPromotion),
+        Box::new(RequireExplicitAssertion),
         Box::new(RequireMultiLineCall),
         Box::new(RequireMultiLineCondition),
         Box::new(RequireMultiLineMethodSignature),
@@ -1768,6 +1789,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RequireTrailingCommaInClosureUse),
         Box::new(RequireTrailingCommaInDeclaration),
         Box::new(RequireYodaComparison),
+        Box::new(ReturnTypeHint),
         Box::new(ShortList),
         Box::new(StaticClosure),
         Box::new(ThrowsAnnotationsOrder),
