@@ -796,3 +796,31 @@ fn closes_type_group(s: &Stream, i: Option<usize>) -> bool {
                 .and_then(|open| s.prev_meaningful(open)),
         )
 }
+
+/// The full name of a type in a doc comment or code at the token.
+pub fn resolve(s: &Stream, at: usize, name: &[u8]) -> Vec<u8> {
+    match name {
+        b"integer" => return b"int".to_vec(),
+        b"boolean" => return b"bool".to_vec(),
+        b"int" | b"false" | b"float" | b"string" | b"bool" | b"callable" | b"self" | b"array"
+        | b"iterable" | b"void" | b"never" => return name.to_vec(),
+        [b'\\', ..] => return name.to_vec(),
+        _ => {}
+    }
+    let namespaces = namespaces(s);
+    let namespace = namespaces.iter().rfind(|namespace| namespace.start <= at);
+    let start = namespace.map_or(0, |namespace| namespace.start);
+    let first = name.split(|&c| c == b'\\').next().unwrap_or(name);
+    let imports = Imports::find(s).parse(s);
+    let import = imports
+        .iter()
+        .filter(|import| (start..at).contains(&import.start))
+        .find_map(|import| import.class_named(first));
+    if let Some(full) = import {
+        let full = full.strip_prefix(b"\\").unwrap_or(full);
+        return [b"\\", full, &name[first.len()..]].concat();
+    }
+    let namespace = namespace.map_or(&b""[..], |namespace| namespace.name());
+    let separator: &[u8] = if namespace.is_empty() { b"" } else { b"\\" };
+    [b"\\", namespace, separator, name].concat()
+}

@@ -1,7 +1,7 @@
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::{
     Place, Report, ReportOnly, class_name, declaration_name, is_camel_caps, is_function,
-    is_magic_method, is_named_after, magic_name, modifiers, place,
+    magic_name, place, report_method_name,
 };
 
 /// Reports names of functions that are not in camel caps or have wrong underscores.
@@ -17,53 +17,14 @@ impl ReportOnly for SquizValidFunctionNameSniff {
                 continue;
             };
             match place(f, i) {
-                Place::Class(class) => check_method(f, report, i, &name, &class_name(f, class)),
+                Place::Class(class) => {
+                    report_method_name(f, report, i, &name, &class_name(f, class))
+                }
                 Place::Outside => check_function(report, i, &name),
                 Place::Other => {}
             }
         }
     }
-}
-
-fn check_method(f: &PhpcsFile, report: &mut Report, i: usize, name: &str, class: &str) {
-    let full_name = format!("{class}::{name}");
-    if let Some(magic) = magic_name(name) {
-        if is_magic_method(&magic) {
-            return;
-        }
-        let message = format!(
-            "Method name \"{full_name}\" is invalid; only PHP magic methods should be prefixed with a double underscore"
-        );
-        report.add(i, "MethodDoubleUnderscore", message);
-    }
-    if is_named_after(name, class) {
-        return;
-    }
-    let visibility = modifiers(f, i).visibility;
-    let is_private = visibility == Some("Private");
-    if is_private && !name.starts_with('_') {
-        let message =
-            format!("Private method name \"{full_name}\" must be prefixed with an underscore");
-        report.add(i, "PrivateNoUnderscore", message);
-    }
-    if let Some(visibility) = visibility
-        && !is_private
-        && name.starts_with('_')
-    {
-        let message = format!(
-            "{visibility} method name \"{full_name}\" must not be prefixed with an underscore"
-        );
-        report.add(i, "PublicUnderscore", message);
-    }
-    if is_camel_caps(name.trim_start_matches('_'), false) {
-        return;
-    }
-    let (code, subject) = match visibility {
-        Some(visibility) => ("ScopeNotCamelCaps", format!("{visibility} method")),
-        None => ("NotCamelCaps", "Method".to_string()),
-    };
-    let message = format!("{subject} name \"{full_name}\" is not in camel caps format");
-    report.add(i, code, message);
 }
 
 fn check_function(report: &mut Report, i: usize, name: &str) {

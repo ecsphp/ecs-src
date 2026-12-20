@@ -1,5 +1,7 @@
 //! The sniffs that only report, with the errors that ECS itself gives.
 
+use std::path::Path;
+
 use ecs_rust::config;
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::*;
@@ -7,7 +9,7 @@ use ecs_rust::runner::find_errors;
 
 /// The line and the code of each error.
 fn found(f: impl Fixer + 'static, src: &str) -> Vec<(usize, String)> {
-    let errors = find_errors(&[Box::new(f)], src.as_bytes());
+    let errors = find_errors(&[Box::new(f)], src.as_bytes(), Path::new("a.php"));
     let code = |checker: &str| checker.rsplit('.').next().unwrap().to_string();
     errors.iter().map(|e| (e.line, code(&e.checker))).collect()
 }
@@ -18,7 +20,7 @@ fn assert_finds(f: impl Fixer + 'static, src: &str, want: &[(usize, &str)]) {
 }
 
 fn messages(f: impl Fixer + 'static, src: &str) -> Vec<String> {
-    let errors = find_errors(&[Box::new(f)], src.as_bytes());
+    let errors = find_errors(&[Box::new(f)], src.as_bytes(), Path::new("a.php"));
     errors.into_iter().map(|e| e.message).collect()
 }
 
@@ -27,7 +29,11 @@ fn run_only_when_a_config_lists_them() {
     assert!(config::default_fixers().iter().all(|f| !f.is_report_only()));
     let json =
         r#"{"rules": ["PHP_CodeSniffer\\Standards\\Generic\\Sniffs\\Commenting\\TodoSniff"]}"#;
-    let errors = find_errors(&config::fixers(json).unwrap(), b"<?php\n// TODO: a\n");
+    let errors = find_errors(
+        &config::fixers(json).unwrap(),
+        b"<?php\n// TODO: a\n",
+        Path::new("a.php"),
+    );
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].line, 2);
     assert_eq!(errors[0].message, "Comment refers to a TODO task \"a\"");
@@ -48,7 +54,11 @@ fn source_url() {
 #[test]
 fn errors_come_by_line() {
     let src = b"<?php\n// FIXME\n// TODO\n// FIXME\n";
-    let errors = find_errors(&[Box::new(TodoSniff), Box::new(FixmeSniff)], src);
+    let errors = find_errors(
+        &[Box::new(TodoSniff), Box::new(FixmeSniff)],
+        src,
+        Path::new("a.php"),
+    );
     let lines: Vec<_> = errors.iter().map(|e| e.line).collect();
     assert_eq!(lines, [2, 3, 4]);
 }

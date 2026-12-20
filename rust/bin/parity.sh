@@ -277,6 +277,21 @@ jq -R . "$work/reports.txt" | jq -s '{rules: .}' > "$work/rules.json"
     | jq -r '.files[].errors[]? | "\(.file_path):\(.line): \(.message) (\(.source_class))"' | sort > "$work/blink-errors.txt" || true
 "$root/rust/target/release/ecs-rust" check --config "$work/rules.json" "$work/src"/* \
     | grep -aE '^/.*:[0-9]+: ' | sort > "$work/rust-errors.txt" || true
+if [ "$mutate" = 1 ]; then
+    { diff "$work/blink-errors.txt" "$work/rust-errors.txt" || true; } \
+        | sed -nE 's/^[<>] (.*\.php):[0-9]+: .*/\1/p' | sort -u | while IFS= read -r file; do
+            if ! php -d short_open_tag=1 -l "$file" > /dev/null 2>&1; then
+                echo "left out, the mutated source is not valid PHP: ${file#"$work/src/"}"
+                echo "$file:" >> "$work/invalid.txt"
+            fi
+        done
+    if [ -s "$work/invalid.txt" ]; then
+        for errors in "$work/blink-errors.txt" "$work/rust-errors.txt"; do
+            grep -avFf "$work/invalid.txt" "$errors" > "$errors.valid" || true
+            mv "$errors.valid" "$errors"
+        done
+    fi
+fi
 if diff "$work/blink-errors.txt" "$work/rust-errors.txt" > "$work/diff-errors.txt"; then
     echo "parity of $(jq '.rules | length' "$work/rules.json") report-only rules: $(wc -l < "$work/rust-errors.txt") errors, no differences"
 else

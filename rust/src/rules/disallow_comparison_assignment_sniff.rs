@@ -1,5 +1,7 @@
 use crate::phpcs_file::PhpcsFile;
-use crate::phpcs_report::{Report, ReportOnly, is_boolean_operator, is_plain_name};
+use crate::phpcs_report::{
+    Report, ReportOnly, is_boolean_operator, is_comparison, is_plain_name, prev_in_statement,
+};
 use crate::phpcs_scope::is_inline_then;
 use crate::token::Kind;
 
@@ -16,7 +18,7 @@ impl ReportOnly for DisallowComparisonAssignmentSniff {
                 continue;
             }
             for j in i + 1..f.scopes().end_of_statement(f, i) {
-                if f.is_any(j, COMPARISONS) || is_inline_then(f, j) {
+                if is_comparison(f, j) || is_inline_then(f, j) {
                     let message = "The value of a comparison must not be assigned to a variable";
                     report.add(i, "AssignedComparison", message);
                     break;
@@ -32,33 +34,12 @@ impl ReportOnly for DisallowComparisonAssignmentSniff {
     }
 }
 
-const COMPARISONS: &[&[u8]] = &[
-    b"==", b"!=", b"<>", b"===", b"!==", b"<=", b">=", b"<", b">", b"<=>",
-];
-
 /// The "=" at i is in the parameters of a function.
 fn is_default_value(f: &PhpcsFile, i: usize) -> bool {
-    let scopes = f.scopes();
-    let mut j = i;
-    while j > 0 {
-        j -= 1;
-        if f.is_keyword(j, b"function") && !f.is_closure(j) {
-            let close = scopes.paren_closer(j);
-            let open = close.and_then(|close| f.partner(close));
-            return open < Some(i) && Some(i) < close;
-        }
-        let scope = scopes.scopes[j];
-        if scope.closer == Some(j)
-            && let Some(open) = scope.opener
-        {
-            j = open;
-        } else if f.is_any(j, &[b"]", b"}", b")"]) {
-            j = f.partner(j).unwrap_or(j);
-        } else if f.is(j, b";") {
-            return false;
-        }
-    }
-    false
+    let function = prev_in_statement(f, i, |j| f.is_keyword(j, b"function") && !f.is_closure(j));
+    let close = function.and_then(|function| f.scopes().paren_closer(function));
+    let open = close.and_then(|close| f.partner(close));
+    open < Some(i) && Some(i) < close
 }
 
 /// An array, a "match", a closure or a call follows.

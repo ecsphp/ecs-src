@@ -1,6 +1,8 @@
 //! Sniffs that report what they cannot fix, and what several of them share.
 
-use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use std::path::Path;
+
+use crate::fixer::{Fixer, PHPCS_SOURCE_BASE, SLEVOMAT_SOURCE_BASE};
 use crate::phpcs_file::{PhpcsFile, trim};
 use crate::phpcs_scope::Code;
 use crate::stream::Stream;
@@ -17,6 +19,7 @@ pub struct CodingError {
 
 pub struct Report<'a> {
     file: &'a PhpcsFile,
+    pub path: &'a Path,
     rule: &'static str,
     errors: Vec<CodingError>,
 }
@@ -34,10 +37,19 @@ impl Report<'_> {
             checker: format!("{}.{code}", self.rule),
         });
     }
+
+    /// Reports the code without the name of the rule, as ECS does for a code
+    /// that is the name of a class.
+    pub fn add_as(&mut self, i: usize, code: &str, message: String) {
+        self.errors.push(CodingError {
+            line: self.file.line(i),
+            message,
+            checker: code.to_string(),
+        });
+    }
 }
 
-/// A sniff of PHP_CodeSniffer that fixes nothing. It only runs when a config
-/// lists it.
+/// A sniff that fixes nothing. It only runs when a config lists it.
 pub trait ReportOnly: Send + Sync {
     const NAME: &'static str;
 
@@ -50,8 +62,13 @@ impl<T: ReportOnly> Fixer for T {
     }
 
     fn source_url(&self) -> String {
-        let path = T::NAME.trim_start_matches(r"PHP_CodeSniffer\");
-        format!("{PHPCS_SOURCE_BASE}{}.php", path.replace('\\', "/"))
+        let (vendor, path) = T::NAME.split_once('\\').unwrap_or_default();
+        let base = if vendor == "PHP_CodeSniffer" {
+            PHPCS_SOURCE_BASE
+        } else {
+            SLEVOMAT_SOURCE_BASE
+        };
+        format!("{base}{}.php", path.replace('\\', "/"))
     }
 
     fn priority(&self) -> i32 {
@@ -62,9 +79,10 @@ impl<T: ReportOnly> Fixer for T {
         true
     }
 
-    fn errors(&self, f: &PhpcsFile) -> Vec<CodingError> {
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
         let mut report = Report {
             file: f,
+            path,
             rule: T::NAME,
             errors: Vec::new(),
         };
@@ -360,4 +378,168 @@ pub fn report_missing_suffix(f: &PhpcsFile, report: &mut Report, suffix: &str) {
             report.add(i, "Missing", message);
         }
     }
+}
+
+/// The names of methods that PEAR and Squiz allow.
+pub fn report_method_name(f: &PhpcsFile, report: &mut Report, i: usize, name: &str, class: &str) {
+    let full_name = format!("{class}::{name}");
+    if let Some(magic) = magic_name(name) {
+        if is_magic_method(&magic) {
+            return;
+        }
+        let message = format!(
+            "Method name \"{full_name}\" is invalid; only PHP magic methods should be prefixed with a double underscore"
+        );
+        report.add(i, "MethodDoubleUnderscore", message);
+    }
+    if is_named_after(name, class) {
+        return;
+    }
+    let visibility = modifiers(f, i).visibility;
+    let is_private = visibility == Some("Private");
+    if is_private && !name.starts_with('_') {
+        let message =
+            format!("Private method name \"{full_name}\" must be prefixed with an underscore");
+        report.add(i, "PrivateNoUnderscore", message);
+    }
+    if let Some(visibility) = visibility
+        && !is_private
+        && name.starts_with('_')
+    {
+        let message = format!(
+            "{visibility} method name \"{full_name}\" must not be prefixed with an underscore"
+        );
+        report.add(i, "PublicUnderscore", message);
+    }
+    if is_camel_caps(name.trim_start_matches('_'), false) {
+        return;
+    }
+    let (code, subject) = match visibility {
+        Some(visibility) => ("ScopeNotCamelCaps", format!("{visibility} method")),
+        None => ("NotCamelCaps", "Method".to_string()),
+    };
+    let message = format!("{subject} name \"{full_name}\" is not in camel caps format");
+    report.add(i, code, message);
+}
+
+/// The last token before end in its statement that matches.
+pub fn prev_in_statement(
+    f: &PhpcsFile,
+    end: usize,
+    matches: impl Fn(usize) -> bool,
+) -> Option<usize> {
+    let mut i = end;
+    while i > 0 {
+        i -= 1;
+        if matches(i) {
+            return Some(i);
+        }
+        let scope = f.scopes().scopes[i];
+        if scope.closer == Some(i)
+            && let Some(open) = scope.opener
+        {
+            i = open;
+        } else if f.is_any(i, &[b"]", b"}", b")"]) {
+            i = f.partner(i).filter(|&open| open < i).unwrap_or(i);
+        } else if f.is(i, b";") {
+            return None;
+        }
+    }
+    None
+}
+
+/// The keyword of the "(", also that of an arrow function or anonymous class.
+pub fn paren_owner(f: &PhpcsFile, open: usize) -> Option<usize> {
+    f.scopes().paren_owner(open).or_else(|| {
+        let prev = f.prev_effective(open)?;
+        let is_new_class =
+            f.is_keyword(prev, b"class") && f.is_keyword(f.prev_effective(prev), b"new");
+        (f.is_keyword(prev, b"fn") || is_new_class).then_some(prev)
+    })
+}
+
+/// The "(" around the token at i, innermost first.
+pub fn parens(f: &PhpcsFile, i: usize) -> impl Iterator<Item = usize> + '_ {
+    let scopes = f.scopes();
+    std::iter::successors(scopes.paren(i), |&open| scopes.paren(open))
+}
+
+pub fn is_comparison(f: &PhpcsFile, i: usize) -> bool {
+    const OPERATORS: &[&[u8]] = &[
+        b"==", b"!=", b"<>", b"===", b"!==", b"<=", b">=", b"<", b">", b"<=>",
+    ];
+    f.is_any(i, OPERATORS)
+}
+
+pub fn is_arithmetic(f: &PhpcsFile, i: usize) -> bool {
+    f.is_any(i, &[b"+", b"-", b"*", b"/", b"%", b"**"])
+}
+
+/// The token at i is "true", "false" or "null", also with a "\".
+pub fn is_literal_constant(f: &PhpcsFile, i: usize) -> bool {
+    let name = f.orig(i).strip_prefix(b"\\").unwrap_or(f.orig(i));
+    f.kind(i) == Kind::Ident
+        && [&b"true"[..], b"false", b"null"]
+            .iter()
+            .any(|word| name.eq_ignore_ascii_case(word))
+}
+
+/// The source text of the tokens, for a message.
+pub fn joined(f: &PhpcsFile, tokens: std::ops::Range<usize>) -> String {
+    let content: Vec<&[u8]> = tokens.map(|i| f.content(i)).collect();
+    String::from_utf8_lossy(&content.concat()).into_owned()
+}
+
+/// PHP's ucfirst.
+pub fn capitalized(v: &str) -> String {
+    let mut v = v.to_string();
+    if let Some(first) = v.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    v
+}
+
+/// "foo_bar" -> "Foo_Bar", as PEAR names classes and packages.
+pub fn pear_name(v: &str) -> String {
+    let mut words = v.split('_');
+    let first = capitalized(words.next().unwrap_or_default());
+    let others = words.filter(|word| !word.is_empty()).map(capitalized);
+    let name: Vec<String> = std::iter::once(first).chain(others).collect();
+    name.join("_").trim_matches('_').to_string()
+}
+
+/// Calls of these functions, with the name in lower case.
+pub fn global_calls(f: &PhpcsFile, names: &[&str]) -> Vec<(usize, String)> {
+    const KEYWORDS: &[&[u8]] = &[
+        b"function",
+        b"const",
+        b"public",
+        b"private",
+        b"protected",
+        b"as",
+        b"new",
+        b"insteadof",
+        b"implements",
+    ];
+    let mut calls = Vec::new();
+    for i in (0..f.len()).filter(|&i| f.kind(i) == Kind::Ident) {
+        let name = text(f, i).to_ascii_lowercase();
+        let name = name.strip_prefix('\\').unwrap_or(&name);
+        let prev = f.prev_effective(i);
+        if names.contains(&name)
+            && f.is(f.next_effective(i + 1), b"(")
+            && !f.is_member_access(prev)
+            && !f.is_any_keyword(prev, KEYWORDS)
+            && f.attribute_closer(i).is_none()
+        {
+            calls.push((i, name.to_string()));
+        }
+    }
+    calls
+}
+
+/// The name of the file with its extension.
+pub fn file_name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default();
+    name.to_string_lossy().into_owned()
 }
