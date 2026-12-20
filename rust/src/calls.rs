@@ -217,6 +217,14 @@ pub fn find_call(s: &Stream, function: &[u8], start: usize, end: usize) -> Optio
 /// The name at i is called as a global function: it is no method, declaration,
 /// attribute or "name(...)", and the namespace has no function of that name.
 pub fn is_global_call(s: &Stream, i: usize) -> bool {
+    let open = s.next_meaningful(i);
+    let dots = open.and_then(|open| s.next_meaningful(open));
+    let is_callable = dots.is_some_and(|n| s.is_punct(Some(n), b"...") && !is_spread(s, n));
+    !is_callable && refers_to_function(s, i)
+}
+
+/// Like is_global_call, but also for the name of "name(...)".
+pub fn refers_to_function(s: &Stream, i: usize) -> bool {
     let open = s.next_meaningful(i).filter(|&n| s.is_punct(Some(n), b"("));
     let Some(open) = open.filter(|_| s.kind(i) == Kind::Ident) else {
         return false;
@@ -227,12 +235,6 @@ pub fn is_global_call(s: &Stream, i: usize) -> bool {
         before = before.and_then(|slash| s.prev_meaningful(slash));
     }
     if before.is_some_and(|p| excludes_call(s, p)) {
-        return false;
-    }
-    if let Some(next) = s.next_meaningful(open)
-        && s.is_punct(Some(next), b"...")
-        && !is_spread(s, next)
-    {
         return false;
     }
     if is_qualified {

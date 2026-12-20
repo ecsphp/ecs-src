@@ -1,0 +1,82 @@
+use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs_file::{PhpcsFile, spaces};
+use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
+use crate::phpcs_functions::INDENT;
+use crate::stream::Stream;
+
+/// Indents the lines of a chain of calls one level deeper than its first one, and
+/// starts them with the "->".
+pub struct ObjectOperatorIndentSniff;
+
+impl Fixer for ObjectOperatorIndentSniff {
+    fn name(&self) -> &'static str {
+        r"PHP_CodeSniffer\Standards\PEAR\Sniffs\WhiteSpace\ObjectOperatorIndentSniff"
+    }
+
+    fn source_url(&self) -> String {
+        format!("{PHPCS_SOURCE_BASE}Standards/PEAR/Sniffs/WhiteSpace/ObjectOperatorIndentSniff.php")
+    }
+
+    fn priority(&self) -> i32 {
+        0
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_tokens(s, is_arrow, indent_chain)
+    }
+}
+
+fn is_arrow(f: &PhpcsFile, i: usize) -> bool {
+    f.is_any(i, &[b"->", b"?->"])
+}
+
+/// Indents the chain whose first arrow is at i.
+fn indent_chain(f: &PhpcsFixer, i: usize) {
+    let scopes = f.scopes();
+    let start = scopes.start_of_statement(f, i);
+    if (start..i).any(|j| is_arrow(f, j)) {
+        return;
+    }
+    let end = scopes.end_of_statement(f, i);
+    let mut arrows: Vec<usize> = (i..end.max(i + 1)).filter(|&j| is_arrow(f, j)).collect();
+    if arrows.len() < 2 {
+        return;
+    }
+    if f.line(i) <= f.line(start) {
+        arrows.remove(0);
+    }
+    let first = f.first_on_line(start);
+    let base = if f.is_space(first) {
+        f.length(first)
+    } else {
+        0
+    };
+    let expected = base + INDENT;
+    let conditions = scopes.conditions(i);
+    let is_in_chain =
+        |j: usize| scopes.paren(j) == scopes.paren(i) && scopes.conditions(j) == conditions;
+    for arrow in arrows.into_iter().filter(|&j| is_in_chain(j)) {
+        let prev = f.prev_non_space(arrow).filter(|&prev| prev >= i);
+        if f.line(prev.unwrap_or(0)) != f.line(arrow) && f.is_space(arrow - 1) {
+            let is_indent = f.line(arrow - 1) == f.line(arrow);
+            let found = if is_indent {
+                f.content(arrow - 1).len()
+            } else {
+                0
+            };
+            if found == 0 {
+                f.prepend(arrow, &spaces(expected));
+            } else if found != expected {
+                f.replace(arrow - 1, spaces(expected));
+            }
+        }
+        if let Some(next) = f.next_non_space(arrow + 1)
+            && f.line(next) != f.line(arrow)
+        {
+            f.changeset(|| {
+                (arrow + 1..next).for_each(|j| f.clear(j));
+                f.prepend(arrow, f.eol);
+            });
+        }
+    }
+}
