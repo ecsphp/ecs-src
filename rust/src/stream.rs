@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use crate::calls::CallIndex;
 use crate::lexer::lex;
+use crate::phpcs_file::PhpcsFile;
 use crate::token::{Kind, Token};
 
 /// One level of indentation.
@@ -17,6 +18,8 @@ pub struct Stream {
     may_have_empty: bool,
     /// Built on demand, every change drops it.
     call_index: OnceCell<Rc<CallIndex>>,
+    /// Like call_index.
+    phpcs_file: OnceCell<Rc<PhpcsFile>>,
 }
 
 impl Stream {
@@ -25,6 +28,7 @@ impl Stream {
             toks,
             may_have_empty: true,
             call_index: OnceCell::new(),
+            phpcs_file: OnceCell::new(),
         }
     }
 
@@ -65,7 +69,7 @@ impl Stream {
     }
 
     pub fn remove_at(&mut self, i: usize) {
-        self.call_index.take();
+        self.drop_caches();
         self.toks.remove(i);
     }
 
@@ -88,12 +92,17 @@ impl Stream {
         if repl.iter().any(|t| t.value.is_empty()) {
             self.may_have_empty = true;
         }
-        self.call_index.take();
+        self.drop_caches();
         self.toks.splice(start..end, repl);
     }
 
-    fn note_change(&mut self, v: &[u8]) {
+    fn drop_caches(&mut self) {
         self.call_index.take();
+        self.phpcs_file.take();
+    }
+
+    fn note_change(&mut self, v: &[u8]) {
+        self.drop_caches();
         if v.is_empty() {
             self.may_have_empty = true;
         }
@@ -314,6 +323,19 @@ impl Stream {
             .call_index
             .get_or_init(|| Rc::new(CallIndex::new(self)));
         Rc::clone(index)
+    }
+
+    /// The file as PHP_CodeSniffer sees it, built once until a token changes.
+    pub fn phpcs_file(&self) -> Rc<PhpcsFile> {
+        let file = self
+            .phpcs_file
+            .get_or_init(|| Rc::new(PhpcsFile::new(self.render())));
+        Rc::clone(file)
+    }
+
+    /// Hands over the PHP_CodeSniffer file of the current tokens.
+    pub fn keep_phpcs_file(&mut self, file: Rc<PhpcsFile>) {
+        self.phpcs_file = OnceCell::from(file);
     }
 
     /// Concatenates every token value back into source.

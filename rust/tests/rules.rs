@@ -498,7 +498,7 @@ fn no_leading_namespace_whitespace() {
 
 #[test]
 fn halt_compiler_data_is_left_alone() {
-    let src = "<?php\n$a = 1;\n__halt_compiler();\nSTRLEN('x'); if ($a) { echo 1 ; }\n";
+    let src = "<?php\n\n$a = 1;\n__halt_compiler();\nSTRLEN('x'); if ($a) { echo 1 ; }\n";
     for f in all() {
         let (got, _) = apply(f.as_ref(), src);
         assert_eq!(got, src, "{}", f.name());
