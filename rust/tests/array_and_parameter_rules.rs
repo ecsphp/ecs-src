@@ -111,6 +111,8 @@ fn inline_doc_comment_declaration() {
     assert_keeps(f, "<?php class A { /* @var int */ private $a; }");
     assert_keeps(f, "<?php /** @var int $a some text */ $a = 1;");
     assert_keeps(f, "<?php // @var $a int\n$a = 1;");
+    // only a tag on the first line counts
+    assert_keeps(f, "<?php\n/*\n    @var int $a */\n$a = 1;\n");
 }
 
 #[test]

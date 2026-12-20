@@ -221,13 +221,14 @@ grep -l 'fn is_opposite' "$root"/rust/src/rules/*.rs | xargs grep -hoE 'r"(PhpCs
 # RequireYodaComparison: writes the "!($a && (0 === $b))" that UselessParentheses breaks
 # in blink
 # DisallowShortArraySyntax: blink writes "array($a) = $b", which is no PHP
+# ArrayIndent: blink, unlike ECS, leaves the "]" of an array at the end of another one
 # FullyQualifiedGlobalFunctions: blink writes "\eval()", and "\foo()" for the foo() of the namespace
 # OperatorBracket: blink writes "($a ?? $b ??) null"
 # PEAR's FunctionCallSignature: blink indents the end of a heredoc, but not its text
 # ClosingDeclarationComment, TraitUseSpacing, UseSpacing: blink deletes the code or the
 # comments next to what they change
 "$root/rust/target/release/ecs-rust" list-checkers \
-    | grep -vE '(ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
+    | grep -vE '(ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|ArrayIndentSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
     | sort > "$work/rules.txt"
 
 failed=0

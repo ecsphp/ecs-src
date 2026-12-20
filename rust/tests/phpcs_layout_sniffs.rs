@@ -198,6 +198,12 @@ fn array_indent() {
         "<?php\n$a = [\n  'b' => 1,\n      'c' => [\n    2,\n  ],];\n",
         "<?php\n$a = [\n    'b' => 1,\n    'c' => [\n        2,\n    ],\n];\n",
     );
+    // blink leaves the first "]"
+    assert_fixes(
+        &ArrayIndentSniff,
+        "<?php\n$a = [['b' =>\n  1]];\n",
+        "<?php\n$a = [['b' =>\n  1\n]\n];\n",
+    );
 }
 
 #[test]

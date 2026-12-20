@@ -75,10 +75,14 @@ fn documents_member(s: &Stream, i: usize) -> bool {
     s.is_any_keyword(next, WORDS)
 }
 
-/// "/* @var" -> "/** @var"
+/// "/* @var" -> "/** @var", when the tag is on the first line
 fn as_doc_comment(v: &[u8]) -> Option<Vec<u8>> {
     let text = v.strip_prefix(b"/*")?;
-    let after = text.trim_ascii_start().strip_prefix(b"@var")?;
+    let tag = text.iter().position(|c| !c.is_ascii_whitespace())?;
+    if text[..tag].contains(&b'\n') {
+        return None;
+    }
+    let after = text[tag..].strip_prefix(b"@var")?;
     after
         .first()?
         .is_ascii_whitespace()
