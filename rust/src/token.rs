@@ -293,7 +293,7 @@ impl std::ops::Deref for Text {
     fn deref(&self) -> &[u8] {
         let (start, len) = (self.start as usize, self.len as usize);
         // SAFETY: start + len stays within buf: shared() is the only
-        // constructor of a partial range, and it checks it in debug builds;
+        // constructor of a partial range, and it asserts the bounds;
         // truncate() and pop() only shrink len. The bounds check would cost
         // about a tenth of the CPU time of a run with many rules.
         unsafe { self.buf.get_unchecked(start..start + len) }
