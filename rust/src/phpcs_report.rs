@@ -54,6 +54,11 @@ pub trait ReportOnly: Send + Sync {
     const NAME: &'static str;
 
     fn check(&self, f: &PhpcsFile, report: &mut Report);
+
+    /// The sniff can report something in the file at path.
+    fn reports_on(&self, _: &Path) -> bool {
+        true
+    }
 }
 
 impl<T: ReportOnly> Fixer for T {
@@ -77,6 +82,10 @@ impl<T: ReportOnly> Fixer for T {
 
     fn is_report_only(&self) -> bool {
         true
+    }
+
+    fn reports_on(&self, path: &Path) -> bool {
+        ReportOnly::reports_on(self, path)
     }
 
     fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {

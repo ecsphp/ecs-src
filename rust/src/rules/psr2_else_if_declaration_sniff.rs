@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::{Report, ReportOnly};
 
@@ -10,4 +12,8 @@ impl ReportOnly for Psr2ElseIfDeclarationSniff {
         r"PHP_CodeSniffer\Standards\PSR2\Sniffs\ControlStructures\ElseIfDeclarationSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
+
+    fn reports_on(&self, _: &Path) -> bool {
+        false
+    }
 }

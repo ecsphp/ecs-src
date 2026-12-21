@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::{Report, ReportOnly};
 
@@ -10,4 +12,8 @@ impl ReportOnly for DuplicateClassNameSniff {
         r"PHP_CodeSniffer\Standards\Generic\Sniffs\Classes\DuplicateClassNameSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
+
+    fn reports_on(&self, _: &Path) -> bool {
+        false
+    }
 }

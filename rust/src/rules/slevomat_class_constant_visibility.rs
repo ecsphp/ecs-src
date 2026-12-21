@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::{Report, ReportOnly};
 
@@ -9,4 +11,8 @@ impl ReportOnly for ClassConstantVisibility {
         r"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
+
+    fn reports_on(&self, _: &Path) -> bool {
+        false
+    }
 }

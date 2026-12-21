@@ -19,6 +19,15 @@ impl ReportOnly for SubversionPropertiesSniff {
     const NAME: &'static str =
         r"PHP_CodeSniffer\Standards\Generic\Sniffs\VersionControl\SubversionPropertiesSniff";
 
+    fn reports_on(&self, path: &Path) -> bool {
+        let (Some(dir), Some(base)) = (path.parent(), path.file_name()) else {
+            return false;
+        };
+        let base = base.to_string_lossy();
+        dir.join(format!(".svn/props/{base}.svn-work")).exists()
+            || dir.join(format!(".svn/prop-base/{base}.svn-base")).exists()
+    }
+
     fn check(&self, f: &PhpcsFile, report: &mut Report) {
         let Some((mut keys, props)) = read_properties(report.path) else {
             return;

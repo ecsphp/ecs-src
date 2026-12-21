@@ -29,6 +29,9 @@ pub fn fix_source_of(
     src: &[u8],
     path: &Path,
 ) -> (Vec<u8>, Vec<&'static str>) {
+    if fixers.iter().all(|f| f.is_report_only()) {
+        return (src.to_vec(), Vec::new());
+    }
     let mut s = Stream::from_source(src);
     s.path = Some(path.to_path_buf());
     fix_stream(fixers, src, s)
@@ -49,7 +52,10 @@ fn fix_stream(
 
 /// What the rules find in a source and cannot fix, by line.
 pub fn find_errors(fixers: &[Box<dyn Fixer>], src: &[u8], path: &Path) -> Vec<CodingError> {
-    let reporting: Vec<_> = fixers.iter().filter(|f| f.is_report_only()).collect();
+    let reporting: Vec<_> = fixers
+        .iter()
+        .filter(|f| f.is_report_only() && f.reports_on(path))
+        .collect();
     if reporting.is_empty() {
         return Vec::new();
     }
