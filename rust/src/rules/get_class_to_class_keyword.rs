@@ -23,6 +23,10 @@ impl Fixer for GetClassToClassKeyword {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"get_class")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in called_as(s, b"get_class").into_iter().rev() {

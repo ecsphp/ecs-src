@@ -14,7 +14,7 @@ fn assert_fixes(rule: &dyn Fixer, options: &str, src: &str, want: &str) {
         .with_config(&Value::parse(options).unwrap())
         .expect("takes options");
     let mut s = Stream::from_source(src.as_bytes());
-    let changed = f.fix(&mut s);
+    let changed = f.is_candidate(&s) && f.fix(&mut s);
     s.clear_empty_tokens();
     assert_eq!(String::from_utf8(s.render()).unwrap(), want, "{options}");
     assert_eq!(changed, src != want, "{options}");

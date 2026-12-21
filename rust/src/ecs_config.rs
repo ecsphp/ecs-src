@@ -287,6 +287,10 @@ impl Fixer for SkippedOn {
         self.fixer.errors(f, path)
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        self.fixer.is_candidate(s)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         if s.path.as_deref().is_some_and(|path| self.skips(path)) {
             return false;

@@ -31,6 +31,7 @@ impl<T: Fixer, O: Send + Sync> Fixer for WithOptions<T, O> {
         self.rule.is_opposite()
     }
 
+    // is_candidate stays true: the rule's own may depend on options it lacks here
     fn fix(&self, s: &mut Stream) -> bool {
         (self.fix)(&self.options, s)
     }

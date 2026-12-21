@@ -25,7 +25,7 @@ use ecs_rust::stream::Stream;
 
 fn apply(f: &dyn Fixer, src: &str) -> (String, bool) {
     let mut s = Stream::from_source(src.as_bytes());
-    let changed = f.fix(&mut s);
+    let changed = f.is_candidate(&s) && f.fix(&mut s);
     s.clear_empty_tokens();
     (String::from_utf8(s.render()).unwrap(), changed)
 }
@@ -744,7 +744,7 @@ fn matches_blink_on_its_test_sources() {
             .find(|f| f.name() == *name)
             .expect("unknown rule");
         let mut s = Stream::from_source(src);
-        let changed = f.fix(&mut s);
+        let changed = f.is_candidate(&s) && f.fix(&mut s);
         s.clear_empty_tokens();
         let got = s.render();
         if got != *want || (!changed && got != *src) {

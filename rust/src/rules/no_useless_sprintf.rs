@@ -25,6 +25,10 @@ impl Fixer for NoUselessSprintf {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"sprintf")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in called_as(s, b"sprintf").into_iter().rev() {

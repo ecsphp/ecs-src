@@ -25,6 +25,10 @@ impl Fixer for IsNull {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"is_null")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         if called_as(s, b"is_null").is_empty() {
             return false;

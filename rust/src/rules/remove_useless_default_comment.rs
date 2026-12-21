@@ -20,6 +20,11 @@ impl Fixer for RemoveUselessDefaultComment {
         40
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let x = s.index();
+        x.has_kind(Kind::DocComment) || x.has_kind(Kind::Comment)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let class = class_name(s);
         let mut changed = false;

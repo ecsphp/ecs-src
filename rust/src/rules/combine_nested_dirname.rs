@@ -23,6 +23,10 @@ impl Fixer for CombineNestedDirname {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"dirname")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         if called_as(s, b"dirname").is_empty() {
             return false;

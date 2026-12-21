@@ -18,6 +18,10 @@ impl Fixer for ListSyntax {
         2
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"list")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         to_brackets(s, b"list")
     }

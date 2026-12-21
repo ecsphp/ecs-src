@@ -30,6 +30,10 @@ impl Fixer for PhpdocToParamType {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_any_word(&[b"function", b"fn"])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         if !s.tokens().iter().any(|t| t.kind == Kind::DocComment) {
             return false;

@@ -18,6 +18,10 @@ impl Fixer for NoAliasLanguageConstructCall {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"die")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {

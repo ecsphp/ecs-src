@@ -38,6 +38,11 @@ impl Fixer for MagicMethodCasing {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let x = s.index();
+        MAGIC_METHODS.iter().any(|name| x.has_word(name))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {

@@ -6,7 +6,7 @@ use ecs_rust::stream::Stream;
 
 fn fixed(f: &dyn Fixer, src: &str) -> String {
     let mut s = Stream::from_source(src.as_bytes());
-    f.fix(&mut s);
+    let _ = f.is_candidate(&s) && f.fix(&mut s);
     s.clear_empty_tokens();
     String::from_utf8(s.render()).unwrap()
 }

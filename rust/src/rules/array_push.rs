@@ -26,6 +26,10 @@ impl Fixer for ArrayPush {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"array_push")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in called_as(s, b"array_push").into_iter().rev() {

@@ -23,6 +23,10 @@ impl Fixer for ImplodeCall {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"implode")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let calls = called_as(s, b"implode");
         let mut original: Option<Vec<Token>> = None;

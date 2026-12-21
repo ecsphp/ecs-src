@@ -20,6 +20,10 @@ impl Fixer for HeredocIndentation {
         -26
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_kind(Kind::String)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in (0..s.len())

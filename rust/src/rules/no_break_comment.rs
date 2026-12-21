@@ -20,6 +20,10 @@ impl Fixer for NoBreakComment {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"switch")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         if !(0..s.len()).any(|i| s.is_keyword(Some(i), b"switch")) {
             return false;

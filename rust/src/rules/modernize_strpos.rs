@@ -24,6 +24,10 @@ impl Fixer for ModernizeStrpos {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_any_word(&[b"strpos", b"stripos"])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in called_as(s, b"strpos").into_iter().rev() {
