@@ -19,6 +19,12 @@ impl Fixer for UselessLateStaticBinding {
         0
     }
 
+    /// Only a file with a static:: in a final class.
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let index = s.index();
+        index.has_word(b"static") && index.has_word(b"final")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         // for each open brace: is it of a class-like, and of one right after "final"
