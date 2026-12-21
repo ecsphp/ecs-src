@@ -1578,7 +1578,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoSpacesAfterFunctionName),
         Box::new(NoSpacesAroundOffset),
         Box::new(NoSuperfluousElseif),
-        Box::new(NoSuperfluousPhpdocTags),
+        Box::new(NoSuperfluousPhpdocTags::default()),
         Box::new(NoTrailingCommaInSingleline),
         Box::new(NoTrailingWhitespace),
         Box::new(NoTrailingWhitespaceInComment),

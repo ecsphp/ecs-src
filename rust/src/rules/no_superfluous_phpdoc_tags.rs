@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use crate::doc_lines::{has_tag, has_text};
 use crate::docblock::Docblock;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::symbols::is_reserved_type;
 use crate::tagged_comments::{skip, skip_space, variable_end};
@@ -10,7 +11,15 @@ use crate::text::{is_space, trim_space};
 use crate::token::Kind;
 
 /// Removes @param, @return and @var that say no more than the native type.
-pub struct NoSuperfluousPhpdocTags;
+#[derive(Clone, Default)]
+pub struct NoSuperfluousPhpdocTags {
+    allow_mixed: bool,
+    allow_unused_params: bool,
+    remove_inheritdoc: bool,
+    /// Keeps a @param named in a comment of the signature.
+    allow_hidden_params: bool,
+}
+
 
 impl Fixer for NoSuperfluousPhpdocTags {
     fn name(&self) -> &'static str {
@@ -25,9 +34,30 @@ impl Fixer for NoSuperfluousPhpdocTags {
         6
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut configured = self.clone();
+        let flag = |key: &str| options.get(key).and_then(Value::as_bool);
+        if let Some(v) = flag("allow_mixed") {
+            configured.allow_mixed = v;
+        }
+        if let Some(v) = flag("allow_unused_params") {
+            configured.allow_unused_params = v;
+        }
+        if let Some(v) = flag("remove_inheritdoc") {
+            configured.remove_inheritdoc = v;
+        }
+        if let Some(v) = flag("allow_hidden_params") {
+            configured.allow_hidden_params = v;
+        }
+        Some(Box::new(configured))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut names = Names::default();
+        let mut names = Names {
+            allow_mixed: self.allow_mixed,
+            ..Names::default()
+        };
         let mut class_end = None;
         for i in 0..s.len() {
             if class_end == Some(i) {
@@ -50,10 +80,18 @@ impl Fixer for NoSuperfluousPhpdocTags {
                 }
             } else if s.kind(i) == Kind::DocComment
                 && let Some(mut doc) = Docblock::parse(&s.at(i).value)
-                && let Some(documented) = documented_at(s, i)
-                && remove_tags(&mut doc, &documented, &names)
             {
-                let is_empty = doc.is_single_line() && doc.lines.is_empty();
+                let mut doc_changed = self.remove_inheritdoc && remove_inheritdoc(&mut doc);
+                let mut is_empty = false;
+                if let Some(documented) = documented_at(s, i)
+                    && self.remove_tags(&mut doc, &documented, &names)
+                {
+                    doc_changed = true;
+                    is_empty = doc.is_single_line() && doc.lines.is_empty();
+                }
+                if !doc_changed {
+                    continue;
+                }
                 let v = if is_empty {
                     b"/**  */".to_vec()
                 } else {
@@ -71,6 +109,8 @@ impl Fixer for NoSuperfluousPhpdocTags {
 enum Documented {
     Function {
         params: HashMap<Vec<u8>, Vec<u8>>,
+        /// "$name"s in comments of the signature.
+        hidden: Vec<Vec<u8>>,
         returns: Vec<u8>,
     },
     Property(Vec<u8>),
@@ -82,6 +122,7 @@ struct Names {
     namespace: Vec<u8>,
     imports: HashMap<Vec<u8>, Vec<u8>>,
     class: Option<Vec<u8>>,
+    allow_mixed: bool,
 }
 
 impl Names {
@@ -174,7 +215,7 @@ impl Names {
             return false;
         }
         if native.is_empty() {
-            return self.normalize(ty) == [b"mixed".to_vec()];
+            return !self.allow_mixed && self.normalize(ty) == [b"mixed".to_vec()];
         }
         let native = self.normalize(native);
         self.normalize(ty) == native || self.normalize(&[ty, b"|null"].concat()) == native
@@ -276,6 +317,7 @@ fn signature(s: &Stream, function: usize) -> Option<Documented> {
     }
     Some(Documented::Function {
         params: parameters(s, open, close),
+        hidden: hidden_parameters(s, open, close),
         returns,
     })
 }
@@ -327,16 +369,88 @@ fn parameters(s: &Stream, open: usize, close: usize) -> HashMap<Vec<u8>, Vec<u8>
     params
 }
 
-fn remove_tags(doc: &mut Docblock, documented: &Documented, names: &Names) -> bool {
-    let keeps: Vec<bool> = (0..doc.lines.len())
-        .map(|i| {
-            !is_superfluous(&doc.lines[i].content, documented, names) || has_continuation(doc, i)
-        })
+/// The "$name"s in comments of the parameter list, outside attributes.
+fn hidden_parameters(s: &Stream, open: usize, close: usize) -> Vec<Vec<u8>> {
+    let mut hidden = Vec::new();
+    let mut i = open + 1;
+    while i < close {
+        if let Some(end) = s.attribute_end(i) {
+            i = end + 1;
+            continue;
+        }
+        if matches!(s.kind(i), Kind::Comment | Kind::DocComment) {
+            let v = &s.at(i).value;
+            let mut k = 0;
+            while k < v.len() {
+                let is_start = |c: u8| c == b'_' || c.is_ascii_alphabetic();
+                if v[k] == b'$' && v.get(k + 1).is_some_and(|&c| is_start(c)) {
+                    let end = k
+                        + 1
+                        + v[k + 1..]
+                            .iter()
+                            .take_while(|&&c| c == b'_' || c.is_ascii_alphanumeric())
+                            .count();
+                    hidden.push(v[k..end].to_vec());
+                    k = end;
+                } else {
+                    k += 1;
+                }
+            }
+        }
+        i += 1;
+    }
+    hidden
+}
+
+/// Drops "{@inheritdoc}" lines that only tags or the ends of the comment surround.
+fn remove_inheritdoc(doc: &mut Docblock) -> bool {
+    let texts: Vec<String> = doc
+        .lines
+        .iter()
+        .map(|line| String::from_utf8_lossy(&line.content).trim().to_string())
         .collect();
-    let mut keeps = keeps.into_iter();
-    let count = doc.lines.len();
-    doc.lines.retain(|_| keeps.next().unwrap_or(true));
-    doc.lines.len() != count
+    let bounded = |i: usize, back: bool| {
+        let mut others: Box<dyn Iterator<Item = &String>> = if back {
+            Box::new(texts[..i].iter().rev())
+        } else {
+            Box::new(texts[i + 1..].iter())
+        };
+        others
+            .find(|text| !text.is_empty())
+            .is_none_or(|text| text.contains('@'))
+    };
+    let drops: Vec<bool> = (0..texts.len())
+        .map(|i| is_inheritdoc(&texts[i]) && bounded(i, true) && bounded(i, false))
+        .collect();
+    if !drops.contains(&true) {
+        return false;
+    }
+    let mut drops = drops.into_iter();
+    doc.lines.retain(|_| !drops.next().unwrap_or(false));
+    true
+}
+
+/// {@inheritdoc}, also without braces and as inheritdocs.
+fn is_inheritdoc(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let text = lower.strip_prefix('{').unwrap_or(&lower);
+    let text = text.strip_suffix('}').unwrap_or(text);
+    matches!(text, "@inheritdoc" | "@inheritdocs")
+}
+
+impl NoSuperfluousPhpdocTags {
+    fn remove_tags(&self, doc: &mut Docblock, documented: &Documented, names: &Names) -> bool {
+        let keeps: Vec<bool> = (0..doc.lines.len())
+            .map(|i| {
+                !self.is_superfluous(&doc.lines[i].content, documented, names)
+                    || has_continuation(doc, i)
+            })
+            .collect();
+        let mut keeps = keeps.into_iter();
+        let count = doc.lines.len();
+        doc.lines.retain(|_| keeps.next().unwrap_or(true));
+        doc.lines.len() != count
+    }
 }
 
 /// Text follows the tag at line i, also after one blank line.
@@ -349,67 +463,77 @@ fn has_continuation(doc: &Docblock, i: usize) -> bool {
     next.is_some_and(|line| !has_tag(&line) && has_text(&line))
 }
 
-fn is_superfluous(line: &[u8], documented: &Documented, names: &Names) -> bool {
-    let start = skip(line, 0, |c| c == b' ');
-    let tag_end = skip(line, start, |c| !is_space(c));
-    let tag = line[start..tag_end].to_ascii_lowercase();
-    let text = &line[skip_space(line, tag_end).unwrap_or(line.len())..];
-    match (tag.as_slice(), documented) {
-        (b"@var", Documented::Property(native)) => {
-            let ty = if starts_with_variable(text) {
-                b""
-            } else {
-                first_word(text)
-            };
-            let rest = &text[ty.len()..];
-            let at = skip(rest, 0, is_space);
-            let rest = match variable_end(rest, at) {
-                Some(end) if rest.get(end).is_none_or(|&c| is_space(c)) => &rest[end..],
-                _ => rest,
-            };
-            trim_space(rest).is_empty() && names.is_superfluous(ty, native)
+impl NoSuperfluousPhpdocTags {
+    fn is_superfluous(&self, line: &[u8], documented: &Documented, names: &Names) -> bool {
+        let start = skip(line, 0, |c| c == b' ');
+        let tag_end = skip(line, start, |c| !is_space(c));
+        let tag = line[start..tag_end].to_ascii_lowercase();
+        let text = &line[skip_space(line, tag_end).unwrap_or(line.len())..];
+        match (tag.as_slice(), documented) {
+            (b"@var", Documented::Property(native)) => {
+                let ty = if starts_with_variable(text) {
+                    b""
+                } else {
+                    first_word(text)
+                };
+                let rest = &text[ty.len()..];
+                let at = skip(rest, 0, is_space);
+                let rest = match variable_end(rest, at) {
+                    Some(end) if rest.get(end).is_none_or(|&c| is_space(c)) => &rest[end..],
+                    _ => rest,
+                };
+                trim_space(rest).is_empty() && names.is_superfluous(ty, native)
+            }
+            (b"@param", Documented::Function { params, hidden, .. }) => {
+                self.is_superfluous_param(text, params, hidden, names)
+            }
+            (b"@return", Documented::Function { returns, .. }) => {
+                let ty = first_word(text);
+                trim_space(&text[ty.len()..]).is_empty() && names.is_superfluous(ty, returns)
+            }
+            _ => false,
         }
-        (b"@param", Documented::Function { params, .. }) => {
-            is_superfluous_param(text, params, names)
-        }
-        (b"@return", Documented::Function { returns, .. }) => {
-            let ty = first_word(text);
-            trim_space(&text[ty.len()..]).is_empty() && names.is_superfluous(ty, returns)
-        }
-        _ => false,
     }
-}
 
-fn is_superfluous_param(text: &[u8], params: &HashMap<Vec<u8>, Vec<u8>>, names: &Names) -> bool {
-    if trim_space(text).is_empty() {
-        return true;
-    }
-    let ty = first_word(text);
-    let typed = skip_space(text, ty.len()).and_then(|at| Some((at, parameter_end(text, at)?)));
-    let (ty, (start, end)) = match typed {
-        Some(name) => (ty, name),
-        None => {
-            let Some(end) =
-                parameter_end(text, 0).filter(|&end| text.get(end).is_none_or(|&c| is_space(c)))
-            else {
-                return false;
-            };
-            // a lone "$this" is a type
-            let ty = if is_own_type(&text[..end]) {
-                &text[..end]
-            } else {
-                b""
-            };
-            (ty, (0, end))
+    fn is_superfluous_param(
+        &self,
+        text: &[u8],
+        params: &HashMap<Vec<u8>, Vec<u8>>,
+        hidden: &[Vec<u8>],
+        names: &Names,
+    ) -> bool {
+        if trim_space(text).is_empty() {
+            return true;
         }
-    };
-    if !trim_space(&text[end..]).is_empty() {
-        return false;
-    }
-    let dollar = skip(text, start, |c| c != b'$');
-    match params.get(&text[dollar..end]) {
-        Some(native) => names.is_superfluous(ty, native),
-        None => true,
+        let ty = first_word(text);
+        let typed = skip_space(text, ty.len()).and_then(|at| Some((at, parameter_end(text, at)?)));
+        let (ty, (start, end)) = match typed {
+            Some(name) => (ty, name),
+            None => {
+                let Some(end) = parameter_end(text, 0)
+                    .filter(|&end| text.get(end).is_none_or(|&c| is_space(c)))
+                else {
+                    return false;
+                };
+                // a lone "$this" is a type
+                let ty = if is_own_type(&text[..end]) {
+                    &text[..end]
+                } else {
+                    b""
+                };
+                (ty, (0, end))
+            }
+        };
+        if !trim_space(&text[end..]).is_empty() {
+            return false;
+        }
+        let dollar = skip(text, start, |c| c != b'$');
+        let name = &text[dollar..end];
+        match params.get(name) {
+            Some(native) => names.is_superfluous(ty, native),
+            None if self.allow_unused_params => false,
+            None => !(self.allow_hidden_params && hidden.iter().any(|h| h == name)),
+        }
     }
 }
 
