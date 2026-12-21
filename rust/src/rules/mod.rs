@@ -1341,7 +1341,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(BlankLinesBeforeNamespace),
         Box::new(BlockCommentSniff),
         Box::new(BooleanOperatorPlacementSniff),
-        Box::new(BracesPosition),
+        Box::new(BracesPosition::default()),
         Box::new(ByteOrderMarkSniff),
         Box::new(CamelCapsFunctionNameSniff),
         Box::new(CamelCapsMethodNameSniff),
