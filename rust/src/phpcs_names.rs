@@ -1030,6 +1030,34 @@ impl<'a> Imports<'a> {
     }
 }
 
+impl Imports<'_> {
+    /// NamespaceHelper::resolveClassName: the namespace is the token after the
+    /// last "namespace" before i.
+    pub fn resolve_class_name(&self, i: usize, name: &[u8]) -> Vec<u8> {
+        if name.starts_with(b"\\") {
+            return name.to_vec();
+        }
+        let first = name.split(|&c| c == b'\\').next().unwrap_or(name);
+        let import = self
+            .find(i, NameKind::Class, name)
+            .map(|import| (import, &b""[..]))
+            .or_else(|| {
+                let rest = &name[first.len()..];
+                let import = self.find(i, NameKind::Class, first)?;
+                (!rest.is_empty()).then_some((import, rest))
+            });
+        if let Some((import, rest)) = import {
+            return [b"\\", import.full_name.as_slice(), rest].concat();
+        }
+        let f = self.f;
+        let namespace = (0..i).rev().find(|&j| f.is_keyword(j, b"namespace"));
+        match namespace.and_then(|at| f.next_effective(at + 1)) {
+            Some(n) => [b"\\", f.content(n), b"\\", name].concat(),
+            None => [b"\\", name].concat(),
+        }
+    }
+}
+
 fn namespace_name(f: &PhpcsFile, at: usize) -> Vec<u8> {
     let name = f.next_effective(at + 1).filter(|&name| is_name(f, name));
     name.map_or(Vec::new(), |name| f.content(name).to_vec())

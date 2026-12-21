@@ -472,6 +472,7 @@ mod slevomat_annotation_name;
 mod slevomat_array_access;
 mod slevomat_assignment_in_condition;
 mod slevomat_attribute_and_target_spacing;
+mod slevomat_attributes_order;
 mod slevomat_backed_enum_type_spacing;
 mod slevomat_block_control_structure_spacing;
 mod slevomat_catch_exceptions_order;
@@ -502,6 +503,7 @@ mod slevomat_early_exit;
 mod slevomat_empty_comment;
 mod slevomat_empty_lines_around_class_braces;
 mod slevomat_enum_case_spacing;
+mod slevomat_forbidden_classes;
 mod slevomat_fully_qualified_class_name_in_annotation;
 mod slevomat_fully_qualified_exceptions;
 mod slevomat_fully_qualified_global_constants;
@@ -1132,6 +1134,7 @@ pub use slevomat_annotation_name::AnnotationName;
 pub use slevomat_array_access::ArrayAccess;
 pub use slevomat_assignment_in_condition::SlevomatAssignmentInCondition;
 pub use slevomat_attribute_and_target_spacing::AttributeAndTargetSpacing;
+pub use slevomat_attributes_order::AttributesOrder;
 pub use slevomat_backed_enum_type_spacing::BackedEnumTypeSpacing;
 pub use slevomat_block_control_structure_spacing::BlockControlStructureSpacing;
 pub use slevomat_catch_exceptions_order::CatchExceptionsOrder;
@@ -1162,6 +1165,7 @@ pub use slevomat_early_exit::EarlyExit;
 pub use slevomat_empty_comment::EmptyComment;
 pub use slevomat_empty_lines_around_class_braces::EmptyLinesAroundClassBraces;
 pub use slevomat_enum_case_spacing::EnumCaseSpacing;
+pub use slevomat_forbidden_classes::ForbiddenClasses;
 pub use slevomat_fully_qualified_class_name_in_annotation::FullyQualifiedClassNameInAnnotation;
 pub use slevomat_fully_qualified_exceptions::FullyQualifiedExceptions;
 pub use slevomat_fully_qualified_global_constants::FullyQualifiedGlobalConstants;
@@ -1796,6 +1800,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ArrayAccess),
         Box::new(SlevomatAssignmentInCondition),
         Box::new(AttributeAndTargetSpacing),
+        Box::new(AttributesOrder::default()),
         Box::new(BackedEnumTypeSpacing),
         Box::new(BlockControlStructureSpacing),
         Box::new(CatchExceptionsOrder),
@@ -1826,6 +1831,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(EmptyComment),
         Box::new(EmptyLinesAroundClassBraces),
         Box::new(EnumCaseSpacing),
+        Box::new(ForbiddenClasses::default()),
         Box::new(FullyQualifiedClassNameInAnnotation),
         Box::new(FullyQualifiedExceptions),
         Box::new(FullyQualifiedGlobalConstants),
