@@ -144,6 +144,7 @@ mod function_duplicate_argument_sniff;
 mod function_opening_brace_space;
 mod function_spacing_sniff;
 mod function_to_constant;
+mod general_phpdoc_annotation_remove;
 mod get_class_to_class_keyword;
 mod git_merge_conflict_sniff;
 mod global_function_sniff;
@@ -795,6 +796,7 @@ pub use function_duplicate_argument_sniff::FunctionDuplicateArgumentSniff;
 pub use function_opening_brace_space::FunctionOpeningBraceSpace;
 pub use function_spacing_sniff::FunctionSpacingSniff;
 pub use function_to_constant::FunctionToConstant;
+pub use general_phpdoc_annotation_remove::GeneralPhpdocAnnotationRemove;
 pub use get_class_to_class_keyword::GetClassToClassKeyword;
 pub use git_merge_conflict_sniff::GitMergeConflictSniff;
 pub use global_function_sniff::GlobalFunctionSniff;
@@ -1456,6 +1458,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FunctionOpeningBraceSpace),
         Box::new(FunctionSpacingSniff),
         Box::new(FunctionToConstant),
+        Box::new(GeneralPhpdocAnnotationRemove::default()),
         Box::new(GetClassToClassKeyword),
         Box::new(GitMergeConflictSniff),
         Box::new(GlobalFunctionSniff),

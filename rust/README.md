@@ -454,6 +454,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `PhpCsFixer\Fixer\PhpUnit\PhpUnitTestCaseStaticMethodCallsFixer`
 - `PhpCsFixer\Fixer\PhpUnit\PhpUnitTestClassRequiresCoversFixer`
 - `PhpCsFixer\Fixer\Phpdoc\AlignMultilineCommentFixer`
+- `PhpCsFixer\Fixer\Phpdoc\GeneralPhpdocAnnotationRemoveFixer`
 - `PhpCsFixer\Fixer\Phpdoc\NoBlankLinesAfterPhpdocFixer`
 - `PhpCsFixer\Fixer\Phpdoc\NoEmptyPhpdocFixer`
 - `PhpCsFixer\Fixer\Phpdoc\NoSuperfluousPhpdocTagsFixer`
