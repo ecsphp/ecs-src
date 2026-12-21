@@ -146,7 +146,9 @@ mod function_duplicate_argument_sniff;
 mod function_opening_brace_space;
 mod function_spacing_sniff;
 mod function_to_constant;
+mod general_attribute_remove;
 mod general_phpdoc_annotation_remove;
+mod general_phpdoc_tag_rename;
 mod get_class_to_class_keyword;
 mod git_merge_conflict_sniff;
 mod global_function_sniff;
@@ -154,6 +156,7 @@ mod global_keyword_sniff;
 mod global_namespace_import;
 mod goto_target_spacing_sniff;
 mod group_import;
+mod header_comment;
 mod here_nowdoc_identifier_spacing;
 mod heredoc_closing_marker;
 mod heredoc_indentation;
@@ -800,7 +803,9 @@ pub use function_duplicate_argument_sniff::FunctionDuplicateArgumentSniff;
 pub use function_opening_brace_space::FunctionOpeningBraceSpace;
 pub use function_spacing_sniff::FunctionSpacingSniff;
 pub use function_to_constant::FunctionToConstant;
+pub use general_attribute_remove::GeneralAttributeRemove;
 pub use general_phpdoc_annotation_remove::GeneralPhpdocAnnotationRemove;
+pub use general_phpdoc_tag_rename::GeneralPhpdocTagRename;
 pub use get_class_to_class_keyword::GetClassToClassKeyword;
 pub use git_merge_conflict_sniff::GitMergeConflictSniff;
 pub use global_function_sniff::GlobalFunctionSniff;
@@ -808,6 +813,7 @@ pub use global_keyword_sniff::GlobalKeywordSniff;
 pub use global_namespace_import::GlobalNamespaceImport;
 pub use goto_target_spacing_sniff::GotoTargetSpacingSniff;
 pub use group_import::GroupImport;
+pub use header_comment::HeaderComment;
 pub use here_nowdoc_identifier_spacing::HereNowdocIdentifierSpacing;
 pub use heredoc_closing_marker::HeredocClosingMarker;
 pub use heredoc_indentation::HeredocIndentation;
@@ -1464,7 +1470,9 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FunctionOpeningBraceSpace),
         Box::new(FunctionSpacingSniff),
         Box::new(FunctionToConstant),
+        Box::new(GeneralAttributeRemove::default()),
         Box::new(GeneralPhpdocAnnotationRemove::default()),
+        Box::new(GeneralPhpdocTagRename::default()),
         Box::new(GetClassToClassKeyword),
         Box::new(GitMergeConflictSniff),
         Box::new(GlobalFunctionSniff),
@@ -1472,6 +1480,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(GlobalNamespaceImport),
         Box::new(GotoTargetSpacingSniff),
         Box::new(GroupImport),
+        Box::new(HeaderComment::default()),
         Box::new(HereNowdocIdentifierSpacing),
         Box::new(HeredocClosingMarker),
         Box::new(HeredocIndentation),
