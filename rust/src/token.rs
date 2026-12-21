@@ -28,6 +28,8 @@ pub enum Part {
     Tail,
 }
 
+use std::rc::Rc;
+
 /// One lexical unit. Values are bytes, not `String`, so files that are not
 /// valid UTF-8 round-trip byte for byte.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -170,84 +172,86 @@ pub fn split_binary_prefix(v: &[u8]) -> (&[u8], &[u8]) {
     (&v[..0], v)
 }
 
-const INLINE: usize = 22;
-
-/// The bytes of a token. Short values live inline, so lexing a file does not
-/// allocate once per token.
+/// The bytes of a token: a range of a shared buffer, usually the source of
+/// the file, so lexing a file does not allocate once per token.
 #[derive(Clone)]
-pub enum Text {
-    Inline { len: u8, buf: [u8; INLINE] },
-    Heap(Vec<u8>),
+pub struct Text {
+    buf: Rc<[u8]>,
+    start: u32,
+    len: u32,
+}
+
+thread_local! {
+    static EMPTY: Rc<[u8]> = Rc::from(&[][..]);
 }
 
 impl Text {
+    /// The range start..end of buf, which the text shares.
+    #[inline]
+    pub fn shared(buf: &Rc<[u8]>, start: usize, end: usize) -> Self {
+        debug_assert!(start <= end && end <= buf.len());
+        Text {
+            buf: Rc::clone(buf),
+            start: start as u32,
+            len: (end - start) as u32,
+        }
+    }
+
     #[inline]
     pub fn as_slice(&self) -> &[u8] {
         self
     }
 
-    #[inline]
     fn edit(&mut self, f: impl FnOnce(&mut Vec<u8>)) {
-        match self {
-            Text::Heap(v) => f(v),
-            Text::Inline { .. } => {
-                let mut v = self.to_vec();
-                f(&mut v);
-                *self = Text::from(v);
-            }
-        }
+        let mut v = self.to_vec();
+        f(&mut v);
+        *self = Text::from(v);
     }
 
-    #[inline]
     pub fn clear(&mut self) {
         *self = Text::default();
     }
 
-    #[inline]
     pub fn push(&mut self, c: u8) {
         self.edit(|v| v.push(c));
     }
 
-    #[inline]
     pub fn remove(&mut self, i: usize) -> u8 {
         let mut c = 0;
         self.edit(|v| c = v.remove(i));
         c
     }
 
-    #[inline]
     pub fn insert(&mut self, i: usize, c: u8) {
         self.edit(|v| v.insert(i, c));
     }
 
-    #[inline]
     pub fn truncate(&mut self, len: usize) {
-        self.edit(|v| v.truncate(len));
+        if len < self.len as usize {
+            self.len = len as u32;
+        }
     }
 
-    #[inline]
     pub fn extend_from_slice(&mut self, s: &[u8]) {
         self.edit(|v| v.extend_from_slice(s));
     }
 
-    #[inline]
     pub fn pop(&mut self) -> Option<u8> {
-        let mut c = None;
-        self.edit(|v| c = v.pop());
+        let c = self.last().copied();
+        if c.is_some() {
+            self.len -= 1;
+        }
         c
     }
 
-    #[inline]
     pub fn resize(&mut self, len: usize, c: u8) {
         self.edit(|v| v.resize(len, c));
     }
 
-    #[inline]
     pub fn retain(&mut self, f: impl FnMut(&u8) -> bool) {
         self.edit(|v| v.retain(f));
     }
 
-    #[inline]
     pub fn splice<R, I>(&mut self, range: R, with: I)
     where
         R: std::ops::RangeBounds<usize>,
@@ -274,11 +278,11 @@ impl Extend<u8> for Text {
 }
 
 impl Default for Text {
-    #[inline]
     fn default() -> Self {
-        Text::Inline {
+        Text {
+            buf: EMPTY.with(Rc::clone),
+            start: 0,
             len: 0,
-            buf: [0; INLINE],
         }
     }
 }
@@ -287,20 +291,20 @@ impl std::ops::Deref for Text {
     type Target = [u8];
     #[inline]
     fn deref(&self) -> &[u8] {
-        match self {
-            Text::Inline { len, buf } => &buf[..*len as usize],
-            Text::Heap(v) => v,
-        }
+        let (start, len) = (self.start as usize, self.len as usize);
+        &self.buf[start..start + len]
     }
 }
 
 impl std::ops::DerefMut for Text {
-    #[inline]
     fn deref_mut(&mut self) -> &mut [u8] {
-        match self {
-            Text::Inline { len, buf } => &mut buf[..*len as usize],
-            Text::Heap(v) => v,
+        if Rc::get_mut(&mut self.buf).is_none()
+            || self.start != 0
+            || self.len as usize != self.buf.len()
+        {
+            *self = Text::from(self.to_vec());
         }
+        Rc::get_mut(&mut self.buf).expect("unique")
     }
 }
 
@@ -356,29 +360,21 @@ impl Ord for Text {
 }
 
 impl From<&[u8]> for Text {
-    #[inline]
     fn from(s: &[u8]) -> Self {
-        if s.len() <= INLINE {
-            let mut buf = [0; INLINE];
-            buf[..s.len()].copy_from_slice(s);
-            Text::Inline {
-                len: s.len() as u8,
-                buf,
-            }
-        } else {
-            Text::Heap(s.to_vec())
+        if s.is_empty() {
+            return Text::default();
+        }
+        Text {
+            buf: Rc::from(s),
+            start: 0,
+            len: s.len() as u32,
         }
     }
 }
 
 impl From<Vec<u8>> for Text {
-    #[inline]
     fn from(v: Vec<u8>) -> Self {
-        if v.len() <= INLINE {
-            Text::from(v.as_slice())
-        } else {
-            Text::Heap(v)
-        }
+        Text::from(v.as_slice())
     }
 }
 
@@ -432,12 +428,8 @@ impl From<&Text> for Text {
 }
 
 impl From<Text> for Vec<u8> {
-    #[inline]
     fn from(t: Text) -> Self {
-        match t {
-            Text::Heap(v) => v,
-            t => t.to_vec(),
-        }
+        t.to_vec()
     }
 }
 
