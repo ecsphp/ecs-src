@@ -148,12 +148,17 @@ const IGNORED_TAGS: &[&str] = &[
 pub fn edit_annotations(s: &mut Stream, edit: impl Fn(&mut Vec<Token>)) -> bool {
     let mut changed = false;
     for i in 0..s.len() {
-        if s.kind(i) != Kind::DocComment || !documents_class_or_member(s, i) {
+        if s.kind(i) != Kind::DocComment {
             continue;
         }
+        // the edits only touch annotations, so a comment without one stays as
+        // is, and the owner check, which scans back to the class, is skipped
         let Some(mut tokens) = parse(&s.at(i).value) else {
             continue;
         };
+        if !tokens.iter().any(|t| t.kind == Type::At) || !documents_class_or_member(s, i) {
+            continue;
+        }
         edit(&mut tokens);
         let v: Vec<u8> = tokens.into_iter().flat_map(|t| t.content).collect();
         if v != s.at(i).value {
