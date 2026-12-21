@@ -1547,7 +1547,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NegationOperatorSpacing),
         Box::new(NestingLevelSniff),
         Box::new(NewExpressionParentheses),
-        Box::new(NewWithParentheses),
+        Box::new(NewWithParentheses::default()),
         Box::new(NoAliasFunctions),
         Box::new(NoAliasLanguageConstructCall),
         Box::new(NoAlternativeSyntax),
