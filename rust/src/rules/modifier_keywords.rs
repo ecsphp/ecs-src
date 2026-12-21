@@ -1,7 +1,9 @@
 use crate::class_like::{Member, MemberKind, ModifierRole, members, modifier_role};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 
 /// Adds the visibility of constants, properties and methods, and orders their modifiers.
 pub struct ModifierKeywords;
@@ -19,14 +21,35 @@ impl Fixer for ModifierKeywords {
         56
     }
 
+    /// "elements": the members to fix, of "const", "property" and "method".
+    fn with_config(&self, config: &Value) -> Option<Box<dyn Fixer>> {
+        let elements = config.get("elements").and_then(Value::as_strings);
+        let options = elements.map_or([true; 3], |e| {
+            ["const", "property", "method"].map(|kind| e.contains(&kind))
+        });
+        with_options(ModifierKeywords, options, fix_with)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for member in members(s).into_iter().rev() {
+        fix_with(&[true; 3], s)
+    }
+}
+
+/// enabled: whether constants, properties and methods are fixed.
+fn fix_with(&[constants, properties, methods]: &[bool; 3], s: &mut Stream) -> bool {
+    let mut changed = false;
+    for member in members(s).into_iter().rev() {
+        let enabled = match member.kind {
+            MemberKind::Const => constants,
+            MemberKind::Property | MemberKind::PromotedProperty => properties,
+            MemberKind::Method => methods,
+        };
+        if enabled {
             changed |= fix_member(s, member);
         }
-        s.clear_empty_tokens();
-        changed
     }
+    s.clear_empty_tokens();
+    changed
 }
 
 fn fix_member(s: &mut Stream, member: Member) -> bool {
