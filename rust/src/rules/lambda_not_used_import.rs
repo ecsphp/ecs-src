@@ -41,7 +41,7 @@ impl Fixer for LambdaNotUsedImport {
                     let name = &s.at(v).value;
                     !s.is_punct(s.prev_meaningful(v), b"&")
                         && !SPECIAL.contains(&name.as_slice())
-                        && !used.contains(name)
+                        && !used.iter().any(|u| *u == *name)
                 })
                 .collect();
             if unused.is_empty() {
@@ -101,7 +101,7 @@ fn used_variables(s: &Stream, open: usize) -> Option<Vec<Vec<u8>>> {
         match t.kind {
             // "$$name"
             Kind::Variable if t.value == b"$" => return None,
-            Kind::Variable => names.push(t.value.clone()),
+            Kind::Variable => names.push(t.value.to_vec()),
             Kind::Ident
                 if t.value.eq_ignore_ascii_case(b"compact")
                     && s.is_punct(s.next_meaningful(i), b"(")
@@ -136,7 +136,7 @@ fn used_variables(s: &Stream, open: usize) -> Option<Vec<Vec<u8>>> {
                     let head = s.tokens()[i..nested].iter();
                     names.extend(
                         head.filter(|t| t.kind == Kind::Variable)
-                            .map(|t| t.value.clone()),
+                            .map(|t| t.value.to_vec()),
                     );
                     i = s.match_forward(nested)?;
                 }

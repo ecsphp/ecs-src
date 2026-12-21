@@ -54,7 +54,7 @@ impl Fixer for NamespaceSpacing {
 fn set_blank_line(s: &mut Stream, before: usize, after: usize, eol: &[u8]) -> bool {
     let gap: Vec<u8> = s.tokens()[before + 1..after]
         .iter()
-        .flat_map(|t| t.value.clone())
+        .flat_map(|t| t.value.to_vec())
         .collect();
     let breaks = gap.windows(eol.len()).filter(|w| *w == eol).count();
     if breaks == 2 {

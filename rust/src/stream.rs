@@ -8,7 +8,7 @@ use std::rc::Rc;
 use crate::calls::CallIndex;
 use crate::lexer::lex;
 use crate::phpcs_file::PhpcsFile;
-use crate::token::{Kind, Token};
+use crate::token::{Kind, Text, Token};
 
 /// One level of indentation.
 pub const INDENT: &[u8] = b"    ";
@@ -73,7 +73,7 @@ impl Stream {
     }
 
     /// Replaces only the value of the token at i, keeping its kind.
-    pub fn set_value(&mut self, i: usize, v: impl Into<Vec<u8>>) {
+    pub fn set_value(&mut self, i: usize, v: impl Into<Text>) {
         let v = v.into();
         self.note_change(&v);
         self.toks[i].value = v;
@@ -243,12 +243,20 @@ impl Stream {
 
     /// The token at i is one of the punctuations.
     pub fn is_any_punct(&self, i: Option<usize>, values: &[&[u8]]) -> bool {
-        values.iter().any(|v| self.is_punct(i, v))
+        i.is_some_and(|i| {
+            let t = &self.toks[i];
+            let v: &[u8] = &t.value;
+            t.kind == Kind::Punct && values.contains(&v)
+        })
     }
 
     /// The token at i is one of the keywords, in any case.
     pub fn is_any_keyword(&self, i: Option<usize>, names: &[&[u8]]) -> bool {
-        names.iter().any(|name| self.is_keyword(i, name))
+        i.is_some_and(|i| {
+            let t = &self.toks[i];
+            let v: &[u8] = &t.value;
+            t.kind == Kind::Keyword && names.iter().any(|name| v.eq_ignore_ascii_case(name))
+        })
     }
 
     /// First of the punctuations after i.

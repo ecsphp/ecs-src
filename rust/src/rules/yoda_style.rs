@@ -122,7 +122,7 @@ fn swap(o: &Options, s: &mut Stream, left: Side, operator: usize, right: Side) {
         b">=" => b"<=",
         other => other,
     };
-    middle[operator - left.1 - 1].value = mirrored.to_vec();
+    middle[operator - left.1 - 1].value = mirrored.into();
     tokens.extend(middle);
     tokens.extend(fixed_side(o, s, left));
     let first = &tokens[0].value;

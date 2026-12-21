@@ -153,7 +153,7 @@ impl Fixer for AnnotationName {
                 // Slevomat takes every name for a class of the namespace
                 continue;
             }
-            let mut v = s.at(i).value.clone();
+            let mut v = s.at(i).value.to_vec();
             for tag in tag_names(&v) {
                 let is_class = names.iter().any(|(full, short)| {
                     short.eq_ignore_ascii_case(&v[tag.start + 1..tag.end])

@@ -293,7 +293,7 @@ fn replace(s: &mut Stream, found: &Found) {
         s.set_value(assigned, b"return");
         return;
     }
-    let mut sign = s.at(operator).value.clone();
+    let mut sign = s.at(operator).value.to_vec();
     sign.pop();
     if needs_parentheses(s, &sign, value, semicolon) {
         s.insert_at(semicolon, punct(b")"));

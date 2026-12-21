@@ -94,7 +94,7 @@ pub fn has_modifier(s: &Stream, class: usize, modifier: &[u8]) -> bool {
 pub fn attribute_names(s: &Stream, start: usize, end: usize) -> Vec<Vec<u8>> {
     let text: Vec<u8> = s.tokens()[start + 1..end]
         .iter()
-        .flat_map(|t| t.value.clone())
+        .flat_map(|t| t.value.to_vec())
         .collect();
     text.split(|&c| c == b',')
         .map(|part| {

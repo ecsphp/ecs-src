@@ -70,7 +70,7 @@ fn import_at(s: &Stream, start: usize) -> Option<Import> {
         let t = s.at(i);
         if s.is_keyword(Some(i), b"as") {
             i = s.next_meaningful(i)?;
-            alias = Some(s.at(i).value.clone());
+            alias = Some(s.at(i).value.to_vec());
         } else if t.kind == Kind::Ident || s.is_punct(Some(i), b"\\") {
             full.extend_from_slice(&t.value);
         } else {

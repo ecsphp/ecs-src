@@ -311,7 +311,7 @@ fn signature(s: &Stream, function: usize) -> Option<Documented> {
         let tokens = s.tokens()[colon + 1..end].iter();
         returns = tokens
             .filter(|t| t.kind != Kind::Whitespace)
-            .flat_map(|t| t.value.clone())
+            .flat_map(|t| t.value.to_vec())
             .collect();
     }
     Some(Documented::Function {
@@ -352,7 +352,7 @@ fn parameters(s: &Stream, open: usize, close: usize) -> HashMap<Vec<u8>, Vec<u8>
         } else if has_default {
             // part of the default value
         } else if t.kind == Kind::Variable {
-            name = Some(t.value.clone());
+            name = Some(t.value.to_vec());
         } else if t.kind == Kind::Ident
             || s.is_any_punct(at, &[b"?", b"|", b"&", b"\\"])
             || (t.kind == Kind::Keyword

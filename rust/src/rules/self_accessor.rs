@@ -37,7 +37,7 @@ impl Fixer for SelfAccessor {
                 && let Some(close) = s.match_forward(open)
             {
                 let class = Class {
-                    name: s.at(name).value.clone(),
+                    name: s.at(name).value.to_vec(),
                     namespace: namespace(s, i),
                 };
                 let (close, replaced) = class.replace(s, open, close);
@@ -65,7 +65,7 @@ fn namespace(s: &Stream, i: usize) -> Vec<Vec<u8>> {
         let mut parts = Vec::new();
         let mut next = s.next_meaningful(start);
         while let Some(part) = next.filter(|&part| s.kind(part) == Kind::Ident) {
-            parts.push(s.at(part).value.clone());
+            parts.push(s.at(part).value.to_vec());
             next = s.next_meaningful(part);
             if !s.is_punct(next, b"\\") {
                 break;

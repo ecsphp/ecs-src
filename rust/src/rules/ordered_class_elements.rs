@@ -265,15 +265,15 @@ fn configured_position(o: &Options, s: &Stream, e: &Element) -> (usize, Vec<u8>)
     let (is_abstract, is_static, is_readonly, at) = modifiers(s, e);
     let next = s
         .next_meaningful(at)
-        .map(|n| s.at(n).value.clone())
+        .map(|n| s.at(n).value.to_vec())
         .unwrap_or_default();
     let name = match e.kind {
         ElementKind::PhpUnit => next.to_ascii_lowercase(),
-        ElementKind::Property => s.at(at).value.clone(),
+        ElementKind::Property => s.at(at).value.to_vec(),
         ElementKind::Const => s
             .next_punct(at, &[b"="])
             .and_then(|eq| s.prev_meaningful(eq))
-            .map(|n| s.at(n).value.clone())
+            .map(|n| s.at(n).value.to_vec())
             .unwrap_or_default(),
         _ => next,
     };

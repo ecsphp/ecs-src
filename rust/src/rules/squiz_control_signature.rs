@@ -110,7 +110,7 @@ fn space_before_opener(s: &mut Stream, close: usize, open: usize) -> Option<usiz
     if breaks_line(close + 1, open) && next.is_some_and(|next| breaks_line(open + 1, next)) {
         s.remove_at(open + 1);
     }
-    let opener = s.at(open).value.clone();
+    let opener = s.at(open).value.to_vec();
     s.remove_at(open);
     s.insert_slice_at(close + 1, vec![space(), punct(&opener)]);
     Some(close + 2)

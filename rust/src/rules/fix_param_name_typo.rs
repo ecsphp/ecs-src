@@ -36,7 +36,7 @@ impl Fixer for FixParamNameTypo {
                 }
             }
             let mut seen = vec![false; arguments.len()];
-            let mut out = v.clone();
+            let mut out = v.to_vec();
             for (k, argument) in missing {
                 if let Some(typo) = documented.get(k).copied().flatten() {
                     let known = arguments.iter().position(|name| name == typo);
@@ -54,7 +54,7 @@ fn argument_names(s: &Stream, i: usize) -> Option<Vec<Vec<u8>>> {
     let open = s.next_punct(function, &[b"("])?;
     let close = s.match_forward(open)?;
     let variables = top_level(s, open, close).filter(|&j| s.kind(j) == Kind::Variable);
-    Some(variables.map(|j| s.at(j).value.clone()).collect())
+    Some(variables.map(|j| s.at(j).value.to_vec()).collect())
 }
 
 /// The names in the "* @param" lines, without those of type callable.

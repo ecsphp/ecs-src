@@ -30,7 +30,7 @@ impl Fixer for PhpUnitNamespaced {
         let mut i = 0;
         while i < s.len() {
             if s.kind(i) == Kind::Ident && is_legacy_class(s, i) {
-                let old = s.at(i).value.clone();
+                let old = s.at(i).value.to_vec();
                 let mut name = namespaced(&old);
                 if imported.contains(&old) {
                     // the import made the short name known

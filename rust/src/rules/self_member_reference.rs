@@ -97,7 +97,7 @@ fn fix_reference(s: &mut Stream, colons: usize, class: usize) -> bool {
             if i < colons && s.at(colons).value == b"self::" {
                 continue;
             }
-            let v = s.at(i).value.clone();
+            let v = s.at(i).value.to_vec();
             let keeps_break = s.at(i - 1).is_line_comment();
             let kept = v.iter().position(|&c| c == b'\n').filter(|_| keeps_break);
             s.set_value(i, &v[..kept.map_or(0, |p| p + 1)]);

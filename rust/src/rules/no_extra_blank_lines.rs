@@ -86,7 +86,7 @@ fn fix_extra(s: &mut Stream) -> bool {
             s.remove_at(i + 1);
         }
         let mut line_breaks = 0;
-        let mut v = s.at(i).value.clone();
+        let mut v = s.at(i).value.to_vec();
         v.retain(|&c| {
             line_breaks = if c == b'\n' { line_breaks + 1 } else { 0 };
             line_breaks < 3

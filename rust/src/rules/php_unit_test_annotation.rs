@@ -59,7 +59,7 @@ fn prefix_tests(s: &mut Stream, open: usize, close: usize) -> bool {
         let new = with_prefix(old).to_ascii_lowercase();
         let has_tag = doc.is_some_and(|doc| !tags(&s.at(doc).value, &TAG[1..]).is_empty());
         if !has_tag || names.contains(&new) || is_used(s, old) {
-            kept.push(old.clone());
+            kept.push(old.to_vec());
         } else {
             names.push(new);
             tests.extend(doc);

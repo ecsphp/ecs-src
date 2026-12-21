@@ -75,7 +75,7 @@ fn only_class(s: &Stream) -> Option<(usize, Vec<u8>)> {
         if s.is_keyword(Some(i), b"namespace") {
             let start = s.next_meaningful(i)?;
             let end = (start..s.len()).find(|&j| s.is_any_punct(Some(j), &[b";", b"{"]))?;
-            let name: Vec<u8> = (start..end).flat_map(|j| s.at(j).value.clone()).collect();
+            let name: Vec<u8> = (start..end).flat_map(|j| s.at(j).value.to_vec()).collect();
             if namespace.replace(name.trim_ascii().to_vec()).is_some() {
                 return None;
             }

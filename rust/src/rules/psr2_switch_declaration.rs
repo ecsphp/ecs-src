@@ -111,7 +111,7 @@ fn align_end(s: &mut Stream, case: &Case) -> bool {
         s.insert_at(end, Token::new(Kind::Whitespace, b""));
         end += 1;
     }
-    let mut v = s.at(end - 1).value.clone();
+    let mut v = s.at(end - 1).value.to_vec();
     if !s.at(end - 1).has_newline() {
         // PHP lexes a blank after "<?php" as part of the tag
         let is_tag = s.kind(end - 2) == Kind::OpenTag;

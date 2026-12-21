@@ -109,7 +109,7 @@ fn mark(s: &mut Stream, mut case: usize, comment: Option<usize>) -> bool {
         case -= len - s.len();
     }
     let mut at = ensure_new_line(s, case);
-    let space = s.at(at).value.clone();
+    let space = s.at(at).value.to_vec();
     let last = space.iter().rposition(|&c| c == b'\n').unwrap_or(0);
     if space[..last].contains(&b'\n') {
         // the blank lines stay above the comment

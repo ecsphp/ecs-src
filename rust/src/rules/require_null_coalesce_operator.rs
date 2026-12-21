@@ -97,7 +97,7 @@ fn coalesce_comparison(s: &mut Stream, operator: usize) -> Option<()> {
     let checked = significant(s, variable, end + 1);
     let text = s.tokens()[variable..=end]
         .iter()
-        .flat_map(|t| t.value.clone())
+        .flat_map(|t| t.value.to_vec())
         .collect();
     if s.is_punct(Some(operator), b"!==") {
         if checked != significant(s, then + 1, colon) {

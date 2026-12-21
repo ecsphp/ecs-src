@@ -53,11 +53,11 @@ fn stringable_import(s: &Stream, i: usize) -> Option<Vec<u8>> {
     while let Some(i) = next {
         let t = s.at(i);
         if s.is_keyword(next, b"as") {
-            short = s.at(s.next_meaningful(i)?).value.clone();
+            short = s.at(s.next_meaningful(i)?).value.to_vec();
             break;
         }
         if t.kind == Kind::Ident {
-            short = t.value.clone();
+            short = t.value.to_vec();
         } else if !t.is(Kind::Punct, b"\\") {
             break;
         }

@@ -76,7 +76,7 @@ fn references(s: &Stream) -> Vec<(usize, usize)> {
                 .unwrap_or(i);
             let name: Vec<u8> = s.tokens()[start..=i]
                 .iter()
-                .flat_map(|t| t.value.clone())
+                .flat_map(|t| t.value.to_vec())
                 .collect();
             classes[i] = Some((start, resolve(&name), &scope.name));
         }

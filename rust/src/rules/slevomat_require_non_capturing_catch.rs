@@ -274,7 +274,7 @@ fn remove_variable(s: &mut Stream, variable: usize, close: usize) {
         let t = s.at(i);
         let is_line_comment = t.is_line_comment();
         if t.kind == Kind::Whitespace {
-            let v = t.value.clone();
+            let v = t.value.to_vec();
             let mut pos = 0;
             if ends_line_comment {
                 pos = v.iter().position(|&c| c == b'\n').map_or(0, |p| p + 1);

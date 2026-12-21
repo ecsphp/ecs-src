@@ -41,7 +41,7 @@ impl Fixer for BacktickToShellExec {
                 && s.at(end).value == b"`"
                 && s.kind(start + 1) == Kind::Variable;
             let argument = if is_lone_variable {
-                s.at(start + 1).value.clone()
+                s.at(start + 1).value.to_vec()
             } else {
                 let values: Vec<&[u8]> = s.tokens()[start..=end]
                     .iter()

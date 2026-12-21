@@ -290,7 +290,7 @@ impl Stream {
         let Some(next) = next.filter(|&n| self.kind(n) == Kind::Whitespace) else {
             return;
         };
-        let space = self.at(next).value.clone();
+        let space = self.at(next).value.to_vec();
         match prev.filter(|&p| self.kind(p) == Kind::Whitespace) {
             Some(p) => {
                 let merged = [self.at(p).value.as_slice(), &space].concat();

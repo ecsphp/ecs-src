@@ -23,7 +23,7 @@ fn lossless() {
         "text <?= $v ?> more",
     ];
     for src in cases {
-        let got: Vec<u8> = toks(src).iter().flat_map(|t| t.value.clone()).collect();
+        let got: Vec<u8> = toks(src).iter().flat_map(|t| t.value.to_vec()).collect();
         assert_eq!(got, src.as_bytes(), "not lossless: {src:?}");
     }
 }
@@ -31,7 +31,7 @@ fn lossless() {
 #[test]
 fn lossless_on_invalid_utf8() {
     let src = b"<?php $a = '\xe9t\xe9'; // \xff\n";
-    let got: Vec<u8> = lex(src).iter().flat_map(|t| t.value.clone()).collect();
+    let got: Vec<u8> = lex(src).iter().flat_map(|t| t.value.to_vec()).collect();
     assert_eq!(got, src);
 }
 
@@ -87,7 +87,7 @@ fn multiline_attribute_with_nowdoc() {
         ts.iter()
             .any(|t| t.kind == Kind::String && v(t).contains("prose e.g. with. dots"))
     );
-    let got: Vec<u8> = ts.iter().flat_map(|t| t.value.clone()).collect();
+    let got: Vec<u8> = ts.iter().flat_map(|t| t.value.to_vec()).collect();
     assert_eq!(got, src.as_bytes());
 }
 
@@ -491,7 +491,7 @@ fn line_comment_ends() {
 #[test]
 fn hash_bracket_in_const_value_terminates() {
     let src = "<?php class A { const PUBLIC = 1 #[x] ; }";
-    let got: Vec<u8> = toks(src).iter().flat_map(|t| t.value.clone()).collect();
+    let got: Vec<u8> = toks(src).iter().flat_map(|t| t.value.to_vec()).collect();
     assert_eq!(got, src.as_bytes());
 }
 

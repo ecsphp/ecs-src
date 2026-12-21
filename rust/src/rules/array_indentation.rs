@@ -39,7 +39,7 @@ impl Fixer for ArrayIndentation {
             }
             let has_newline = s.at(i).has_newline();
             let v = if has_newline {
-                s.at(i).value.clone()
+                s.at(i).value.to_vec()
             } else {
                 Vec::new()
             };

@@ -205,7 +205,7 @@ fn is_used_in_handlers(s: &Stream, try_end: usize, name: &[u8], close: usize) ->
 /// Moves the return to the assignment. Returns how many tokens it added.
 fn replace(s: &mut Stream, assigned: usize, equal: usize, keyword: usize, end: usize) -> usize {
     let is_space = |s: &Stream, i: usize| s.kind(i) == Kind::Whitespace;
-    let indent = is_space(s, assigned - 1).then(|| s.at(assigned - 1).value.clone());
+    let indent = is_space(s, assigned - 1).then(|| s.at(assigned - 1).value.to_vec());
     if s.is_punct(Some(end), b";") {
         s.clear_and_merge_space(end);
     }

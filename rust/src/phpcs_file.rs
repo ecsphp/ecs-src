@@ -730,7 +730,10 @@ fn split(toks: &[Token], eol: &[u8]) -> Vec<PhpcsToken> {
             let end = (i..toks.len())
                 .find(|&j| toks[j].kind == Kind::String && toks[j].part == Part::Tail)
                 .unwrap_or(toks.len() - 1);
-            let v: Vec<u8> = toks[i..=end].iter().flat_map(|t| t.value.clone()).collect();
+            let v: Vec<u8> = toks[i..=end]
+                .iter()
+                .flat_map(|t| t.value.to_vec())
+                .collect();
             out.push_lines(Kind::String, &v, true);
             i = end;
         } else if (t.is_line_comment() || t.kind == Kind::CloseTag)

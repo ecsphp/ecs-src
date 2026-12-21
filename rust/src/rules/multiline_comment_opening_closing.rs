@@ -26,7 +26,7 @@ impl Fixer for MultilineCommentOpeningClosing {
             if !t.is_comment() || !t.value.starts_with(b"/*") {
                 continue;
             }
-            let mut v = t.value.clone();
+            let mut v = t.value.to_vec();
             if t.kind == Kind::Comment {
                 v = fix_opening(v);
             }
