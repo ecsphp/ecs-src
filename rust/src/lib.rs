@@ -56,4 +56,5 @@ pub mod ternary;
 pub mod text;
 pub mod token;
 pub mod type_expression;
+pub mod with_options;
 pub mod words;
