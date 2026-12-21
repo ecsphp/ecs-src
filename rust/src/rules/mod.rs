@@ -1336,7 +1336,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(BlankLineAfterNamespace),
         Box::new(BlankLineAfterOpeningTag),
         Box::new(BlankLineAfterStrictTypes),
-        Box::new(BlankLineBeforeStatement),
+        Box::new(BlankLineBeforeStatement::default()),
         Box::new(BlankLineBetweenImportGroups),
         Box::new(BlankLinesBeforeNamespace),
         Box::new(BlockCommentSniff),
