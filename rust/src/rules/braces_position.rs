@@ -399,7 +399,7 @@ fn move_brace(s: &mut Stream, open: usize, target: usize) -> usize {
                 tokens[from - 1].value.clear();
             } else if is_space(&tokens[from + 1]) {
                 let line = without_first_break(&tokens[from + 1].value).to_vec();
-                tokens[from + 1].value = line;
+                tokens[from + 1].value = line.into();
             }
         }
         tokens[to..=from].rotate_right(1);

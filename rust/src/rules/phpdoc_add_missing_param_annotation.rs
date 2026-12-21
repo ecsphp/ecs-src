@@ -89,10 +89,10 @@ fn untyped_parameter(s: &Stream, start: usize, end: usize) -> Option<Parameter> 
     let default: Vec<u8> = s.tokens()[i + 1..=end]
         .iter()
         .filter(|t| !t.is_trivia())
-        .flat_map(|t| t.value.clone())
+        .flat_map(|t| t.value.to_vec())
         .collect();
     Some(Parameter {
-        name: s.at(i).value.clone(),
+        name: s.at(i).value.to_vec(),
         is_null_default: default.eq_ignore_ascii_case(b"=null"),
     })
 }

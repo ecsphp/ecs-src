@@ -26,7 +26,7 @@ impl Fixer for DisallowNumericLiteralSeparator {
         let mut changed = false;
         for i in 0..s.len() {
             if s.kind(i) == Kind::Number && s.at(i).value.contains(&b'_') {
-                let mut digits = s.at(i).value.clone();
+                let mut digits = s.at(i).value.to_vec();
                 digits.retain(|&c| c != b'_');
                 s.set_value(i, digits);
                 changed = true;

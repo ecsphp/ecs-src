@@ -29,7 +29,7 @@ impl Fixer for InlineDocCommentDeclaration {
             {
                 continue;
             }
-            let mut fixed = v.clone();
+            let mut fixed = v.to_vec();
             if s.kind(i) == Kind::Comment {
                 let Some(opened) = as_doc_comment(v) else {
                     continue;

@@ -109,7 +109,7 @@ fn close_body(
         .tokens()
         .get(comment + 1)
         .filter(|t| t.kind == Kind::Whitespace)
-        .map(|t| t.value.clone());
+        .map(|t| t.value.to_vec());
     match space.and_then(|v| v.iter().position(|&c| c == b'\n').map(|p| (v, p + 1))) {
         Some((v, p)) => {
             s.set_value(comment + 1, [&v[..p], &brace, after, &v[p..]].concat());
@@ -259,9 +259,9 @@ fn first_on_line(s: &Stream, i: usize) -> (Kind, Vec<u8>) {
             return if p + 1 < t.value.len() {
                 (t.kind, t.value[p + 1..].to_vec())
             } else {
-                (s.kind(j + 1), s.at(j + 1).value.clone())
+                (s.kind(j + 1), s.at(j + 1).value.to_vec())
             };
         }
     }
-    (s.kind(0), s.at(0).value.clone())
+    (s.kind(0), s.at(0).value.to_vec())
 }

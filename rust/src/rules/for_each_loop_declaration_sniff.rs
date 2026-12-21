@@ -107,7 +107,7 @@ fn space_after(s: &mut Stream, i: usize) -> bool {
         s.insert_at(i + 1, space());
         return true;
     }
-    let mut v = s.at(i + 1).value.clone();
+    let mut v = s.at(i + 1).value.to_vec();
     loop {
         let line = v
             .iter()

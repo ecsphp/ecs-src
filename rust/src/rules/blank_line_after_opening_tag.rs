@@ -40,7 +40,7 @@ impl Fixer for BlankLineAfterOpeningTag {
         }
         let has_ws = open + 1 < s.len() && s.kind(open + 1) == Kind::Whitespace;
         let ws = if has_ws {
-            s.at(open + 1).value.clone()
+            s.at(open + 1).value.to_vec()
         } else {
             Vec::new()
         };

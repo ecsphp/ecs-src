@@ -53,7 +53,7 @@ fn add_comma(s: &mut Stream, close: usize) {
     let last = s.prev_non_whitespace(close).unwrap_or(close);
     let mut at = last + 1;
     if s.at(last).is_line_comment() && at < close {
-        let space = s.at(at).value.clone();
+        let space = s.at(at).value.to_vec();
         let len = space.iter().position(|&c| c == b'\n').map_or(0, |p| p + 1);
         let (line_break, indent) = space.split_at(len);
         s.set_value(at, line_break);

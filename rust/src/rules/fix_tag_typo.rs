@@ -20,7 +20,7 @@ impl Fixer for FixTagTypo {
 
     fn fix(&self, s: &mut Stream) -> bool {
         edit_tagged_comments(s, |s, i| {
-            let mut v = s.at(i).value.clone();
+            let mut v = s.at(i).value.to_vec();
             let mut from = 0;
             while let Some((_, end)) = find_tag(&v, from, &[b"param", b"return", b"var"]) {
                 if v.get(end) == Some(&b's') && ends_word(&v, end + 1) {

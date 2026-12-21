@@ -83,7 +83,7 @@ fn next_element(s: &Stream, start: usize) -> Option<Element> {
                 visibility,
                 name: s
                     .next_meaningful(i)
-                    .map(|n| s.at(n).value.clone())
+                    .map(|n| s.at(n).value.to_vec())
                     .unwrap_or_default(),
             });
         }

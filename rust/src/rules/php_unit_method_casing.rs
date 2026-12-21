@@ -63,7 +63,7 @@ fn rename_tests(s: &mut Stream, open: usize, close: usize, case: fn(&[u8]) -> Ve
     let mut changed = false;
     let mut kept = Vec::new();
     for &(_, name) in tests.iter().rev() {
-        let old = s.at(name).value.clone();
+        let old = s.at(name).value.to_vec();
         let new = case(&old);
         if new == old {
             continue;

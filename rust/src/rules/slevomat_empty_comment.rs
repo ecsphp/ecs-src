@@ -82,14 +82,14 @@ fn remove(s: &mut Stream, i: usize) -> usize {
     let has_space = s.kind(i - 1) == Kind::Whitespace;
     let before = i - usize::from(has_space);
     let space_before = if has_space {
-        s.at(i - 1).value.clone()
+        s.at(i - 1).value.to_vec()
     } else {
         Vec::new()
     };
     let has_space_after = i + 1 < s.len() && s.kind(i + 1) == Kind::Whitespace;
     let after = i + usize::from(has_space_after);
     let mut space_after = if has_space_after {
-        s.at(i + 1).value.clone()
+        s.at(i + 1).value.to_vec()
     } else {
         Vec::new()
     };
@@ -99,7 +99,7 @@ fn remove(s: &mut Stream, i: usize) -> usize {
     }
     let mut kept = [with_tabs(&trim_end(&space_before)), space_after].concat();
     if kept.is_empty() && after + 1 < s.len() && needs_space(s.at(before - 1), s.at(after + 1)) {
-        kept = space().value;
+        kept = space().value.into();
     }
     let tokens = if kept.is_empty() {
         Vec::new()

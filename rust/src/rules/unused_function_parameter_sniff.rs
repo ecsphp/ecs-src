@@ -160,7 +160,7 @@ fn string_variables(v: &[u8]) -> Vec<Vec<u8>> {
     }
     let tokens = lex(&[b"<?php ", v, b";"].concat());
     let variables = tokens.into_iter().filter(|t| t.kind == Kind::Variable);
-    let mut found: Vec<Vec<u8>> = variables.map(|t| t.value).collect();
+    let mut found: Vec<Vec<u8>> = variables.map(|t| t.value.into()).collect();
     let mut from = 0;
     while let Some(at) = find(&v[from..], b"${").map(|at| from + at) {
         let slashes = v[..at].iter().rev().take_while(|&&c| c == b'\\').count();

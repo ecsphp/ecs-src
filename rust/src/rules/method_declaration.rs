@@ -115,7 +115,7 @@ fn reorder(s: &mut Stream, found: &Modifiers) {
     let Some(visibility) = found.visibility else {
         return;
     };
-    let mut words = s.at(visibility).value.clone();
+    let mut words = s.at(visibility).value.to_vec();
     for (modifier, word) in [
         (found.is_final, &b"final "[..]),
         (found.is_abstract, b"abstract "),

@@ -46,7 +46,7 @@ const RESERVED: &[&[u8]] = &[
 fn rename_marker(s: &mut Stream, start: usize, end: usize) -> bool {
     let source: Vec<u8> = s.tokens()[start..=end]
         .iter()
-        .flat_map(|t| t.value.clone())
+        .flat_map(|t| t.value.to_vec())
         .collect();
     let is_break = |c: &u8| matches!(c, b'\r' | b'\n');
     let (prefix, _) = split_binary_prefix(&source);

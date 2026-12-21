@@ -113,7 +113,7 @@ fn attributes(s: &Stream, open: usize, close: usize) -> Vec<Attribute> {
         let name: Vec<u8> = (start..end)
             .filter(|&j| !s.at(j).is_trivia())
             .take_while(|&j| !s.is_punct(Some(j), b"("))
-            .flat_map(|j| s.at(j).value.clone())
+            .flat_map(|j| s.at(j).value.to_vec())
             .collect();
         let backslashes = name.iter().take_while(|&&c| c == b'\\').count();
         out.push(Attribute {

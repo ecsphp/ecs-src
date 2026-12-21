@@ -1,7 +1,7 @@
 //! Lossless PHP tokenizer producing a flat token list shaped like
 //! token_get_all. Port of blink's `internal/lexer`.
 
-use crate::token::{Kind, Part, Token};
+use crate::token::{Kind, Part, Text, Token};
 
 /// Converts source into tokens. Concatenating every value reproduces `src`.
 pub fn lex(src: &[u8]) -> Vec<Token> {
@@ -212,7 +212,7 @@ impl<'a> Lexer<'a> {
         self.toks.push(Token {
             kind,
             part,
-            value: self.src[start..end].to_vec(),
+            value: Text::from(&self.src[start..end]),
             pos: start,
         });
     }

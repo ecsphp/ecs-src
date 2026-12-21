@@ -62,7 +62,7 @@ fn fix_class(s: &mut Stream, open: usize) -> bool {
         else {
             continue;
         };
-        names.push(s.at(name).value.clone());
+        names.push(s.at(name).value.to_vec());
         s.insert_slice_at(
             method.keyword,
             vec![Token::new(Kind::Keyword, b"static"), space()],
@@ -172,7 +172,7 @@ fn call_statically(s: &mut Stream, open: usize, close: usize, names: &[Vec<u8>])
             i = end;
         } else if s.at(i).is(Kind::Variable, b"$this")
             && let Some((operator, name)) = called_method(s, i)
-            && names.contains(&s.at(name).value)
+            && names.iter().any(|n| *n == s.at(name).value)
         {
             s.set(i, ident(b"self"));
             s.set(operator, punct(b"::"));

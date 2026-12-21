@@ -47,7 +47,7 @@ fn class_name(s: &Stream) -> Vec<u8> {
         .filter(|&i| s.is_class_like(i))
         .filter_map(|i| s.next_non_whitespace(i))
         .find(|&name| s.kind(name) == Kind::Ident)
-        .map_or(Vec::new(), |name| s.at(name).value.clone())
+        .map_or(Vec::new(), |name| s.at(name).value.to_vec())
 }
 
 fn cleaned(v: &[u8], class: &[u8]) -> Vec<u8> {

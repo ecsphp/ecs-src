@@ -55,7 +55,7 @@ fn fix_brace(s: &mut Stream, close: usize, is_nested: bool, eol: &[u8]) -> bool 
     };
     let has_space = last + 1 < close;
     let space = match has_space {
-        true => s.at(close - 1).value.clone(),
+        true => s.at(close - 1).value.to_vec(),
         false => Vec::new(),
     };
     let comment_end = if has_space {

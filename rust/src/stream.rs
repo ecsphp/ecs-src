@@ -8,7 +8,7 @@ use std::rc::Rc;
 use crate::calls::CallIndex;
 use crate::lexer::lex;
 use crate::phpcs_file::PhpcsFile;
-use crate::token::{Kind, Token};
+use crate::token::{Kind, Text, Token};
 
 /// One level of indentation.
 pub const INDENT: &[u8] = b"    ";
@@ -73,7 +73,7 @@ impl Stream {
     }
 
     /// Replaces only the value of the token at i, keeping its kind.
-    pub fn set_value(&mut self, i: usize, v: impl Into<Vec<u8>>) {
+    pub fn set_value(&mut self, i: usize, v: impl Into<Text>) {
         let v = v.into();
         self.note_change(&v);
         self.toks[i].value = v;

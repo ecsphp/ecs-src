@@ -264,7 +264,7 @@ impl Imports {
         let mut next = Some(i);
         while let Some(i) = next {
             if is_name(s, next) {
-                name.short = s.at(i).value.clone();
+                name.short = s.at(i).value.to_vec();
                 if !name.is_aliased {
                     name.full.extend_from_slice(&name.short);
                 }

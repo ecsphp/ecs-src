@@ -907,7 +907,10 @@ fn names_in_string(v: &[u8]) -> Vec<Vec<u8>> {
             .is_some_and(|t| t.kind == Kind::Ident || t.is(Kind::Punct, b"\\"))
     };
     let join = |range: std::ops::Range<usize>| -> Vec<u8> {
-        tokens[range].iter().flat_map(|t| t.value.clone()).collect()
+        tokens[range]
+            .iter()
+            .flat_map(|t| t.value.to_vec())
+            .collect()
     };
     let mut names = Vec::new();
     for (i, t) in tokens.iter().enumerate() {

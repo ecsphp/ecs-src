@@ -20,7 +20,7 @@ impl Fixer for RemoveParamNameReference {
 
     fn fix(&self, s: &mut Stream) -> bool {
         edit_tagged_comments(s, |s, i| {
-            let mut v = s.at(i).value.clone();
+            let mut v = s.at(i).value.to_vec();
             let mut from = 0;
             while let Some(tag) = find(&v, from, b"@param") {
                 from = tag + 6;

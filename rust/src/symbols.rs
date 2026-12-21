@@ -456,7 +456,7 @@ impl<'a> Symbols<'a> {
         let (mut has_alias, mut is_other) = (false, false);
         for i in start + 1..=end {
             if self.is_name(Some(i)) {
-                short.clone_from(&s.at(i).value);
+                short.clone_from(&s.at(i).value.to_vec());
                 if !has_alias {
                     full.extend_from_slice(&short);
                 }

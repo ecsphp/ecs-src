@@ -305,7 +305,7 @@ fn set_line_breaks(s: &mut Stream, i: usize, count: usize) -> bool {
         return false;
     }
     let fixed = if breaks.len() < count {
-        [vec![b'\n'; count - breaks.len()], v.clone()].concat()
+        [vec![b'\n'; count - breaks.len()], v.to_vec()].concat()
     } else {
         let surplus = &breaks[..breaks.len() - count];
         let is_kept =

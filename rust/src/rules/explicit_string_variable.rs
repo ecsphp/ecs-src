@@ -113,7 +113,7 @@ fn open_group(s: &mut Stream, i: usize) {
         insert_text(s, i, b"{");
         return;
     }
-    let mut v = s.at(i - 1).value.clone();
+    let mut v = s.at(i - 1).value.to_vec();
     // "$$a" would become the variable variable "${$a}"
     if let Some(before) = v.strip_suffix(b"$") {
         let slashes = before.iter().rev().take_while(|&&c| c == b'\\').count();

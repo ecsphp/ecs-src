@@ -58,8 +58,9 @@ fn split_constants(s: &mut Stream, constant: usize, eol: &[u8]) -> bool {
         start = modifier;
     }
     let indent = line_start(s, start);
-    let doc = doc_comment(s, constant)
-        .map_or(Vec::new(), |doc| [&indent, &s.at(doc).value, eol].concat());
+    let doc = doc_comment(s, constant).map_or(Vec::new(), |doc| {
+        [&indent[..], &s.at(doc).value, eol].concat()
+    });
     let mut type_hint = Vec::new();
     if name != first {
         let end = s.prev_meaningful(name).unwrap_or(first);

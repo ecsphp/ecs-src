@@ -115,7 +115,7 @@ fn fix_block(s: &mut Stream, declare: usize, open: usize) -> bool {
     let mut changed = false;
 
     let space = if s.kind(close - 1) == Kind::Whitespace {
-        s.at(close - 1).value.clone()
+        s.at(close - 1).value.to_vec()
     } else {
         Vec::new()
     };

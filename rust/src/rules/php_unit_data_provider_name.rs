@@ -88,7 +88,7 @@ fn has_method(s: &Stream, open: usize, close: usize, name: &[u8]) -> bool {
 }
 
 fn rename(s: &mut Stream, provider: &Provider, new: &[u8]) {
-    let old = s.at(provider.name).value.clone();
+    let old = s.at(provider.name).value.to_vec();
     s.set_value(provider.name, new);
     for &usage in &provider.usages {
         let v = &s.at(usage).value;

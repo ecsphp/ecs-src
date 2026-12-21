@@ -391,7 +391,7 @@ impl<'a> Run<'a> {
                 index += 1;
                 continue;
             }
-            let v = s.at(index).value.clone();
+            let v = s.at(index).value.to_vec();
             // there is no need to analyse the second arrow of a line
             if v == b"=>" && new_line {
                 if yield_found {

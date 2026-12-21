@@ -101,7 +101,7 @@ fn sort_key(tokens: &[Token]) -> Vec<Vec<u8>> {
 }
 
 fn text(tokens: &[Token]) -> Vec<u8> {
-    tokens.iter().flat_map(|t| t.value.clone()).collect()
+    tokens.iter().flat_map(|t| t.value.to_vec()).collect()
 }
 
 /// Puts the texts in the places of the ranges, without moving any index.

@@ -52,7 +52,7 @@ impl Fixer for EmptyLinesAroundClassBraces {
 fn fix_gap(s: &mut Stream, i: usize, is_start: bool, eol: &[u8]) -> bool {
     let has_space = s.kind(i) == Kind::Whitespace;
     let space = match has_space {
-        true => s.at(i).value.clone(),
+        true => s.at(i).value.to_vec(),
         false => Vec::new(),
     };
     let breaks = line_breaks(&space);

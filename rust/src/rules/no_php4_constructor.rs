@@ -46,7 +46,7 @@ impl Fixer for NoPhp4Constructor {
             let Some(close) = s.match_forward(open) else {
                 continue;
             };
-            let name = s.at(name).value.clone();
+            let name = s.at(name).value.to_vec();
             let has_parent = (class..open).any(|i| s.is_keyword(Some(i), b"extends"));
             changed |= fix_constructor(s, &name, open, has_parent);
             changed |= fix_parent_calls(s, class, open, close);
@@ -186,7 +186,7 @@ fn fix_parent_calls(s: &mut Stream, class: usize, open: usize, close: usize) -> 
     else {
         return false;
     };
-    let parent = s.at(parent).value.clone();
+    let parent = s.at(parent).value.to_vec();
     let calls: [[Item; 4]; 4] = [
         (Kind::Ident, &b"parent"[..], &b"::"[..]),
         (Kind::Ident, &parent, b"::"),
