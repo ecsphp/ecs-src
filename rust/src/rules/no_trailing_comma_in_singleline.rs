@@ -92,3 +92,272 @@ fn is_attribute(s: &Stream, i: usize) -> bool {
         .is_some_and(|p| s.kind(p) == Kind::AttributeStart)
         || names_attribute(s, start)
 }
+
+/// NoTrailingCommaInSingleline for some of its elements ("arguments", "array",
+/// "array_destructuring", "group_import"), as a deprecated fixer configures it.
+pub struct NoTrailingCommaInSinglelineElements(pub &'static [&'static str]);
+
+impl Fixer for NoTrailingCommaInSinglelineElements {
+    fn name(&self) -> &'static str {
+        NoTrailingCommaInSingleline.name()
+    }
+
+    fn source_url(&self) -> String {
+        NoTrailingCommaInSingleline.source_url()
+    }
+
+    fn priority(&self) -> i32 {
+        NoTrailingCommaInSingleline.priority()
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        let mut changed = false;
+        let mut i = s.len();
+        while i > 0 {
+            i -= 1;
+            if !s.is_any_punct(Some(i), &[b")", b"]", b"}"]) {
+                continue;
+            }
+            let Some(comma) = s.prev_meaningful(i).filter(|&c| s.is_punct(Some(c), b",")) else {
+                continue;
+            };
+            let Some(open) = s.match_backward(i) else {
+                continue;
+            };
+            if s.tokens()[open..=i].iter().any(|t| t.has_newline()) || !self.clears(s, open) {
+                continue;
+            }
+            let mut last = Some(comma);
+            while let Some(c) = last.filter(|&c| s.is_punct(Some(c), b",")) {
+                s.remove_at(c);
+                i -= 1;
+                last = s.prev_meaningful(c);
+            }
+            while let Some(c) =
+                last.filter(|&c| c + 1 < s.len() && s.kind(c + 1) == Kind::Whitespace)
+            {
+                s.remove_at(c + 1);
+                i -= 1;
+            }
+            changed = true;
+        }
+        changed
+    }
+}
+
+impl NoTrailingCommaInSinglelineElements {
+    fn clears(&self, s: &Stream, open: usize) -> bool {
+        let has = |element: &str| self.0.contains(&element);
+        let prev = s.prev_meaningful(open);
+        match category(s, open) {
+            "arrays" => has("array"),
+            "array_destructuring" => has("array_destructuring"),
+            "group_import" => has("group_import"),
+            "arguments" | "parameters" => {
+                if s.at(open).value != b"(" {
+                    return false;
+                }
+                // the arguments of an attribute and the parameters of a closure stay
+                let is_attribute =
+                    prev.is_some_and(|p| s.kind(p) == Kind::Ident && is_attribute_name(s, p));
+                !is_attribute && !s.is_any_keyword(prev, &[b"function", b"fn"]) && has("arguments")
+            }
+            // a call on a closing paren: "$f()(1,)"
+            _ => s.at(open).value == b"(" && s.is_punct(prev, b")") && has("arguments"),
+        }
+    }
+}
+
+/// What the bracket at open opens, as TrailingCommaInMultilineFixer tells them apart.
+fn category(s: &Stream, open: usize) -> &'static str {
+    if s.at(open).value == b"[" {
+        return if s.is_offset_open(open) {
+            ""
+        } else if is_destructuring(s, open) {
+            "array_destructuring"
+        } else {
+            "arrays"
+        };
+    }
+    let Some(p) = s.prev_meaningful(open) else {
+        return "";
+    };
+    let prev = s.at(p);
+    let is_word = |word: &[u8]| prev.value.eq_ignore_ascii_case(word);
+    match s.at(open).value.as_slice() {
+        b"{" if s.is_punct(Some(p), b"\\") => "group_import",
+        b"{" => {
+            let q = s
+                .match_backward(p)
+                .filter(|_| s.is_punct(Some(p), b")"))
+                .and_then(|o| s.prev_meaningful(o));
+            let is_match = q.is_some_and(|q| {
+                s.at(q).value.eq_ignore_ascii_case(b"match") && !is_member_named_match(s, q)
+            });
+            if is_match { "match" } else { "" }
+        }
+        b"(" => match prev.kind {
+            Kind::Keyword | Kind::Ident if is_word(b"array") => "arrays",
+            Kind::Keyword | Kind::Ident if is_word(b"list") => "array_destructuring",
+            Kind::Keyword if is_word(b"function") || is_word(b"fn") => "parameters",
+            Kind::Ident => {
+                let pp = s.prev_meaningful(p);
+                if pp.is_some_and(|pp| s.at(pp).value.eq_ignore_ascii_case(b"function")) {
+                    "parameters"
+                } else {
+                    "arguments"
+                }
+            }
+            Kind::Variable => "arguments",
+            Kind::Keyword
+                if [&b"class"[..], b"static", b"isset", b"unset"]
+                    .iter()
+                    .any(|w| is_word(w)) =>
+            {
+                "arguments"
+            }
+            Kind::Punct if prev.value == b"]" => "arguments",
+            _ => "",
+        },
+        _ => "",
+    }
+}
+
+/// The "match" at i names a method or is called as one.
+fn is_member_named_match(s: &Stream, i: usize) -> bool {
+    let mut p = s.prev_meaningful(i);
+    if s.is_punct(p, b"&") {
+        p = p.and_then(|p| s.prev_meaningful(p));
+    }
+    let Some(p) = p else {
+        return false;
+    };
+    let prev = s.at(p);
+    if prev.kind == Kind::Punct {
+        return matches!(prev.value.as_slice(), b"->" | b"?->" | b"::");
+    }
+    prev.value.eq_ignore_ascii_case(b"function")
+}
+
+/// The "[" at open is a target of a destructuring assignment.
+fn is_destructuring(s: &Stream, open: usize) -> bool {
+    if s.is_punct(
+        s.match_forward(open)
+            .and_then(|close| s.next_meaningful(close)),
+        b"=",
+    ) {
+        return true;
+    }
+    let prev = s.prev_meaningful(open);
+    if prev.is_some_and(|p| is_as(s, p)) || (s.is_punct(prev, b"=>") && in_foreach_head(s, open)) {
+        return true;
+    }
+    let Some(enclosing) = enclosing(s, open) else {
+        return false;
+    };
+    match s.at(enclosing).value.as_slice() {
+        b"[" => !s.is_offset_open(enclosing) && is_destructuring(s, enclosing),
+        b"(" => s
+            .prev_meaningful(enclosing)
+            .is_some_and(|q| s.at(q).value.eq_ignore_ascii_case(b"list")),
+        _ => false,
+    }
+}
+
+fn is_as(s: &Stream, i: usize) -> bool {
+    let t = s.at(i);
+    matches!(t.kind, Kind::Keyword | Kind::Ident) && t.value.eq_ignore_ascii_case(b"as")
+}
+
+/// The bracket that the token at i is in.
+fn enclosing(s: &Stream, i: usize) -> Option<usize> {
+    let mut depth = 0;
+    for j in (0..i).rev() {
+        if s.kind(j) != Kind::Punct {
+            continue;
+        }
+        match s.at(j).value.as_slice() {
+            b")" | b"]" | b"}" => depth += 1,
+            b"(" | b"[" | b"{" if depth == 0 => return Some(j),
+            b"(" | b"[" | b"{" => depth -= 1,
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The token at i comes after the "as" in the head of a foreach.
+fn in_foreach_head(s: &Stream, i: usize) -> bool {
+    let mut depth = 0;
+    let mut seen_as = false;
+    for j in (0..i).rev() {
+        if s.kind(j) == Kind::Punct {
+            match s.at(j).value.as_slice() {
+                b")" | b"]" | b"}" => depth += 1,
+                b"(" | b"[" | b"{" if depth > 0 => depth -= 1,
+                b"(" if seen_as => {
+                    return s
+                        .prev_meaningful(j)
+                        .is_some_and(|p| s.at(p).value.eq_ignore_ascii_case(b"foreach"));
+                }
+                b"(" | b"[" | b"{" => return false,
+                _ => {}
+            }
+            continue;
+        }
+        if depth == 0 && is_as(s, j) {
+            seen_as = true;
+        }
+    }
+    false
+}
+
+/// The name that ends at end is the class of an attribute: right after "#["
+/// or a "," at its top level.
+fn is_attribute_name(s: &Stream, end: usize) -> bool {
+    let Some(q) = s.prev_meaningful(qualified_name_start(s, end)) else {
+        return false;
+    };
+    if s.kind(q) == Kind::AttributeStart {
+        return true;
+    }
+    if !s.is_punct(Some(q), b",") {
+        return false;
+    }
+    let mut depth = 0;
+    for j in (0..q).rev() {
+        match s.kind(j) {
+            Kind::AttributeStart => return depth == 0,
+            Kind::AttributeEnd => return false,
+            Kind::Punct => match s.at(j).value.as_slice() {
+                b")" | b"]" | b"}" => depth += 1,
+                b"(" | b"[" | b"{" if depth == 0 => return false,
+                b"(" | b"[" | b"{" => depth -= 1,
+                b";" => return false,
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    false
+}
+
+fn qualified_name_start(s: &Stream, end: usize) -> usize {
+    let mut start = end;
+    loop {
+        let Some(p) = s
+            .prev_non_whitespace(start)
+            .filter(|&p| s.is_punct(Some(p), b"\\"))
+        else {
+            return start;
+        };
+        match s
+            .prev_non_whitespace(p)
+            .filter(|&pp| s.kind(pp) == Kind::Ident)
+        {
+            Some(pp) => start = pp,
+            // a leading "\Foo"
+            None => return p,
+        }
+    }
+}

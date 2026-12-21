@@ -915,7 +915,9 @@ pub use no_spaces_after_function_name::NoSpacesAfterFunctionName;
 pub use no_spaces_around_offset::NoSpacesAroundOffset;
 pub use no_superfluous_elseif::NoSuperfluousElseif;
 pub use no_superfluous_phpdoc_tags::NoSuperfluousPhpdocTags;
-pub use no_trailing_comma_in_singleline::NoTrailingCommaInSingleline;
+pub use no_trailing_comma_in_singleline::{
+    NoTrailingCommaInSingleline, NoTrailingCommaInSinglelineElements,
+};
 pub use no_trailing_whitespace::NoTrailingWhitespace;
 pub use no_trailing_whitespace_in_comment::NoTrailingWhitespaceInComment;
 pub use no_trailing_whitespace_in_string::NoTrailingWhitespaceInString;
@@ -1110,7 +1112,7 @@ pub use single_line_empty_body::SingleLineEmptyBody;
 pub use single_line_inline_var_doc_block::SingleLineInlineVarDocBlock;
 pub use single_line_throw::SingleLineThrow;
 pub use single_quote::SingleQuote;
-pub use single_space_around_construct::SingleSpaceAroundConstruct;
+pub use single_space_around_construct::{SingleSpaceAfterConstruct, SingleSpaceAroundConstruct};
 pub use single_trait_insert_per_statement::SingleTraitInsertPerStatement;
 pub use slevomat_alphabetically_sorted_by_keys::AlphabeticallySortedByKeys;
 pub use slevomat_alphabetically_sorted_uses::AlphabeticallySortedUses;
@@ -1250,7 +1252,9 @@ pub use static_private_method::StaticPrivateMethod;
 pub use static_this_usage_sniff::StaticThisUsageSniff;
 pub use strict_comparison::StrictComparison;
 pub use strict_param::StrictParam;
-pub use string_implicit_backslashes::StringImplicitBackslashes;
+pub use string_implicit_backslashes::{
+    StringImplicitBackslashes, StringImplicitBackslashesNotSingleQuoted,
+};
 pub use string_length_to_empty::StringLengthToEmpty;
 pub use string_line_ending::StringLineEnding;
 pub use stringable_for_to_string::StringableForToString;
@@ -1271,7 +1275,7 @@ pub use trailing_comma_in_multiline::TrailingCommaInMultiline;
 pub use trait_name_suffix_sniff::TraitNameSuffixSniff;
 pub use trait_use_declaration::TraitUseDeclaration;
 pub use trim_array_spaces::TrimArraySpaces;
-pub use type_declaration_spaces::TypeDeclarationSpaces;
+pub use type_declaration_spaces::{TypeDeclarationSpaces, TypeDeclarationSpacesInFunctions};
 pub use type_to_var_tag::TypeToVarTag;
 pub use types_spaces::TypesSpaces;
 pub use unary_operator_spaces::UnaryOperatorSpaces;

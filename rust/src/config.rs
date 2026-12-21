@@ -75,6 +75,45 @@ pub const DEPRECATED: &[(&str, &str, Option<Configured>)] = &[
         r"PhpCsFixer\Fixer\Whitespace\SpacesInsideParenthesesFixer",
         None,
     ),
+    (
+        r"PhpCsFixer\Fixer\ArrayNotation\NoTrailingCommaInSinglelineArrayFixer",
+        r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
+        Some(|| Box::new(rules::NoTrailingCommaInSinglelineElements(&["array"]))),
+    ),
+    (
+        r"PhpCsFixer\Fixer\ControlStructure\NoTrailingCommaInListCallFixer",
+        r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
+        Some(|| {
+            Box::new(rules::NoTrailingCommaInSinglelineElements(&[
+                "array_destructuring",
+            ]))
+        }),
+    ),
+    (
+        r"PhpCsFixer\Fixer\FunctionNotation\NoTrailingCommaInSinglelineFunctionCallFixer",
+        r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
+        Some(|| {
+            Box::new(rules::NoTrailingCommaInSinglelineElements(&[
+                "arguments",
+                "array_destructuring",
+            ]))
+        }),
+    ),
+    (
+        r"PhpCsFixer\Fixer\FunctionNotation\FunctionTypehintSpaceFixer",
+        r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer",
+        Some(|| Box::new(rules::TypeDeclarationSpacesInFunctions)),
+    ),
+    (
+        r"PhpCsFixer\Fixer\LanguageConstruct\SingleSpaceAfterConstructFixer",
+        r"PhpCsFixer\Fixer\LanguageConstruct\SingleSpaceAroundConstructFixer",
+        Some(|| Box::new(rules::SingleSpaceAfterConstruct)),
+    ),
+    (
+        r"PhpCsFixer\Fixer\StringNotation\EscapeImplicitBackslashesFixer",
+        r"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer",
+        Some(|| Box::new(rules::StringImplicitBackslashesNotSingleQuoted)),
+    ),
 ];
 
 fn rule_names(json: &str) -> Result<Vec<String>, String> {
