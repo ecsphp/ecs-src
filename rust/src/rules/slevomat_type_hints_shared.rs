@@ -43,7 +43,7 @@ pub fn is_type_hint(f: &PhpcsFile, n: &Names, i: usize) -> bool {
 }
 
 /// TypeHintHelper::getStartPointer.
-fn type_start(f: &PhpcsFile, n: &Names, end: usize) -> usize {
+pub fn type_start(f: &PhpcsFile, n: &Names, end: usize) -> usize {
     let mut p = end;
     while p > 0 && (f.kind(p - 1) == Kind::Whitespace || is_type_hint(f, n, p - 1)) {
         p -= 1;

@@ -32,9 +32,9 @@ Rules blink (Go) and ecs-rust run natively, per source. Regenerate with `rust/bi
 <!-- parity-counts:start -->
 | source | rules | in blink | coverage | in ecs-rust | coverage |
 |---|---:|---:|---:|---:|---:|
-| PHP-CS-Fixer | 282 | 282 | 100% | 278 | 98% |
+| PHP-CS-Fixer | 282 | 282 | 100% | 282 | 100% |
 | Symplify | 34 | 34 | 100% | 34 | 100% |
-| PHP_CodeSniffer | 203 | 203 | 100% | 202 | 99% |
-| slevomat | 132 | 132 | 100% | 126 | 95% |
-| **total** | **651** | **651** | **100%** | **640** | **98%** |
+| PHP_CodeSniffer | 203 | 203 | 100% | 203 | 100% |
+| slevomat | 132 | 132 | 100% | 132 | 100% |
+| **total** | **651** | **651** | **100%** | **651** | **100%** |
 <!-- parity-counts:end -->

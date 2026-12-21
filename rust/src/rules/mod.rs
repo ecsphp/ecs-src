@@ -113,6 +113,7 @@ mod empty_statement_sniff;
 mod encoding;
 mod end_file_newline_sniff;
 mod end_file_no_newline_sniff;
+mod ereg_to_preg;
 mod error_suppression;
 mod eval_sniff;
 mod executable_file_sniff;
@@ -145,7 +146,9 @@ mod function_duplicate_argument_sniff;
 mod function_opening_brace_space;
 mod function_spacing_sniff;
 mod function_to_constant;
+mod general_attribute_remove;
 mod general_phpdoc_annotation_remove;
+mod general_phpdoc_tag_rename;
 mod get_class_to_class_keyword;
 mod git_merge_conflict_sniff;
 mod global_function_sniff;
@@ -153,6 +156,7 @@ mod global_keyword_sniff;
 mod global_namespace_import;
 mod goto_target_spacing_sniff;
 mod group_import;
+mod header_comment;
 mod here_nowdoc_identifier_spacing;
 mod heredoc_closing_marker;
 mod heredoc_indentation;
@@ -468,6 +472,7 @@ mod slevomat_annotation_name;
 mod slevomat_array_access;
 mod slevomat_assignment_in_condition;
 mod slevomat_attribute_and_target_spacing;
+mod slevomat_attributes_order;
 mod slevomat_backed_enum_type_spacing;
 mod slevomat_block_control_structure_spacing;
 mod slevomat_catch_exceptions_order;
@@ -492,12 +497,16 @@ mod slevomat_disallow_trailing_comma_in_call;
 mod slevomat_disallow_trailing_comma_in_closure_use;
 mod slevomat_disallow_trailing_comma_in_declaration;
 mod slevomat_disallow_yoda_comparison;
+mod slevomat_dnf_type_hint_format;
 mod slevomat_doc_comment_spacing;
 mod slevomat_duplicate_spaces;
 mod slevomat_early_exit;
 mod slevomat_empty_comment;
 mod slevomat_empty_lines_around_class_braces;
 mod slevomat_enum_case_spacing;
+mod slevomat_forbidden_annotations;
+mod slevomat_forbidden_classes;
+mod slevomat_forbidden_comments;
 mod slevomat_fully_qualified_class_name_in_annotation;
 mod slevomat_fully_qualified_exceptions;
 mod slevomat_fully_qualified_global_constants;
@@ -552,7 +561,9 @@ mod slevomat_trait_use_declaration;
 mod slevomat_trait_use_order;
 mod slevomat_trait_use_spacing;
 mod slevomat_type_cast;
+mod slevomat_type_hint_format;
 mod slevomat_type_hints_shared;
+mod slevomat_union_type_hint_format;
 mod slevomat_unused_uses;
 mod slevomat_use_does_not_start_with_backslash;
 mod slevomat_use_from_same_namespace;
@@ -578,6 +589,7 @@ mod squiz_class_comment_sniff;
 mod squiz_class_declaration_sniff;
 mod squiz_control_signature;
 mod squiz_control_structure_spacing_sniff;
+mod squiz_file_comment_sniff;
 mod squiz_function_comment_sniff;
 mod squiz_function_declaration_sniff;
 mod squiz_inline_comment;
@@ -764,6 +776,7 @@ pub use empty_statement_sniff::EmptyStatementSniff;
 pub use encoding::Encoding;
 pub use end_file_newline_sniff::EndFileNewlineSniff;
 pub use end_file_no_newline_sniff::EndFileNoNewlineSniff;
+pub use ereg_to_preg::EregToPreg;
 pub use error_suppression::ErrorSuppression;
 pub use eval_sniff::EvalSniff;
 pub use executable_file_sniff::ExecutableFileSniff;
@@ -797,7 +810,9 @@ pub use function_duplicate_argument_sniff::FunctionDuplicateArgumentSniff;
 pub use function_opening_brace_space::FunctionOpeningBraceSpace;
 pub use function_spacing_sniff::FunctionSpacingSniff;
 pub use function_to_constant::FunctionToConstant;
+pub use general_attribute_remove::GeneralAttributeRemove;
 pub use general_phpdoc_annotation_remove::GeneralPhpdocAnnotationRemove;
+pub use general_phpdoc_tag_rename::GeneralPhpdocTagRename;
 pub use get_class_to_class_keyword::GetClassToClassKeyword;
 pub use git_merge_conflict_sniff::GitMergeConflictSniff;
 pub use global_function_sniff::GlobalFunctionSniff;
@@ -805,6 +820,7 @@ pub use global_keyword_sniff::GlobalKeywordSniff;
 pub use global_namespace_import::GlobalNamespaceImport;
 pub use goto_target_spacing_sniff::GotoTargetSpacingSniff;
 pub use group_import::GroupImport;
+pub use header_comment::HeaderComment;
 pub use here_nowdoc_identifier_spacing::HereNowdocIdentifierSpacing;
 pub use heredoc_closing_marker::HeredocClosingMarker;
 pub use heredoc_indentation::HeredocIndentation;
@@ -1123,6 +1139,7 @@ pub use slevomat_annotation_name::AnnotationName;
 pub use slevomat_array_access::ArrayAccess;
 pub use slevomat_assignment_in_condition::SlevomatAssignmentInCondition;
 pub use slevomat_attribute_and_target_spacing::AttributeAndTargetSpacing;
+pub use slevomat_attributes_order::AttributesOrder;
 pub use slevomat_backed_enum_type_spacing::BackedEnumTypeSpacing;
 pub use slevomat_block_control_structure_spacing::BlockControlStructureSpacing;
 pub use slevomat_catch_exceptions_order::CatchExceptionsOrder;
@@ -1147,12 +1164,16 @@ pub use slevomat_disallow_trailing_comma_in_call::DisallowTrailingCommaInCall;
 pub use slevomat_disallow_trailing_comma_in_closure_use::DisallowTrailingCommaInClosureUse;
 pub use slevomat_disallow_trailing_comma_in_declaration::DisallowTrailingCommaInDeclaration;
 pub use slevomat_disallow_yoda_comparison::DisallowYodaComparison;
+pub use slevomat_dnf_type_hint_format::DNFTypeHintFormat;
 pub use slevomat_doc_comment_spacing::DocCommentSpacing;
 pub use slevomat_duplicate_spaces::DuplicateSpaces;
 pub use slevomat_early_exit::EarlyExit;
 pub use slevomat_empty_comment::EmptyComment;
 pub use slevomat_empty_lines_around_class_braces::EmptyLinesAroundClassBraces;
 pub use slevomat_enum_case_spacing::EnumCaseSpacing;
+pub use slevomat_forbidden_annotations::ForbiddenAnnotations;
+pub use slevomat_forbidden_classes::ForbiddenClasses;
+pub use slevomat_forbidden_comments::ForbiddenComments;
 pub use slevomat_fully_qualified_class_name_in_annotation::FullyQualifiedClassNameInAnnotation;
 pub use slevomat_fully_qualified_exceptions::FullyQualifiedExceptions;
 pub use slevomat_fully_qualified_global_constants::FullyQualifiedGlobalConstants;
@@ -1207,6 +1228,7 @@ pub use slevomat_trait_use_declaration::SlevomatTraitUseDeclaration;
 pub use slevomat_trait_use_order::TraitUseOrder;
 pub use slevomat_trait_use_spacing::TraitUseSpacing;
 pub use slevomat_type_cast::TypeCast;
+pub use slevomat_union_type_hint_format::UnionTypeHintFormat;
 pub use slevomat_unused_uses::UnusedUses;
 pub use slevomat_use_does_not_start_with_backslash::UseDoesNotStartWithBackslash;
 pub use slevomat_use_from_same_namespace::UseFromSameNamespace;
@@ -1232,6 +1254,7 @@ pub use squiz_class_comment_sniff::SquizClassCommentSniff;
 pub use squiz_class_declaration_sniff::SquizClassDeclarationSniff;
 pub use squiz_control_signature::SquizControlSignature;
 pub use squiz_control_structure_spacing_sniff::SquizControlStructureSpacingSniff;
+pub use squiz_file_comment_sniff::SquizFileCommentSniff;
 pub use squiz_function_comment_sniff::SquizFunctionCommentSniff;
 pub use squiz_function_declaration_sniff::SquizFunctionDeclarationSniff;
 pub use squiz_inline_comment::SquizInlineComment;
@@ -1427,6 +1450,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(Encoding),
         Box::new(EndFileNewlineSniff),
         Box::new(EndFileNoNewlineSniff),
+        Box::new(EregToPreg),
         Box::new(ErrorSuppression),
         Box::new(EvalSniff),
         Box::new(ExecutableFileSniff),
@@ -1459,7 +1483,9 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FunctionOpeningBraceSpace),
         Box::new(FunctionSpacingSniff),
         Box::new(FunctionToConstant),
+        Box::new(GeneralAttributeRemove::default()),
         Box::new(GeneralPhpdocAnnotationRemove::default()),
+        Box::new(GeneralPhpdocTagRename::default()),
         Box::new(GetClassToClassKeyword),
         Box::new(GitMergeConflictSniff),
         Box::new(GlobalFunctionSniff),
@@ -1467,6 +1493,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(GlobalNamespaceImport),
         Box::new(GotoTargetSpacingSniff),
         Box::new(GroupImport),
+        Box::new(HeaderComment::default()),
         Box::new(HereNowdocIdentifierSpacing),
         Box::new(HeredocClosingMarker),
         Box::new(HeredocIndentation),
@@ -1782,6 +1809,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ArrayAccess),
         Box::new(SlevomatAssignmentInCondition),
         Box::new(AttributeAndTargetSpacing),
+        Box::new(AttributesOrder::default()),
         Box::new(BackedEnumTypeSpacing),
         Box::new(BlockControlStructureSpacing),
         Box::new(CatchExceptionsOrder),
@@ -1806,12 +1834,16 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DisallowTrailingCommaInClosureUse),
         Box::new(DisallowTrailingCommaInDeclaration),
         Box::new(DisallowYodaComparison),
+        Box::new(DNFTypeHintFormat::default()),
         Box::new(DocCommentSpacing),
         Box::new(DuplicateSpaces),
         Box::new(EarlyExit),
         Box::new(EmptyComment),
         Box::new(EmptyLinesAroundClassBraces),
         Box::new(EnumCaseSpacing),
+        Box::new(ForbiddenAnnotations::default()),
+        Box::new(ForbiddenClasses::default()),
+        Box::new(ForbiddenComments::default()),
         Box::new(FullyQualifiedClassNameInAnnotation),
         Box::new(FullyQualifiedExceptions),
         Box::new(FullyQualifiedGlobalConstants),
@@ -1866,6 +1898,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(TraitUseOrder),
         Box::new(TraitUseSpacing),
         Box::new(TypeCast),
+        Box::new(UnionTypeHintFormat::default()),
         Box::new(UnusedUses),
         Box::new(UseDoesNotStartWithBackslash),
         Box::new(UseFromSameNamespace),
@@ -1891,6 +1924,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SquizClassDeclarationSniff),
         Box::new(SquizControlSignature),
         Box::new(SquizControlStructureSpacingSniff),
+        Box::new(SquizFileCommentSniff),
         Box::new(SquizFunctionCommentSniff),
         Box::new(SquizFunctionDeclarationSniff),
         Box::new(SquizInlineComment),
