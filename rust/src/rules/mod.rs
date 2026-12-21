@@ -18,6 +18,7 @@ mod attribute_block_no_spaces;
 mod attribute_empty_parentheses;
 mod backtick_operator_sniff;
 mod backtick_to_shell_exec;
+mod binary_operator_align;
 mod binary_operator_spaces;
 mod blank_line_after_namespace;
 mod blank_line_after_opening_tag;
@@ -1332,7 +1333,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(AttributeEmptyParentheses),
         Box::new(BacktickOperatorSniff),
         Box::new(BacktickToShellExec),
-        Box::new(BinaryOperatorSpaces),
+        Box::new(BinaryOperatorSpaces::default()),
         Box::new(BlankLineAfterNamespace),
         Box::new(BlankLineAfterOpeningTag),
         Box::new(BlankLineAfterStrictTypes),

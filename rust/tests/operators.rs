@@ -135,7 +135,7 @@ fn yoda_style_keeps_the_meaning() {
 
 #[test]
 fn binary_operator_spaces_keeps_types_and_unary_operators() {
-    let f = BinaryOperatorSpaces;
+    let f = BinaryOperatorSpaces::default();
     assert_keeps(
         &f,
         "<?php declare(strict_types=1); function f(A|B $a, A&B &$b): int|null { return -$a; }",
