@@ -258,3 +258,65 @@ fn object_instantiation() {
     let want = &[(2, "NotAssigned"), (4, "NotAssigned")];
     assert_finds(ObjectInstantiationSniff, src, want);
 }
+
+#[test]
+fn subversion_properties() {
+    let dir = std::env::temp_dir().join(format!("ecs-rust-svn-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join(".svn/props")).unwrap();
+    let props = "K 12\nsvn:keywords\nV 6\nAuthor\nK 7\nsvn:foo\nV 3\nbar\nEND\n";
+    std::fs::write(dir.join(".svn/props/a.php.svn-work"), props).unwrap();
+    let errors = find_errors(
+        &[Box::new(SubversionPropertiesSniff)],
+        b"\n<?php\necho 1;\n",
+        &dir.join("a.php"),
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    let found: Vec<_> = errors
+        .iter()
+        .map(|e| (e.line, e.message.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (
+                2,
+                "Subversion property \"svn:keywords\" = \"Author\" does not match \"Author Id Revision\""
+            ),
+            (2, "Unexpected Subversion property \"svn:foo\" = \"bar\""),
+            (
+                2,
+                "Missing Subversion property \"svn:eol-style\" = \"native\""
+            ),
+        ]
+    );
+    assert_finds(SubversionPropertiesSniff, "<?php\necho 1;\n", &[]);
+}
+
+#[test]
+fn sniffs_whose_warnings_ecs_drops() {
+    let src = "<?php\nfunction a() { goto b; b: eval('1'); @c(); for (;$i < count($a);) {} ; ; }\nif (true) {} elseif (false) {}\n";
+    let fixers: Vec<Box<dyn Fixer>> = vec![
+        Box::new(DuplicateClassNameSniff),
+        Box::new(EmptyPhpStatementSniff),
+        Box::new(ForLoopShouldBeWhileLoopSniff),
+        Box::new(ForLoopWithTestFunctionCallSniff),
+        Box::new(JumbledIncrementerSniff),
+        Box::new(UnconditionalIfStatementSniff),
+        Box::new(UnnecessaryFinalModifierSniff),
+        Box::new(UselessOverridingMethodSniff),
+        Box::new(MultipleStatementAlignmentSniff),
+        Box::new(DiscourageGotoSniff),
+        Box::new(NoSilencedErrorsSniff),
+        Box::new(RequireStrictTypesSniff),
+        Box::new(UnnecessaryHeredocSniff),
+        Box::new(ConstantVisibilitySniff),
+        Box::new(SideEffectsSniff),
+        Box::new(Psr2ElseIfDeclarationSniff),
+        Box::new(GlobalFunctionSniff),
+        Box::new(DiscouragedFunctionsSniff),
+        Box::new(EvalSniff),
+        Box::new(NonExecutableCodeSniff),
+        Box::new(ClassConstantVisibility),
+    ];
+    assert!(find_errors(&fixers, src.as_bytes(), Path::new("a.php")).is_empty());
+}

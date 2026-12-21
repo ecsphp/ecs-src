@@ -20,32 +20,60 @@ impl Fixer for StringImplicitBackslashes {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        // the literals that are open: interpolated code can hold strings
-        let mut open = Vec::new();
-        for i in 0..s.len() {
-            let t = s.at(i);
-            if t.kind != Kind::String {
-                continue;
-            }
-            if t.opens_string() {
-                open.push(syntax(t));
-            }
-            let syntax = open.last().copied().unwrap_or(Syntax::Other);
-            if t.closes_string() {
-                open.pop();
-            }
-            if !t.value.contains(&b'\\') || syntax == Syntax::Other {
-                continue;
-            }
-            let v = fix_backslashes(t, syntax);
-            if v != t.value {
-                s.set_value(i, v);
-                changed = true;
-            }
-        }
-        changed
+        fix_strings(s, true)
     }
+}
+
+/// StringImplicitBackslashes that leaves single-quoted strings alone, as the
+/// deprecated EscapeImplicitBackslashesFixer configures it.
+pub struct StringImplicitBackslashesNotSingleQuoted;
+
+impl Fixer for StringImplicitBackslashesNotSingleQuoted {
+    fn name(&self) -> &'static str {
+        StringImplicitBackslashes.name()
+    }
+
+    fn source_url(&self) -> String {
+        StringImplicitBackslashes.source_url()
+    }
+
+    fn priority(&self) -> i32 {
+        StringImplicitBackslashes.priority()
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_strings(s, false)
+    }
+}
+
+fn fix_strings(s: &mut Stream, single_quoted: bool) -> bool {
+    let mut changed = false;
+    // the literals that are open: interpolated code can hold strings
+    let mut open = Vec::new();
+    for i in 0..s.len() {
+        let t = s.at(i);
+        if t.kind != Kind::String {
+            continue;
+        }
+        if t.opens_string() {
+            open.push(syntax(t));
+        }
+        let syntax = open.last().copied().unwrap_or(Syntax::Other);
+        if t.closes_string() {
+            open.pop();
+        }
+        let is_ignored =
+            syntax == Syntax::Other || (syntax == Syntax::SingleQuoted && !single_quoted);
+        if !t.value.contains(&b'\\') || is_ignored {
+            continue;
+        }
+        let v = fix_backslashes(t, syntax);
+        if v != t.value {
+            s.set_value(i, v);
+            changed = true;
+        }
+    }
+    changed
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

@@ -46,3 +46,61 @@ fn risky_rules_need_a_config() {
     assert!(default_fixers().iter().all(|f| !f.is_risky()));
     assert!(!default_fixers().is_empty());
 }
+
+#[test]
+fn deprecated_names_run_as_their_successor() {
+    let json = r#"{"rules": ["PhpCsFixer\\Fixer\\Operator\\NewWithBracesFixer"]}"#;
+    assert_eq!(
+        names(json),
+        [r"PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer"]
+    );
+    let both = r#"{"rules": [
+        "PhpCsFixer\\Fixer\\Operator\\NewWithBracesFixer",
+        "PhpCsFixer\\Fixer\\Operator\\NewWithParenthesesFixer"
+    ]}"#;
+    assert_eq!(
+        names(both),
+        [r"PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer"]
+    );
+}
+
+#[test]
+fn deprecated_names_with_their_own_options_run_beside_the_successor() {
+    let cases = [
+        (
+            r"PhpCsFixer\Fixer\ArrayNotation\NoTrailingCommaInSinglelineArrayFixer",
+            r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
+        ),
+        (
+            r"PhpCsFixer\Fixer\ControlStructure\NoTrailingCommaInListCallFixer",
+            r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
+        ),
+        (
+            r"PhpCsFixer\Fixer\FunctionNotation\NoTrailingCommaInSinglelineFunctionCallFixer",
+            r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
+        ),
+        (
+            r"PhpCsFixer\Fixer\FunctionNotation\FunctionTypehintSpaceFixer",
+            r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer",
+        ),
+        (
+            r"PhpCsFixer\Fixer\LanguageConstruct\SingleSpaceAfterConstructFixer",
+            r"PhpCsFixer\Fixer\LanguageConstruct\SingleSpaceAroundConstructFixer",
+        ),
+        (
+            r"PhpCsFixer\Fixer\StringNotation\EscapeImplicitBackslashesFixer",
+            r"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer",
+        ),
+    ];
+    for (deprecated, successor) in cases {
+        let esc = |name: &str| name.replace('\\', "\\\\");
+        let alone = format!(r#"{{"rules": ["{}"]}}"#, esc(deprecated));
+        assert_eq!(names(&alone), [successor]);
+        let both = format!(
+            r#"{{"rules": ["{}", "{}"]}}"#,
+            esc(deprecated),
+            esc(successor)
+        );
+        assert_eq!(names(&both), [successor, successor]);
+    }
+}

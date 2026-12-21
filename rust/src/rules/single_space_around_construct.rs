@@ -79,18 +79,45 @@ impl Fixer for SingleSpaceAroundConstruct {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for i in (0..s.len()).rev() {
-            if is_yield_from(s, i) {
-                changed |= join_yield_from(s, i);
-            }
-            changed |= fix_space_after(s, i);
-            if needs_space_before(s, i) {
-                changed |= set_space_before(s, i, b" ");
-            }
-        }
-        changed
+        fix_constructs(s, false)
     }
+}
+
+/// SingleSpaceAroundConstruct as the deprecated SingleSpaceAfterConstructFixer
+/// configures it: nothing before a construct, and nothing after the colon of a
+/// type or after "public(set)" and the like.
+pub struct SingleSpaceAfterConstruct;
+
+impl Fixer for SingleSpaceAfterConstruct {
+    fn name(&self) -> &'static str {
+        SingleSpaceAroundConstruct.name()
+    }
+
+    fn source_url(&self) -> String {
+        SingleSpaceAroundConstruct.source_url()
+    }
+
+    fn priority(&self) -> i32 {
+        SingleSpaceAroundConstruct.priority()
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_constructs(s, true)
+    }
+}
+
+fn fix_constructs(s: &mut Stream, after_only: bool) -> bool {
+    let mut changed = false;
+    for i in (0..s.len()).rev() {
+        if is_yield_from(s, i) {
+            changed |= join_yield_from(s, i);
+        }
+        changed |= fix_space_after(s, i, after_only);
+        if !after_only && needs_space_before(s, i) {
+            changed |= set_space_before(s, i, b" ");
+        }
+    }
+    changed
 }
 
 /// "yield   from" -> "yield from"
@@ -129,7 +156,7 @@ fn is_closure_use(s: &Stream, i: usize) -> bool {
     s.is_keyword(Some(i), b"use") && s.is_punct(s.next_meaningful(i), b"(")
 }
 
-fn fix_space_after(s: &mut Stream, i: usize) -> bool {
+fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
     if i + 1 >= s.len() {
         return false;
     }
@@ -155,10 +182,17 @@ fn fix_space_after(s: &mut Stream, i: usize) -> bool {
         Kind::Comment => {
             !breaks_line && !(s.at(i).is_line_comment() && is_space && space.has_newline())
         }
-        Kind::Punct => {
-            s.is_punct(Some(i), b":") && (is_type_colon(s, i) || s.is_named_argument_colon(i))
+        Kind::Punct if s.is_punct(Some(i), b":") => {
+            if is_type_colon(s, i) {
+                !after_only
+            } else {
+                s.is_named_argument_colon(i)
+            }
         }
         Kind::Ident => is_clone(s, i),
+        Kind::Keyword if after_only && s.at(i).value.to_ascii_lowercase().ends_with(b"(set)") => {
+            false
+        }
         Kind::Keyword => {
             is_yield_from(s, i) || (is_construct_keyword(s, i) && !keeps_space(s, i, breaks_line))
         }

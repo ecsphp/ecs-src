@@ -37,6 +37,11 @@ pub trait Fixer: Send + Sync {
     fn is_report_only(&self) -> bool {
         false
     }
+    /// The rule can report something in the file at path, so it needs the file
+    /// parsed.
+    fn reports_on(&self, _: &Path) -> bool {
+        true
+    }
     /// What has to be fixed by hand in the original file.
     fn errors(&self, _: &PhpcsFile, _: &Path) -> Vec<CodingError> {
         Vec::new()
