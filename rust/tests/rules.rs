@@ -806,7 +806,7 @@ fn adds_tokens_up_to_the_last_class() {
     let class = "class A {\n    const A = 1;\n    const B = 1;\n}\n";
     let fixed = "class A {\n    const A = 1;\n\n    const B = 1;\n}\n";
     assert_fixes(
-        &ClassAttributesSeparation,
+        &ClassAttributesSeparation::default(),
         &format!("<?php\n{}", class.repeat(9)),
         &format!("<?php\n{}", fixed.repeat(9)),
     );

@@ -1,9 +1,43 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Separates the members of classes with one blank line, but not trait imports.
-pub struct ClassAttributesSeparation;
+#[derive(Clone, Default)]
+pub struct ClassAttributesSeparation {
+    /// The elements option, element -> one, none or only_if_meta; None keeps the
+    /// default. An element left out is not fixed.
+    pub elements: Option<Vec<(String, String)>>,
+}
+
+impl ClassAttributesSeparation {
+    fn spacing(&self, member: Member) -> Option<&str> {
+        let name = match member {
+            Member::Const => "const",
+            Member::Method => "method",
+            Member::Property => "property",
+            Member::TraitImport => "trait_import",
+            Member::Case => "case",
+        };
+        match &self.elements {
+            None => Some(if member == Member::TraitImport {
+                "none"
+            } else {
+                "one"
+            }),
+            Some(elements) => Self::element(elements, name),
+        }
+    }
+
+    fn element<'a>(elements: &'a [(String, String)], name: &str) -> Option<&'a str> {
+        elements
+            .iter()
+            .rev()
+            .find(|(element, _)| element == name)
+            .map(|(_, spacing)| spacing.as_str())
+    }
+}
 
 impl Fixer for ClassAttributesSeparation {
     fn name(&self) -> &'static str {
@@ -18,6 +52,17 @@ impl Fixer for ClassAttributesSeparation {
         55
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(Value::Object(elements)) = options.get("elements") {
+            let elements = elements
+                .iter()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())));
+            f.elements = Some(elements.collect());
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         // from the end, as it adds and removes tokens
@@ -29,14 +74,14 @@ impl Fixer for ClassAttributesSeparation {
             }
             let starts = member_starts(s, i);
             if let Some(&last) = starts.last() {
-                changed |= fix_gap_after_last(s, last);
+                changed |= self.fix_gap_after_last(s, last);
             }
             // from the end, so that the other starts stay valid
             for (k, &start) in starts.iter().enumerate().rev() {
-                let (start, is_fixed) = fix_gap_below_doc(s, start);
+                let (start, is_fixed) = self.fix_gap_below_doc(s, start);
                 changed |= is_fixed;
                 if k > 0 {
-                    changed |= fix_gap_between(s, starts[k - 1], start);
+                    changed |= self.fix_gap_between(s, starts[k - 1], start);
                 }
             }
         }
@@ -137,81 +182,105 @@ fn has_doc_or_attribute_above(s: &Stream, start: usize) -> bool {
         .is_some_and(|p| matches!(s.kind(p), Kind::DocComment | Kind::AttributeEnd))
 }
 
-/// One line break between the member and a docblock or attribute right above it.
-fn fix_gap_below_doc(s: &mut Stream, start: usize) -> (usize, bool) {
-    if !has_doc_or_attribute_above(s, start) || member_kind(s, start).is_none() {
-        return (start, false);
-    }
-    if s.kind(start - 1) != Kind::Whitespace {
-        s.insert_at(start, Token::new(Kind::Whitespace, b"\n"));
-        return (start + 1, true);
-    }
-    (start, set_line_breaks(s, start - 1, 1))
-}
-
-fn fix_gap_between(s: &mut Stream, previous: usize, start: usize) -> bool {
-    let (Some(end), Some(kind)) = (member_end(s, previous), member_kind(s, start)) else {
-        return false;
-    };
-    let space = end + 1;
-    if space >= start || s.kind(space) != Kind::Whitespace || !s.at(space).has_newline() {
-        return false;
-    }
-    if space + 1 < start {
-        return is_attached(s, space + 1, start) && set_line_breaks(s, space, 2);
-    }
-    let is_grouped = kind == Member::TraitImport
-        && member_kind(s, previous) == Some(kind)
-        && !has_doc_or_attribute_above(s, previous);
-    set_line_breaks(s, space, if is_grouped { 1 } else { 2 })
-}
-
-/// Only comments and attributes are in from..member, without a blank line.
-fn is_attached(s: &Stream, from: usize, member: usize) -> bool {
-    let mut i = from;
-    while i < member {
-        match s.kind(i) {
-            Kind::AttributeStart => i = s.attribute_end(i).unwrap_or(i),
-            Kind::Comment | Kind::DocComment => {}
-            Kind::Whitespace => {
-                let breaks = s.at(i).value.iter().filter(|&&c| c == b'\n').count();
-                if breaks > 1 || (breaks == 0 && i + 1 == member) {
-                    return false;
-                }
-            }
-            _ => return false,
-        }
-        i += 1;
-    }
-    true
-}
-
-/// One line break between the last member and the "}".
-fn fix_gap_after_last(s: &mut Stream, start: usize) -> bool {
-    let (Some(mut end), Some(kind)) = (member_end(s, start), member_kind(s, start)) else {
-        return false;
-    };
-    // a promoted property is the last element for PHP-CS-Fixer, which it skips
-    if kind == Member::Method && promotes_property(s, start, end) {
-        return false;
-    }
-    if !s.tokens()[start + 1..end].iter().any(Token::has_newline) {
-        while end + 1 < s.len()
-            && (s.is_inline_space(end + 1)
-                || (s.kind(end + 1) == Kind::Comment && !s.at(end + 1).has_newline()))
+impl ClassAttributesSeparation {
+    /// One line break between the member and a docblock or attribute right above it.
+    fn fix_gap_below_doc(&self, s: &mut Stream, start: usize) -> (usize, bool) {
+        if !has_doc_or_attribute_above(s, start)
+            || member_kind(s, start)
+                .and_then(|kind| self.spacing(kind))
+                .is_none()
         {
-            end += 1;
+            return (start, false);
         }
-        if s.kind(end) == Kind::Whitespace {
-            end -= 1;
+        if s.kind(start - 1) != Kind::Whitespace {
+            s.insert_at(start, Token::new(Kind::Whitespace, b"\n"));
+            return (start + 1, true);
         }
+        (start, set_line_breaks(s, start - 1, 1))
     }
-    let space = end + 1;
-    space + 1 < s.len()
-        && s.kind(space) == Kind::Whitespace
-        && s.at(space).has_newline()
-        && s.is_punct(Some(space + 1), b"}")
-        && set_line_breaks(s, space, 1)
+
+    fn fix_gap_between(&self, s: &mut Stream, previous: usize, start: usize) -> bool {
+        let (Some(end), Some(kind)) = (member_end(s, previous), member_kind(s, start)) else {
+            return false;
+        };
+        let Some(spacing) = self.spacing(kind) else {
+            return false;
+        };
+        let space = end + 1;
+        if space >= start || s.kind(space) != Kind::Whitespace || !s.at(space).has_newline() {
+            return false;
+        }
+        if space + 1 < start {
+            return Self::is_attached(s, space + 1, start) && set_line_breaks(s, space, 2);
+        }
+        let line_breaks = match spacing {
+            "one" => 2,
+            "only_if_meta" => 1,
+            _ if member_kind(s, previous) == Some(kind)
+                && !has_doc_or_attribute_above(s, previous) =>
+            {
+                1
+            }
+            _ => 2,
+        };
+        set_line_breaks(s, space, line_breaks)
+    }
+
+    /// Only comments and attributes are in from..member, without a blank line.
+    fn is_attached(s: &Stream, from: usize, member: usize) -> bool {
+        let mut i = from;
+        while i < member {
+            match s.kind(i) {
+                Kind::AttributeStart => i = s.attribute_end(i).unwrap_or(i),
+                Kind::Comment | Kind::DocComment => {}
+                Kind::Whitespace => {
+                    let breaks = s.at(i).value.iter().filter(|&&c| c == b'\n').count();
+                    if breaks > 1 || (breaks == 0 && i + 1 == member) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+            i += 1;
+        }
+        true
+    }
+
+    /// One line break between the last member and the "}".
+    fn fix_gap_after_last(&self, s: &mut Stream, start: usize) -> bool {
+        let (Some(mut end), Some(kind)) = (member_end(s, start), member_kind(s, start)) else {
+            return false;
+        };
+        if self.spacing(kind).is_none() {
+            return false;
+        }
+        // a promoted property is the last element for PHP-CS-Fixer, which it skips
+        // unless configured
+        let targets_promoted = self
+            .elements
+            .as_ref()
+            .is_some_and(|elements| Self::element(elements, "promoted_property").is_some());
+        if kind == Member::Method && promotes_property(s, start, end) && !targets_promoted {
+            return false;
+        }
+        if !s.tokens()[start + 1..end].iter().any(Token::has_newline) {
+            while end + 1 < s.len()
+                && (s.is_inline_space(end + 1)
+                    || (s.kind(end + 1) == Kind::Comment && !s.at(end + 1).has_newline()))
+            {
+                end += 1;
+            }
+            if s.kind(end) == Kind::Whitespace {
+                end -= 1;
+            }
+        }
+        let space = end + 1;
+        space + 1 < s.len()
+            && s.kind(space) == Kind::Whitespace
+            && s.at(space).has_newline()
+            && s.is_punct(Some(space + 1), b"}")
+            && set_line_breaks(s, space, 1)
+    }
 }
 
 fn promotes_property(s: &Stream, start: usize, end: usize) -> bool {
