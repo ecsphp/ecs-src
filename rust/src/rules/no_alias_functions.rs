@@ -22,6 +22,11 @@ impl Fixer for NoAliasFunctions {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let x = s.index();
+        ALIASES.iter().any(|(name, _)| x.has_word(name))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in called(s, |_| true) {

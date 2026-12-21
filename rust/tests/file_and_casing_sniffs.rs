@@ -12,7 +12,7 @@ use ecs_rust::stream::Stream;
 
 fn fix(f: &dyn Fixer, src: &str) -> String {
     let mut s = Stream::from_source(src.as_bytes());
-    let changed = f.fix(&mut s);
+    let changed = f.is_candidate(&s) && f.fix(&mut s);
     s.clear_empty_tokens();
     let out = String::from_utf8(s.render()).unwrap();
     assert_eq!(changed, out != src, "{src:?}");

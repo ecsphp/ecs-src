@@ -24,6 +24,10 @@ impl Fixer for ModernSerializationMethods {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_any_word(&[b"__sleep", b"__wakeup"])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut renamed = Vec::new();
         for class in (0..s.len()).filter(|&i| s.is_class_like(i)) {

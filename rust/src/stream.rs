@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::calls::CallIndex;
+use crate::index::Index;
 use crate::lexer::lex;
 use crate::phpcs_file::PhpcsFile;
 use crate::token::{Kind, Text, Token};
@@ -23,6 +24,10 @@ pub struct Stream {
     call_index: OnceCell<Rc<CallIndex>>,
     /// Like call_index.
     phpcs_file: OnceCell<Rc<PhpcsFile>>,
+    /// Like call_index.
+    index: OnceCell<Rc<Index>>,
+    /// Like call_index.
+    non_ascii: OnceCell<bool>,
 }
 
 impl Stream {
@@ -33,6 +38,8 @@ impl Stream {
             may_have_empty: true,
             call_index: OnceCell::new(),
             phpcs_file: OnceCell::new(),
+            index: OnceCell::new(),
+            non_ascii: OnceCell::new(),
         }
     }
 
@@ -110,6 +117,8 @@ impl Stream {
     fn drop_caches(&mut self) {
         self.call_index.take();
         self.phpcs_file.take();
+        self.index.take();
+        self.non_ascii.take();
     }
 
     fn note_change(&mut self, v: &[u8]) {
@@ -342,6 +351,19 @@ impl Stream {
             .call_index
             .get_or_init(|| Rc::new(CallIndex::new(self)));
         Rc::clone(index)
+    }
+
+    /// The kinds and words of the tokens, found once until a token changes.
+    pub fn index(&self) -> Rc<Index> {
+        Rc::clone(self.index.get_or_init(|| Rc::new(Index::new(&self.toks))))
+    }
+
+    /// A token holds a byte outside ASCII. It reads every byte of the file, so
+    /// unlike index() it is only found when asked for.
+    pub fn has_non_ascii(&self) -> bool {
+        *self
+            .non_ascii
+            .get_or_init(|| self.toks.iter().any(|t| !t.value.is_ascii()))
     }
 
     /// The file as PHP_CodeSniffer sees it, built once until a token changes.

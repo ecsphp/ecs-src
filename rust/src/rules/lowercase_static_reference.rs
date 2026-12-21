@@ -18,6 +18,10 @@ impl Fixer for LowercaseStaticReference {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_any_word(&[b"self", b"static", b"parent"])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {

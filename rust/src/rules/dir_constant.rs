@@ -22,6 +22,10 @@ impl Fixer for DirConstant {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"dirname")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut from = 0;

@@ -25,6 +25,11 @@ impl Fixer for RegularCallableCall {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index()
+            .has_any_word(&[b"call_user_func", b"call_user_func_array"])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let calls = called(s, |name| {

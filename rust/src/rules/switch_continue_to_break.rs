@@ -19,6 +19,11 @@ impl Fixer for SwitchContinueToBreak {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let x = s.index();
+        x.has_word(b"continue") && x.has_word(b"switch")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {

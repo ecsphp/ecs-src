@@ -20,6 +20,10 @@ impl Fixer for ClassKeywordRemove {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"class")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         s.clear_empty_tokens();
         let names: Vec<(usize, usize)> = (0..s.len())

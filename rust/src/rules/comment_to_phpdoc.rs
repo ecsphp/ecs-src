@@ -25,6 +25,10 @@ impl Fixer for CommentToPhpdoc {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_kind(Kind::Comment)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut i = 0;

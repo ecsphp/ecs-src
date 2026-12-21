@@ -19,6 +19,10 @@ impl Fixer for NullableTypeDeclaration {
         2
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"null")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let properties: Vec<usize> = members(s)
             .iter()

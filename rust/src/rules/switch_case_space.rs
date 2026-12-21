@@ -19,6 +19,10 @@ impl Fixer for SwitchCaseSpace {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"switch")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let Some(labels) = find_labels(s) else {
             return false;

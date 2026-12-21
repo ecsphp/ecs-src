@@ -20,6 +20,22 @@ impl Fixer for ReturnAssignment {
         -15
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let (mut function, mut ret, mut variable) = (false, false, false);
+        for t in s.tokens() {
+            match t.kind {
+                Kind::Variable => variable = true,
+                Kind::Keyword if t.value.eq_ignore_ascii_case(b"function") => function = true,
+                Kind::Keyword if t.value.eq_ignore_ascii_case(b"return") => ret = true,
+                _ => {}
+            }
+            if function && ret && variable {
+                return true;
+            }
+        }
+        false
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut i = 0;

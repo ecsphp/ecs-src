@@ -30,6 +30,11 @@ impl Fixer for MagicConstantCasing {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let x = s.index();
+        x.has_word(b"class") || MAGIC_CONSTANTS.iter().any(|name| x.has_word(name))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {

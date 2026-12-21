@@ -13,7 +13,7 @@ fn fix(class: &str, config: &str, code: &str) -> String {
     assert!(config.config_ignored.is_empty());
     let mut s = Stream::from_source(code.as_bytes());
     for fixer in &config.fixers {
-        fixer.fix(&mut s);
+        let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);
     }
     String::from_utf8(s.render()).unwrap()
 }

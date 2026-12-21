@@ -51,6 +51,10 @@ impl Fixer for NoSuperfluousPhpdocTags {
         Some(Box::new(configured))
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_kind(Kind::DocComment)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut names = Names {

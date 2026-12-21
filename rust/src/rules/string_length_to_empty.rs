@@ -27,6 +27,10 @@ impl Fixer for StringLengthToEmpty {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"strlen")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for &name in called_as(s, b"strlen").iter().rev() {

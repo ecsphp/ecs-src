@@ -26,6 +26,10 @@ impl Fixer for PowToExponentiation {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"pow")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut calls = Vec::new();
         let last = s.len().saturating_sub(6);

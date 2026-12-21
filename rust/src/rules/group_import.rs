@@ -21,6 +21,10 @@ impl Fixer for GroupImport {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"use")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let symbols = Symbols::new(s);
         // index -> last index to drop, and what to write there

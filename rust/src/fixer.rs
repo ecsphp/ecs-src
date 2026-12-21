@@ -52,6 +52,11 @@ pub trait Fixer: Send + Sync {
     fn errors(&self, _: &PhpcsFile, _: &Path) -> Vec<CodingError> {
         Vec::new()
     }
+    /// The file may concern the rule, like PHP-CS-Fixer's isCandidate: false
+    /// only when the rule would change nothing, so apply() skips fix().
+    fn is_candidate(&self, _: &Stream) -> bool {
+        true
+    }
     /// Mutates the stream and reports whether it changed anything.
     fn fix(&self, s: &mut Stream) -> bool;
 }
@@ -61,7 +66,7 @@ pub trait Fixer: Send + Sync {
 pub fn apply(fixers: &[Box<dyn Fixer>], s: &mut Stream) -> Vec<&'static str> {
     let mut applied = Vec::new();
     for f in fixers {
-        if f.fix(s) {
+        if f.is_candidate(s) && f.fix(s) {
             applied.push(f.name());
         }
         s.clear_empty_tokens();

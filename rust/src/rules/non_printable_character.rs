@@ -22,6 +22,10 @@ impl Fixer for NonPrintableCharacter {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.has_non_ascii()
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {

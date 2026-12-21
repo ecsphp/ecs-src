@@ -23,6 +23,10 @@ impl Fixer for FopenFlagOrder {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"fopen")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_modes(s, |mode| {
             let mut flags: Vec<&[u8]> = mode.chunk_by(|_, &next| next == b'+').collect();

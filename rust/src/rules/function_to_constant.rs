@@ -23,6 +23,16 @@ impl Fixer for FunctionToConstant {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_any_word(&[
+            b"pi",
+            b"phpversion",
+            b"php_sapi_name",
+            b"get_called_class",
+            b"get_class",
+        ])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         // a call gets shorter or is left alone

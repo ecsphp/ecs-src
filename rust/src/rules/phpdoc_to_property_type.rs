@@ -29,6 +29,10 @@ impl Fixer for PhpdocToPropertyType {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_kind(Kind::DocComment)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         if !s.tokens().iter().any(|t| t.kind == Kind::DocComment) {
             return false;

@@ -12,7 +12,7 @@ fn fix(class: &str, config: &str, source: &str) -> String {
     assert!(config.config_ignored.is_empty(), "{class} ignores {json}");
     let mut s = Stream::from_source(source.as_bytes());
     for fixer in &config.fixers {
-        fixer.fix(&mut s);
+        let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);
     }
     String::from_utf8(s.render()).unwrap()
 }

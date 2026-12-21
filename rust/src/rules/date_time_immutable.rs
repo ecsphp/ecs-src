@@ -23,6 +23,11 @@ impl Fixer for DateTimeImmutable {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index()
+            .has_any_word(&[b"datetime", b"date_create", b"date_create_from_format"])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut is_in_namespace = false;

@@ -72,6 +72,10 @@ impl Fixer for PhpdocOrder {
         Some(Box::new(configured))
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_kind(Kind::DocComment)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let order = self.configuration_order();
         let order: Vec<&[u8]> = order.iter().map(Vec::as_slice).collect();

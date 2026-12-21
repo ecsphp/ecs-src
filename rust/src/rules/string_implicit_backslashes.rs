@@ -19,6 +19,10 @@ impl Fixer for StringImplicitBackslashes {
         15
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_kind(Kind::String)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_strings(s, true)
     }

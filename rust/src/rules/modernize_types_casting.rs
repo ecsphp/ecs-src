@@ -25,6 +25,11 @@ impl Fixer for ModernizeTypesCasting {
         true
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let x = s.index();
+        CASTS.iter().any(|(name, _)| x.has_word(name))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for (function, cast) in CASTS {

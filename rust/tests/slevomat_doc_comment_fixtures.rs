@@ -48,7 +48,7 @@ const CASES: &[(&dyn Fixer, &str)] = &[
 
 fn fix(f: &dyn Fixer, src: &[u8]) -> (String, bool) {
     let mut s = Stream::from_source(src);
-    let changed = f.fix(&mut s);
+    let changed = f.is_candidate(&s) && f.fix(&mut s);
     s.clear_empty_tokens();
     (String::from_utf8(s.render()).unwrap(), changed)
 }

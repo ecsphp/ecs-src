@@ -19,6 +19,11 @@ impl Fixer for NoNullPropertyInitialization {
         0
     }
 
+    fn is_candidate(&self, s: &Stream) -> bool {
+        let x = s.index();
+        x.has_word(b"null") && x.has_any_word(&[b"class", b"trait"])
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for class in (0..s.len()).rev() {

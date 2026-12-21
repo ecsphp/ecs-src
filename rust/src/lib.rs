@@ -17,6 +17,7 @@ pub mod ecs_config;
 pub mod fixer;
 pub mod function_body;
 mod imports;
+pub mod index;
 pub mod interpolation;
 pub mod json;
 pub mod lexer;
