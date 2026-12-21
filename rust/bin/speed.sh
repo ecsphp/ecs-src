@@ -3,6 +3,7 @@
 # the rules ecs-rust has that fix, but not those that undo another, and once
 # with the rules that only report. Fails when ecs-rust is not faster in both.
 # The copies are fixed first, as a project in CI is, so blink builds no diffs.
+# SyntaxSniff is left out: it runs "php -l" on each file, so its time is PHP's.
 #
 #   rust/bin/speed.sh <dir>... [runs]
 set -euo pipefail
@@ -27,8 +28,11 @@ for dir in "$@"; do
     cp -r "$dir" "$work/src/"
 done
 
-"$work/ecs-rust" list-checkers --opposite > "$work/opposite.txt"
-"$work/ecs-rust" list-checkers | grep -vxFf "$work/opposite.txt" | jq -R . | jq -s '{rules: .}' > "$work/all.json"
+{
+    "$work/ecs-rust" list-checkers --opposite
+    echo 'PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\SyntaxSniff'
+} > "$work/left-out.txt"
+"$work/ecs-rust" list-checkers | grep -vxFf "$work/left-out.txt" | jq -R . | jq -s '{rules: .}' > "$work/all.json"
 "$work/ecs-rust" list-checkers --report-only > "$work/report-only.txt"
 # some rules make work for rules that ran before them
 for _ in 1 2 3 4 5; do
