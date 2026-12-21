@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct MultipleStatementAlignmentSniff;
 
 impl ReportOnly for MultipleStatementAlignmentSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\MultipleStatementAlignmentSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\MultipleStatementAlignmentSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

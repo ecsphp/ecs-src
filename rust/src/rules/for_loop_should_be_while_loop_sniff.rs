@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct ForLoopShouldBeWhileLoopSniff;
 
 impl ReportOnly for ForLoopShouldBeWhileLoopSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\ForLoopShouldBeWhileLoopSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\ForLoopShouldBeWhileLoopSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

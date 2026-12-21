@@ -5,7 +5,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct ClassConstantVisibility;
 
 impl ReportOnly for ClassConstantVisibility {
-    const NAME: &'static str = r"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff";
+    const NAME: &'static str =
+        r"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

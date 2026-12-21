@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct JumbledIncrementerSniff;
 
 impl ReportOnly for JumbledIncrementerSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\JumbledIncrementerSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\JumbledIncrementerSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

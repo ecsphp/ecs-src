@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct DuplicateClassNameSniff;
 
 impl ReportOnly for DuplicateClassNameSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\Classes\DuplicateClassNameSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\Classes\DuplicateClassNameSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

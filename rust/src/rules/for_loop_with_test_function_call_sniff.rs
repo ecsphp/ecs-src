@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct ForLoopWithTestFunctionCallSniff;
 
 impl ReportOnly for ForLoopWithTestFunctionCallSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\ForLoopWithTestFunctionCallSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\ForLoopWithTestFunctionCallSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

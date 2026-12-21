@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct DiscouragedFunctionsSniff;
 
 impl ReportOnly for DiscouragedFunctionsSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\DiscouragedFunctionsSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\DiscouragedFunctionsSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

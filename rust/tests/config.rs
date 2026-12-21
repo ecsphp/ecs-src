@@ -46,3 +46,20 @@ fn risky_rules_need_a_config() {
     assert!(default_fixers().iter().all(|f| !f.is_risky()));
     assert!(!default_fixers().is_empty());
 }
+
+#[test]
+fn deprecated_names_run_as_their_successor() {
+    let json = r#"{"rules": ["PhpCsFixer\\Fixer\\Operator\\NewWithBracesFixer"]}"#;
+    assert_eq!(
+        names(json),
+        [r"PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer"]
+    );
+    let both = r#"{"rules": [
+        "PhpCsFixer\\Fixer\\Operator\\NewWithBracesFixer",
+        "PhpCsFixer\\Fixer\\Operator\\NewWithParenthesesFixer"
+    ]}"#;
+    assert_eq!(
+        names(both),
+        [r"PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer"]
+    );
+}

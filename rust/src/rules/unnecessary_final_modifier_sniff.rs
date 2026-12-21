@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct UnnecessaryFinalModifierSniff;
 
 impl ReportOnly for UnnecessaryFinalModifierSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\UnnecessaryFinalModifierSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\UnnecessaryFinalModifierSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct ConstantVisibilitySniff;
 
 impl ReportOnly for ConstantVisibilitySniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Properties\ConstantVisibilitySniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Properties\ConstantVisibilitySniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

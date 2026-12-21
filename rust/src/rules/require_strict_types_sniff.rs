@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct RequireStrictTypesSniff;
 
 impl ReportOnly for RequireStrictTypesSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\RequireStrictTypesSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\RequireStrictTypesSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

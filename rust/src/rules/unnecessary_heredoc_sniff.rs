@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct UnnecessaryHeredocSniff;
 
 impl ReportOnly for UnnecessaryHeredocSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\Strings\UnnecessaryHeredocSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\Strings\UnnecessaryHeredocSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

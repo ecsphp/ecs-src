@@ -6,7 +6,8 @@ use crate::phpcs_report::{Report, ReportOnly};
 pub struct GlobalFunctionSniff;
 
 impl ReportOnly for GlobalFunctionSniff {
-    const NAME: &'static str = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\GlobalFunctionSniff";
+    const NAME: &'static str =
+        r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\GlobalFunctionSniff";
 
     fn check(&self, _: &PhpcsFile, _: &mut Report) {}
 }

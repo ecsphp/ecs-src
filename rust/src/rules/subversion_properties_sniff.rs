@@ -48,7 +48,9 @@ impl ReportOnly for SubversionPropertiesSniff {
                 (Some(value), Some(want)) if value != want => report.add(
                     open,
                     "NoMatch",
-                    format!("Subversion property \"{key}\" = \"{value}\" does not match \"{want}\""),
+                    format!(
+                        "Subversion property \"{key}\" = \"{value}\" does not match \"{want}\""
+                    ),
                 ),
                 _ => {}
             }
@@ -90,7 +92,10 @@ fn read_properties(path: &Path) -> Option<(Vec<String>, HashMap<String, String>)
 /// The length of a "K 13" or "V 6" line, None at "END" or the end.
 fn read_length(data: &[u8], at: &mut usize) -> Option<usize> {
     let rest = &data[(*at).min(data.len())..];
-    let len = rest.iter().position(|&b| b == b'\n').map_or(rest.len(), |p| p + 1);
+    let len = rest
+        .iter()
+        .position(|&b| b == b'\n')
+        .map_or(rest.len(), |p| p + 1);
     *at += len;
     let line = String::from_utf8_lossy(&rest[..len]);
     let line = line.trim();
