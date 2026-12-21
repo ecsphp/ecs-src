@@ -56,8 +56,15 @@ impl Fixer for PhpdocOrder {
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let mut configured = self.clone();
         if let Some(items) = options.get("order").and_then(Value::as_array) {
-            let order: Vec<String> = items.iter().filter_map(Value::as_str).map(String::from).collect();
-            let unique = order.iter().enumerate().all(|(k, tag)| !order[..k].contains(tag));
+            let order: Vec<String> = items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(String::from)
+                .collect();
+            let unique = order
+                .iter()
+                .enumerate()
+                .all(|(k, tag)| !order[..k].contains(tag));
             if order.len() >= 2 && unique {
                 configured.order = order;
             }

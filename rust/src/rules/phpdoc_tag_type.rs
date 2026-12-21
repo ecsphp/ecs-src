@@ -22,7 +22,10 @@ const DEFAULT_TAGS: &[&str] = &[
 impl Default for PhpdocTagType {
     fn default() -> Self {
         Self {
-            tags: DEFAULT_TAGS.iter().map(|t| (t.to_string(), false)).collect(),
+            tags: DEFAULT_TAGS
+                .iter()
+                .map(|t| (t.to_string(), false))
+                .collect(),
         }
     }
 }
@@ -136,7 +139,10 @@ fn split(v: &[u8], tags: &[(String, bool)]) -> Vec<Vec<u8>> {
         let name_end = tags.iter().find_map(|(name, _)| {
             let end = at + 1 + name.len();
             let word = v.get(at + 1..end)?;
-            String::from_utf8_lossy(word).to_lowercase().eq(name).then_some(end)
+            String::from_utf8_lossy(word)
+                .to_lowercase()
+                .eq(name)
+                .then_some(end)
         });
         let Some(name_end) = name_end else {
             i += 1;

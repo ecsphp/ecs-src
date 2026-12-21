@@ -1669,7 +1669,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpUnitTestCaseStaticMethodCalls),
         Box::new(PhpUnitTestClassRequiresCovers),
         Box::new(PhpdocAddMissingParamAnnotation),
-        Box::new(PhpdocAlign),
+        Box::new(PhpdocAlign::default()),
         Box::new(PhpdocAnnotationWithoutDot),
         Box::new(PhpdocArrayType),
         Box::new(PhpdocIndent),

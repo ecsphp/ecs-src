@@ -23,7 +23,9 @@ impl Default for PhpdocSeparation {
         ]
         .iter()
         .map(|group| group.map(String::from).to_vec())
-        .chain([["deprecated", "link", "see", "since"].map(String::from).to_vec()])
+        .chain([["deprecated", "link", "see", "since"]
+            .map(String::from)
+            .to_vec()])
         .collect();
         Self {
             groups,
@@ -82,7 +84,12 @@ fn groups_option(v: &Value) -> Option<Vec<Vec<String>>> {
         .into_iter()
         .map(|group| {
             let tags = php_list(group)?;
-            Some(tags.into_iter().filter_map(Value::as_str).map(String::from).collect())
+            Some(
+                tags.into_iter()
+                    .filter_map(Value::as_str)
+                    .map(String::from)
+                    .collect(),
+            )
         })
         .collect()
 }
