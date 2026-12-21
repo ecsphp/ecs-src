@@ -882,6 +882,22 @@ impl<'a> Names<'a> {
     }
 }
 
+impl Names<'_> {
+    /// The "|", "&" or parenthesis of a type.
+    pub fn is_type_operator(&self, i: usize) -> bool {
+        self.type_operators[i]
+    }
+
+    /// The "?" of a type, PHP_CodeSniffer's T_NULLABLE.
+    pub fn is_nullable_mark(&self, i: usize) -> bool {
+        self.nullables[i]
+    }
+
+    pub fn is_name_token(&self, i: usize) -> bool {
+        self.is_name(i)
+    }
+}
+
 /// ReferencedNameHelper::getReferencedNamesFromString.
 fn names_in_string(v: &[u8]) -> Vec<Vec<u8>> {
     let tokens = lex(&[b"<?php ", v].concat());

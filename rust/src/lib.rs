@@ -44,6 +44,7 @@ pub mod phpunit;
 pub mod rules;
 pub mod runner;
 pub mod signatures;
+pub mod slevomat_phpdoc;
 pub mod statements;
 pub mod stream;
 pub mod symbols;
