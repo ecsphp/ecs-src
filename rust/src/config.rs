@@ -78,13 +78,13 @@ pub const DEPRECATED: &[(&str, &str, Option<Configured>)] = &[
     (
         r"PhpCsFixer\Fixer\ArrayNotation\NoTrailingCommaInSinglelineArrayFixer",
         r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
-        Some(|| Box::new(rules::NoTrailingCommaInSinglelineElements(&["array"]))),
+        Some(|| Box::new(rules::NoTrailingCommaInSinglelineElements(vec!["array"]))),
     ),
     (
         r"PhpCsFixer\Fixer\ControlStructure\NoTrailingCommaInListCallFixer",
         r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
         Some(|| {
-            Box::new(rules::NoTrailingCommaInSinglelineElements(&[
+            Box::new(rules::NoTrailingCommaInSinglelineElements(vec![
                 "array_destructuring",
             ]))
         }),
@@ -93,7 +93,7 @@ pub const DEPRECATED: &[(&str, &str, Option<Configured>)] = &[
         r"PhpCsFixer\Fixer\FunctionNotation\NoTrailingCommaInSinglelineFunctionCallFixer",
         r"PhpCsFixer\Fixer\Basic\NoTrailingCommaInSinglelineFixer",
         Some(|| {
-            Box::new(rules::NoTrailingCommaInSinglelineElements(&[
+            Box::new(rules::NoTrailingCommaInSinglelineElements(vec![
                 "arguments",
                 "array_destructuring",
             ]))
