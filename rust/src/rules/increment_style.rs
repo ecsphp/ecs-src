@@ -154,9 +154,9 @@ fn is_successor(s: &Stream, i: usize) -> bool {
     match s.kind(p) {
         Kind::Ident | Kind::Variable => true,
         Kind::Punct if s.at(p).value == b"]" => true,
-        Kind::Punct if s.at(p).value == b"}" => {
-            s.match_backward(p).is_some_and(|open| is_dynamic_brace(s, open))
-        }
+        Kind::Punct if s.at(p).value == b"}" => s
+            .match_backward(p)
+            .is_some_and(|open| is_dynamic_brace(s, open)),
         _ => false,
     }
 }

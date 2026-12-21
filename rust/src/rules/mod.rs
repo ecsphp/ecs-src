@@ -1349,7 +1349,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(CastSpacingSniff),
         Box::new(CharacterBeforePHPOpeningTagSniff),
         Box::new(ClassAttributesSeparation),
-        Box::new(ClassDefinition),
+        Box::new(ClassDefinition::default()),
         Box::new(ClassFileNameSniff),
         Box::new(ClassInstantiation),
         Box::new(ClassKeyword),

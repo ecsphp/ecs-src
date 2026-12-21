@@ -68,7 +68,8 @@ impl Fixer for ConcatSpace {
 /// Puts a single space on each side of the operators that is_operator finds,
 /// keeping line breaks and the space next to a comment.
 pub fn space_around(s: &mut Stream, is_operator: impl Fn(&Stream, usize) -> bool) -> bool {
-    let is_comment = |s: &Stream, i: Option<usize>| i.is_some_and(|i| i < s.len() && s.at(i).is_comment());
+    let is_comment =
+        |s: &Stream, i: Option<usize>| i.is_some_and(|i| i < s.len() && s.at(i).is_comment());
     let mut changed = false;
     let mut i = 0;
     while i < s.len() {

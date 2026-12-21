@@ -113,10 +113,16 @@ fn member_chain_end(s: &Stream, mut k: usize, operators: &[&[u8]]) -> usize {
 /// Removes the "()" after the "class" of an anonymous class, unless a method is
 /// called on the instance.
 fn remove_empty_parentheses(s: &mut Stream, class: usize) -> bool {
-    let Some(open) = s.next_non_whitespace(class).filter(|&o| s.is_punct(Some(o), b"(")) else {
+    let Some(open) = s
+        .next_non_whitespace(class)
+        .filter(|&o| s.is_punct(Some(o), b"("))
+    else {
         return false;
     };
-    let Some(close) = s.next_non_whitespace(open).filter(|&c| s.is_punct(Some(c), b")")) else {
+    let Some(close) = s
+        .next_non_whitespace(open)
+        .filter(|&c| s.is_punct(Some(c), b")"))
+    else {
         return false;
     };
     if s.is_any_punct(s.next_non_whitespace(close), &[b"->", b"?->"]) {

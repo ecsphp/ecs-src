@@ -68,7 +68,8 @@ fn statement(s: &Stream, i: usize) -> Option<&'static str> {
     match t.kind {
         Kind::DocComment => return Some("phpdoc"),
         Kind::Ident => {
-            let is_exit = t.value.eq_ignore_ascii_case(b"exit") || t.value.eq_ignore_ascii_case(b"die");
+            let is_exit =
+                t.value.eq_ignore_ascii_case(b"exit") || t.value.eq_ignore_ascii_case(b"die");
             let is_member = s.is_any_punct(s.prev_meaningful(i), &[b"->", b"?->", b"::"]);
             return (is_exit && !is_member).then_some("exit");
         }
@@ -77,9 +78,26 @@ fn statement(s: &Stream, i: usize) -> Option<&'static str> {
     }
     let lower = t.value.to_ascii_lowercase();
     const NAMES: &[&str] = &[
-        "break", "case", "continue", "declare", "default", "do", "for", "foreach", "goto", "if",
-        "include", "include_once", "require", "require_once", "return", "switch", "throw", "try",
-        "while", "yield",
+        "break",
+        "case",
+        "continue",
+        "declare",
+        "default",
+        "do",
+        "for",
+        "foreach",
+        "goto",
+        "if",
+        "include",
+        "include_once",
+        "require",
+        "require_once",
+        "return",
+        "switch",
+        "throw",
+        "try",
+        "while",
+        "yield",
     ];
     if let Some(name) = NAMES.iter().find(|n| n.as_bytes() == lower.as_slice()) {
         return Some(name);
@@ -102,7 +120,9 @@ fn is_enum_case(s: &Stream, i: usize) -> bool {
     let mut prev = i;
     loop {
         let Some(p) = (0..prev).rev().find(|&j| {
-            s.is_punct(Some(j), b"}") || s.is_keyword(Some(j), b"enum") || s.is_keyword(Some(j), b"switch")
+            s.is_punct(Some(j), b"}")
+                || s.is_keyword(Some(j), b"enum")
+                || s.is_keyword(Some(j), b"switch")
         }) else {
             return false;
         };
@@ -161,7 +181,11 @@ fn ensure_blank_line(s: &mut Stream, i: usize) -> bool {
     let v = &s.at(i - 1).value;
     let v = match line_breaks(v) {
         0 => {
-            let kept = v.len() - v.iter().rev().take_while(|c| matches!(c, b' ' | b'\t')).count();
+            let kept = v.len()
+                - v.iter()
+                    .rev()
+                    .take_while(|c| matches!(c, b' ' | b'\t'))
+                    .count();
             [&v[..kept], b"\n\n"].concat()
         }
         1 => [b"\n", v.as_slice()].concat(),
