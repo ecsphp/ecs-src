@@ -503,7 +503,9 @@ mod slevomat_early_exit;
 mod slevomat_empty_comment;
 mod slevomat_empty_lines_around_class_braces;
 mod slevomat_enum_case_spacing;
+mod slevomat_forbidden_annotations;
 mod slevomat_forbidden_classes;
+mod slevomat_forbidden_comments;
 mod slevomat_fully_qualified_class_name_in_annotation;
 mod slevomat_fully_qualified_exceptions;
 mod slevomat_fully_qualified_global_constants;
@@ -1165,7 +1167,9 @@ pub use slevomat_early_exit::EarlyExit;
 pub use slevomat_empty_comment::EmptyComment;
 pub use slevomat_empty_lines_around_class_braces::EmptyLinesAroundClassBraces;
 pub use slevomat_enum_case_spacing::EnumCaseSpacing;
+pub use slevomat_forbidden_annotations::ForbiddenAnnotations;
 pub use slevomat_forbidden_classes::ForbiddenClasses;
+pub use slevomat_forbidden_comments::ForbiddenComments;
 pub use slevomat_fully_qualified_class_name_in_annotation::FullyQualifiedClassNameInAnnotation;
 pub use slevomat_fully_qualified_exceptions::FullyQualifiedExceptions;
 pub use slevomat_fully_qualified_global_constants::FullyQualifiedGlobalConstants;
@@ -1831,7 +1835,9 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(EmptyComment),
         Box::new(EmptyLinesAroundClassBraces),
         Box::new(EnumCaseSpacing),
+        Box::new(ForbiddenAnnotations::default()),
         Box::new(ForbiddenClasses::default()),
+        Box::new(ForbiddenComments::default()),
         Box::new(FullyQualifiedClassNameInAnnotation),
         Box::new(FullyQualifiedExceptions),
         Box::new(FullyQualifiedGlobalConstants),
