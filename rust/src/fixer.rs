@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use crate::json::Value;
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::CodingError;
 use crate::stream::Stream;
@@ -41,6 +42,11 @@ pub trait Fixer: Send + Sync {
     /// parsed.
     fn reports_on(&self, _: &Path) -> bool {
         true
+    }
+    /// The rule with the options of an ECS config, None when it takes none of
+    /// them, so it runs with its defaults.
+    fn with_config(&self, _: &Value) -> Option<Box<dyn Fixer>> {
+        None
     }
     /// What has to be fixed by hand in the original file.
     fn errors(&self, _: &PhpcsFile, _: &Path) -> Vec<CodingError> {
