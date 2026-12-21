@@ -20,7 +20,6 @@ pub struct NoSuperfluousPhpdocTags {
     allow_hidden_params: bool,
 }
 
-
 impl Fixer for NoSuperfluousPhpdocTags {
     fn name(&self) -> &'static str {
         r"PhpCsFixer\Fixer\Phpdoc\NoSuperfluousPhpdocTagsFixer"

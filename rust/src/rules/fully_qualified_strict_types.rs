@@ -1,15 +1,34 @@
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::doc_types::{class_name_end, is_class_name};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
-use crate::symbols::{Scope, Symbols, is_reserved_type, name_tokens};
+use crate::symbols::{ClassImport, Scope, Symbols, is_reserved_type, name_tokens};
 use crate::text::{char_at, is_pcre_space, skip_chars};
 use crate::token::{Kind, Token};
 use crate::type_expression::{identifier, map_types, skip_hspace, type_ends};
 
-/// Writes class names as short as imports and the namespace allow.
-pub struct FullyQualifiedStrictTypes;
+/// Writes class names as short as imports and the namespace allow, in code and
+/// in the types of `phpdoc_tags`. With `import_symbols` it first imports the
+/// classes whose short name is free.
+#[derive(Clone)]
+pub struct FullyQualifiedStrictTypes {
+    import_symbols: bool,
+    leading_backslash_in_global_namespace: bool,
+    phpdoc_tags: Vec<Vec<u8>>,
+}
+
+impl Default for FullyQualifiedStrictTypes {
+    fn default() -> Self {
+        Self {
+            import_symbols: false,
+            leading_backslash_in_global_namespace: false,
+            phpdoc_tags: TAGS.iter().map(|tag| tag.to_vec()).collect(),
+        }
+    }
+}
 
 impl Fixer for FullyQualifiedStrictTypes {
     fn name(&self) -> &'static str {
@@ -24,28 +43,171 @@ impl Fixer for FullyQualifiedStrictTypes {
         7
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut configured = self.clone();
+        if let Some(v) = options.get("import_symbols").and_then(Value::as_bool) {
+            configured.import_symbols = v;
+        }
+        if let Some(v) = options
+            .get("leading_backslash_in_global_namespace")
+            .and_then(Value::as_bool)
+        {
+            configured.leading_backslash_in_global_namespace = v;
+        }
+        let tags: Option<Vec<&Value>> = match options.get("phpdoc_tags") {
+            Some(Value::Array(items)) => Some(items.iter().collect()),
+            // a PHP list with gaps comes as an object
+            Some(Value::Object(entries)) => Some(entries.iter().map(|(_, v)| v).collect()),
+            _ => None,
+        };
+        if let Some(tags) = tags {
+            configured.phpdoc_tags = tags
+                .into_iter()
+                .filter_map(Value::as_str)
+                .map(|tag| tag.as_bytes().to_vec())
+                .collect();
+        }
+        Some(Box::new(configured))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let symbols = Symbols::new(s);
         let mut edits = BTreeMap::new();
+        let mut inserts = Vec::new();
         for scope in &symbols.scopes {
+            let imports = symbols.class_imports(scope);
+            let last_import_end = imports.last().map(|import| import.end);
             let mut walk = Walk {
                 s,
                 symbols: &symbols,
-                names: Names::new(&symbols, scope),
+                names: Names::new(imports, scope, self.leading_backslash_in_global_namespace),
                 edits: BTreeMap::new(),
+                tags: &self.phpdoc_tags,
             };
+            let mut new_imports = Vec::new();
+            if self.import_symbols {
+                walk.names.discovered.replace(Some(Vec::new()));
+                walk.run(scope);
+                let discovered = walk.names.discovered.take().unwrap_or_default();
+                new_imports = walk.names.import_discovered(&discovered);
+            }
             walk.run(scope);
+            if !new_imports.is_empty() {
+                let Some(insert) = import_edit(s, scope, last_import_end, new_imports) else {
+                    return false;
+                };
+                inserts.push(insert);
+            }
             edits.append(&mut walk.edits);
         }
-        let changed = !edits.is_empty();
-        for (start, (end, tokens)) in edits.into_iter().rev() {
-            s.replace_range(start, end, tokens);
+        let changed = !edits.is_empty() || !inserts.is_empty();
+        // start, end past the last replaced token, tokens; at one place the
+        // imports go first
+        let mut all: Vec<(usize, usize, Vec<Token>)> = edits
+            .into_iter()
+            .map(|(start, (end, tokens))| (start, end + 1, tokens))
+            .chain(inserts)
+            .collect();
+        all.sort_by_key(|&(start, end, _)| (start, end - start));
+        for (start, end, tokens) in all.into_iter().rev() {
+            if end == start {
+                s.insert_slice_at(start, tokens);
+            } else {
+                s.replace_range(start, end - 1, tokens);
+            }
         }
         if changed {
             join_space(s);
         }
         changed
     }
+}
+
+/// ImportProcessor::insertImports: "use" statements for the names, sorted, after
+/// the last class import, else after the namespace, else after the open tag or
+/// a leading declare. The start and end of what they replace, None where PHP
+/// fails.
+fn import_edit(
+    s: &Stream,
+    scope: &Scope,
+    last_import_end: Option<usize>,
+    imports: Vec<(Vec<u8>, Vec<u8>)>,
+) -> Option<(usize, usize, Vec<Token>)> {
+    let mut names: Vec<Vec<u8>> = imports.into_iter().map(|(_, full)| full).collect();
+    names.sort();
+    let mut items = Vec::new();
+    for name in &names {
+        items.push(Token::new(Kind::Whitespace, b"\n".as_slice()));
+        items.push(Token::new(Kind::Keyword, b"use".as_slice()));
+        items.push(Token::new(Kind::Whitespace, b" ".as_slice()));
+        items.extend(name_tokens(name));
+        items.push(Token::new(Kind::Punct, b";".as_slice()));
+    }
+    // a newline follows unless the token there is space that holds one
+    let finish = |at: usize, next: Option<&[u8]>, mut items: Vec<Token>| {
+        let after_short_tag = s
+            .prev_meaningful(at)
+            .is_some_and(|p| s.kind(p) == Kind::OpenTag && s.at(p).value == b"<?=");
+        if after_short_tag {
+            return None;
+        }
+        if !next.is_some_and(|v| v.contains(&b'\n')) {
+            items.push(Token::new(Kind::Whitespace, b"\n".as_slice()));
+        }
+        Some(items)
+    };
+    // PHP fails on a place past the last token
+    let finish_at = |at: usize, items: Vec<Token>| {
+        if at >= s.len() {
+            return None;
+        }
+        let next = (s.kind(at) == Kind::Whitespace).then(|| s.at(at).value.as_slice());
+        Some((at, at, finish(at, next, items)?))
+    };
+    if let Some(end) = last_import_end {
+        return finish_at(end + 1, items);
+    }
+    if scope.start != scope.name_end {
+        return finish_at(scope.name_end + 1, items);
+    }
+    if scope.start == 0
+        && let Some(first) = s.next_meaningful(0)
+        && s.is_keyword(Some(first), b"declare")
+    {
+        let semicolon = s.next_punct(first, &[b";"])?;
+        return finish_at(semicolon + 1, items);
+    }
+    let open = scope.start;
+    if open < s.len() && s.at(open).value == b"<?=" {
+        // PHP puts "<?php" with the imports and "?>" before it
+        let mut tokens = vec![
+            Token::new(Kind::OpenTag, b"<?php".as_slice()),
+            Token::new(Kind::Whitespace, b"\n".as_slice()),
+        ];
+        tokens.extend(items);
+        tokens.push(Token::new(Kind::Whitespace, b"\n".as_slice()));
+        tokens.push(Token::new(Kind::CloseTag, b"?>".as_slice()));
+        return Some((open, open, tokens));
+    }
+    if open >= s.len()
+        || s.kind(open) != Kind::OpenTag
+        || !s.at(open).value.eq_ignore_ascii_case(b"<?php")
+        || open + 1 >= s.len()
+        || s.kind(open + 1) != Kind::Whitespace
+    {
+        return None;
+    }
+    // the open tag holds the first newline after "<?php"
+    let space = &s.at(open + 1).value;
+    let len = if space.starts_with(b"\r\n") { 2 } else { 1 };
+    let rest = &space[len..];
+    let items = finish(open + 1, (!rest.is_empty()).then_some(rest), items)?;
+    let mut tokens = vec![Token::new(Kind::Whitespace, &space[..len])];
+    tokens.extend(items);
+    if !rest.is_empty() {
+        tokens.push(Token::new(Kind::Whitespace, rest));
+    }
+    Some((open + 1, open + 2, tokens))
 }
 
 /// Makes one token of space that other rules left in several.
@@ -62,6 +224,11 @@ fn join_space(s: &mut Stream) {
 /// What a short name refers to.
 struct Names {
     namespace: Vec<u8>,
+    /// full name -> short name, in import order
+    imports: Vec<(Vec<u8>, Vec<u8>)>,
+    leading_backslash: bool,
+    /// While looking for names to import: the names seen.
+    discovered: RefCell<Option<Vec<Vec<u8>>>>,
     /// lowercase short name -> full name
     full_by_short: HashMap<Vec<u8>, Vec<u8>>,
     short_by_full: HashMap<Vec<u8>, Vec<u8>>,
@@ -72,30 +239,126 @@ struct Names {
 }
 
 impl Names {
-    fn new(symbols: &Symbols, scope: &Scope) -> Self {
-        // an import that is repeated only counts with its last alias
-        let mut imports: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
-        for import in symbols.class_imports(scope) {
-            match imports.iter_mut().find(|(full, _)| *full == import.full) {
-                Some((_, short)) => *short = import.short,
-                None => imports.push((import.full, import.short)),
-            }
-        }
+    fn new(class_imports: Vec<ClassImport>, scope: &Scope, leading_backslash: bool) -> Self {
         let mut names = Names {
             namespace: scope.name.clone(),
+            imports: Vec::new(),
+            leading_backslash,
+            discovered: RefCell::new(None),
             full_by_short: HashMap::new(),
             short_by_full: HashMap::new(),
             short_by_lower: HashMap::new(),
             local: BTreeMap::new(),
         };
-        for (full, short) in imports {
-            let lower = lowercase_last(&full);
-            names.short_by_lower.insert(lower, short.clone());
-            let key = short.to_ascii_lowercase();
-            names.full_by_short.insert(key, full.clone());
-            names.short_by_full.insert(full, short);
+        for import in class_imports {
+            names.add_import(import.full, import.short);
         }
+        names.rebuild();
         names
+    }
+
+    /// An import that is repeated only counts with its last alias.
+    fn add_import(&mut self, full: Vec<u8>, short: Vec<u8>) {
+        match self.imports.iter_mut().find(|(f, _)| *f == full) {
+            Some((_, s)) => *s = short,
+            None => self.imports.push((full, short)),
+        }
+    }
+
+    fn rebuild(&mut self) {
+        self.full_by_short.clear();
+        self.short_by_full.clear();
+        self.short_by_lower.clear();
+        for (full, short) in &self.imports {
+            self.short_by_lower
+                .insert(lowercase_last(full), short.clone());
+            self.full_by_short
+                .insert(short.to_ascii_lowercase(), full.clone());
+            self.short_by_full.insert(full.clone(), short.clone());
+        }
+    }
+
+    /// setupUsesFromDiscoveredSymbols: imports each discovered class whose short
+    /// name is free, and returns the new imports, short -> full name.
+    fn import_discovered(&mut self, discovered: &[Vec<u8>]) -> Vec<(Vec<u8>, Vec<u8>)> {
+        let mut new_imports = Ordered::default();
+        if discovered.is_empty() {
+            return new_imports.0;
+        }
+        let lower = |v: &[u8]| v.to_ascii_lowercase();
+        let mut by_short = Ordered::default();
+        if self.namespace.is_empty() {
+            for symbol in discovered
+                .iter()
+                .filter(|symbol| !symbol.starts_with(b"\\"))
+            {
+                let start = first_part(symbol);
+                by_short.set(lower(start), self.resolve(start));
+            }
+        }
+        let mut imported_short = HashSet::new();
+        for (full, short) in &self.imports {
+            by_short.set(lower(short), full.clone());
+            imported_short.insert(lower(short));
+        }
+        let mut symbols = discovered.to_vec();
+        symbols.sort_by_key(|symbol| {
+            let slashes = symbol.iter().filter(|&&c| c == b'\\').count();
+            (symbol.starts_with(b"\\"), slashes)
+        });
+        for mut symbol in symbols {
+            loop {
+                let is_absolute = symbol.starts_with(b"\\");
+                let has_slash = symbol.contains(&b'\\');
+                let end = lower(last_part(&symbol));
+                if by_short.get(&end).is_none() {
+                    let relative = symbol.strip_prefix(b"\\").unwrap_or(&symbol);
+                    let start = lower(first_part(relative));
+                    if is_absolute
+                        || (self.namespace.is_empty() && !imported_short.contains(&start))
+                        || !has_slash
+                    {
+                        by_short.set(end, self.resolve(&symbol));
+                        break;
+                    }
+                }
+                if is_absolute || self.namespace.is_empty() || !has_slash {
+                    break;
+                }
+                let slash = symbol.iter().rposition(|&c| c == b'\\').unwrap_or(0);
+                symbol.truncate(slash);
+            }
+        }
+        for (full, short) in &self.imports {
+            let key = lower(short);
+            if by_short
+                .get(&key)
+                .is_some_and(|v| v.eq_ignore_ascii_case(full))
+            {
+                by_short.unset(&key);
+            }
+        }
+        let empty = Names {
+            namespace: self.namespace.clone(),
+            imports: Vec::new(),
+            leading_backslash: self.leading_backslash,
+            discovered: RefCell::new(None),
+            full_by_short: HashMap::new(),
+            short_by_full: HashMap::new(),
+            short_by_lower: HashMap::new(),
+            local: BTreeMap::new(),
+        };
+        for (_, full) in by_short.0 {
+            let short = empty.shorten(&full);
+            // a class of the global namespace is not imported
+            if short.strip_prefix(b"\\").unwrap_or(&short).contains(&b'\\') {
+                let end = last_part(&full).to_vec();
+                self.add_import(full.clone(), end.clone());
+                new_imports.set(end, full);
+            }
+        }
+        self.rebuild();
+        new_imports.0
     }
 
     fn is_reserved(&self, name: &[u8]) -> bool {
@@ -168,14 +431,21 @@ impl Names {
         if let Some(short) = short.filter(|short| !self.is_reserved(short)) {
             return short.clone();
         }
-        if !self.namespace.is_empty() || self.is_imported(full) {
+        if !self.namespace.is_empty() || self.leading_backslash || self.is_imported(full) {
             return [b"\\", full].concat();
         }
         full.to_vec()
     }
 
-    /// A shorter way to write the name.
+    /// A shorter way to write the name. While looking for names to import, it
+    /// notes the name instead.
     fn short_name(&self, name: &[u8]) -> Option<Vec<u8>> {
+        if let Some(discovered) = self.discovered.borrow_mut().as_mut() {
+            if !self.is_reserved(name) {
+                discovered.push(name.to_vec());
+            }
+            return None;
+        }
         let short = self.shorten(&self.resolve(name));
         (short != name).then_some(short)
     }
@@ -187,6 +457,35 @@ impl Names {
             is_class.then(|| self.short_name(ty)).flatten()
         })
     }
+}
+
+/// A PHP array with string keys: an overwritten key keeps its place.
+#[derive(Default)]
+struct Ordered(Vec<(Vec<u8>, Vec<u8>)>);
+
+impl Ordered {
+    fn get(&self, key: &[u8]) -> Option<&Vec<u8>> {
+        self.0.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+    }
+
+    fn set(&mut self, key: Vec<u8>, value: Vec<u8>) {
+        match self.0.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, v)) => *v = value,
+            None => self.0.push((key, value)),
+        }
+    }
+
+    fn unset(&mut self, key: &[u8]) {
+        self.0.retain(|(k, _)| k != key);
+    }
+}
+
+fn last_part(name: &[u8]) -> &[u8] {
+    let start = name
+        .iter()
+        .rposition(|&c| c == b'\\')
+        .map_or(0, |at| at + 1);
+    &name[start..]
 }
 
 fn first_part(name: &[u8]) -> &[u8] {
@@ -209,11 +508,14 @@ struct Walk<'a> {
     names: Names,
     /// start -> end and the tokens to write
     edits: BTreeMap<usize, (usize, Vec<Token>)>,
+    tags: &'a [Vec<u8>],
 }
 
 impl Walk<'_> {
     fn run(&mut self, scope: &Scope) {
         let (s, symbols) = (self.s, self.symbols);
+        let discovering = self.names.discovered.borrow().is_some();
+        self.names.local.clear();
         let mut depth = 0;
         for i in scope.start..scope.end {
             let at = Some(i);
@@ -236,6 +538,7 @@ impl Walk<'_> {
                         self.fix_list(open + 1, &[b"|"]);
                     }
                 }
+                Kind::Keyword if discovering && symbols.is_classy(i) => self.fix_next(i),
                 Kind::Keyword if symbols.is_keyword(at, &[b"extends", b"implements"]) => {
                     self.fix_list(i + 1, &[b","]);
                 }
@@ -244,6 +547,11 @@ impl Walk<'_> {
                         || symbols.is_trait_use(i) =>
                 {
                     self.fix_next(i);
+                }
+                Kind::Comment if discovering => {
+                    if let Some(name) = comment_attribute_class(&s.at(i).value) {
+                        self.names.short_name(&name);
+                    }
                 }
                 Kind::DocComment => {
                     let local = local_names(&s.at(i).value);
@@ -408,9 +716,14 @@ impl Walk<'_> {
     }
 
     fn fix_doc(&mut self, i: usize) {
+        if self.tags.is_empty() {
+            return;
+        }
         let old = &self.s.at(i).value;
-        let new = replace_types(old, &self.names);
-        let new = replace_seen_members(&new, &self.names);
+        let mut new = replace_types(old, &self.names, self.tags);
+        if self.tags.iter().any(|tag| tag == b"see") {
+            new = replace_seen_members(&new, &self.names);
+        }
         if new != *old {
             let token = Token::new(Kind::DocComment, new);
             self.edits.insert(i, (i, vec![token]));
@@ -418,7 +731,18 @@ impl Walk<'_> {
     }
 }
 
-/// The "phpdoc_tags" option.
+/// The class of the first "#[" with one in a comment.
+fn comment_attribute_class(v: &[u8]) -> Option<Vec<u8>> {
+    (0..v.len().saturating_sub(1))
+        .filter(|&i| v[i..].starts_with(b"#["))
+        .find_map(|i| {
+            let start = skip_chars(v, i + 2, is_pcre_space);
+            let end = class_name_end(v, start).filter(|&end| end > start)?;
+            Some(v[start..end].to_vec())
+        })
+}
+
+/// The default of "phpdoc_tags".
 const TAGS: &[&[u8]] = &[
     b"param",
     b"phpstan-param",
@@ -491,7 +815,7 @@ fn local_names(doc: &[u8]) -> Vec<Vec<u8>> {
 }
 
 /// Shortens the types after the tags.
-fn replace_types(doc: &[u8], names: &Names) -> Vec<u8> {
+fn replace_types(doc: &[u8], names: &Names, tags: &[Vec<u8>]) -> Vec<u8> {
     let mut out = Vec::with_capacity(doc.len());
     let mut done = 0;
     let mut i = 0;
@@ -501,7 +825,7 @@ fn replace_types(doc: &[u8], names: &Names) -> Vec<u8> {
                 .into_iter()
                 .find(|&end| ends_text(doc, end))
         {
-            if TAGS.contains(&&doc[start..tag_end])
+            if tags.iter().any(|tag| *tag == doc[start..tag_end])
                 && let Some(types) = names.short_type(&doc[text..end])
             {
                 out.extend_from_slice(&doc[done..text]);

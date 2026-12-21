@@ -1447,7 +1447,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ForLoopWithTestFunctionCallSniff),
         Box::new(ForbiddenFunctionsSniff),
         Box::new(FullOpeningTag),
-        Box::new(FullyQualifiedStrictTypes),
+        Box::new(FullyQualifiedStrictTypes::default()),
         Box::new(FunctionCallArgumentSpacing),
         Box::new(FunctionClosingBrace),
         Box::new(FunctionClosingBraceSpaceSniff),

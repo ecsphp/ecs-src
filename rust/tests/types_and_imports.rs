@@ -108,7 +108,7 @@ fn imports_no_name_twice() {
 fn keeps_relative_names() {
     // blink writes "namespaceFoo::a()"
     assert_keeps(
-        &FullyQualifiedStrictTypes,
+        &FullyQualifiedStrictTypes::default(),
         "<?php\nuse A\\Foo;\nnamespace\\Foo::a();\n",
     );
 }
