@@ -75,6 +75,9 @@ impl Stream {
     }
 
     pub fn set(&mut self, i: usize, t: Token) {
+        if same(&self.toks[i], &t) {
+            return;
+        }
         self.note_change(&t.value);
         self.toks[i] = t;
     }
@@ -82,6 +85,9 @@ impl Stream {
     /// Replaces only the value of the token at i, keeping its kind.
     pub fn set_value(&mut self, i: usize, v: impl Into<Text>) {
         let v = v.into();
+        if self.toks[i].value == v {
+            return;
+        }
         self.note_change(&v);
         self.toks[i].value = v;
     }
@@ -107,6 +113,14 @@ impl Stream {
     }
 
     fn replace_range_exclusive(&mut self, start: usize, end: usize, repl: Vec<Token>) {
+        if end - start == repl.len()
+            && self.toks[start..end]
+                .iter()
+                .zip(&repl)
+                .all(|(a, b)| same(a, b))
+        {
+            return;
+        }
         if repl.iter().any(|t| t.value.is_empty()) {
             self.may_have_empty = true;
         }
@@ -388,4 +402,10 @@ impl Stream {
         }
         out
     }
+}
+
+/// Writing b over a changes nothing, so the caches can stay: pos is only the
+/// offset the lexer found, which nothing reads.
+fn same(a: &Token, b: &Token) -> bool {
+    a.kind == b.kind && a.part == b.part && a.value == b.value
 }
