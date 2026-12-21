@@ -1,0 +1,126 @@
+use std::path::Path;
+
+use ecs_rust::ecs_config::read;
+use ecs_rust::stream::Stream;
+
+const ARRAY_SYNTAX: &str = r"PhpCsFixer\\Fixer\\ArrayNotation\\ArraySyntaxFixer";
+
+fn names(json: &str) -> Vec<&'static str> {
+    read(json)
+        .unwrap()
+        .fixers
+        .iter()
+        .map(|f| f.name())
+        .collect()
+}
+
+#[test]
+fn reads_paths_rules_and_skips() {
+    let json = format!(
+        r#"{{
+            "paths": ["src", "tests"],
+            "indent": "    ",
+            "rules": [
+                {{"class": "PhpCsFixer\\Fixer\\Operator\\LogicalOperatorsFixer", "config": {{}}}},
+                {{"class": "PhpCsFixer\\Fixer\\Strict\\StrictComparisonFixer", "config": []}},
+                {{"class": "{ARRAY_SYNTAX}", "config": {{}}}},
+                {{"class": "Foo\\BarFixer", "config": {{}}}}
+            ],
+            "skips": [
+                {{"path": "*/Fixture/*"}},
+                {{"paths": ["vendor"]}},
+                {{"class": "{ARRAY_SYNTAX}"}}
+            ]
+        }}"#
+    );
+    let config = read(&json).unwrap();
+    assert_eq!(config.paths, [Path::new("src"), Path::new("tests")]);
+    assert_eq!(config.skip, ["*/Fixture/*", "vendor"]);
+    assert_eq!(config.unsupported, [r"Foo\BarFixer"]);
+    let names: Vec<_> = config.fixers.iter().map(|f| f.name()).collect();
+    assert_eq!(
+        names,
+        [
+            r"PhpCsFixer\Fixer\Strict\StrictComparisonFixer",
+            r"PhpCsFixer\Fixer\Operator\LogicalOperatorsFixer",
+        ]
+    );
+}
+
+#[test]
+fn options_a_rule_does_not_take_are_reported() {
+    let json = r#"{"rules": [{"class": "PhpCsFixer\\Fixer\\Strict\\StrictComparisonFixer", "config": {"foo": true}}]}"#;
+    let config = read(json).unwrap();
+    assert_eq!(
+        config.config_ignored,
+        [r"PhpCsFixer\Fixer\Strict\StrictComparisonFixer"]
+    );
+    assert_eq!(config.fixers.len(), 1);
+}
+
+#[test]
+fn deprecated_names() {
+    let json = r#"{"rules": [
+        {"class": "PhpCsFixer\\Fixer\\Operator\\NewWithBracesFixer", "config": {}},
+        {"class": "PhpCsFixer\\Fixer\\Operator\\NewWithParenthesesFixer", "config": {}},
+        {"class": "PhpCsFixer\\Fixer\\ArrayNotation\\NoTrailingCommaInSinglelineArrayFixer", "config": {}},
+        {"class": "PhpCsFixer\\Fixer\\Basic\\NoTrailingCommaInSinglelineFixer", "config": {}}
+    ]}"#;
+    let names = names(json);
+    assert_eq!(
+        names
+            .iter()
+            .filter(|n| n.ends_with(r"\NewWithParenthesesFixer"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        names
+            .iter()
+            .filter(|n| n.ends_with(r"\NoTrailingCommaInSinglelineFixer"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn rules_that_undo_each_other_are_refused() {
+    let json = r#"{"rules": [
+        {"class": "PhpCsFixer\\Fixer\\ControlStructure\\YodaStyleFixer", "config": {}},
+        {"class": "SlevomatCodingStandard\\Sniffs\\ControlStructures\\DisallowYodaComparisonSniff", "config": {}}
+    ]}"#;
+    assert!(
+        read(json)
+            .err()
+            .unwrap()
+            .contains("mutually exclude each other")
+    );
+    let skipped = json.replace(
+        "]}",
+        r#"], "skips": [{"class": "PhpCsFixer\\Fixer\\ControlStructure\\YodaStyleFixer"}]}"#,
+    );
+    assert!(read(&skipped).is_ok());
+}
+
+#[test]
+fn a_rule_skipped_on_paths_does_nothing_there() {
+    let json = format!(
+        r#"{{"rules": [{{"class": "{ARRAY_SYNTAX}", "config": {{}}}}],
+            "skips": [{{"class": "{ARRAY_SYNTAX}", "paths": ["*/legacy/*"]}}]}}"#
+    );
+    let config = read(&json).unwrap();
+    let fixer = &config.fixers[0];
+    let fix = |path: &str| {
+        let mut s = Stream::from_source(b"<?php $a = array(1);");
+        s.path = Some(path.into());
+        fixer.fix(&mut s)
+    };
+    assert!(!fix("/app/legacy/a.php"));
+    assert!(fix("/app/src/a.php"));
+}
+
+#[test]
+fn only_four_spaces_indent() {
+    assert!(read(r#"{"indent": "\t", "rules": []}"#).is_err());
+    assert!(read(r#"{"indent": "    ", "rules": []}"#).is_ok());
+}
