@@ -243,12 +243,20 @@ impl Stream {
 
     /// The token at i is one of the punctuations.
     pub fn is_any_punct(&self, i: Option<usize>, values: &[&[u8]]) -> bool {
-        values.iter().any(|v| self.is_punct(i, v))
+        i.is_some_and(|i| {
+            let t = &self.toks[i];
+            let v: &[u8] = &t.value;
+            t.kind == Kind::Punct && values.contains(&v)
+        })
     }
 
     /// The token at i is one of the keywords, in any case.
     pub fn is_any_keyword(&self, i: Option<usize>, names: &[&[u8]]) -> bool {
-        names.iter().any(|name| self.is_keyword(i, name))
+        i.is_some_and(|i| {
+            let t = &self.toks[i];
+            let v: &[u8] = &t.value;
+            t.kind == Kind::Keyword && names.iter().any(|name| v.eq_ignore_ascii_case(name))
+        })
     }
 
     /// First of the punctuations after i.

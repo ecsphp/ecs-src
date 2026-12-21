@@ -181,10 +181,12 @@ pub enum Text {
 }
 
 impl Text {
+    #[inline]
     pub fn as_slice(&self) -> &[u8] {
         self
     }
 
+    #[inline]
     fn edit(&mut self, f: impl FnOnce(&mut Vec<u8>)) {
         match self {
             Text::Heap(v) => f(v),
@@ -196,46 +198,56 @@ impl Text {
         }
     }
 
+    #[inline]
     pub fn clear(&mut self) {
         *self = Text::default();
     }
 
+    #[inline]
     pub fn push(&mut self, c: u8) {
         self.edit(|v| v.push(c));
     }
 
+    #[inline]
     pub fn remove(&mut self, i: usize) -> u8 {
         let mut c = 0;
         self.edit(|v| c = v.remove(i));
         c
     }
 
+    #[inline]
     pub fn insert(&mut self, i: usize, c: u8) {
         self.edit(|v| v.insert(i, c));
     }
 
+    #[inline]
     pub fn truncate(&mut self, len: usize) {
         self.edit(|v| v.truncate(len));
     }
 
+    #[inline]
     pub fn extend_from_slice(&mut self, s: &[u8]) {
         self.edit(|v| v.extend_from_slice(s));
     }
 
+    #[inline]
     pub fn pop(&mut self) -> Option<u8> {
         let mut c = None;
         self.edit(|v| c = v.pop());
         c
     }
 
+    #[inline]
     pub fn resize(&mut self, len: usize, c: u8) {
         self.edit(|v| v.resize(len, c));
     }
 
+    #[inline]
     pub fn retain(&mut self, f: impl FnMut(&u8) -> bool) {
         self.edit(|v| v.retain(f));
     }
 
+    #[inline]
     pub fn splice<R, I>(&mut self, range: R, with: I)
     where
         R: std::ops::RangeBounds<usize>,
@@ -248,18 +260,21 @@ impl Text {
 }
 
 impl<'a> Extend<&'a u8> for Text {
+    #[inline]
     fn extend<I: IntoIterator<Item = &'a u8>>(&mut self, it: I) {
         self.edit(|v| v.extend(it));
     }
 }
 
 impl Extend<u8> for Text {
+    #[inline]
     fn extend<I: IntoIterator<Item = u8>>(&mut self, it: I) {
         self.edit(|v| v.extend(it));
     }
 }
 
 impl Default for Text {
+    #[inline]
     fn default() -> Self {
         Text::Inline {
             len: 0,
@@ -270,6 +285,7 @@ impl Default for Text {
 
 impl std::ops::Deref for Text {
     type Target = [u8];
+    #[inline]
     fn deref(&self) -> &[u8] {
         match self {
             Text::Inline { len, buf } => &buf[..*len as usize],
@@ -279,6 +295,7 @@ impl std::ops::Deref for Text {
 }
 
 impl std::ops::DerefMut for Text {
+    #[inline]
     fn deref_mut(&mut self) -> &mut [u8] {
         match self {
             Text::Inline { len, buf } => &mut buf[..*len as usize],
@@ -288,24 +305,28 @@ impl std::ops::DerefMut for Text {
 }
 
 impl AsRef<[u8]> for Text {
+    #[inline]
     fn as_ref(&self) -> &[u8] {
         self
     }
 }
 
 impl std::borrow::Borrow<[u8]> for Text {
+    #[inline]
     fn borrow(&self) -> &[u8] {
         self
     }
 }
 
 impl std::fmt::Debug for Text {
+    #[inline]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         (**self).fmt(f)
     }
 }
 
 impl PartialEq for Text {
+    #[inline]
     fn eq(&self, o: &Text) -> bool {
         **self == **o
     }
@@ -314,24 +335,28 @@ impl PartialEq for Text {
 impl Eq for Text {}
 
 impl std::hash::Hash for Text {
+    #[inline]
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         (**self).hash(h);
     }
 }
 
 impl PartialOrd for Text {
+    #[inline]
     fn partial_cmp(&self, o: &Text) -> Option<std::cmp::Ordering> {
         Some(self.cmp(o))
     }
 }
 
 impl Ord for Text {
+    #[inline]
     fn cmp(&self, o: &Text) -> std::cmp::Ordering {
         (**self).cmp(&**o)
     }
 }
 
 impl From<&[u8]> for Text {
+    #[inline]
     fn from(s: &[u8]) -> Self {
         if s.len() <= INLINE {
             let mut buf = [0; INLINE];
@@ -347,6 +372,7 @@ impl From<&[u8]> for Text {
 }
 
 impl From<Vec<u8>> for Text {
+    #[inline]
     fn from(v: Vec<u8>) -> Self {
         if v.len() <= INLINE {
             Text::from(v.as_slice())
@@ -357,48 +383,56 @@ impl From<Vec<u8>> for Text {
 }
 
 impl From<&Vec<u8>> for Text {
+    #[inline]
     fn from(v: &Vec<u8>) -> Self {
         Text::from(v.as_slice())
     }
 }
 
 impl From<&mut [u8]> for Text {
+    #[inline]
     fn from(s: &mut [u8]) -> Self {
         Text::from(&*s)
     }
 }
 
 impl<const N: usize> From<&[u8; N]> for Text {
+    #[inline]
     fn from(s: &[u8; N]) -> Self {
         Text::from(&s[..])
     }
 }
 
 impl<const N: usize> From<[u8; N]> for Text {
+    #[inline]
     fn from(s: [u8; N]) -> Self {
         Text::from(&s[..])
     }
 }
 
 impl From<&str> for Text {
+    #[inline]
     fn from(s: &str) -> Self {
         Text::from(s.as_bytes())
     }
 }
 
 impl From<String> for Text {
+    #[inline]
     fn from(s: String) -> Self {
         Text::from(s.into_bytes())
     }
 }
 
 impl From<&Text> for Text {
+    #[inline]
     fn from(t: &Text) -> Self {
         t.clone()
     }
 }
 
 impl From<Text> for Vec<u8> {
+    #[inline]
     fn from(t: Text) -> Self {
         match t {
             Text::Heap(v) => v,
@@ -408,6 +442,7 @@ impl From<Text> for Vec<u8> {
 }
 
 impl From<std::borrow::Cow<'_, [u8]>> for Text {
+    #[inline]
     fn from(c: std::borrow::Cow<'_, [u8]>) -> Self {
         match c {
             std::borrow::Cow::Borrowed(s) => Text::from(s),
@@ -417,6 +452,7 @@ impl From<std::borrow::Cow<'_, [u8]>> for Text {
 }
 
 impl FromIterator<u8> for Text {
+    #[inline]
     fn from_iter<I: IntoIterator<Item = u8>>(it: I) -> Self {
         Text::from(it.into_iter().collect::<Vec<u8>>())
     }
@@ -425,6 +461,7 @@ impl FromIterator<u8> for Text {
 impl IntoIterator for Text {
     type Item = u8;
     type IntoIter = std::vec::IntoIter<u8>;
+    #[inline]
     fn into_iter(self) -> Self::IntoIter {
         Vec::from(self).into_iter()
     }
@@ -433,66 +470,77 @@ impl IntoIterator for Text {
 impl<'a> IntoIterator for &'a Text {
     type Item = &'a u8;
     type IntoIter = std::slice::Iter<'a, u8>;
+    #[inline]
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
     }
 }
 
 impl PartialEq<[u8]> for Text {
+    #[inline]
     fn eq(&self, o: &[u8]) -> bool {
         **self == *o
     }
 }
 
 impl PartialEq<&[u8]> for Text {
+    #[inline]
     fn eq(&self, o: &&[u8]) -> bool {
         **self == **o
     }
 }
 
 impl<const N: usize> PartialEq<[u8; N]> for Text {
+    #[inline]
     fn eq(&self, o: &[u8; N]) -> bool {
         **self == o[..]
     }
 }
 
 impl<const N: usize> PartialEq<&[u8; N]> for Text {
+    #[inline]
     fn eq(&self, o: &&[u8; N]) -> bool {
         **self == o[..]
     }
 }
 
 impl PartialEq<Vec<u8>> for Text {
+    #[inline]
     fn eq(&self, o: &Vec<u8>) -> bool {
         **self == **o
     }
 }
 
 impl PartialEq<Text> for [u8] {
+    #[inline]
     fn eq(&self, o: &Text) -> bool {
         *self == **o
     }
 }
 
 impl PartialEq<Text> for &[u8] {
+    #[inline]
     fn eq(&self, o: &Text) -> bool {
         **self == **o
     }
 }
 
 impl<const N: usize> PartialEq<Text> for [u8; N] {
+    #[inline]
     fn eq(&self, o: &Text) -> bool {
         self[..] == **o
     }
 }
 
 impl<const N: usize> PartialEq<Text> for &[u8; N] {
+    #[inline]
     fn eq(&self, o: &Text) -> bool {
         self[..] == **o
     }
 }
 
 impl PartialEq<Text> for Vec<u8> {
+    #[inline]
     fn eq(&self, o: &Text) -> bool {
         **self == **o
     }

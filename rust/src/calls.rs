@@ -427,7 +427,8 @@ fn import_at(s: &Stream, start: usize) -> Option<Import> {
         if s.is_keyword(next, b"as") {
             has_alias = true;
         } else if matches!(t.kind, Kind::Ident | Kind::Keyword) {
-            short.clone_from(&t.value.to_vec());
+            short.clear();
+            short.extend_from_slice(&t.value);
             if !has_alias {
                 full.extend_from_slice(&t.value);
             }
