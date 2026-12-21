@@ -57,6 +57,7 @@ mod concat_space;
 mod concatenation_spacing;
 mod constant_case;
 mod constant_spacing;
+mod constant_visibility_sniff;
 mod constructor_name_sniff;
 mod control_structure_braces;
 mod control_structure_continuation_position;
@@ -87,6 +88,8 @@ mod disallow_string_expression_property_fetch;
 mod disallow_tab_indent_sniff;
 mod disallow_trailing_multi_line_ternary_operator;
 mod disallow_yoda_conditions_sniff;
+mod discourage_goto_sniff;
+mod discouraged_functions_sniff;
 mod doc_comment_alignment;
 mod doc_comment_sniff;
 mod doctrine_annotation_array_assignment;
@@ -95,6 +98,7 @@ mod doctrine_annotation_indentation;
 mod doctrine_annotation_spaces;
 mod double_asterisk_inline_var;
 mod double_quote_usage_sniff;
+mod duplicate_class_name_sniff;
 mod echo_tag_syntax;
 mod echoed_strings_sniff;
 mod else_if_declaration_sniff;
@@ -103,11 +107,13 @@ mod embedded_php_sniff;
 mod empty_catch_comment_sniff;
 mod empty_loop_body;
 mod empty_loop_condition;
+mod empty_php_statement_sniff;
 mod empty_statement_sniff;
 mod encoding;
 mod end_file_newline_sniff;
 mod end_file_no_newline_sniff;
 mod error_suppression;
+mod eval_sniff;
 mod executable_file_sniff;
 mod explicit_indirect_variable;
 mod explicit_string_variable;
@@ -123,6 +129,8 @@ mod fopen_flag_order;
 mod fopen_flags;
 mod for_each_loop_declaration_sniff;
 mod for_loop_declaration;
+mod for_loop_should_be_while_loop_sniff;
+mod for_loop_with_test_function_call_sniff;
 mod forbidden_functions_sniff;
 mod full_opening_tag;
 mod fully_qualified_strict_types;
@@ -138,6 +146,7 @@ mod function_spacing_sniff;
 mod function_to_constant;
 mod get_class_to_class_keyword;
 mod git_merge_conflict_sniff;
+mod global_function_sniff;
 mod global_keyword_sniff;
 mod global_namespace_import;
 mod goto_target_spacing_sniff;
@@ -163,6 +172,7 @@ mod inner_functions_sniff;
 mod integer_literal_case;
 mod interface_name_suffix_sniff;
 mod is_null;
+mod jumbled_incrementer_sniff;
 mod lambda_not_used_import;
 mod language_construct_spacing;
 mod language_construct_with_parentheses;
@@ -210,6 +220,7 @@ mod multiline_comment_opening_closing;
 mod multiline_promoted_properties;
 mod multiline_string_to_heredoc;
 mod multiline_whitespace_before_semicolons;
+mod multiple_statement_alignment_sniff;
 mod named_argument_spacing;
 mod namespace_declaration;
 mod namespace_spacing;
@@ -246,6 +257,7 @@ mod no_null_property_initialization;
 mod no_php4_constructor;
 mod no_redundant_readonly_property;
 mod no_short_bool_cast;
+mod no_silenced_errors_sniff;
 mod no_singleline_whitespace_before_semicolons;
 mod no_space_around_double_colon;
 mod no_spaces_after_function_name;
@@ -273,6 +285,7 @@ mod no_useless_sprintf;
 mod no_whitespace_before_comma_in_array;
 mod no_whitespace_in_blank_line;
 mod no_whitespace_in_empty_array;
+mod non_executable_code_sniff;
 mod non_printable_character;
 mod normalize_index_brace;
 mod not_operator_with_space;
@@ -389,6 +402,7 @@ mod psr1_class_declaration_sniff;
 mod psr2_class_declaration_sniff;
 mod psr2_closing_tag_sniff;
 mod psr2_control_structure_spacing_sniff;
+mod psr2_else_if_declaration_sniff;
 mod psr2_end_file_newline_sniff;
 mod psr2_function_call_signature_sniff;
 mod psr2_switch_declaration;
@@ -411,6 +425,7 @@ mod require_combined_assignment_operator;
 mod require_explicit_boolean_operator_precedence_sniff;
 mod require_null_coalesce_equal_operator;
 mod require_null_coalesce_operator;
+mod require_strict_types_sniff;
 mod return_assignment;
 mod return_to_yield_from;
 mod return_type_declaration;
@@ -427,6 +442,7 @@ mod semicolon_spacing_sniff;
 mod set_type_to_cast;
 mod short_form_type_keywords_sniff;
 mod short_scalar_cast;
+mod side_effects_sniff;
 mod simple_to_complex_string_variable;
 mod simplified_if_return;
 mod simplified_null_return;
@@ -454,6 +470,7 @@ mod slevomat_backed_enum_type_spacing;
 mod slevomat_block_control_structure_spacing;
 mod slevomat_catch_exceptions_order;
 mod slevomat_class_constant_type_hint;
+mod slevomat_class_constant_visibility;
 mod slevomat_class_keyword_order;
 mod slevomat_class_structure;
 mod slevomat_dead_catch;
@@ -586,6 +603,7 @@ mod string_implicit_backslashes;
 mod string_length_to_empty;
 mod string_line_ending;
 mod stringable_for_to_string;
+mod subversion_properties_sniff;
 mod superfluous_whitespace_sniff;
 mod switch_case_semicolon_to_colon;
 mod switch_case_space;
@@ -605,6 +623,9 @@ mod type_declaration_spaces;
 mod type_to_var_tag;
 mod types_spaces;
 mod unary_operator_spaces;
+mod unconditional_if_statement_sniff;
+mod unnecessary_final_modifier_sniff;
+mod unnecessary_heredoc_sniff;
 mod unnecessary_string_concat_sniff;
 mod unused_function_parameter_sniff;
 mod unused_inherited_variable_passed_to_closure;
@@ -613,6 +634,7 @@ mod upper_case_constant_sniff;
 mod use_arrow_functions;
 mod use_declaration_sniff;
 mod useless_late_static_binding;
+mod useless_overriding_method_sniff;
 mod useless_variable;
 mod valid_default_value_sniff;
 mod valid_logical_operators_sniff;
@@ -685,6 +707,7 @@ pub use concat_space::ConcatSpace;
 pub use concatenation_spacing::ConcatenationSpacing;
 pub use constant_case::ConstantCase;
 pub use constant_spacing::ConstantSpacing;
+pub use constant_visibility_sniff::ConstantVisibilitySniff;
 pub use constructor_name_sniff::ConstructorNameSniff;
 pub use control_structure_braces::ControlStructureBraces;
 pub use control_structure_continuation_position::ControlStructureContinuationPosition;
@@ -715,6 +738,8 @@ pub use disallow_string_expression_property_fetch::DisallowStringExpressionPrope
 pub use disallow_tab_indent_sniff::DisallowTabIndentSniff;
 pub use disallow_trailing_multi_line_ternary_operator::DisallowTrailingMultiLineTernaryOperator;
 pub use disallow_yoda_conditions_sniff::DisallowYodaConditionsSniff;
+pub use discourage_goto_sniff::DiscourageGotoSniff;
+pub use discouraged_functions_sniff::DiscouragedFunctionsSniff;
 pub use doc_comment_alignment::DocCommentAlignment;
 pub use doc_comment_sniff::DocCommentSniff;
 pub use doctrine_annotation_array_assignment::DoctrineAnnotationArrayAssignment;
@@ -723,6 +748,7 @@ pub use doctrine_annotation_indentation::DoctrineAnnotationIndentation;
 pub use doctrine_annotation_spaces::DoctrineAnnotationSpaces;
 pub use double_asterisk_inline_var::DoubleAsteriskInlineVar;
 pub use double_quote_usage_sniff::DoubleQuoteUsageSniff;
+pub use duplicate_class_name_sniff::DuplicateClassNameSniff;
 pub use echo_tag_syntax::EchoTagSyntax;
 pub use echoed_strings_sniff::EchoedStringsSniff;
 pub use else_if_declaration_sniff::ElseIfDeclarationSniff;
@@ -731,11 +757,13 @@ pub use embedded_php_sniff::EmbeddedPhpSniff;
 pub use empty_catch_comment_sniff::EmptyCatchCommentSniff;
 pub use empty_loop_body::EmptyLoopBody;
 pub use empty_loop_condition::EmptyLoopCondition;
+pub use empty_php_statement_sniff::EmptyPhpStatementSniff;
 pub use empty_statement_sniff::EmptyStatementSniff;
 pub use encoding::Encoding;
 pub use end_file_newline_sniff::EndFileNewlineSniff;
 pub use end_file_no_newline_sniff::EndFileNoNewlineSniff;
 pub use error_suppression::ErrorSuppression;
+pub use eval_sniff::EvalSniff;
 pub use executable_file_sniff::ExecutableFileSniff;
 pub use explicit_indirect_variable::ExplicitIndirectVariable;
 pub use explicit_string_variable::ExplicitStringVariable;
@@ -752,6 +780,8 @@ pub(crate) use fopen_flag_order::fix_modes;
 pub use fopen_flags::FopenFlags;
 pub use for_each_loop_declaration_sniff::ForEachLoopDeclarationSniff;
 pub use for_loop_declaration::ForLoopDeclaration;
+pub use for_loop_should_be_while_loop_sniff::ForLoopShouldBeWhileLoopSniff;
+pub use for_loop_with_test_function_call_sniff::ForLoopWithTestFunctionCallSniff;
 pub use forbidden_functions_sniff::ForbiddenFunctionsSniff;
 pub use full_opening_tag::FullOpeningTag;
 pub use fully_qualified_strict_types::FullyQualifiedStrictTypes;
@@ -767,6 +797,7 @@ pub use function_spacing_sniff::FunctionSpacingSniff;
 pub use function_to_constant::FunctionToConstant;
 pub use get_class_to_class_keyword::GetClassToClassKeyword;
 pub use git_merge_conflict_sniff::GitMergeConflictSniff;
+pub use global_function_sniff::GlobalFunctionSniff;
 pub use global_keyword_sniff::GlobalKeywordSniff;
 pub use global_namespace_import::GlobalNamespaceImport;
 pub use goto_target_spacing_sniff::GotoTargetSpacingSniff;
@@ -792,6 +823,7 @@ pub use inner_functions_sniff::InnerFunctionsSniff;
 pub use integer_literal_case::IntegerLiteralCase;
 pub use interface_name_suffix_sniff::InterfaceNameSuffixSniff;
 pub use is_null::IsNull;
+pub use jumbled_incrementer_sniff::JumbledIncrementerSniff;
 pub use lambda_not_used_import::LambdaNotUsedImport;
 pub use language_construct_spacing::LanguageConstructSpacing;
 pub use language_construct_with_parentheses::LanguageConstructWithParentheses;
@@ -839,6 +871,7 @@ pub use multiline_comment_opening_closing::MultilineCommentOpeningClosing;
 pub use multiline_promoted_properties::MultilinePromotedProperties;
 pub use multiline_string_to_heredoc::MultilineStringToHeredoc;
 pub use multiline_whitespace_before_semicolons::MultilineWhitespaceBeforeSemicolons;
+pub use multiple_statement_alignment_sniff::MultipleStatementAlignmentSniff;
 pub use named_argument_spacing::NamedArgumentSpacing;
 pub use namespace_declaration::NamespaceDeclaration;
 pub use namespace_spacing::NamespaceSpacing;
@@ -875,6 +908,7 @@ pub use no_null_property_initialization::NoNullPropertyInitialization;
 pub use no_php4_constructor::NoPhp4Constructor;
 pub use no_redundant_readonly_property::NoRedundantReadonlyProperty;
 pub use no_short_bool_cast::NoShortBoolCast;
+pub use no_silenced_errors_sniff::NoSilencedErrorsSniff;
 pub use no_singleline_whitespace_before_semicolons::NoSinglelineWhitespaceBeforeSemicolons;
 pub use no_space_around_double_colon::NoSpaceAroundDoubleColon;
 pub use no_spaces_after_function_name::NoSpacesAfterFunctionName;
@@ -903,6 +937,7 @@ pub(crate) use no_useless_sprintf::plain_format_call;
 pub use no_whitespace_before_comma_in_array::NoWhitespaceBeforeCommaInArray;
 pub use no_whitespace_in_blank_line::NoWhitespaceInBlankLine;
 pub use no_whitespace_in_empty_array::NoWhitespaceInEmptyArray;
+pub use non_executable_code_sniff::NonExecutableCodeSniff;
 pub use non_printable_character::NonPrintableCharacter;
 pub use normalize_index_brace::NormalizeIndexBrace;
 pub use not_operator_with_space::NotOperatorWithSpace;
@@ -1017,6 +1052,7 @@ pub use psr1_class_declaration_sniff::Psr1ClassDeclarationSniff;
 pub use psr2_class_declaration_sniff::Psr2ClassDeclarationSniff;
 pub use psr2_closing_tag_sniff::Psr2ClosingTagSniff;
 pub use psr2_control_structure_spacing_sniff::Psr2ControlStructureSpacingSniff;
+pub use psr2_else_if_declaration_sniff::Psr2ElseIfDeclarationSniff;
 pub use psr2_end_file_newline_sniff::Psr2EndFileNewlineSniff;
 pub use psr2_function_call_signature_sniff::Psr2FunctionCallSignatureSniff;
 pub use psr2_switch_declaration::Psr2SwitchDeclaration;
@@ -1041,6 +1077,7 @@ pub use require_combined_assignment_operator::RequireCombinedAssignmentOperator;
 pub use require_explicit_boolean_operator_precedence_sniff::RequireExplicitBooleanOperatorPrecedenceSniff;
 pub use require_null_coalesce_equal_operator::RequireNullCoalesceEqualOperator;
 pub use require_null_coalesce_operator::RequireNullCoalesceOperator;
+pub use require_strict_types_sniff::RequireStrictTypesSniff;
 pub use return_assignment::ReturnAssignment;
 pub use return_to_yield_from::ReturnToYieldFrom;
 pub use return_type_declaration::ReturnTypeDeclaration;
@@ -1057,6 +1094,7 @@ pub use semicolon_spacing_sniff::SemicolonSpacingSniff;
 pub use set_type_to_cast::SetTypeToCast;
 pub use short_form_type_keywords_sniff::ShortFormTypeKeywordsSniff;
 pub use short_scalar_cast::ShortScalarCast;
+pub use side_effects_sniff::SideEffectsSniff;
 pub use simple_to_complex_string_variable::SimpleToComplexStringVariable;
 pub use simplified_if_return::SimplifiedIfReturn;
 pub use simplified_null_return::SimplifiedNullReturn;
@@ -1084,6 +1122,7 @@ pub use slevomat_backed_enum_type_spacing::BackedEnumTypeSpacing;
 pub use slevomat_block_control_structure_spacing::BlockControlStructureSpacing;
 pub use slevomat_catch_exceptions_order::CatchExceptionsOrder;
 pub use slevomat_class_constant_type_hint::ClassConstantTypeHint;
+pub use slevomat_class_constant_visibility::ClassConstantVisibility;
 pub use slevomat_class_keyword_order::ClassKeywordOrder;
 pub use slevomat_class_structure::ClassStructure;
 pub use slevomat_dead_catch::DeadCatch;
@@ -1215,6 +1254,7 @@ pub use string_implicit_backslashes::StringImplicitBackslashes;
 pub use string_length_to_empty::StringLengthToEmpty;
 pub use string_line_ending::StringLineEnding;
 pub use stringable_for_to_string::StringableForToString;
+pub use subversion_properties_sniff::SubversionPropertiesSniff;
 pub use superfluous_whitespace_sniff::SuperfluousWhitespaceSniff;
 pub use switch_case_semicolon_to_colon::SwitchCaseSemicolonToColon;
 pub use switch_case_space::SwitchCaseSpace;
@@ -1235,6 +1275,9 @@ pub use type_declaration_spaces::TypeDeclarationSpaces;
 pub use type_to_var_tag::TypeToVarTag;
 pub use types_spaces::TypesSpaces;
 pub use unary_operator_spaces::UnaryOperatorSpaces;
+pub use unconditional_if_statement_sniff::UnconditionalIfStatementSniff;
+pub use unnecessary_final_modifier_sniff::UnnecessaryFinalModifierSniff;
+pub use unnecessary_heredoc_sniff::UnnecessaryHeredocSniff;
 pub use unnecessary_string_concat_sniff::UnnecessaryStringConcatSniff;
 pub use unused_function_parameter_sniff::UnusedFunctionParameterSniff;
 pub use unused_inherited_variable_passed_to_closure::UnusedInheritedVariablePassedToClosure;
@@ -1243,6 +1286,7 @@ pub use upper_case_constant_sniff::UpperCaseConstantSniff;
 pub use use_arrow_functions::UseArrowFunctions;
 pub use use_declaration_sniff::UseDeclarationSniff;
 pub use useless_late_static_binding::UselessLateStaticBinding;
+pub use useless_overriding_method_sniff::UselessOverridingMethodSniff;
 pub use useless_variable::UselessVariable;
 pub use valid_default_value_sniff::ValidDefaultValueSniff;
 pub use valid_logical_operators_sniff::ValidLogicalOperatorsSniff;
@@ -1321,6 +1365,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ConcatenationSpacing),
         Box::new(ConstantCase::default()),
         Box::new(ConstantSpacing),
+        Box::new(ConstantVisibilitySniff),
         Box::new(ConstructorNameSniff),
         Box::new(ControlStructureBraces),
         Box::new(ControlStructureContinuationPosition),
@@ -1351,6 +1396,8 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DisallowTabIndentSniff),
         Box::new(DisallowTrailingMultiLineTernaryOperator),
         Box::new(DisallowYodaConditionsSniff),
+        Box::new(DiscourageGotoSniff),
+        Box::new(DiscouragedFunctionsSniff),
         Box::new(DocCommentAlignment),
         Box::new(DocCommentSniff),
         Box::new(DoctrineAnnotationArrayAssignment),
@@ -1359,6 +1406,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DoctrineAnnotationSpaces),
         Box::new(DoubleAsteriskInlineVar),
         Box::new(DoubleQuoteUsageSniff),
+        Box::new(DuplicateClassNameSniff),
         Box::new(EchoTagSyntax),
         Box::new(EchoedStringsSniff),
         Box::new(ElseIfDeclarationSniff),
@@ -1367,11 +1415,13 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(EmptyCatchCommentSniff),
         Box::new(EmptyLoopBody),
         Box::new(EmptyLoopCondition),
+        Box::new(EmptyPhpStatementSniff),
         Box::new(EmptyStatementSniff),
         Box::new(Encoding),
         Box::new(EndFileNewlineSniff),
         Box::new(EndFileNoNewlineSniff),
         Box::new(ErrorSuppression),
+        Box::new(EvalSniff),
         Box::new(ExecutableFileSniff),
         Box::new(ExplicitIndirectVariable),
         Box::new(ExplicitStringVariable),
@@ -1387,6 +1437,8 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FopenFlags),
         Box::new(ForEachLoopDeclarationSniff),
         Box::new(ForLoopDeclaration),
+        Box::new(ForLoopShouldBeWhileLoopSniff),
+        Box::new(ForLoopWithTestFunctionCallSniff),
         Box::new(ForbiddenFunctionsSniff),
         Box::new(FullOpeningTag),
         Box::new(FullyQualifiedStrictTypes),
@@ -1402,6 +1454,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FunctionToConstant),
         Box::new(GetClassToClassKeyword),
         Box::new(GitMergeConflictSniff),
+        Box::new(GlobalFunctionSniff),
         Box::new(GlobalKeywordSniff),
         Box::new(GlobalNamespaceImport),
         Box::new(GotoTargetSpacingSniff),
@@ -1427,6 +1480,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(IntegerLiteralCase),
         Box::new(InterfaceNameSuffixSniff),
         Box::new(IsNull),
+        Box::new(JumbledIncrementerSniff),
         Box::new(LambdaNotUsedImport),
         Box::new(LanguageConstructSpacing),
         Box::new(LanguageConstructWithParentheses),
@@ -1474,6 +1528,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MultilinePromotedProperties),
         Box::new(MultilineStringToHeredoc),
         Box::new(MultilineWhitespaceBeforeSemicolons),
+        Box::new(MultipleStatementAlignmentSniff),
         Box::new(NamedArgumentSpacing),
         Box::new(NamespaceDeclaration),
         Box::new(NamespaceSpacing),
@@ -1510,6 +1565,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoPhp4Constructor),
         Box::new(NoRedundantReadonlyProperty),
         Box::new(NoShortBoolCast),
+        Box::new(NoSilencedErrorsSniff),
         Box::new(NoSinglelineWhitespaceBeforeSemicolons),
         Box::new(NoSpaceAroundDoubleColon),
         Box::new(NoSpacesAfterFunctionName),
@@ -1537,6 +1593,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoWhitespaceBeforeCommaInArray),
         Box::new(NoWhitespaceInBlankLine),
         Box::new(NoWhitespaceInEmptyArray),
+        Box::new(NonExecutableCodeSniff),
         Box::new(NonPrintableCharacter),
         Box::new(NormalizeIndexBrace),
         Box::new(NotOperatorWithSpace),
@@ -1653,6 +1710,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(Psr2ClassDeclarationSniff),
         Box::new(Psr2ClosingTagSniff),
         Box::new(Psr2ControlStructureSpacingSniff),
+        Box::new(Psr2ElseIfDeclarationSniff),
         Box::new(Psr2EndFileNewlineSniff),
         Box::new(Psr2FunctionCallSignatureSniff),
         Box::new(Psr2SwitchDeclaration),
@@ -1675,6 +1733,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RequireExplicitBooleanOperatorPrecedenceSniff),
         Box::new(RequireNullCoalesceEqualOperator),
         Box::new(RequireNullCoalesceOperator),
+        Box::new(RequireStrictTypesSniff),
         Box::new(ReturnAssignment),
         Box::new(ReturnToYieldFrom),
         Box::new(ReturnTypeDeclaration),
@@ -1691,6 +1750,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SetTypeToCast),
         Box::new(ShortFormTypeKeywordsSniff),
         Box::new(ShortScalarCast),
+        Box::new(SideEffectsSniff),
         Box::new(SimpleToComplexStringVariable),
         Box::new(SimplifiedIfReturn),
         Box::new(SimplifiedNullReturn),
@@ -1718,6 +1778,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(BlockControlStructureSpacing),
         Box::new(CatchExceptionsOrder),
         Box::new(ClassConstantTypeHint),
+        Box::new(ClassConstantVisibility),
         Box::new(ClassKeywordOrder),
         Box::new(ClassStructure),
         Box::new(DeadCatch),
@@ -1849,6 +1910,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(StringLengthToEmpty),
         Box::new(StringLineEnding),
         Box::new(StringableForToString),
+        Box::new(SubversionPropertiesSniff),
         Box::new(SuperfluousWhitespaceSniff),
         Box::new(SwitchCaseSemicolonToColon),
         Box::new(SwitchCaseSpace),
@@ -1868,6 +1930,9 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(TypeToVarTag),
         Box::new(TypesSpaces),
         Box::new(UnaryOperatorSpaces),
+        Box::new(UnconditionalIfStatementSniff),
+        Box::new(UnnecessaryFinalModifierSniff),
+        Box::new(UnnecessaryHeredocSniff),
         Box::new(UnnecessaryStringConcatSniff),
         Box::new(UnusedFunctionParameterSniff),
         Box::new(UnusedInheritedVariablePassedToClosure),
@@ -1876,6 +1941,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(UseArrowFunctions),
         Box::new(UseDeclarationSniff),
         Box::new(UselessLateStaticBinding),
+        Box::new(UselessOverridingMethodSniff),
         Box::new(UselessVariable),
         Box::new(ValidDefaultValueSniff),
         Box::new(ValidLogicalOperatorsSniff),
