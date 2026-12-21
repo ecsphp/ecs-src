@@ -1518,7 +1518,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MemberVarScopeSniff),
         Box::new(MemberVarSpacingSniff),
         Box::new(MergeDocBlockStart),
-        Box::new(MethodArgumentSpace),
+        Box::new(MethodArgumentSpace::default()),
         Box::new(MethodChainingIndentation),
         Box::new(MethodChainingNewline),
         Box::new(MethodDeclaration),
