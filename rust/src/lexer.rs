@@ -599,6 +599,28 @@ impl<'a> Lexer<'a> {
 
     fn match_operator(&self) -> usize {
         let rest = &self.src[self.pos..];
+        // most punctuation, like "(" or ";", starts no operator
+        if !matches!(
+            rest.first(),
+            Some(
+                b'<' | b'='
+                    | b'!'
+                    | b'*'
+                    | b'.'
+                    | b'>'
+                    | b'?'
+                    | b'-'
+                    | b'&'
+                    | b'|'
+                    | b'+'
+                    | b'/'
+                    | b'%'
+                    | b'^'
+                    | b':'
+            )
+        ) {
+            return 0;
+        }
         OPERATORS
             .iter()
             .find(|op| rest.starts_with(op))
