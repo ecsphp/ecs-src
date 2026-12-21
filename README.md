@@ -27,14 +27,14 @@ Please make sure `composer lint` and `composer test` pass before sending a pull 
 
 If every rule in `ecs.php` is available in Go, a plain `vendor/bin/ecs check` runs blink instead of the PHP engine automatically - no `--blink` needed. Otherwise it falls back to PHP. Use `--no-blink` to force the PHP engine, e.g. to compare the speed.
 
-Rules blink runs natively, per source. Regenerate with `blink/bin/rule-counts.sh`; CI fails when the table is stale.
+Rules blink (Go) and ecs-rust run natively, per source. Regenerate with `rust/bin/rule-parity.sh`; CI fails when the table is stale or a rule is missing.
 
 <!-- parity-counts:start -->
-| source | in blink | rules | coverage |
-|---|---:|---:|---:|
-| PHP-CS-Fixer | 282 | 282 | 100% |
-| Symplify | 34 | 34 | 100% |
-| PHP_CodeSniffer | 203 | 203 | 100% |
-| slevomat | 132 | 132 | 100% |
-| **total** | **651** | **651** | **100%** |
+| source | rules | in blink | coverage | in ecs-rust | coverage |
+|---|---:|---:|---:|---:|---:|
+| PHP-CS-Fixer | 282 | 282 | 100% | 278 | 98% |
+| Symplify | 34 | 34 | 100% | 34 | 100% |
+| PHP_CodeSniffer | 203 | 203 | 100% | 202 | 99% |
+| slevomat | 132 | 132 | 100% | 126 | 95% |
+| **total** | **651** | **651** | **100%** | **640** | **98%** |
 <!-- parity-counts:end -->

@@ -1,0 +1,29 @@
+name: Rule Parity
+
+# compares the rules of blink (Go) and ecs-rust against the PHP ones, fails on
+# any missing rule or a stale README parity table
+on:
+    pull_request:
+    push:
+        branches:
+            - main
+
+jobs:
+    rule-parity:
+        runs-on: ubuntu-latest
+        name: "rule parity: PHP vs Go vs Rust"
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-go@v5
+              with:
+                  go-version: "1.26.12"
+                  cache-dependency-path: blink/go.mod
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: rust
+
+            - run: rust/bin/rule-parity.sh --check
