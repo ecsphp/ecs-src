@@ -22,6 +22,7 @@ cargo build --release
 target/release/ecs-rust check src tests
 target/release/ecs-rust fix src tests
 target/release/ecs-rust fix --config rules.json src tests
+target/release/ecs-rust fix --ecs-config ecs.json
 target/release/ecs-rust list-checkers
 ```
 
@@ -32,6 +33,8 @@ With a config, only the rules it lists run. It is blink's format, but any key ot
 ```
 
 Without one, all rules run except the risky ones, which can change what code does, and those that undo another rule, like `DisallowShortArraySyntaxSniff`.
+
+`--ecs-config` reads what `vendor/bin/ecs dump-config` writes, as blink does: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have, and options a rule does not take yet, are listed on stderr; such a rule runs with its default options. Only an indent of four spaces is supported.
 
 Some sniffs fix nothing. They run only when a config lists them, and `check` and `fix` print what they find and then exit with 1:
 
