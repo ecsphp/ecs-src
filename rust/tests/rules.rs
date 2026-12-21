@@ -705,7 +705,7 @@ fn does_not_break_code() {
     );
     // blink writes "@see Foo} and {@see Bar"
     assert_keeps(
-        &PhpdocTagType,
+        &PhpdocTagType::default(),
         "<?php\n/**\n * {@see Foo} and {@see Bar}\n */\n",
     );
     // blink moves the else out of the first if
