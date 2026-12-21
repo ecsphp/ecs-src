@@ -180,6 +180,29 @@ fn is_keyword(lower: &[u8]) -> bool {
     )
 }
 
+/// A word of up to 16 bytes in lowercase, on the stack.
+#[derive(Default)]
+struct Lower {
+    buf: [u8; 16],
+    len: usize,
+}
+
+impl Lower {
+    fn of(word: &[u8]) -> Option<Self> {
+        let mut lower = Lower {
+            buf: [0; 16],
+            len: word.len(),
+        };
+        lower.buf.get_mut(..word.len())?.copy_from_slice(word);
+        lower.buf[..word.len()].make_ascii_lowercase();
+        Some(lower)
+    }
+
+    fn as_slice(&self) -> &[u8] {
+        &self.buf[..self.len]
+    }
+}
+
 fn is_space(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | b'\n' | b'\r')
 }
@@ -385,15 +408,20 @@ impl<'a> Lexer<'a> {
     /// Classifies an identifier run as Keyword or Ident. A reserved word where
     /// PHP only accepts a name is T_STRING, as token_get_all(TOKEN_PARSE) says.
     fn ident_kind(&self, word: &[u8]) -> Kind {
-        let lw = word.to_ascii_lowercase();
-        if !is_keyword(&lw) {
+        // no keyword is longer than 16 bytes, so a longer word is a name
+        let Some(lw) = Lower::of(word) else {
+            return Kind::Ident;
+        };
+        let lw = lw.as_slice();
+        if !is_keyword(lw) {
             return Kind::Ident;
         }
         let prev = self.significant_before(0);
         if prev == b"->" || prev == b"?->" || prev == b"::" || prev == b"\\" {
             return Kind::Ident;
         }
-        let lp = prev.to_ascii_lowercase();
+        let lp = Lower::of(prev).unwrap_or_default();
+        let lp = lp.as_slice();
         // a function or method name, also "function &list()"
         if self.keyword_before(0, b"function")
             || (lp == b"&" && self.keyword_before(1, b"function"))
@@ -432,10 +460,10 @@ impl<'a> Lexer<'a> {
         }
         // a trait method alias "foo as list;" or "foo as protected list;"
         if nb == b';' {
-            if lp == b"as" && !MEMBER_MODIFIERS.contains(&lw.as_slice()) {
+            if lp == b"as" && !MEMBER_MODIFIERS.contains(&lw) {
                 return Kind::Ident;
             }
-            if MEMBER_MODIFIERS.contains(&lp.as_slice())
+            if MEMBER_MODIFIERS.contains(&lp)
                 && self.significant_before(1).eq_ignore_ascii_case(b"as")
             {
                 return Kind::Ident;
@@ -595,8 +623,9 @@ impl<'a> Lexer<'a> {
 
     /// PHP 8.4 lexes "private(set)" as one token (T_PRIVATE_SET).
     fn at_set_modifier_suffix(&self, word: &[u8]) -> bool {
-        let lw = word.to_ascii_lowercase();
-        matches!(lw.as_slice(), b"public" | b"protected" | b"private")
+        [&b"public"[..], b"protected", b"private"]
+            .iter()
+            .any(|m| word.eq_ignore_ascii_case(m))
             && starts_with_ci(&self.src[self.pos..], b"(set)")
     }
 
