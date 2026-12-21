@@ -184,6 +184,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\ClosingDeclarationCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\DocCommentAlignmentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\EmptyCatchCommentSniff`
+- `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\FileCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\FunctionCommentSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\FunctionCommentThrowTagSniff`
 - `PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\InlineCommentSniff`
@@ -248,6 +249,7 @@ src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards
 - `PHP_CodeSniffer\Standards\Zend\Sniffs\NamingConventions\ValidVariableNameSniff`
 - `PhpCsFixer\Fixer\Alias\ArrayPushFixer`
 - `PhpCsFixer\Fixer\Alias\BacktickToShellExecFixer`
+- `PhpCsFixer\Fixer\Alias\EregToPregFixer`
 - `PhpCsFixer\Fixer\Alias\MbStrFunctionsFixer`
 - `PhpCsFixer\Fixer\Alias\ModernizeStrposFixer`
 - `PhpCsFixer\Fixer\Alias\NoAliasFunctionsFixer`

@@ -113,6 +113,7 @@ mod empty_statement_sniff;
 mod encoding;
 mod end_file_newline_sniff;
 mod end_file_no_newline_sniff;
+mod ereg_to_preg;
 mod error_suppression;
 mod eval_sniff;
 mod executable_file_sniff;
@@ -578,6 +579,7 @@ mod squiz_class_comment_sniff;
 mod squiz_class_declaration_sniff;
 mod squiz_control_signature;
 mod squiz_control_structure_spacing_sniff;
+mod squiz_file_comment_sniff;
 mod squiz_function_comment_sniff;
 mod squiz_function_declaration_sniff;
 mod squiz_inline_comment;
@@ -764,6 +766,7 @@ pub use empty_statement_sniff::EmptyStatementSniff;
 pub use encoding::Encoding;
 pub use end_file_newline_sniff::EndFileNewlineSniff;
 pub use end_file_no_newline_sniff::EndFileNoNewlineSniff;
+pub use ereg_to_preg::EregToPreg;
 pub use error_suppression::ErrorSuppression;
 pub use eval_sniff::EvalSniff;
 pub use executable_file_sniff::ExecutableFileSniff;
@@ -1232,6 +1235,7 @@ pub use squiz_class_comment_sniff::SquizClassCommentSniff;
 pub use squiz_class_declaration_sniff::SquizClassDeclarationSniff;
 pub use squiz_control_signature::SquizControlSignature;
 pub use squiz_control_structure_spacing_sniff::SquizControlStructureSpacingSniff;
+pub use squiz_file_comment_sniff::SquizFileCommentSniff;
 pub use squiz_function_comment_sniff::SquizFunctionCommentSniff;
 pub use squiz_function_declaration_sniff::SquizFunctionDeclarationSniff;
 pub use squiz_inline_comment::SquizInlineComment;
@@ -1427,6 +1431,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(Encoding),
         Box::new(EndFileNewlineSniff),
         Box::new(EndFileNoNewlineSniff),
+        Box::new(EregToPreg),
         Box::new(ErrorSuppression),
         Box::new(EvalSniff),
         Box::new(ExecutableFileSniff),
@@ -1891,6 +1896,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SquizClassDeclarationSniff),
         Box::new(SquizControlSignature),
         Box::new(SquizControlStructureSpacingSniff),
+        Box::new(SquizFileCommentSniff),
         Box::new(SquizFunctionCommentSniff),
         Box::new(SquizFunctionDeclarationSniff),
         Box::new(SquizInlineComment),
