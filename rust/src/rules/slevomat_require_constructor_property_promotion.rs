@@ -26,6 +26,11 @@ impl Fixer for RequireConstructorPropertyPromotion {
         0
     }
 
+    /// Only a file with a constructor to promote into.
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"__construct")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         with_joined_space(s, |s| {
             let mut changed = false;

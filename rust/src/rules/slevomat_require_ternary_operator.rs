@@ -22,6 +22,11 @@ impl Fixer for RequireTernaryOperator {
         0
     }
 
+    /// Only a file with an else to fold into the ternary.
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"else")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         with_joined_space(s, |s| {
             let mut changed = false;

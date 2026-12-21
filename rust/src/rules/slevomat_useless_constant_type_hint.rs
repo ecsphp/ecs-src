@@ -23,6 +23,11 @@ impl Fixer for UselessConstantTypeHint {
         0
     }
 
+    /// Only a file with a constant.
+    fn is_candidate(&self, s: &Stream) -> bool {
+        s.index().has_word(b"const")
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut docs: Vec<usize> = (0..s.len())
             .filter(|&i| s.is_keyword(Some(i), b"const"))
