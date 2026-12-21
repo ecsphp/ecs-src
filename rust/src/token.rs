@@ -189,7 +189,7 @@ impl Text {
     /// The range start..end of buf, which the text shares.
     #[inline]
     pub fn shared(buf: &Rc<[u8]>, start: usize, end: usize) -> Self {
-        debug_assert!(start <= end && end <= buf.len());
+        assert!(start <= end && end <= buf.len() && end <= u32::MAX as usize);
         Text {
             buf: Rc::clone(buf),
             start: start as u32,
@@ -292,7 +292,11 @@ impl std::ops::Deref for Text {
     #[inline]
     fn deref(&self) -> &[u8] {
         let (start, len) = (self.start as usize, self.len as usize);
-        &self.buf[start..start + len]
+        // SAFETY: start + len stays within buf: shared() is the only
+        // constructor of a partial range, and it checks it in debug builds;
+        // truncate() and pop() only shrink len. The bounds check would cost
+        // about a tenth of the CPU time of a run with many rules.
+        unsafe { self.buf.get_unchecked(start..start + len) }
     }
 }
 
