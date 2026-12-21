@@ -497,6 +497,7 @@ mod slevomat_disallow_trailing_comma_in_call;
 mod slevomat_disallow_trailing_comma_in_closure_use;
 mod slevomat_disallow_trailing_comma_in_declaration;
 mod slevomat_disallow_yoda_comparison;
+mod slevomat_dnf_type_hint_format;
 mod slevomat_doc_comment_spacing;
 mod slevomat_duplicate_spaces;
 mod slevomat_early_exit;
@@ -560,7 +561,9 @@ mod slevomat_trait_use_declaration;
 mod slevomat_trait_use_order;
 mod slevomat_trait_use_spacing;
 mod slevomat_type_cast;
+mod slevomat_type_hint_format;
 mod slevomat_type_hints_shared;
+mod slevomat_union_type_hint_format;
 mod slevomat_unused_uses;
 mod slevomat_use_does_not_start_with_backslash;
 mod slevomat_use_from_same_namespace;
@@ -1161,6 +1164,7 @@ pub use slevomat_disallow_trailing_comma_in_call::DisallowTrailingCommaInCall;
 pub use slevomat_disallow_trailing_comma_in_closure_use::DisallowTrailingCommaInClosureUse;
 pub use slevomat_disallow_trailing_comma_in_declaration::DisallowTrailingCommaInDeclaration;
 pub use slevomat_disallow_yoda_comparison::DisallowYodaComparison;
+pub use slevomat_dnf_type_hint_format::DNFTypeHintFormat;
 pub use slevomat_doc_comment_spacing::DocCommentSpacing;
 pub use slevomat_duplicate_spaces::DuplicateSpaces;
 pub use slevomat_early_exit::EarlyExit;
@@ -1224,6 +1228,7 @@ pub use slevomat_trait_use_declaration::SlevomatTraitUseDeclaration;
 pub use slevomat_trait_use_order::TraitUseOrder;
 pub use slevomat_trait_use_spacing::TraitUseSpacing;
 pub use slevomat_type_cast::TypeCast;
+pub use slevomat_union_type_hint_format::UnionTypeHintFormat;
 pub use slevomat_unused_uses::UnusedUses;
 pub use slevomat_use_does_not_start_with_backslash::UseDoesNotStartWithBackslash;
 pub use slevomat_use_from_same_namespace::UseFromSameNamespace;
@@ -1829,6 +1834,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DisallowTrailingCommaInClosureUse),
         Box::new(DisallowTrailingCommaInDeclaration),
         Box::new(DisallowYodaComparison),
+        Box::new(DNFTypeHintFormat::default()),
         Box::new(DocCommentSpacing),
         Box::new(DuplicateSpaces),
         Box::new(EarlyExit),
@@ -1892,6 +1898,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(TraitUseOrder),
         Box::new(TraitUseSpacing),
         Box::new(TypeCast),
+        Box::new(UnionTypeHintFormat::default()),
         Box::new(UnusedUses),
         Box::new(UseDoesNotStartWithBackslash),
         Box::new(UseFromSameNamespace),
