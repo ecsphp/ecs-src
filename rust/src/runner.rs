@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -113,12 +114,16 @@ pub fn run(
     let workers = thread::available_parallelism()
         .map_or(1, |n| n.get())
         .min(files.len().max(1));
+    // largest files first, so no core is left with a big one at the end
+    let mut order: Vec<usize> = (0..files.len()).collect();
+    order.sort_by_cached_key(|&i| Reverse(fs::metadata(&files[i]).map_or(0, |m| m.len())));
     thread::scope(|scope| {
         for _ in 0..workers {
             scope.spawn(|| {
                 loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(path) = files.get(i) else { break };
+                    let n = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(&i) = order.get(n) else { break };
+                    let path = &files[i];
                     *slots[i].lock().unwrap() = Some(fix_file(fixers, path, write));
                 }
             });
