@@ -45,6 +45,18 @@ median wall and CPU seconds. The set argument also takes comma-separated rule
 classes, for rules no set includes. Runs alternate between the two builds, and
 the script fails if their reports differ.
 
+## Before/after for ecs-rust performance work
+
+```bash
+bench/rust-before-after.sh                                  # origin/main vs this checkout, default rules
+bench/rust-before-after.sh origin/main ../corpus rules.json 9
+```
+
+Builds ecs-rust at the base ref and from this checkout, runs both in check
+mode over the same corpus (default: this repo's `vendor/`), with their default
+rules or an ecs-rust config, and prints median wall and CPU seconds. Runs
+alternate between the two builds, and the script fails if their outputs differ.
+
 ## ecs-rust vs blink
 
 ```bash
