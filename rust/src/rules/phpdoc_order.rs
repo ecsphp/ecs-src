@@ -1,11 +1,42 @@
 use crate::doc_lines::{Annotation, annotations, split_lines};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::text::{is_space, leading_space_len};
 use crate::token::Kind;
 
-/// Orders the annotations of a docblock: param, throws, return.
-pub struct PhpdocOrder;
+/// Orders the annotations of a docblock by the tags of `order`: param, throws,
+/// return by default.
+#[derive(Clone)]
+pub struct PhpdocOrder {
+    order: Vec<String>,
+}
+
+impl Default for PhpdocOrder {
+    fn default() -> Self {
+        Self {
+            order: ["param", "throws", "return"].map(String::from).to_vec(),
+        }
+    }
+}
+
+impl PhpdocOrder {
+    /// Each tag followed by its phpstan- and psalm- variants, unless the variant
+    /// is configured itself.
+    fn configuration_order(&self) -> Vec<Vec<u8>> {
+        let mut out = Vec::new();
+        for tag in &self.order {
+            out.push(tag.as_bytes().to_vec());
+            for prefix in ["phpstan-", "psalm-"] {
+                let variant = format!("{prefix}{tag}");
+                if !self.order.contains(&variant) {
+                    out.push(variant.into_bytes());
+                }
+            }
+        }
+        out
+    }
+}
 
 impl Fixer for PhpdocOrder {
     fn name(&self) -> &'static str {
@@ -20,13 +51,29 @@ impl Fixer for PhpdocOrder {
         -2
     }
 
+    /// An `order` PHP rejects, with fewer than two tags or duplicates, keeps the
+    /// default.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut configured = self.clone();
+        if let Some(items) = options.get("order").and_then(Value::as_array) {
+            let order: Vec<String> = items.iter().filter_map(Value::as_str).map(String::from).collect();
+            let unique = order.iter().enumerate().all(|(k, tag)| !order[..k].contains(tag));
+            if order.len() >= 2 && unique {
+                configured.order = order;
+            }
+        }
+        Some(Box::new(configured))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        let order = self.configuration_order();
+        let order: Vec<&[u8]> = order.iter().map(Vec::as_slice).collect();
         let mut changed = false;
         for i in 0..s.len() {
             if s.kind(i) != Kind::DocComment {
                 continue;
             }
-            let v = order(&s.at(i).value);
+            let v = order_doc(&s.at(i).value, &order);
             if v != s.at(i).value {
                 s.set_value(i, v);
                 changed = true;
@@ -36,25 +83,13 @@ impl Fixer for PhpdocOrder {
     }
 }
 
-const ORDER: &[&[u8]] = &[
-    b"param",
-    b"phpstan-param",
-    b"psalm-param",
-    b"throws",
-    b"phpstan-throws",
-    b"psalm-throws",
-    b"return",
-    b"phpstan-return",
-    b"psalm-return",
-];
-
-fn order(v: &[u8]) -> Vec<u8> {
+fn order_doc(v: &[u8], order: &[&[u8]]) -> Vec<u8> {
     let mut v = v.to_vec();
-    for k in 0..ORDER.len() - 2 {
-        v = move_after_last(v, ORDER[k], &ORDER[k + 1..]);
+    for k in 0..order.len() - 2 {
+        v = move_after_last(v, order[k], &order[k + 1..]);
     }
-    let last = ORDER.len() - 1;
-    move_before_first(v, ORDER[last], &ORDER[..last])
+    let last = order.len() - 1;
+    move_before_first(v, order[last], &order[..last])
 }
 
 /// Moves the annotations with one of the tags behind the last one with tag.
