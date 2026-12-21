@@ -3,8 +3,7 @@ use std::process::ExitCode;
 
 use ecs_rust::{config, rules, runner};
 
-const USAGE: &str =
-    "usage: ecs-rust <check|fix> [--config <json file>] <path>...\n       ecs-rust list-checkers";
+const USAGE: &str = "usage: ecs-rust <check|fix> [--config <json file>] <path>...\n       ecs-rust list-checkers [--report-only|--opposite]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -14,8 +13,16 @@ fn main() -> ExitCode {
     };
     let write = match cmd.as_str() {
         "list-checkers" => {
+            let kind = args.get(1).map(String::as_str);
             for f in rules::all() {
-                println!("{}", f.name());
+                let listed = match kind {
+                    Some("--report-only") => f.is_report_only(),
+                    Some("--opposite") => f.is_opposite(),
+                    _ => true,
+                };
+                if listed {
+                    println!("{}", f.name());
+                }
             }
             return ExitCode::SUCCESS;
         }
