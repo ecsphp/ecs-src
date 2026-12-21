@@ -18,6 +18,7 @@ mod attribute_block_no_spaces;
 mod attribute_empty_parentheses;
 mod backtick_operator_sniff;
 mod backtick_to_shell_exec;
+mod binary_operator_align;
 mod binary_operator_spaces;
 mod blank_line_after_namespace;
 mod blank_line_after_opening_tag;
@@ -144,6 +145,7 @@ mod function_duplicate_argument_sniff;
 mod function_opening_brace_space;
 mod function_spacing_sniff;
 mod function_to_constant;
+mod general_phpdoc_annotation_remove;
 mod get_class_to_class_keyword;
 mod git_merge_conflict_sniff;
 mod global_function_sniff;
@@ -795,6 +797,7 @@ pub use function_duplicate_argument_sniff::FunctionDuplicateArgumentSniff;
 pub use function_opening_brace_space::FunctionOpeningBraceSpace;
 pub use function_spacing_sniff::FunctionSpacingSniff;
 pub use function_to_constant::FunctionToConstant;
+pub use general_phpdoc_annotation_remove::GeneralPhpdocAnnotationRemove;
 pub use get_class_to_class_keyword::GetClassToClassKeyword;
 pub use git_merge_conflict_sniff::GitMergeConflictSniff;
 pub use global_function_sniff::GlobalFunctionSniff;
@@ -1330,24 +1333,24 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(AttributeEmptyParentheses),
         Box::new(BacktickOperatorSniff),
         Box::new(BacktickToShellExec),
-        Box::new(BinaryOperatorSpaces),
+        Box::new(BinaryOperatorSpaces::default()),
         Box::new(BlankLineAfterNamespace),
         Box::new(BlankLineAfterOpeningTag),
         Box::new(BlankLineAfterStrictTypes),
-        Box::new(BlankLineBeforeStatement),
+        Box::new(BlankLineBeforeStatement::default()),
         Box::new(BlankLineBetweenImportGroups),
         Box::new(BlankLinesBeforeNamespace),
         Box::new(BlockCommentSniff),
         Box::new(BooleanOperatorPlacementSniff),
-        Box::new(BracesPosition),
+        Box::new(BracesPosition::default()),
         Box::new(ByteOrderMarkSniff),
         Box::new(CamelCapsFunctionNameSniff),
         Box::new(CamelCapsMethodNameSniff),
         Box::new(CastSpaces),
         Box::new(CastSpacingSniff),
         Box::new(CharacterBeforePHPOpeningTagSniff),
-        Box::new(ClassAttributesSeparation),
-        Box::new(ClassDefinition),
+        Box::new(ClassAttributesSeparation::default()),
+        Box::new(ClassDefinition::default()),
         Box::new(ClassFileNameSniff),
         Box::new(ClassInstantiation),
         Box::new(ClassKeyword),
@@ -1365,7 +1368,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(CompactNullableTypeDeclaration),
         Box::new(ComparisonOperatorUsageSniff),
         Box::new(CompoundNamespaceDepthSniff),
-        Box::new(ConcatSpace),
+        Box::new(ConcatSpace::default()),
         Box::new(ConcatenationSpacing),
         Box::new(ConstantCase::default()),
         Box::new(ConstantSpacing),
@@ -1445,7 +1448,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ForLoopWithTestFunctionCallSniff),
         Box::new(ForbiddenFunctionsSniff),
         Box::new(FullOpeningTag),
-        Box::new(FullyQualifiedStrictTypes),
+        Box::new(FullyQualifiedStrictTypes::default()),
         Box::new(FunctionCallArgumentSpacing),
         Box::new(FunctionClosingBrace),
         Box::new(FunctionClosingBraceSpaceSniff),
@@ -1456,6 +1459,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(FunctionOpeningBraceSpace),
         Box::new(FunctionSpacingSniff),
         Box::new(FunctionToConstant),
+        Box::new(GeneralPhpdocAnnotationRemove::default()),
         Box::new(GetClassToClassKeyword),
         Box::new(GitMergeConflictSniff),
         Box::new(GlobalFunctionSniff),
@@ -1474,7 +1478,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(IncludingFileSniff),
         Box::new(IncrementDecrementSpacingSniff),
         Box::new(IncrementDecrementUsageSniff),
-        Box::new(IncrementStyle),
+        Box::new(IncrementStyle::default()),
         Box::new(IndentationType),
         Box::new(InlineCommentSniff),
         Box::new(InlineControlStructure),
@@ -1515,7 +1519,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MemberVarScopeSniff),
         Box::new(MemberVarSpacingSniff),
         Box::new(MergeDocBlockStart),
-        Box::new(MethodArgumentSpace),
+        Box::new(MethodArgumentSpace::default()),
         Box::new(MethodChainingIndentation),
         Box::new(MethodChainingNewline),
         Box::new(MethodDeclaration),
@@ -1544,7 +1548,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NegationOperatorSpacing),
         Box::new(NestingLevelSniff),
         Box::new(NewExpressionParentheses),
-        Box::new(NewWithParentheses),
+        Box::new(NewWithParentheses::default()),
         Box::new(NoAliasFunctions),
         Box::new(NoAliasLanguageConstructCall),
         Box::new(NoAlternativeSyntax),
@@ -1575,7 +1579,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoSpacesAfterFunctionName),
         Box::new(NoSpacesAroundOffset),
         Box::new(NoSuperfluousElseif),
-        Box::new(NoSuperfluousPhpdocTags),
+        Box::new(NoSuperfluousPhpdocTags::default()),
         Box::new(NoTrailingCommaInSingleline),
         Box::new(NoTrailingWhitespace),
         Box::new(NoTrailingWhitespaceInComment),
@@ -1666,7 +1670,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpUnitTestCaseStaticMethodCalls),
         Box::new(PhpUnitTestClassRequiresCovers),
         Box::new(PhpdocAddMissingParamAnnotation),
-        Box::new(PhpdocAlign),
+        Box::new(PhpdocAlign::default()),
         Box::new(PhpdocAnnotationWithoutDot),
         Box::new(PhpdocArrayType),
         Box::new(PhpdocIndent),
@@ -1679,18 +1683,18 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocNoEmptyReturn),
         Box::new(PhpdocNoPackage),
         Box::new(PhpdocNoUselessInheritdoc),
-        Box::new(PhpdocOrder),
+        Box::new(PhpdocOrder::default()),
         Box::new(PhpdocOrderByValue),
         Box::new(PhpdocParamOrder),
         Box::new(PhpdocReadonlyClassCommentToKeyword),
         Box::new(PhpdocReturnSelfReference),
         Box::new(PhpdocScalar),
-        Box::new(PhpdocSeparation),
+        Box::new(PhpdocSeparation::default()),
         Box::new(PhpdocSingleLineVarSpacing),
         Box::new(PhpdocSummary),
         Box::new(PhpdocTagCasing),
         Box::new(PhpdocTagNoNamedArguments),
-        Box::new(PhpdocTagType),
+        Box::new(PhpdocTagType::default()),
         Box::new(PhpdocToComment),
         Box::new(PhpdocToParamType),
         Box::new(PhpdocToPropertyType),

@@ -47,7 +47,7 @@ fn symfony_attribute_with_brackets_in_strings_and_comments() {
 #[test]
 fn arguments_in_a_string_stay_on_their_lines() {
     let src = "<?php $a = \"x\n  {$b->c(\n1, 2)}\";";
-    assert_eq!(fix(&MethodArgumentSpace, src), src);
+    assert_eq!(fix(&MethodArgumentSpace::default(), src), src);
 }
 
 #[test]

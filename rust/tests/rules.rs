@@ -705,7 +705,7 @@ fn does_not_break_code() {
     );
     // blink writes "@see Foo} and {@see Bar"
     assert_keeps(
-        &PhpdocTagType,
+        &PhpdocTagType::default(),
         "<?php\n/**\n * {@see Foo} and {@see Bar}\n */\n",
     );
     // blink moves the else out of the first if
@@ -806,7 +806,7 @@ fn adds_tokens_up_to_the_last_class() {
     let class = "class A {\n    const A = 1;\n    const B = 1;\n}\n";
     let fixed = "class A {\n    const A = 1;\n\n    const B = 1;\n}\n";
     assert_fixes(
-        &ClassAttributesSeparation,
+        &ClassAttributesSeparation::default(),
         &format!("<?php\n{}", class.repeat(9)),
         &format!("<?php\n{}", fixed.repeat(9)),
     );

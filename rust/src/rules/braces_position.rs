@@ -1,12 +1,36 @@
 use super::no_multiple_statements_per_line::line_indent;
 use crate::array_items::{set_space_after, set_space_before};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Puts the "{" of classes and named functions on the next line and any other
 /// on the same line; a body starts and ends on a line of its own.
-pub struct BracesPosition;
+#[derive(Clone, Copy)]
+pub struct BracesPosition {
+    pub classes_next_line: bool,
+    pub functions_next_line: bool,
+    pub anonymous_classes_next_line: bool,
+    pub anonymous_functions_next_line: bool,
+    pub control_structures_next_line: bool,
+    pub allow_single_line_anonymous_functions: bool,
+    pub allow_single_line_empty_anonymous_classes: bool,
+}
+
+impl Default for BracesPosition {
+    fn default() -> Self {
+        BracesPosition {
+            classes_next_line: true,
+            functions_next_line: true,
+            anonymous_classes_next_line: false,
+            anonymous_functions_next_line: false,
+            control_structures_next_line: false,
+            allow_single_line_anonymous_functions: true,
+            allow_single_line_empty_anonymous_classes: true,
+        }
+    }
+}
 
 impl Fixer for BracesPosition {
     fn name(&self) -> &'static str {
@@ -21,13 +45,50 @@ impl Fixer for BracesPosition {
         -2
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        let position = |name: &str, next_line: &mut bool| {
+            if let Some(v) = options.get(name).and_then(Value::as_str) {
+                *next_line = v == "next_line_unless_newline_at_signature_end";
+            }
+        };
+        position("classes_opening_brace", &mut f.classes_next_line);
+        position("functions_opening_brace", &mut f.functions_next_line);
+        position(
+            "anonymous_classes_opening_brace",
+            &mut f.anonymous_classes_next_line,
+        );
+        position(
+            "anonymous_functions_opening_brace",
+            &mut f.anonymous_functions_next_line,
+        );
+        position(
+            "control_structures_opening_brace",
+            &mut f.control_structures_next_line,
+        );
+        let flag = |name: &str, field: &mut bool| {
+            if let Some(v) = options.get(name).and_then(Value::as_bool) {
+                *field = v;
+            }
+        };
+        flag(
+            "allow_single_line_anonymous_functions",
+            &mut f.allow_single_line_anonymous_functions,
+        );
+        flag(
+            "allow_single_line_empty_anonymous_classes",
+            &mut f.allow_single_line_empty_anonymous_classes,
+        );
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         // the end of the first body that stays on one line; those in it do too
         let mut single_line_until = None;
         let mut i = 0;
         while i < s.len() {
-            if let Some(construct) = find_construct(s, i) {
+            if let Some(construct) = self.find_construct(s, i) {
                 changed |= fix_construct(s, &construct, &mut single_line_until);
             }
             i += 1;
@@ -116,47 +177,70 @@ fn fix_construct(
     changed
 }
 
-/// What the token at i starts, one of the branches of BracesPositionFixer::applyFix.
-fn find_construct(s: &Stream, i: usize) -> Option<Construct> {
-    const CONTROL: &[&[u8]] = &[
-        b"declare", b"do", b"else", b"elseif", b"finally", b"for", b"foreach", b"if", b"while",
-        b"try", b"catch", b"switch", b"match",
-    ];
-    let at = Some(i);
-    match s.kind(i) {
-        Kind::Keyword if is_classy(s, i) => {
-            let open = (i + 1..s.len()).find(|&j| s.is_punct(Some(j), b"{") && opens_body(s, j))?;
-            Some(match s.is_anonymous_class(i) {
-                true => Construct::new(i, open, false, SingleLine::WhenEmpty),
-                false => Construct::new(i, open, true, SingleLine::Forbidden),
-            })
+impl BracesPosition {
+    /// What the token at i starts, one of the branches of BracesPositionFixer::applyFix.
+    fn find_construct(&self, s: &Stream, i: usize) -> Option<Construct> {
+        const CONTROL: &[&[u8]] = &[
+            b"declare", b"do", b"else", b"elseif", b"finally", b"for", b"foreach", b"if", b"while",
+            b"try", b"catch", b"switch", b"match",
+        ];
+        let at = Some(i);
+        let anonymous_function = match self.allow_single_line_anonymous_functions {
+            true => SingleLine::Allowed,
+            false => SingleLine::Forbidden,
+        };
+        let control = self.control_structures_next_line;
+        match s.kind(i) {
+            Kind::Keyword if is_classy(s, i) => {
+                let open =
+                    (i + 1..s.len()).find(|&j| s.is_punct(Some(j), b"{") && opens_body(s, j))?;
+                Some(match s.is_anonymous_class(i) {
+                    true => Construct::new(
+                        i,
+                        open,
+                        self.anonymous_classes_next_line,
+                        match self.allow_single_line_empty_anonymous_classes {
+                            true => SingleLine::WhenEmpty,
+                            false => SingleLine::Forbidden,
+                        },
+                    ),
+                    false => Construct::new(i, open, self.classes_next_line, SingleLine::Forbidden),
+                })
+            }
+            Kind::Keyword if s.is_keyword(at, b"function") => {
+                let open = (i + 1..s.len())
+                    .find(|&j| s.is_any_punct(Some(j), &[b"{", b";"]) && !is_dynamic(s, j))
+                    .filter(|&open| opens_body(s, open))?;
+                Some(match is_lambda(s, i) {
+                    true => Construct::new(
+                        i,
+                        open,
+                        self.anonymous_functions_next_line,
+                        anonymous_function,
+                    ),
+                    false => {
+                        Construct::new(i, open, self.functions_next_line, SingleLine::Forbidden)
+                    }
+                })
+            }
+            Kind::Keyword if s.is_any_keyword(at, CONTROL) => {
+                let open = s.next_meaningful(parenthesis_end(s, i))?;
+                opens_body(s, open).then(|| Construct::new(i, open, control, SingleLine::Forbidden))
+            }
+            Kind::Variable if s.at(i).value != b"$" => hooked_property(s, i, control),
+            Kind::Ident => {
+                // a property hook: "get {" or "set(int $value) {"
+                let p = s.prev_meaningful(i)?;
+                let follows_member = s.is_any_punct(Some(p), &[b"}", b";"])
+                    || s.kind(p) == Kind::AttributeEnd
+                    || opens_hook_list(s, p);
+                let open = follows_member
+                    .then(|| s.next_meaningful(parenthesis_end(s, i)))
+                    .flatten()?;
+                opens_body(s, open).then(|| Construct::new(i, open, control, anonymous_function))
+            }
+            _ => None,
         }
-        Kind::Keyword if s.is_keyword(at, b"function") => {
-            let open = (i + 1..s.len())
-                .find(|&j| s.is_any_punct(Some(j), &[b"{", b";"]) && !is_dynamic(s, j))
-                .filter(|&open| opens_body(s, open))?;
-            Some(match is_lambda(s, i) {
-                true => Construct::new(i, open, false, SingleLine::Allowed),
-                false => Construct::new(i, open, true, SingleLine::Forbidden),
-            })
-        }
-        Kind::Keyword if s.is_any_keyword(at, CONTROL) => {
-            let open = s.next_meaningful(parenthesis_end(s, i))?;
-            opens_body(s, open).then(|| Construct::new(i, open, false, SingleLine::Forbidden))
-        }
-        Kind::Variable if s.at(i).value != b"$" => hooked_property(s, i),
-        Kind::Ident => {
-            // a property hook: "get {" or "set(int $value) {"
-            let p = s.prev_meaningful(i)?;
-            let follows_member = s.is_any_punct(Some(p), &[b"}", b";"])
-                || s.kind(p) == Kind::AttributeEnd
-                || opens_hook_list(s, p);
-            let open = follows_member
-                .then(|| s.next_meaningful(parenthesis_end(s, i)))
-                .flatten()?;
-            opens_body(s, open).then(|| Construct::new(i, open, false, SingleLine::Allowed))
-        }
-        _ => None,
     }
 }
 
@@ -181,7 +265,7 @@ fn is_lambda(s: &Stream, i: usize) -> bool {
 }
 
 /// The variable at i is a property with a hook list that spans lines.
-fn hooked_property(s: &Stream, i: usize) -> Option<Construct> {
+fn hooked_property(s: &Stream, i: usize, on_next_line: bool) -> Option<Construct> {
     let mut next = s.next_meaningful(i)?;
     let mut index = i;
     if s.is_punct(Some(next), b"=") {
@@ -210,7 +294,7 @@ fn hooked_property(s: &Stream, i: usize) -> Option<Construct> {
     s.tokens()[open..=close]
         .iter()
         .any(|t| t.value.contains(&b'\n'))
-        .then(|| Construct::new(index, open, false, SingleLine::Forbidden))
+        .then(|| Construct::new(index, open, on_next_line, SingleLine::Forbidden))
 }
 
 /// The ")" of the parentheses right after the token at i, or i without them.

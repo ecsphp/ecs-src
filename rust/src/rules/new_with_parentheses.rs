@@ -1,9 +1,16 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Adds the missing parentheses of an instantiation: "new Foo" -> "new Foo()".
-pub struct NewWithParentheses;
+/// With named_class or anonymous_class off, it leaves those alone, and removes
+/// the empty parentheses of an anonymous class.
+#[derive(Clone, Copy, Default)]
+pub struct NewWithParentheses {
+    pub skip_named_class: bool,
+    pub skip_anonymous_class: bool,
+}
 
 impl Fixer for NewWithParentheses {
     fn name(&self) -> &'static str {
@@ -18,11 +25,34 @@ impl Fixer for NewWithParentheses {
         38
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(named) = options.get("named_class").and_then(Value::as_bool) {
+            f.skip_named_class = !named;
+        }
+        if let Some(anonymous) = options.get("anonymous_class").and_then(Value::as_bool) {
+            f.skip_anonymous_class = !anonymous;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0.. {
             if i >= s.len() {
                 break;
+            }
+            if !s.is_keyword(Some(i), b"new") {
+                continue;
+            }
+            let class = s.next_non_whitespace(i);
+            let anonymous = s.is_keyword(class, b"class");
+            if anonymous && self.skip_anonymous_class {
+                changed |= class.is_some_and(|class| remove_empty_parentheses(s, class));
+                continue;
+            }
+            if !anonymous && self.skip_named_class {
+                continue;
             }
             if s.is_keyword(Some(i), b"new")
                 && let Some(end) = s
@@ -78,4 +108,30 @@ fn member_chain_end(s: &Stream, mut k: usize, operators: &[&[u8]]) -> usize {
         k = end + 1;
     }
     k
+}
+
+/// Removes the "()" after the "class" of an anonymous class, unless a method is
+/// called on the instance.
+fn remove_empty_parentheses(s: &mut Stream, class: usize) -> bool {
+    let Some(open) = s
+        .next_non_whitespace(class)
+        .filter(|&o| s.is_punct(Some(o), b"("))
+    else {
+        return false;
+    };
+    let Some(close) = s
+        .next_non_whitespace(open)
+        .filter(|&c| s.is_punct(Some(c), b")"))
+    else {
+        return false;
+    };
+    if s.is_any_punct(s.next_non_whitespace(close), &[b"->", b"?->"]) {
+        return false;
+    }
+    s.remove_at(close);
+    s.remove_at(open);
+    if open < s.len() && s.kind(open) == Kind::Whitespace && s.kind(open - 1) == Kind::Whitespace {
+        s.remove_at(open);
+    }
+    true
 }

@@ -1,10 +1,12 @@
 use super::binary_operator_spaces::is_binary_operator;
 use super::no_whitespace_before_comma_in_array::opens_instantiation;
-use super::unary_operator_spaces::is_dynamic_brace_close;
+use super::unary_operator_spaces::{is_dynamic_brace_close, is_predecessor};
 use crate::calls::{block_end, is_constant_string, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 use crate::words::would_glue;
 
 /// Puts the constant side of "==" and "===" comparisons first:
@@ -24,21 +26,83 @@ impl Fixer for YodaStyle {
         0
     }
 
+    /// "equal", "identical" and "less_and_greater": true puts the constant
+    /// first, false the variable, null leaves the comparisons alone;
+    /// "always_move_variable" also moves variables that are expressions.
+    fn with_config(&self, config: &Value) -> Option<Box<dyn Fixer>> {
+        let mode = |key: &str, default: Mode| match config.get(key) {
+            Some(Value::Null) => Mode::Leave,
+            Some(Value::Bool(true)) => Mode::Yoda,
+            Some(Value::Bool(false)) => Mode::NonYoda,
+            _ => default,
+        };
+        let options = Options {
+            equal: mode("equal", DEFAULT.equal),
+            identical: mode("identical", DEFAULT.identical),
+            less_and_greater: mode("less_and_greater", DEFAULT.less_and_greater),
+            always_move_variable: config
+                .get("always_move_variable")
+                .and_then(Value::as_bool)
+                .unwrap_or(DEFAULT.always_move_variable),
+        };
+        with_options(YodaStyle, options, fix_comparisons)
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_comparisons(s)
+        fix_comparisons(&DEFAULT, s)
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    /// The variable goes first.
+    NonYoda,
+    Leave,
+    /// The constant goes first.
+    Yoda,
+}
+
+#[derive(Clone, Copy)]
+struct Options {
+    equal: Mode,
+    identical: Mode,
+    less_and_greater: Mode,
+    always_move_variable: bool,
+}
+
+/// PHP-CS-Fixer's defaults.
+const DEFAULT: Options = Options {
+    equal: Mode::Yoda,
+    identical: Mode::Yoda,
+    less_and_greater: Mode::Leave,
+    always_move_variable: false,
+};
+
+/// Whether the operator at i puts the constant first, None when it is no
+/// comparison to fix.
+fn wants_yoda(o: &Options, s: &Stream, i: usize) -> Option<bool> {
+    let mode = if s.is_any_punct(Some(i), &[b"==", b"!=", b"<>"]) {
+        o.equal
+    } else if s.is_any_punct(Some(i), &[b"===", b"!=="]) {
+        o.identical
+    } else if s.is_any_punct(Some(i), &[b"<", b">", b"<=", b">="]) {
+        o.less_and_greater
+    } else {
+        return None;
+    };
+    (mode != Mode::Leave).then_some(mode == Mode::Yoda)
+}
+
 /// Goes on left of a comparison once it is swapped.
-fn fix_comparisons(s: &mut Stream) -> bool {
+fn fix_comparisons(o: &Options, s: &mut Stream) -> bool {
     let mut changed = false;
     let mut i = s.len();
     while i > 2 {
         i -= 1;
-        if s.is_any_punct(Some(i), &[b"==", b"!=", b"<>", b"===", b"!=="])
-            && let Some((left, right)) = sides(s, i)
+        if let Some(yoda) = wants_yoda(o, s, i)
+            && let Some((left, right)) = sides(o, s, i, yoda)
         {
-            swap(s, left, right);
+            swap(o, s, left, i, right);
             changed = true;
             i = left.0;
         }
@@ -48,10 +112,19 @@ fn fix_comparisons(s: &mut Stream) -> bool {
 
 type Side = (usize, usize);
 
-fn swap(s: &mut Stream, left: Side, right: Side) {
-    let mut tokens = fixed_side(s, right);
-    tokens.extend_from_slice(&s.tokens()[left.1 + 1..right.0]);
-    tokens.extend(fixed_side(s, left));
+fn swap(o: &Options, s: &mut Stream, left: Side, operator: usize, right: Side) {
+    let mut tokens = fixed_side(o, s, right);
+    let mut middle = s.tokens()[left.1 + 1..right.0].to_vec();
+    let mirrored: &[u8] = match s.at(operator).value.as_slice() {
+        b"<" => b">",
+        b">" => b"<",
+        b"<=" => b">=",
+        b">=" => b"<=",
+        other => other,
+    };
+    middle[operator - left.1 - 1].value = mirrored.to_vec();
+    tokens.extend(middle);
+    tokens.extend(fixed_side(o, s, left));
     let first = &tokens[0].value;
     let last = &tokens[tokens.len() - 1].value;
     let glues_before = left.0 > 0 && would_glue(&s.at(left.0 - 1).value, first);
@@ -66,22 +139,43 @@ fn swap(s: &mut Stream, left: Side, right: Side) {
 }
 
 /// The tokens of a side, with the comparisons in it fixed.
-fn fixed_side(s: &Stream, (start, end): Side) -> Vec<Token> {
+fn fixed_side(o: &Options, s: &Stream, (start, end): Side) -> Vec<Token> {
     let mut tokens = vec![Token::new(Kind::OpenTag, b"<?php"), space()];
     tokens.extend_from_slice(&s.tokens()[start..=end]);
     let mut side = Stream::new(tokens);
-    fix_comparisons(&mut side);
+    fix_comparisons(o, &mut side);
     side.tokens()[2..].to_vec()
 }
 
-/// The sides of the comparison at i, when only the left one is a variable.
-fn sides(s: &Stream, i: usize) -> Option<(Side, Side)> {
+/// The sides of the comparison at i, when only the one that has to move is a
+/// variable.
+fn sides(o: &Options, s: &Stream, i: usize, yoda: bool) -> Option<(Side, Side)> {
     let right = (s.next_meaningful(i)?, side_end(s, i)?);
-    let left = (side_start(s, i)?, s.prev_meaningful(i)?);
-    if right.1 < right.0 || left.1 < left.0 || has_list(s, left) || has_list(s, right) {
+    if right.1 < right.0 {
         return None;
     }
-    let is_fixable = is_variable(s, left) && !is_variable(s, right) && !is_group(s, left.0);
+    const ASSIGNMENTS: &[&[u8]] = &[
+        b"=", b"&=", b".=", b"/=", b"-=", b"%=", b"*=", b"|=", b"+=", b"**=", b"<<=", b">>=",
+        b"^=", b"??=",
+    ];
+    if !yoda && s.is_any_punct(s.next_meaningful(right.1), ASSIGNMENTS) {
+        return None;
+    }
+    let left = (side_start(s, i)?, s.prev_meaningful(i)?);
+    if left.1 < left.0 || has_list(s, left) || has_list(s, right) {
+        return None;
+    }
+    let strict = o.always_move_variable;
+    let mut left_variable = is_variable(s, left, strict);
+    let mut right_variable = is_variable(s, right, strict);
+    if left_variable == right_variable {
+        return None;
+    }
+    if !strict {
+        left_variable &= !is_group(s, left.0);
+        right_variable &= !is_group(s, right.0);
+    }
+    let is_fixable = if yoda { left_variable } else { right_variable };
     (is_fixable && !is_cut(s, left, right)).then_some((left, right))
 }
 
@@ -231,14 +325,23 @@ fn is_in_foreach_head(s: &Stream, i: usize) -> bool {
     false
 }
 
-/// YodaStyleFixer::isVariable
-fn is_variable(s: &Stream, (start, end): Side) -> bool {
+/// YodaStyleFixer::isVariable; strict is always_move_variable.
+fn is_variable(s: &Stream, (start, end): Side, strict: bool) -> bool {
     let is_one_token = |i: usize| i == end && !s.at(i).is_shell_exec() && !s.at(i).starts_heredoc();
     if is_one_token(start) {
         return s.kind(start) == Kind::Variable;
     }
     if is_group(s, start) {
         return true;
+    }
+    let is_expression = |i: usize| {
+        (s.is_punct(Some(i), b"(") && s.is_cast_paren(i))
+            || s.is_keyword(Some(i), b"instanceof")
+            || s.is_punct(Some(i), b"!")
+            || is_binary(s, i)
+    };
+    if strict && (start..=end).any(is_expression) {
+        return false;
     }
     let opens_index = |i: usize| s.is_any_punct(Some(i), &[b"[", b"{"]);
     let is_arrow = |i: usize| s.is_any_punct(Some(i), &[b"->", b"?->"]);
@@ -274,6 +377,14 @@ fn is_variable(s: &Stream, (start, end): Side) -> bool {
                 } else {
                     kind == Kind::Variable
                 };
+            // "$a(...)" or "$a->b(...)"
+            if strict
+                && !is_indexed
+                && (is_name || kind == Kind::Variable)
+                && s.is_punct(Some(next), b"(")
+            {
+                return false;
+            }
             let open = if is_indexed {
                 next
             } else if is_member && s.is_punct(Some(i), b"{") {
@@ -325,4 +436,20 @@ fn is_constant(s: &Stream, start: usize, end: usize) -> bool {
         || is_constant_string(t)
         || (t.kind == Kind::Ident && matches!(t.value.as_slice(), b"true" | b"false" | b"null"));
     is_value && tokens.next().is_none()
+}
+
+/// TokensAnalyzer::isBinaryOperator as always_move_variable checks it.
+fn is_binary(s: &Stream, i: usize) -> bool {
+    match s.kind(i) {
+        Kind::Keyword => s.is_any_keyword(Some(i), &[b"and", b"or", b"xor"]),
+        Kind::Punct => match s.at(i).value.as_slice() {
+            b"+" | b"-" | b"&" => !is_predecessor(s, i),
+            b"=" | b"*" | b"/" | b"%" | b"<" | b">" | b"|" | b"^" | b"." | b"**" | b"<<"
+            | b">>" | b"==" | b"!=" | b"<>" | b"===" | b"!==" | b"<=" | b">=" | b"<=>" | b"&&"
+            | b"||" | b"??" | b"+=" | b"-=" | b"*=" | b"/=" | b".=" | b"%=" | b"**=" | b"&="
+            | b"|=" | b"^=" | b"<<=" | b">>=" | b"??=" => true,
+            _ => false,
+        },
+        _ => false,
+    }
 }

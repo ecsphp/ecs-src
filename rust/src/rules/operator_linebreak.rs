@@ -142,7 +142,7 @@ struct Structure {
 }
 
 /// The ":" after "case ..." and "default" of switches.
-fn case_colons(s: &Stream) -> Vec<usize> {
+pub(super) fn case_colons(s: &Stream) -> Vec<usize> {
     let mut colons = Vec::new();
     let mut structures: Vec<Structure> = Vec::new();
     for i in 0..s.len() {

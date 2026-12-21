@@ -1,5 +1,6 @@
 use super::native_function_casing::names_attribute;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -17,6 +18,15 @@ impl Fixer for NoTrailingCommaInSingleline {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    /// "elements": the lists to fix, of "arguments", "array",
+    /// "array_destructuring" and "group_import".
+    fn with_config(&self, config: &Value) -> Option<Box<dyn Fixer>> {
+        let elements = config.get("elements").and_then(Value::as_strings)?;
+        let known = ["arguments", "array", "array_destructuring", "group_import"];
+        let elements = known.into_iter().filter(|k| elements.contains(k)).collect();
+        Some(Box::new(NoTrailingCommaInSinglelineElements(elements)))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -95,7 +105,7 @@ fn is_attribute(s: &Stream, i: usize) -> bool {
 
 /// NoTrailingCommaInSingleline for some of its elements ("arguments", "array",
 /// "array_destructuring", "group_import"), as a deprecated fixer configures it.
-pub struct NoTrailingCommaInSinglelineElements(pub &'static [&'static str]);
+pub struct NoTrailingCommaInSinglelineElements(pub Vec<&'static str>);
 
 impl Fixer for NoTrailingCommaInSinglelineElements {
     fn name(&self) -> &'static str {

@@ -1,13 +1,19 @@
+use super::binary_operator_align::{Run, SUPPORTED, Strategy};
 use super::no_whitespace_before_comma_in_array::is_construct;
 use super::ternary_operator_spaces::is_type_colon;
 use super::unary_operator_spaces::is_predecessor;
 use crate::calls::space;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Puts one space around binary operators: "$a=$b+1" -> "$a = $b + 1".
-pub struct BinaryOperatorSpaces;
+#[derive(Clone, Default)]
+pub struct BinaryOperatorSpaces {
+    /// The strategy of each operator it changes; None is single_space for all.
+    pub operators: Option<Vec<(String, Strategy)>>,
+}
 
 impl Fixer for BinaryOperatorSpaces {
     fn name(&self) -> &'static str {
@@ -22,7 +28,47 @@ impl Fixer for BinaryOperatorSpaces {
         -32
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let default = match options.get("default") {
+            Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_str()
+                    .and_then(Strategy::parse)
+                    .unwrap_or(Strategy::SingleSpace),
+            ),
+            None => Some(Strategy::SingleSpace),
+        };
+        let mut operators: Vec<(String, Strategy)> = match default {
+            Some(strategy) => SUPPORTED
+                .iter()
+                .map(|op| (op.to_string(), strategy))
+                .collect(),
+            None => Vec::new(),
+        };
+        if let Some(Value::Object(overrides)) = options.get("operators") {
+            for (op, v) in overrides {
+                if !SUPPORTED.contains(&op.as_str()) {
+                    continue;
+                }
+                if *v == Value::Null {
+                    operators.retain(|(o, _)| o != op);
+                } else if let Some(strategy) = v.as_str().and_then(Strategy::parse) {
+                    match operators.iter_mut().find(|(o, _)| o == op) {
+                        Some(entry) => entry.1 = strategy,
+                        None => operators.push((op.clone(), strategy)),
+                    }
+                }
+            }
+        }
+        Some(Box::new(BinaryOperatorSpaces {
+            operators: Some(operators),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if let Some(operators) = &self.operators {
+            return Run::new(operators).fix(s);
+        }
         let mut changed = false;
         let mut next = s.len().saturating_sub(1);
         while next > 1 {

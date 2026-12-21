@@ -1,7 +1,9 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpunit::{attribute_names, doc_comment_place, test_classes};
 use crate::stream::Stream;
 use crate::token::Kind;
+use crate::with_options::with_options;
 
 /// Writes the names of test methods in camel case.
 pub struct PhpUnitMethodCasing;
@@ -19,21 +21,32 @@ impl Fixer for PhpUnitMethodCasing {
         0
     }
 
+    /// "case": "camel_case" (the default) or "snake_case".
+    fn with_config(&self, config: &Value) -> Option<Box<dyn Fixer>> {
+        let snake = config.get("case").and_then(Value::as_str) == Some("snake_case");
+        with_options(PhpUnitMethodCasing, snake, |&snake, s| fix_with(snake, s))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for class in test_classes(s) {
-            let body = s
-                .next_punct(class, &[b"{"])
-                .and_then(|open| Some((open, s.match_forward(open)?)));
-            if let Some((open, close)) = body {
-                changed |= rename_tests(s, open, close);
-            }
-        }
-        changed
+        fix_with(false, s)
     }
 }
 
-fn rename_tests(s: &mut Stream, open: usize, close: usize) -> bool {
+fn fix_with(snake: bool, s: &mut Stream) -> bool {
+    let case: fn(&[u8]) -> Vec<u8> = if snake { snake_case } else { camel_case };
+    let mut changed = false;
+    for class in test_classes(s) {
+        let body = s
+            .next_punct(class, &[b"{"])
+            .and_then(|open| Some((open, s.match_forward(open)?)));
+        if let Some((open, close)) = body {
+            changed |= rename_tests(s, open, close, case);
+        }
+    }
+    changed
+}
+
+fn rename_tests(s: &mut Stream, open: usize, close: usize, case: fn(&[u8]) -> Vec<u8>) -> bool {
     let methods: Vec<(usize, usize)> = (open..close)
         .filter(|&i| s.is_keyword(Some(i), b"function"))
         .filter_map(|i| Some((i, s.next_meaningful(i)?)))
@@ -51,7 +64,7 @@ fn rename_tests(s: &mut Stream, open: usize, close: usize) -> bool {
     let mut kept = Vec::new();
     for &(_, name) in tests.iter().rev() {
         let old = s.at(name).value.clone();
-        let new = camel_case(&old);
+        let new = case(&old);
         if new == old {
             continue;
         }
@@ -68,7 +81,7 @@ fn rename_tests(s: &mut Stream, open: usize, close: usize) -> bool {
         if let Some(doc) =
             doc_comment_place(s, method).filter(|&doc| s.kind(doc) == Kind::DocComment)
         {
-            let v = rename_depends(&s.at(doc).value, &kept);
+            let v = rename_depends(&s.at(doc).value, &kept, case);
             if v != s.at(doc).value {
                 s.set_value(doc, v);
                 changed = true;
@@ -134,7 +147,7 @@ fn camel_case(name: &[u8]) -> Vec<u8> {
 }
 
 /// Renames the first "@depends test_a" of each line, unless test_a is kept.
-fn rename_depends(doc: &[u8], kept: &[Vec<u8>]) -> Vec<u8> {
+fn rename_depends(doc: &[u8], kept: &[Vec<u8>], case: fn(&[u8]) -> Vec<u8>) -> Vec<u8> {
     const TAG: &[u8] = b"@depends";
     let lines: Vec<Vec<u8>> = doc
         .split(|&c| c == b'\n')
@@ -152,8 +165,26 @@ fn rename_depends(doc: &[u8], kept: &[Vec<u8>]) -> Vec<u8> {
             if kept.iter().any(|name| *name == line[start..end]) {
                 return line.to_vec();
             }
-            [&line[..start], &camel_case(&line[start..end]), &line[end..]].concat()
+            [&line[..start], &case(&line[start..end]), &line[end..]].concat()
         })
         .collect();
     lines.join(&b'\n')
+}
+
+/// "testFooBar" -> "test_foo_bar": an underscore before an upper-case letter
+/// that starts a word, all in lower case.
+fn snake_case(name: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(name.len() + 4);
+    for (i, &c) in name.iter().enumerate() {
+        if i > 0 && name[i - 1] != b'_' {
+            let next = name.get(i + 1);
+            let starts_word =
+                c.is_ascii_uppercase() && next.is_some_and(|n| !n.is_ascii_uppercase());
+            if starts_word || (!name[i - 1].is_ascii_uppercase() && c.is_ascii_uppercase()) {
+                out.push(b'_');
+            }
+        }
+        out.push(c);
+    }
+    out.to_ascii_lowercase()
 }
