@@ -55,7 +55,7 @@ fn null_safe(s: &Stream, i: usize) -> Option<Replacement> {
         let next_end = chain_end(s, next)?;
         let member = member_after(s, (from, to), (next, next_end))?;
         let comparison = s.next_meaningful(next_end)?;
-        let is_compared = s.is_any_punct(Some(comparison), &[b"===", b"!=="])
+        let is_compared = s.is_punct(Some(comparison), &s.at(i).value)
             && is_null(s, s.next_meaningful(comparison));
         return is_compared.then(|| (start, next_end, joined(s, (from, to), member, next_end)));
     }
