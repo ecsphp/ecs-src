@@ -23,6 +23,20 @@ fn yield_from_with_line_comment_keeps_its_line_break() {
 }
 
 #[test]
+fn clone_call_keeps_its_parenthesis() {
+    let f = &SingleSpaceAroundConstruct;
+    for src in [
+        "<?php clone($a, ['b' => 1]);",
+        "<?php CLONE($a);",
+        "<?php \\clone($a);",
+    ] {
+        assert_eq!(fix(f, src), src);
+    }
+    assert_eq!(fix(f, "<?php clone  ($a);"), "<?php clone ($a);");
+    assert_eq!(fix(f, "<?php clone  $a;"), "<?php clone $a;");
+}
+
+#[test]
 fn line_comment_keeps_the_carriage_return_that_ends_it() {
     let src = "<?php // why\r$a = 1;";
     assert_eq!(fix(&SingleSpaceAroundConstruct, src), src);
