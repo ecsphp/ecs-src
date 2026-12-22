@@ -161,7 +161,7 @@ func (ns slvNullSafe) checkNextCondition(identical, condStart int, identificator
 		return nEnd
 	}
 	afterNext := f.nextEffective(nEnd+1, len(f.toks))
-	if !ns.isIdentical(afterNext) || !sc.isNull(f.nextEffective(afterNext+1, len(f.toks))) {
+	if !f.is(afterNext, f.toks[identical].orig) || !sc.isNull(f.nextEffective(afterNext+1, len(f.toks))) {
 		return afterNext
 	}
 	difference := ns.difference(identificator, nStart, nEnd)
