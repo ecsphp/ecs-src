@@ -189,7 +189,7 @@ fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
                 s.is_named_argument_colon(i)
             }
         }
-        Kind::Ident => is_clone(s, i),
+        Kind::Ident => is_clone(s, i) && !s.is_punct(Some(i + 1), b"("),
         Kind::Keyword if after_only && s.at(i).value.to_ascii_lowercase().ends_with(b"(set)") => {
             false
         }
@@ -252,6 +252,7 @@ fn keeps_space(s: &Stream, i: usize, breaks_line: bool) -> bool {
                 || s.is_any_punct(next, &[b"\\", b"?"])
         }),
         b"class" => s.is_punct(next, b"("),
+        b"clone" => s.is_punct(Some(i + 1), b"("),
         b"extends" | b"implements" => lists_types_on_lines(s, i),
         b"return" => breaks_line && returns_on_lines(s, i + 2),
         b"const" => lists_constants_on_lines(s, i) && !is_import(s, i),
