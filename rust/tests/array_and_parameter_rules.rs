@@ -187,6 +187,13 @@ fn null_safe_object_operator() {
     assert_keeps(f, "<?php $a = $b !== null ? $c->d : null;");
     assert_keeps(f, "<?php $a = $b !== null && $b->c;");
     assert_keeps(f, "<?php $a = $b === null ? 1 : $b->c;");
+    assert_keeps(f, "<?php $a = $b !== null && $b->c() === null;");
+    assert_keeps(f, "<?php $a = $b === null || $b->c() !== null;");
+    assert_fixes(
+        f,
+        "<?php $a = $b === null || $b->c() === null;",
+        "<?php $a = $b?->c() === null;",
+    );
 }
 
 #[test]
