@@ -13,6 +13,7 @@ func TestSingleSpaceAroundConstructKeepsCloneCall(t *testing.T) {
 		{"$a = clone($b);", "$a = clone($b);"},
 		{"$a = CLONE($b);", "$a = CLONE($b);"},
 		{`$a = \clone($b);`, `$a = \clone($b);`},
+		{`$a = \clone  ($b);`, `$a = \clone  ($b);`},
 		{"$a = clone  ($b);", "$a = clone ($b);"},
 		{"$a = clone  $b;", "$a = clone $b;"},
 		{"$a = clone/* c */$b;", "$a = clone /* c */ $b;"},
