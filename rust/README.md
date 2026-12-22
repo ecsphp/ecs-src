@@ -42,6 +42,34 @@ Some sniffs fix nothing. They run only when a config lists them, and `check` and
 src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\TodoSniff.TaskFound)
 ```
 
+## Speed
+
+ecs-rust against blink, from the `speed` job of the CI run on main at #473 (`bin/speed.sh vendor/*/`, the median of 5 runs each, check mode on copies already fixed):
+
+| rules | blink | ecs-rust | faster |
+|---|---|---|---|
+| 496 that fix | 38.34 s | 3.53 s | 10.87x |
+| 96 that only report | 19.16 s | 0.82 s | 23.31x |
+
+The job fails when ecs-rust is not faster than blink in both groups. Rules that undo a default one are left out, and so is `SyntaxSniff`, which runs `php -l`, so its time is PHP's. CI runners vary, so compare ratios rather than seconds; even the ratio moves by about 1x between runs (blink took 35 to 49 s for the same rules), so read the table below as a trend, not step by step.
+
+The same job on the performance PRs:
+
+| PR | change | fix | report |
+|---|---|---|---|
+| #463 | before the performance work | 8.43x | 24.02x |
+| #464 | the lexer skips the operator scan for punctuation that starts no operator | 9.57x | 21.71x |
+| #465 | the largest files go first | 8.86x | 24.45x |
+| #466 | token text shares the source instead of copying it | 10.12x | 26.15x |
+| #468 | the lexer lowercases keywords on the stack | 10.40x | 23.20x |
+| #469 | blink's word index and candidate checks skip rules a file cannot concern | 11.31x | 24.59x |
+| #470 | a write that changes nothing keeps the stream caches | 11.54x | 24.67x |
+| #471 | Doctrine rules skip doc comments without annotations | 11.27x | 24.63x |
+| #472 | four slow sniffs skip files without their trigger word | 10.64x | 23.48x |
+| main at #473 | all of the above | 10.87x | 23.31x |
+
+To compare a change with main, `bench/rust-before-after.sh` builds both, runs them on the same corpus and fails if their outputs differ.
+
 ## Ported fixers
 
 - `PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\ArrayIndentSniff`
