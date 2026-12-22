@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Symplify\EasyCodingStandard\Tests\Blink;
 
 use PHPUnit\Framework\TestCase;
-use Symplify\EasyCodingStandard\Blink\BlinkBinaryDownloader;
 use Symplify\EasyCodingStandard\Blink\EcsGoBinaryLocator;
 use Symplify\EasyCodingStandard\Blink\Exception\EcsGoBinaryNotFoundException;
 
@@ -15,7 +14,7 @@ final class EcsGoBinaryLocatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->ecsGoBinaryLocator = new EcsGoBinaryLocator(new BlinkBinaryDownloader());
+        $this->ecsGoBinaryLocator = new EcsGoBinaryLocator();
     }
 
     public function testEnvironmentOverrideWins(): void
@@ -27,42 +26,24 @@ final class EcsGoBinaryLocatorTest extends TestCase
         putenv('ECS_BLINK_BIN');
     }
 
-    public function testDownloadsReleaseBinaryOnce(): void
+    public function testFindsBundledBinary(): void
     {
         putenv('ECS_BLINK_BIN');
 
-        $releaseBaseDirectory = sys_get_temp_dir() . '/ecs-blink-release-' . uniqid();
-        $binDirectory = $releaseBaseDirectory . '/bin';
-        $releaseDirectory = $releaseBaseDirectory . '/blink-0123456789ab';
-        mkdir($binDirectory, 0777, true);
-        mkdir($releaseDirectory);
+        $binDirectory = sys_get_temp_dir() . '/ecs-blink-bin-' . uniqid();
+        mkdir($binDirectory);
 
         $arch = in_array(strtolower(php_uname('m')), ['aarch64', 'arm64'], true) ? 'arm64' : 'amd64';
         $suffix = PHP_OS_FAMILY === 'Windows' ? '.exe' : '';
-        $platform = strtolower(PHP_OS_FAMILY) . '-' . $arch . $suffix;
-
-        file_put_contents($binDirectory . '/blink.version', "blink-0123456789ab\n");
-        file_put_contents($releaseDirectory . '/blink-' . $platform, 'binary');
-        file_put_contents($releaseDirectory . '/checksums.txt', hash('sha256', 'binary') . '  blink-' . $platform);
-
-        $ecsGoBinaryLocator = new EcsGoBinaryLocator(
-            new BlinkBinaryDownloader('file://' . $releaseBaseDirectory),
-            $binDirectory
-        );
-        $releaseBinary = $binDirectory . '/blink-0123456789ab-' . $platform;
+        $bundledBinary = $binDirectory . '/blink-' . strtolower(PHP_OS_FAMILY) . '-' . $arch . $suffix;
+        file_put_contents($bundledBinary, 'binary');
 
         try {
-            $this->assertSame($releaseBinary, $ecsGoBinaryLocator->locate());
-            $this->assertTrue(is_executable($releaseBinary));
-
-            // cached: a second run must not need the release anymore
-            unlink($releaseDirectory . '/blink-' . $platform);
-            $this->assertSame($releaseBinary, $ecsGoBinaryLocator->locate());
+            $this->assertSame($bundledBinary, new EcsGoBinaryLocator($binDirectory)->locate());
+            $this->assertTrue(is_executable($bundledBinary));
         } finally {
-            array_map(unlink(...), [...(glob($binDirectory . '/*') ?: []), ...(glob($releaseDirectory . '/*') ?: [])]);
+            unlink($bundledBinary);
             rmdir($binDirectory);
-            rmdir($releaseDirectory);
-            rmdir($releaseBaseDirectory);
         }
     }
 
