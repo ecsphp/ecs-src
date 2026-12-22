@@ -68,6 +68,16 @@ The same job on the performance PRs:
 | #472 | four slow sniffs skip files without their trigger word | 10.64x | 23.48x |
 | main at #473 | all of the above | 10.87x | 23.31x |
 
+Locally, `bench/rust-before-after.sh` with #463 as base and main at #473, on this repo's `vendor/` (5235 files), 9 runs each, 24 threads of a Ryzen AI 9 HX 370, outputs identical:
+
+| rules | wall | CPU |
+|---|---|---|
+| one cheap rule (`ElseifFixer`) | 0.08 -> 0.06 s (-26%) | 0.91 -> 0.34 s (-63%) |
+| the 394 rules of ECS's prepared sets | 0.58 -> 0.51 s (-12%) | 10.95 -> 10.10 s (-8%) |
+| all 648 rules of #463, risky and opposite ones included | 29.17 -> 27.56 s (-6%) | 667 -> 637 s (-5%) |
+
+The less work the rules do, the more lexing and per-file overhead count, which is where most of the gains are.
+
 To compare a change with main, `bench/rust-before-after.sh` builds both, runs them on the same corpus and fails if their outputs differ.
 
 ## Ported fixers
