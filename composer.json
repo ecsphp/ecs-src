@@ -18,7 +18,7 @@
         "composer/xdebug-handler": "^3.0.5",
         "entropy/entropy": "^0.4.41",
         "fidry/cpu-core-counter": "^1.4",
-        "friendsofphp/php-cs-fixer": "^3.95.20",
+        "friendsofphp/php-cs-fixer": "^3.95.33",
         "nette/utils": "^4.1",
         "react/child-process": "^0.6.7",
         "react/event-loop": "^1.6",
