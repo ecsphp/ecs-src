@@ -309,6 +309,9 @@ func (f SingleSpaceAroundConstruct) fixFollowed(s *tokens.Stream) {
 				continue
 			}
 		}
+		if name == "clone" && isPunctVal(s, ws, "(") {
+			continue
+		}
 		if (name == "extends" || name == "implements") && ssacIsMultilineExtendsWithMoreThanOneAncestor(s, i) {
 			continue
 		}
