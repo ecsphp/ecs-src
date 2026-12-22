@@ -189,7 +189,7 @@ fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
                 s.is_named_argument_colon(i)
             }
         }
-        Kind::Ident => is_clone(s, i) && !s.is_punct(Some(i + 1), b"("),
+        Kind::Ident => is_clone(s, i),
         Kind::Keyword if after_only && s.at(i).value.to_ascii_lowercase().ends_with(b"(set)") => {
             false
         }
@@ -208,12 +208,13 @@ fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
         && set_space_after(s, i, b" ")
 }
 
-/// "clone", not the name of a method or constant
+/// "clone", not "\clone" or the name of a method or constant
 fn is_clone(s: &Stream, i: usize) -> bool {
     let prev = s.prev_meaningful(i);
     s.at(i).value.eq_ignore_ascii_case(b"clone")
         && !s.is_member_name(i)
         && !s.is_any_keyword(prev, &[b"function", b"const"])
+        && !s.is_punct(prev, b"\\")
         && !prev.is_some_and(|p| returns_reference(s, p))
 }
 

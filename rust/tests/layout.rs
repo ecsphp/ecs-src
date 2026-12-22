@@ -29,6 +29,7 @@ fn clone_call_keeps_its_parenthesis() {
         "<?php clone($a, ['b' => 1]);",
         "<?php CLONE($a);",
         "<?php \\clone($a);",
+        "<?php \\clone  ($a);",
     ] {
         assert_eq!(fix(f, src), src);
     }

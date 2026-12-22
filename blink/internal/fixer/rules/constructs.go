@@ -117,8 +117,8 @@ func ssacConstruct(s *tokens.Stream, i int) string {
 		if !strings.EqualFold(t.Value, "clone") || memberPrev(s, i) {
 			return ""
 		}
-		// a method or constant named "clone"
-		if p := sigPrev(s, i); p >= 0 && (kwIs(s.At(p), "function") || kwIs(s.At(p), "const") || isReturnRef(s, p)) {
+		// a method or constant named "clone", or "\clone"
+		if p := sigPrev(s, i); p >= 0 && (kwIs(s.At(p), "function") || kwIs(s.At(p), "const") || isReturnRef(s, p) || isPunctVal(s, p, `\`)) {
 			return ""
 		}
 		return "clone"
