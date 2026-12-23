@@ -1,6 +1,5 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
-use crate::stream::INDENT;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -308,7 +307,8 @@ impl ClassDefinition {
             self.make_single_line(s, name, i);
             let is_on_own_line = (prev + 1..=name).any(|j| s.at(j).value.contains(&b'\n'));
             if !is_on_own_line {
-                let line_break = Token::new(Kind::Whitespace, [b"\n", INDENT].concat());
+                let line_break =
+                    Token::new(Kind::Whitespace, [b"\n", s.indent().as_bytes()].concat());
                 if s.kind(name - 1) == Kind::Whitespace {
                     s.set(name - 1, line_break);
                 } else {

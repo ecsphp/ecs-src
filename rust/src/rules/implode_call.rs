@@ -57,8 +57,10 @@ impl Fixer for ImplodeCall {
                 // PHP-CS-Fixer fails on nested calls, and ECS skips the file
                 if let Some(original) = original {
                     let path = s.path.take();
+                    let indent = s.indent();
                     *s = Stream::new(original);
                     s.path = path;
+                    s.set_indent(indent);
                 }
                 return false;
             }

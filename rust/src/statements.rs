@@ -14,6 +14,7 @@ pub fn with_joined_space(s: &mut Stream, fix: impl FnOnce(&mut Stream) -> bool) 
         return fix(s);
     }
     let mut joined = Stream::from_source(&s.render());
+    joined.set_indent(s.indent());
     let changed = fix(&mut joined);
     if changed {
         *s = joined;

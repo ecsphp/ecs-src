@@ -1,5 +1,5 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::stream::{INDENT, Stream};
+use crate::stream::Stream;
 use crate::token::{Kind, Part};
 
 use super::multiline_string_to_heredoc::chunks;
@@ -46,7 +46,7 @@ fn indent(s: &mut Stream, chunks: &[usize]) -> bool {
     let (Some(&first), Some(&last)) = (chunks.first(), chunks.last()) else {
         return false;
     };
-    let new = [&s.detect_indent(first), INDENT].concat();
+    let new = [&s.detect_indent(first), s.indent().as_bytes()].concat();
     // PHP rejects a mix of tabs and spaces
     if new.contains(&b'\t') && new.contains(&b' ') {
         return false;

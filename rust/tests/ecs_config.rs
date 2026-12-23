@@ -120,7 +120,15 @@ fn a_rule_skipped_on_paths_does_nothing_there() {
 }
 
 #[test]
-fn only_four_spaces_indent() {
-    assert!(read(r#"{"indent": "\t", "rules": []}"#).is_err());
-    assert!(read(r#"{"indent": "    ", "rules": []}"#).is_ok());
+fn four_spaces_two_spaces_or_a_tab_indent() {
+    let indent = |json: &str| read(json).map(|config| config.indent);
+    assert_eq!(indent(r#"{"rules": []}"#), Ok("    "));
+    assert_eq!(indent(r#"{"indent": "", "rules": []}"#), Ok("    "));
+    assert_eq!(indent(r#"{"indent": "    ", "rules": []}"#), Ok("    "));
+    assert_eq!(indent(r#"{"indent": "  ", "rules": []}"#), Ok("  "));
+    assert_eq!(indent(r#"{"indent": "\t", "rules": []}"#), Ok("\t"));
+    assert_eq!(
+        indent(r#"{"indent": "   ", "rules": []}"#),
+        Err(r#"unsupported indent "   "; use four spaces, two spaces or a tab"#.to_string())
+    );
 }

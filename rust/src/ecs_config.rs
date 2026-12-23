@@ -10,10 +10,12 @@ use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::CodingError;
 use crate::rules;
 use crate::skip::PathMatcher;
-use crate::stream::Stream;
+use crate::stream::{DEFAULT_INDENT, Stream};
 
 pub struct EcsConfig {
     pub paths: Vec<PathBuf>,
+    /// One indentation level.
+    pub indent: &'static str,
     /// Paths and patterns no rule runs on.
     pub skip: Vec<String>,
     pub fixers: Vec<Box<dyn Fixer>>,
@@ -75,14 +77,16 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             .map(|items| items.into_iter().map(String::from).collect())
             .unwrap_or_default()
     };
-    match root.get("indent").and_then(Value::as_str) {
-        None | Some("") | Some("    ") => {}
+    let indent = match root.get("indent").and_then(Value::as_str) {
+        None | Some("") | Some("    ") => DEFAULT_INDENT,
+        Some("  ") => "  ",
+        Some("\t") => "\t",
         Some(indent) => {
             return Err(format!(
-                "indent {indent:?} is not supported yet, only four spaces"
+                "unsupported indent {indent:?}; use four spaces, two spaces or a tab"
             ));
         }
-    }
+    };
     let rules: Vec<(String, Value)> = root
         .get("rules")
         .and_then(Value::as_array)
@@ -226,6 +230,7 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
     config_ignored.dedup();
     Ok(EcsConfig {
         paths: strings("paths").iter().map(PathBuf::from).collect(),
+        indent,
         skip,
         fixers,
         unsupported,

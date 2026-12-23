@@ -1,5 +1,4 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::stream::INDENT;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -44,7 +43,7 @@ impl Fixer for MultilinePromotedProperties {
 
 fn split_parameters(s: &mut Stream, open: usize, close: usize) -> bool {
     let line = [&b"\n"[..], &s.detect_indent(open)].concat();
-    let indented_line = [line.as_slice(), INDENT].concat();
+    let indented_line = [line.as_slice(), s.indent().as_bytes()].concat();
     let mut starts = vec![open + 1];
     let mut i = open + 1;
     while i < close {

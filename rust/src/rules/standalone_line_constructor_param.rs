@@ -1,6 +1,5 @@
 use crate::array_items::opens_array;
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
-use crate::stream::INDENT;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -47,8 +46,8 @@ impl Fixer for StandaloneLineConstructorParam {
 /// TokensNewliner::breakItems
 pub(super) fn break_parameters(s: &mut Stream, open: usize, close: usize) -> bool {
     let level = indent_level(s, open);
-    let item = [b"\n", INDENT.repeat(level + 1).as_slice()].concat();
-    let end = [b"\n", INDENT.repeat(level).as_slice()].concat();
+    let item = [b"\n", s.indent().as_bytes().repeat(level + 1).as_slice()].concat();
+    let end = [b"\n", s.indent().as_bytes().repeat(level).as_slice()].concat();
     let mut changed = break_before_close(s, open, close, &item, &end);
     let mut i = close;
     while i > open + 1 {
@@ -85,7 +84,7 @@ fn indent_level(s: &Stream, i: usize) -> usize {
             let br = v.iter().rposition(|&c| c == b'\n')?;
             Some(
                 String::from_utf8_lossy(&v[br + 1..])
-                    .matches("    ")
+                    .matches(s.indent())
                     .count(),
             )
         })

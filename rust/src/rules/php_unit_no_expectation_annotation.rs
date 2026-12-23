@@ -2,7 +2,7 @@ use crate::doc_lines::{annotations, split_lines, tag_name};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::lexer::lex;
 use crate::phpunit::fix_test_bodies;
-use crate::stream::{INDENT, Stream};
+use crate::stream::Stream;
 use crate::tagged_comments::find;
 use crate::text::is_space;
 use crate::token::{Kind, Token};
@@ -68,7 +68,12 @@ fn expect_in_body(s: &mut Stream, function: usize) -> Option<()> {
     if !text.starts_with(b"/**") || !text.ends_with(b"*/") {
         return None;
     }
-    let line = [&b"\n"[..], s.detect_indent(doc).as_slice(), INDENT].concat();
+    let line = [
+        &b"\n"[..],
+        s.detect_indent(doc).as_slice(),
+        s.indent().as_bytes(),
+    ]
+    .concat();
     let mut tokens = vec![Token::new(Kind::Whitespace, line)];
     // without "<?php" and the space after it
     tokens.extend(

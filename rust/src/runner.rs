@@ -24,6 +24,7 @@ pub struct FileResult {
 pub struct RunOptions<'a> {
     pub write: bool,
     pub diffs: bool,
+    pub indent: &'static str,
     /// Lints each fixed file before it is written.
     pub php: Option<&'a Path>,
 }
@@ -34,17 +35,19 @@ pub fn fix_source(fixers: &[Box<dyn Fixer>], src: &[u8]) -> (Vec<u8>, Vec<&'stat
     fix_stream(fixers, src, Stream::from_source(src))
 }
 
-/// Like fix_source(), for rules that also look at the path.
+/// Like fix_source(), for rules that also look at the path or the indent.
 pub fn fix_source_of(
     fixers: &[Box<dyn Fixer>],
     src: &[u8],
     path: &Path,
+    indent: &'static str,
 ) -> (Vec<u8>, Vec<&'static str>) {
     if fixers.iter().all(|f| f.is_report_only()) {
         return (src.to_vec(), Vec::new());
     }
     let mut s = Stream::from_source(src);
     s.path = Some(path.to_path_buf());
+    s.set_indent(indent);
     fix_stream(fixers, src, s)
 }
 
@@ -121,7 +124,7 @@ fn fix_file(
 ) -> io::Result<FileResult> {
     let src = fs::read(path)?;
     let mut errors = find_errors(fixers, &src, path);
-    let (after, mut applied_rules) = fix_source_of(fixers, &src, path);
+    let (after, mut applied_rules) = fix_source_of(fixers, &src, path, options.indent);
     let mut diff = Vec::new();
     if !applied_rules.is_empty() {
         if options.diffs {

@@ -1,5 +1,4 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::stream::INDENT;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -68,7 +67,7 @@ fn replace_indent(s: &mut Stream, i: usize, old: &[u8], new: &[u8]) {
 /// MethodChainingIndentationFixer::getExpectedIndentAt
 fn expected_indent(s: &Stream, operator: usize) -> Vec<u8> {
     let Some(end) = s.prev_meaningful(operator) else {
-        return INDENT.to_vec();
+        return s.indent().as_bytes().to_vec();
     };
     let mut i = end;
     loop {
@@ -77,14 +76,14 @@ fn expected_indent(s: &Stream, operator: usize) -> Vec<u8> {
         }
         if let Some(indent) = line_indent(s, i) {
             let level: &[u8] = if needs_extra_level(s, i, end) {
-                INDENT
+                s.indent().as_bytes()
             } else {
                 b""
             };
             return [indent, level].concat();
         }
         if i == 0 {
-            return INDENT.to_vec();
+            return s.indent().as_bytes().to_vec();
         }
         i -= 1;
     }

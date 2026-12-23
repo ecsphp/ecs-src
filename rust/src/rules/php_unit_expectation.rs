@@ -1,7 +1,7 @@
 use crate::calls::{arguments, ident, punct};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::phpunit::fix_test_bodies;
-use crate::stream::{INDENT, Stream};
+use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Replaces setExpectedException() with a call per expectation.
@@ -96,7 +96,7 @@ fn split_call(s: &mut Stream, this: usize) -> Option<()> {
         ];
         let mut end = vec![punct(b")"), punct(b";")];
         if is_multiline {
-            call.push(space(&[&line, INDENT].concat()));
+            call.push(space(&[&line, s.indent().as_bytes()].concat()));
             end.insert(0, space(&line));
         }
         if has_space {
