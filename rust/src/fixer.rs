@@ -66,7 +66,9 @@ pub trait Fixer: Send + Sync {
 pub fn apply(fixers: &[Box<dyn Fixer>], s: &mut Stream) -> Vec<&'static str> {
     let mut applied = Vec::new();
     for f in fixers {
-        if f.is_candidate(s) && f.fix(s) {
+        // a deprecated name configured beside its successor runs as a second
+        // instance of the same rule, which is listed once
+        if f.is_candidate(s) && f.fix(s) && !applied.contains(&f.name()) {
             applied.push(f.name());
         }
         s.clear_empty_tokens();

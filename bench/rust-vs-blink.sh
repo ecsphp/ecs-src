@@ -82,7 +82,12 @@ else
     fail "corpus not found: $CORPUS"
 fi
 
-"$WORKDIR/ecs-rust" list-checkers | jq -R . | jq -s '{rules: .}' > "$WORKDIR/rules.json"
+"$WORKDIR/ecs-rust" list-checkers --all | jq -R . | jq -s '{rules: .}' > "$WORKDIR/rules.json"
+
+files_to_fix() {
+    "$WORKDIR/ecs-rust" --config "$WORKDIR/rules.json" --output-format json "$@" \
+        | jq -r '"\(.totals.diffs) files need fixing, \(.totals.errors) errors to fix by hand"' || true
+}
 
 # ClassKeywordRemove: blink resolves names that other rules write to the wrong class
 jq '.rules -= ["PhpCsFixer\\Fixer\\LanguageConstruct\\ClassKeywordRemoveFixer"]' "$WORKDIR/rules.json" > "$WORKDIR/same.json"
@@ -94,12 +99,13 @@ for tool in blink ecs-rust; do
     done
     "$REPO_ROOT/rust/bin/neutralize.sh" "$WORKDIR/fix-$tool"
 done
-# blink lints each fixed file with $BLINK_PHP; ecs-rust does not lint
-BLINK_PHP=/bin/true "$WORKDIR/blink" --config "$WORKDIR/same.json" --fix --no-diffs "$WORKDIR"/fix-blink/* >/dev/null || true
-"$WORKDIR/ecs-rust" fix --config "$WORKDIR/same.json" "$WORKDIR"/fix-ecs-rust/* >/dev/null
+# both lint each fixed file with $BLINK_PHP; /bin/true skips that
+export BLINK_PHP=/bin/true
+"$WORKDIR/blink" --config "$WORKDIR/same.json" --fix --no-diffs "$WORKDIR"/fix-blink/* >/dev/null || true
+"$WORKDIR/ecs-rust" fix --config "$WORKDIR/same.json" "$WORKDIR"/fix-ecs-rust/* >/dev/null || true
 diff -rq "$WORKDIR/fix-blink" "$WORKDIR/fix-ecs-rust" >&2 || fail "blink and ecs-rust fix the corpus differently"
 
-summary=$("$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${paths[@]}" | tail -n 1 || true)
+summary=$(files_to_fix "${paths[@]}")
 fixed=("$WORKDIR"/fix-ecs-rust/*)
 # some rules make work for rules that ran before them
 for _ in 1 2 3 4 5; do
@@ -116,11 +122,11 @@ while IFS= read -r -d '' file; do
         skipped=$((skipped + 1))
     fi
 done < <(find "$WORKDIR/fix-ecs-rust" -name '*.php' -print0)
-left=$("$WORKDIR/ecs-rust" check --config "$WORKDIR/rules.json" "${fixed[@]}" | tail -n 1 || true)
+left=$(files_to_fix "${fixed[@]}")
 echo "==> $RUNS runs each" >&2
 echo
 echo "corpus: $label ($summary; timed on the fixed copy: $left, $skipped files left out)"
-echo "rules run: $("$WORKDIR/ecs-rust" list-checkers | wc -l)"
+echo "rules run: $("$WORKDIR/ecs-rust" list-checkers --all | wc -l)"
 
 megabytes() { stat -c %s "$1" | awk '{ printf "%.2f", $1 / 1048576 }'; }
 # the deprecated names listed after the rules do not count
@@ -133,7 +139,7 @@ printf '%-10s %9.2f %13.2f %10s %12s %13s\n' blink "$(median < "$WORKDIR/blink.b
     "$(median < "$WORKDIR/blink-std.build")" "$(megabytes "$WORKDIR/blink")" \
     "$blink_rules" "$blink_lines"
 printf '%-10s %9.2f %13s %10s %12s %13s\n' ecs-rust "$(median < "$WORKDIR/rust.build")" \
-    "same" "$(megabytes "$WORKDIR/ecs-rust")" "$("$WORKDIR/ecs-rust" list-checkers | wc -l)" "$rust_lines"
+    "same" "$(megabytes "$WORKDIR/ecs-rust")" "$("$WORKDIR/ecs-rust" list-checkers --all | wc -l)" "$rust_lines"
 
 python3 - "$WORKDIR" "$RUNS" "${fixed[@]}" <<'PY'
 import os, statistics, subprocess, sys, time

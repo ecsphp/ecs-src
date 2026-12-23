@@ -10,12 +10,22 @@ use crate::fixer::{Fixer, apply};
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::CodingError;
 use crate::stream::Stream;
+use crate::{diff, lint};
 
 pub struct FileResult {
     pub path: PathBuf,
     pub applied_rules: Vec<&'static str>,
+    /// Unified diff of the original and the fixed source, when asked for.
+    pub diff: Vec<u8>,
     /// By line.
     pub errors: Vec<CodingError>,
+}
+
+pub struct RunOptions<'a> {
+    pub write: bool,
+    pub diffs: bool,
+    /// Lints each fixed file before it is written.
+    pub php: Option<&'a Path>,
 }
 
 /// Fixes one source and returns the result with the rules that changed it.
@@ -69,44 +79,12 @@ pub fn find_errors(fixers: &[Box<dyn Fixer>], src: &[u8], path: &Path) -> Vec<Co
     errors
 }
 
-/// Collects .php files under paths, sorted.
-pub fn find_files(paths: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
-    let mut out = Vec::new();
-    for p in paths {
-        walk(p, &mut out)?;
-    }
-    out.sort();
-    out.dedup();
-    Ok(out)
-}
-
-/// Dependency directories never worth scanning, as in blink's finder.
-const ALWAYS_SKIP_DIRS: &[&str] = &["vendor", "node_modules", ".git"];
-
-fn walk(p: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
-    if p.is_dir() {
-        for entry in fs::read_dir(p)? {
-            let path = entry?.path();
-            if path.is_dir()
-                && path
-                    .file_name()
-                    .is_some_and(|n| ALWAYS_SKIP_DIRS.iter().any(|d| n == *d))
-            {
-                continue;
-            }
-            walk(&path, out)?;
-        }
-    } else if p.extension().is_some_and(|e| e == "php") {
-        out.push(p.to_path_buf());
-    }
-    Ok(())
-}
-
 /// Fixes files in parallel; results come back in input order.
 pub fn run(
     fixers: &[Box<dyn Fixer>],
     files: &[PathBuf],
-    write: bool,
+    options: &RunOptions,
+    progress: &(dyn Fn() + Sync),
 ) -> io::Result<Vec<FileResult>> {
     let next = AtomicUsize::new(0);
     let slots: Vec<Mutex<Option<io::Result<FileResult>>>> =
@@ -124,7 +102,8 @@ pub fn run(
                     let n = next.fetch_add(1, Ordering::Relaxed);
                     let Some(&i) = order.get(n) else { break };
                     let path = &files[i];
-                    *slots[i].lock().unwrap() = Some(fix_file(fixers, path, write));
+                    *slots[i].lock().unwrap() = Some(fix_file(fixers, path, options));
+                    progress();
                 }
             });
         }
@@ -135,16 +114,38 @@ pub fn run(
         .collect()
 }
 
-fn fix_file(fixers: &[Box<dyn Fixer>], path: &Path, write: bool) -> io::Result<FileResult> {
+fn fix_file(
+    fixers: &[Box<dyn Fixer>],
+    path: &Path,
+    options: &RunOptions,
+) -> io::Result<FileResult> {
     let src = fs::read(path)?;
-    let errors = find_errors(fixers, &src, path);
-    let (after, applied_rules) = fix_source_of(fixers, &src, path);
-    if write && !applied_rules.is_empty() {
-        fs::write(path, after)?;
+    let mut errors = find_errors(fixers, &src, path);
+    let (after, mut applied_rules) = fix_source_of(fixers, &src, path);
+    let mut diff = Vec::new();
+    if !applied_rules.is_empty() {
+        if options.diffs {
+            diff = diff::unified(&src, &after);
+        }
+        if options.write {
+            match options
+                .php
+                .and_then(|php| lint::lint_fixed(php, &src, &after, &applied_rules))
+            {
+                Some(error) => {
+                    errors.push(error);
+                    applied_rules.clear();
+                    diff.clear();
+                }
+                // an existing file keeps its mode
+                None => fs::write(path, &after)?,
+            }
+        }
     }
     Ok(FileResult {
         path: path.to_path_buf(),
         applied_rules,
+        diff,
         errors,
     })
 }

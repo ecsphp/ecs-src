@@ -1,135 +1,211 @@
+use std::io::{self, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Instant;
 
-use ecs_rust::{config, ecs_config, rules, runner, skip};
+use ecs_rust::report::{self, Progress};
+use ecs_rust::runner::{self, RunOptions};
+use ecs_rust::{config, ecs_config, lint, rules, skip};
 
-const USAGE: &str = "usage: ecs-rust <check|fix> [--config <json file> | --ecs-config <ecs dump-config json>] <path>...\n       ecs-rust list-checkers [--report-only|--opposite]";
+const USAGE: &str = "ecs-rust - token-based PHP coding standard tool
+
+Usage:
+  ecs-rust [paths...]            check paths (default: .)
+  ecs-rust --fix [paths...]      fix paths in place
+  ecs-rust --no-diffs [paths...] hide per-file diffs
+  ecs-rust --output-format json  report as ECS's JSON output (default: console)
+  ecs-rust --config FILE ...     use a {\"rules\": [...]} config
+  ecs-rust --ecs-config FILE ... use an ECS dump-config JSON (blink mode)
+  ecs-rust list-checkers         list registered fixers and deprecated names
+  ecs-rust list-checkers --all|--report-only|--opposite
+                                 list those rules, one name per line
+
+\"check\" or \"fix\" as the first argument is the same as no option or --fix.
+With --fix, each fixed file is linted with $BLINK_PHP (default: php on PATH)
+and left unchanged when it no longer parses.
+Runs across all CPU cores by default.
+";
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let Some(cmd) = args.first() else {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
-    };
-    let write = match cmd.as_str() {
-        "list-checkers" => {
-            let kind = args.get(1).map(String::as_str);
-            for f in rules::all() {
-                let listed = match kind {
-                    Some("--report-only") => f.is_report_only(),
-                    Some("--opposite") => f.is_opposite(),
-                    _ => true,
-                };
-                if listed {
-                    println!("{}", f.name());
+    ExitCode::from(run(std::env::args().skip(1).collect()))
+}
+
+fn run(mut args: Vec<String>) -> u8 {
+    let mut fix = false;
+    match args.first().map(String::as_str) {
+        Some("check") => {
+            args.remove(0);
+        }
+        Some("fix") => {
+            args.remove(0);
+            fix = true;
+        }
+        Some("list-checkers") => {
+            list_checkers(args.get(1).map(String::as_str));
+            return 0;
+        }
+        _ => {}
+    }
+
+    let mut show_diffs = true;
+    let mut config_path = None;
+    let mut ecs_config_path = None;
+    let mut output_format = "console".to_string();
+    let mut paths = Vec::new();
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--fix" => fix = true,
+            "--no-diffs" => show_diffs = false,
+            "list-checkers" => {
+                list_checkers(None);
+                return 0;
+            }
+            "-h" | "--help" => {
+                print!("{USAGE}");
+                return 0;
+            }
+            "--config" => config_path = args.next().or(config_path),
+            "--ecs-config" => ecs_config_path = args.next().or(ecs_config_path),
+            "--output-format" => output_format = args.next().unwrap_or(output_format),
+            _ => {
+                if let Some(value) = arg.strip_prefix("--config=") {
+                    config_path = Some(value.to_string());
+                } else if let Some(value) = arg.strip_prefix("--ecs-config=") {
+                    ecs_config_path = Some(value.to_string());
+                } else if let Some(value) = arg.strip_prefix("--output-format=") {
+                    output_format = value.to_string();
+                } else {
+                    paths.push(arg);
                 }
             }
-            return ExitCode::SUCCESS;
         }
-        "check" => false,
-        "fix" => true,
-        _ => {
-            eprintln!("{USAGE}");
-            return ExitCode::from(2);
-        }
-    };
+    }
+
+    if output_format != "console" && output_format != "json" {
+        eprintln!("error: unknown output format {output_format:?}, use \"console\" or \"json\"");
+        return 2;
+    }
+    let json = output_format == "json";
+
     let mut skip = Vec::new();
-    let mut config_paths = Vec::new();
-    let ecs_mode = args.get(1).is_some_and(|a| a == "--ecs-config");
-    let (fixers, paths) = match args[1..].split_first() {
-        Some((option, rest)) if option == "--ecs-config" && !rest.is_empty() => {
-            let config = std::fs::read_to_string(&rest[0])
-                .map_err(|e| e.to_string())
-                .and_then(|json| ecs_config::read(&json));
-            match config {
-                Ok(config) => {
-                    report_resolution(&config);
-                    skip = config.skip;
-                    config_paths = config.paths;
-                    (config.fixers, &rest[1..])
-                }
-                Err(e) => {
-                    eprintln!("error: {}: {e}", rest[0]);
-                    return ExitCode::from(2);
-                }
+    let mut config_paths: Vec<PathBuf> = Vec::new();
+    let fixers = if let Some(path) = ecs_config_path {
+        let config = std::fs::read_to_string(&path)
+            .map_err(|e| skip::path_error("open", &path, e).to_string())
+            .and_then(|json| {
+                ecs_config::read(&json).map_err(|e| format!("ECS config {path}: {e}"))
+            });
+        match config {
+            Ok(config) => {
+                report_resolution(&config);
+                skip = config.skip;
+                config_paths = config.paths;
+                config.fixers
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 2;
             }
         }
-        Some((option, rest)) if option == "--config" && !rest.is_empty() => {
-            let config = std::fs::read_to_string(&rest[0])
-                .map_err(|e| e.to_string())
-                .and_then(|json| config::fixers(&json));
-            match config {
-                Ok(fixers) => (fixers, &rest[1..]),
-                Err(e) => {
-                    eprintln!("error: {}: {e}", rest[0]);
-                    return ExitCode::from(2);
-                }
+    } else if let Some(path) = config_path {
+        let config = std::fs::read_to_string(&path)
+            .map_err(|e| skip::path_error("open", &path, e).to_string())
+            .and_then(|json| config::fixers(&json).map_err(|e| format!("config {path}: {e}")));
+        match config {
+            Ok(fixers) => fixers,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 2;
             }
         }
-        _ => (config::default_fixers(), &args[1..]),
+    } else {
+        config::default_fixers()
     };
     // paths on the command line win over those of the config
-    let mut paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
     if paths.is_empty() {
-        paths = config_paths;
-    }
-    if paths.is_empty() {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
-    }
-    // an ECS config finds and skips files as blink does
-    let found = if ecs_mode {
-        let paths: Vec<String> = paths
+        paths = config_paths
             .iter()
             .map(|p| p.to_string_lossy().into_owned())
             .collect();
-        skip::find(&paths, &skip).map(|(files, _)| files.into_iter().map(PathBuf::from).collect())
-    } else {
-        runner::find_files(&paths)
-    };
-    let results = match found.and_then(|files| runner::run(&fixers, &files, write)) {
-        Ok(r) => r,
+    }
+    if paths.is_empty() {
+        paths.push(".".to_string());
+    }
+    let php = lint::resolve_php_binary();
+
+    let start = Instant::now();
+    let (files, discovered) = match skip::find(&paths, &skip) {
+        Ok(found) => found,
         Err(e) => {
             eprintln!("error: {e}");
-            return ExitCode::from(2);
+            return 2;
         }
     };
-    let changed: Vec<_> = results
-        .iter()
-        .filter(|r| !r.applied_rules.is_empty())
-        .collect();
-    for r in &changed {
-        println!("{}", r.path.display());
-        for rule in &r.applied_rules {
-            println!("  - {rule}");
+    let files: Vec<PathBuf> = files.into_iter().map(PathBuf::from).collect();
+    // JSON output stays parseable: no progress and no footer, as in ECS
+    let progress = (!json).then(|| Progress::new(fix, discovered));
+    let options = RunOptions {
+        write: fix,
+        diffs: show_diffs || json,
+        php: php.as_deref(),
+    };
+    let results = runner::run(&fixers, &files, &options, &|| {
+        if let Some(progress) = &progress {
+            progress.advance();
         }
+    });
+    if let Some(progress) = &progress {
+        progress.finish();
     }
-    let mut errors = 0;
-    for r in &results {
-        errors += r.errors.len();
-        for e in &r.errors {
-            println!(
-                "{}:{}: {} ({})",
-                r.path.display(),
-                e.line,
-                e.message,
-                e.checker
-            );
+    let mut results = match results {
+        Ok(results) => results,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 2;
         }
-    }
-    if changed.is_empty() {
-        println!("No files to fix");
+    };
+    results.retain(|r| !r.applied_rules.is_empty() || !r.errors.is_empty());
+    results.sort_by(|a, b| a.path.as_os_str().cmp(b.path.as_os_str()));
+
+    let stdout = io::stdout();
+    let color = stdout.is_terminal();
+    let mut out = BufWriter::new(stdout.lock());
+    let code = if json {
+        report::report_json(&mut out, &results, fix)
     } else {
-        let verb = if write { "fixed" } else { "need fixing" };
-        println!("{} of {} files {verb}", changed.len(), results.len());
-    }
-    if errors > 0 {
-        println!("{errors} errors to fix by hand");
-    }
-    if errors == 0 && (write || changed.is_empty()) {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
+        let code = report::report(&mut out, color, &results, fix, show_diffs);
+        let total = progress.as_ref().map_or(0, Progress::total);
+        report::footer(&mut out, color, total, start.elapsed());
+        code
+    };
+    let _ = out.flush();
+    code as u8
+}
+
+/// Lists the rules as blink does; a kind lists only its rules, one name per line.
+fn list_checkers(kind: Option<&str>) {
+    match kind {
+        Some("--all") | Some("--report-only") | Some("--opposite") => {
+            for f in rules::all() {
+                if kind == Some("--all")
+                    || (kind == Some("--report-only") && f.is_report_only())
+                    || (kind == Some("--opposite") && f.is_opposite())
+                {
+                    println!("{}", f.name());
+                }
+            }
+        }
+        _ => {
+            println!("Registered checkers:");
+            for f in rules::all() {
+                println!("  - {}", f.name());
+            }
+            println!("Deprecated names, run as their successor:");
+            for (name, _, _) in config::DEPRECATED {
+                println!("  - {name}");
+            }
+        }
     }
 }
 

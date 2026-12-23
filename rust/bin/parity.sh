@@ -241,7 +241,7 @@ rules_with '^impl ReportOnly' > "$work/reports.txt"
 # PsrAutoloading: blink writes "class function" in function.php
 # ClosingDeclarationComment, TraitUseSpacing, UseSpacing: blink deletes the code or the
 # comments next to what they change
-"$root/rust/target/release/ecs-rust" list-checkers \
+"$root/rust/target/release/ecs-rust" list-checkers --all \
     | grep -vE '(ArrayDeclarationSniff|DeclareStrictTypesSniff|EarlyExitSniff|RequireMultiLineCallSniff|FullyQualifiedExceptionsSniff|PsrAutoloadingFixer|ReferenceUsedNamesOnlySniff|ClassKeywordRemoveFixer|AlphabeticallySortedByKeysSniff|ArrayIndentSniff|DisallowShortArraySyntaxSniff|ClosingDeclarationCommentSniff|FullyQualifiedGlobalFunctionsSniff|OperatorBracketSniff|PEAR\\Sniffs\\Functions\\FunctionCallSignatureSniff|RequireYodaComparisonSniff|TraitUseSpacingSniff|\\UseSpacingSniff)$' \
     | grep -vxFf "$work/reports.txt" | sort > "$work/rules.txt"
 
@@ -257,9 +257,9 @@ for set in rest opposites; do
     cp -r "$work/src" "$work/blink-out"
     cp -r "$work/src" "$work/rust-out"
 
-    # blink lints each fixed file with $BLINK_PHP; /bin/true skips that, ecs-rust does not lint
+    # both lint each fixed file with $BLINK_PHP; /bin/true skips that
     BLINK_PHP=/bin/true "$work/blink" --config "$work/rules.json" --fix --no-diffs "$work/blink-out"/* > /dev/null || true
-    "$root/rust/target/release/ecs-rust" fix --config "$work/rules.json" "$work/rust-out"/* | tail -1
+    BLINK_PHP=/bin/true "$root/rust/target/release/ecs-rust" --config "$work/rules.json" --fix --no-diffs "$work/rust-out"/* > /dev/null || true
 
     # a mutation can break the syntax, and nothing defines how to fix such a file
     if [ "$mutate" = 1 ]; then
@@ -284,8 +284,8 @@ done
 jq -R . "$work/reports.txt" | jq -s '{rules: .}' > "$work/rules.json"
 "$work/blink" --config "$work/rules.json" --output-format=json "$work/src"/* \
     | jq -r '.files[].errors[]? | "\(.file_path):\(.line): \(.message) (\(.source_class))"' | sort > "$work/blink-errors.txt" || true
-"$root/rust/target/release/ecs-rust" check --config "$work/rules.json" "$work/src"/* \
-    | grep -aE '^/.*:[0-9]+: ' | sort > "$work/rust-errors.txt" || true
+"$root/rust/target/release/ecs-rust" --config "$work/rules.json" --output-format=json "$work/src"/* \
+    | jq -r '.files[].errors[]? | "\(.file_path):\(.line): \(.message) (\(.source_class))"' | sort > "$work/rust-errors.txt" || true
 if [ "$mutate" = 1 ]; then
     { diff "$work/blink-errors.txt" "$work/rust-errors.txt" || true; } \
         | sed -nE 's/^[<>] (.*\.php):[0-9]+: .*/\1/p' | sort -u | while IFS= read -r file; do
