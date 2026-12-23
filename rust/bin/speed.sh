@@ -32,12 +32,12 @@ done
     "$work/ecs-rust" list-checkers --opposite
     echo 'PHP_CodeSniffer\Standards\Generic\Sniffs\PHP\SyntaxSniff'
 } > "$work/left-out.txt"
-"$work/ecs-rust" list-checkers | grep -vxFf "$work/left-out.txt" | jq -R . | jq -s '{rules: .}' > "$work/all.json"
+"$work/ecs-rust" list-checkers --all | grep -vxFf "$work/left-out.txt" | jq -R . | jq -s '{rules: .}' > "$work/all.json"
 "$work/ecs-rust" list-checkers --report-only > "$work/report-only.txt"
 # some rules make work for rules that ran before them
 for _ in 1 2 3 4 5; do
     if "$work/ecs-rust" check --config "$work/all.json" "$work/src" >/dev/null; then break; fi
-    "$work/ecs-rust" fix --config "$work/all.json" "$work/src" >/dev/null || true
+    BLINK_PHP=/bin/true "$work/ecs-rust" fix --config "$work/all.json" "$work/src" >/dev/null || true
 done
 
 python3 - "$work" "$runs" <<'PY'

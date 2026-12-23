@@ -9,6 +9,10 @@ publish = false
 [dependencies]
 regex = "1.13.2"
 
+# musl's allocator serializes the worker threads; the static Linux release build uses this one
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "3.7.3", default-features = false }
+
 [profile.release]
 lto = true
 codegen-units = 1

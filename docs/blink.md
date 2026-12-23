@@ -1,6 +1,6 @@
 # Blink mode
 
-`--blink` runs your `ecs.php` rules with the blink Go binary instead of the PHP engine:
+`--blink` runs your `ecs.php` rules with the blink binary, built from [`rust/`](../rust), instead of the PHP engine:
 
 ```bash
 vendor/bin/ecs check --blink          # report
@@ -11,7 +11,7 @@ vendor/bin/ecs check src --blink      # limit to a path - pass it before the fla
 
 `--no-diffs` and `--output-format=json` work as usual. Rules blink can't map are reported and skipped.
 
-A plain `vendor/bin/ecs check` uses blink automatically when every rule in `ecs.php` is available in Go, and falls back to the PHP engine otherwise. Pass `--no-blink` to force the PHP engine anyway, e.g. to compare the speed.
+A plain `vendor/bin/ecs check` uses blink automatically when every rule in `ecs.php` is available in it, and falls back to the PHP engine otherwise. Pass `--no-blink` to force the PHP engine anyway, e.g. to compare the speed.
 
 `--commit` needs a clean working tree. Each commit is named `[Group] RuleName`.
 
@@ -25,7 +25,7 @@ vendor/bin/ecs dump-config
 
 ## Binary
 
-The binary ships in `bin/` as `blink-<platform>` for Linux, macOS and Windows, so no Go toolchain is needed and nothing is downloaded at runtime. Lookup order:
+The binary ships in `bin/` as `blink-<platform>` for Linux, macOS and Windows, so no Rust toolchain is needed and nothing is downloaded at runtime. Lookup order:
 
 1. `ECS_BLINK_BIN` environment variable
 2. bundled `bin/blink-<platform>`
@@ -34,7 +34,7 @@ The binary ships in `bin/` as `blink-<platform>` for Linux, macOS and Windows, s
 
 ## Custom fixers
 
-blink can't run PHP fixers. Port yours to Go and build your own binary with the `github.com/ecsphp/ecs-src/blink/extend` package:
+blink can't run PHP fixers. The Go port in [`blink/`](../blink) still takes custom fixers: port yours to Go and build your own binary with the `github.com/ecsphp/ecs-src/blink/extend` package:
 
 ```go
 package main

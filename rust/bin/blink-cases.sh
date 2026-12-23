@@ -121,6 +121,6 @@ func TestExportCases(t *testing.T) {
 GO
 jq -n --arg to "$rules/zz_export_cases_test.go" --arg from "$work/cases_test.go" '{Replace: {($to): $from}}' > "$work/overlay.json"
 
-RULES="$(cd "$root/rust" && cargo run --quiet -- list-checkers)"
+RULES="$(cd "$root/rust" && cargo run --quiet -- list-checkers --all)"
 export RULES OUT="$root/rust/tests/blink_cases.rs"
 cd "$root/blink" && go test -count=1 -overlay "$work/overlay.json" -run '^TestExportCases$' ./internal/fixer/rules

@@ -17,14 +17,21 @@ Token values are bytes, not `String`, so non-UTF-8 files round-trip unchanged.
 
 ## Usage
 
+The command line is blink's, so ECS can run ecs-rust in place of blink:
+
 ```bash
 cargo build --release
-target/release/ecs-rust check src tests
-target/release/ecs-rust fix src tests
-target/release/ecs-rust fix --config rules.json src tests
-target/release/ecs-rust fix --ecs-config ecs.json
+target/release/ecs-rust src tests
+target/release/ecs-rust --fix src tests
+target/release/ecs-rust --fix --config rules.json src tests
+target/release/ecs-rust --fix --ecs-config ecs.json
+target/release/ecs-rust --no-diffs --output-format json src
 target/release/ecs-rust list-checkers
 ```
+
+It prints ECS's report: a diff per file with the rules that changed it, the errors to fix by hand, and the exit code of ECS. `--output-format json` writes ECS's JSON report. `check` or `fix` as the first argument still works, as no option or `--fix`. `list-checkers --all` lists the rule names alone, one per line.
+
+With `--fix`, each fixed file is linted with `$BLINK_PHP` (default: `php` on `PATH`) and left unchanged, with an error, when it no longer parses but the original does.
 
 With a config, only the rules it lists run. It is blink's format, but any key other than `rules` is an error:
 
@@ -36,11 +43,7 @@ Without one, all rules run except the risky ones, which can change what code doe
 
 `--ecs-config` reads what `vendor/bin/ecs dump-config` writes, as blink does: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have, and options a rule does not take yet, are listed on stderr; such a rule runs with its default options. Only an indent of four spaces is supported.
 
-Some sniffs fix nothing. They run only when a config lists them, and `check` and `fix` print what they find and then exit with 1:
-
-```
-src/Foo.php:12: Comment refers to a TODO task "later" (PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\TodoSniff.TaskFound)
-```
+Some sniffs fix nothing. They run only when a config lists them and report what they find in ECS's errors table; the run then exits with 1.
 
 ## Speed
 

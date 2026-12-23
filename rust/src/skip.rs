@@ -349,7 +349,7 @@ pub fn find(paths: &[String], skip: &[String]) -> io::Result<(Vec<String>, usize
         }
     };
     for p in paths {
-        let meta = fs::metadata(p)?;
+        let meta = fs::metadata(p).map_err(|e| path_error("stat", p, e))?;
         if !meta.is_dir() {
             visit(p.clone());
             continue;
@@ -357,6 +357,22 @@ pub fn find(paths: &[String], skip: &[String]) -> io::Result<(Vec<String>, usize
         walk(&finder_base(p), &mut visit)?;
     }
     Ok((out, discovered))
+}
+
+/// Names the path as Go's os package does: "stat foo: no such file or directory".
+pub fn path_error(op: &str, path: &str, e: io::Error) -> io::Error {
+    let text = e.to_string();
+    let text = match text.find(" (os error ") {
+        Some(end) => {
+            let mut message = text[..end].to_string();
+            if let Some(first) = message.get_mut(..1) {
+                first.make_ascii_lowercase();
+            }
+            message
+        }
+        None => text,
+    };
+    io::Error::new(e.kind(), format!("{op} {path}: {text}"))
 }
 
 /// The prefix Symfony Finder puts before the paths below dir: dir with trailing

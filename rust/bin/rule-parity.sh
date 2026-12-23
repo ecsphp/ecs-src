@@ -30,7 +30,7 @@ trap 'rm -rf "$work"' EXIT
 sort -u "$root/blink/ecs-all-fixers.txt" "$root/blink/slevomat-fixable-sniffs.txt" > "$work/rules.txt"
 # a deprecated name blink runs counts as ported
 "$work/blink" list-checkers | sed -n 's/^[[:space:]]*-[[:space:]]*//p' | sort -u > "$work/go.txt"
-"$work/target/debug/ecs-rust" list-checkers | sort -u > "$work/rust.txt"
+"$work/target/debug/ecs-rust" list-checkers --all | sort -u > "$work/rust.txt"
 
 count() {
     grep -c "^$1" "${2:--}" || true

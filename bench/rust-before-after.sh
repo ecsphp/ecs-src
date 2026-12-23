@@ -61,8 +61,12 @@ for i in $(seq "$RUNS"); do
     run after "$i"
 done
 
-if ! cmp -s "$WORKDIR/before.out.1" "$WORKDIR/after.out.1"; then
-    diff "$WORKDIR/before.out.1" "$WORKDIR/after.out.1" | head -40 >&2
+# the footer holds the time and memory of the run
+for out in before after; do
+    grep -av '^ // [0-9]* files' "$WORKDIR/$out.out.1" > "$WORKDIR/$out.report" || true
+done
+if ! cmp -s "$WORKDIR/before.report" "$WORKDIR/after.report"; then
+    diff "$WORKDIR/before.report" "$WORKDIR/after.report" | head -40 >&2
     fail "outputs differ between before and after"
 fi
 
