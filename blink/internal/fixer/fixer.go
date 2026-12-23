@@ -46,6 +46,7 @@ var ecsSrcOnlyFixers = map[string]bool{
 	`Symplify\CodingStandard\Fixer\Commenting\RemoveParamDescriptionDuplicateNameFixer`:   true,
 	`Symplify\CodingStandard\Fixer\Commenting\RemoveParamNameReferenceFixer`:              true,
 	`Symplify\CodingStandard\Fixer\Commenting\SwitchedTypeAndNameFixer`:                   true,
+	`Symplify\CodingStandard\Fixer\Commenting\RemoveCodeCoverageIgnoreFixer`:              true,
 	`Symplify\CodingStandard\Fixer\Annotation\RemovePHPStormAnnotationFixer`:              true,
 	`Symplify\CodingStandard\Fixer\Annotation\RemovePropertyVariableNameDescriptionFixer`: true,
 	`Symplify\CodingStandard\Fixer\Annotation\RemoveMethodNameDuplicateDescriptionFixer`:  true,
