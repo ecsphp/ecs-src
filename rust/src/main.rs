@@ -7,6 +7,10 @@ use ecs_rust::report::{self, Progress};
 use ecs_rust::runner::{self, RunOptions};
 use ecs_rust::{config, ecs_config, lint, rules, skip};
 
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 const USAGE: &str = "ecs-rust - token-based PHP coding standard tool
 
 Usage:
@@ -184,7 +188,13 @@ fn run(mut args: Vec<String>) -> u8 {
 }
 
 /// Lists the rules as blink does; a kind lists only its rules, one name per line.
+/// A closed pipe ends the list without an error, as it ends blink.
 fn list_checkers(kind: Option<&str>) {
+    let mut out = BufWriter::new(io::stdout().lock());
+    let _ = write_checkers(&mut out, kind).and_then(|()| out.flush());
+}
+
+fn write_checkers(out: &mut impl Write, kind: Option<&str>) -> io::Result<()> {
     match kind {
         Some("--all") | Some("--report-only") | Some("--opposite") => {
             for f in rules::all() {
@@ -192,21 +202,22 @@ fn list_checkers(kind: Option<&str>) {
                     || (kind == Some("--report-only") && f.is_report_only())
                     || (kind == Some("--opposite") && f.is_opposite())
                 {
-                    println!("{}", f.name());
+                    writeln!(out, "{}", f.name())?;
                 }
             }
         }
         _ => {
-            println!("Registered checkers:");
+            writeln!(out, "Registered checkers:")?;
             for f in rules::all() {
-                println!("  - {}", f.name());
+                writeln!(out, "  - {}", f.name())?;
             }
-            println!("Deprecated names, run as their successor:");
+            writeln!(out, "Deprecated names, run as their successor:")?;
             for (name, _, _) in config::DEPRECATED {
-                println!("  - {name}");
+                writeln!(out, "  - {name}")?;
             }
         }
     }
+    Ok(())
 }
 
 /// Tells which rules of the config do not run as ECS runs them.

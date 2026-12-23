@@ -1,0 +1,90 @@
+# builds the ecs-rust binaries that the release bundles in bin/ as blink-<os>-<arch>, one native runner per platform
+name: ecs-rust binaries
+
+on:
+    pull_request:
+        paths:
+            - 'rust/**'
+            - '.github/workflows/ecs_rust_binaries.yaml'
+    workflow_call:
+
+jobs:
+    build:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    # static musl binaries run on any Linux, Alpine too, as the Go ones did
+                    -   name: linux-amd64
+                        os: ubuntu-latest
+                        target: x86_64-unknown-linux-musl
+                    -   name: linux-arm64
+                        os: ubuntu-24.04-arm
+                        target: aarch64-unknown-linux-musl
+                    -   name: darwin-amd64
+                        os: macos-latest
+                        target: x86_64-apple-darwin
+                        # built on an arm64 runner, so it is not run there
+                        cross: true
+                    -   name: darwin-arm64
+                        os: macos-latest
+                        target: aarch64-apple-darwin
+                    -   name: windows-amd64
+                        os: windows-latest
+                        target: x86_64-pc-windows-msvc
+                        suffix: .exe
+                    -   name: windows-arm64
+                        os: windows-11-arm
+                        target: aarch64-pc-windows-msvc
+                        suffix: .exe
+
+        runs-on: ${{ matrix.os }}
+        defaults:
+            run:
+                shell: bash
+
+        steps:
+            -   uses: actions/checkout@v4
+
+            # a binary built from the same sources is reused
+            -
+                id: cache
+                uses: actions/cache@v4
+                with:
+                    path: dist
+                    key: ecs-rust-${{ matrix.name }}-${{ hashFiles('rust/Cargo.toml', 'rust/Cargo.lock', 'rust/src/**') }}
+
+            -
+                if: steps.cache.outputs.cache-hit != 'true' && contains(matrix.target, 'musl')
+                run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+            -
+                if: steps.cache.outputs.cache-hit != 'true'
+                uses: dtolnay/rust-toolchain@stable
+                with:
+                    targets: ${{ matrix.target }}
+
+            -
+                if: steps.cache.outputs.cache-hit != 'true'
+                working-directory: rust
+                env:
+                    CARGO_PROFILE_RELEASE_STRIP: symbols
+                run: |
+                    cargo build --release --locked --target ${{ matrix.target }}
+                    mkdir -p ../dist
+                    cp target/${{ matrix.target }}/release/ecs-rust${{ matrix.suffix }} ../dist/blink-${{ matrix.name }}${{ matrix.suffix }}
+
+            # smoke test: the binary runs and fixes a file
+            -
+                if: ${{ !matrix.cross }}
+                run: |
+                    mkdir smoke
+                    printf '<?php\n$a = array(1,2);\n' > smoke/a.php
+                    dist/blink-${{ matrix.name }}${{ matrix.suffix }} list-checkers --all | grep 'ArraySyntaxFixer'
+                    dist/blink-${{ matrix.name }}${{ matrix.suffix }} --fix smoke
+                    grep -q '\[1, 2\]' smoke/a.php
+
+            -   uses: actions/upload-artifact@v4
+                with:
+                    name: ecs-rust-${{ matrix.name }}
+                    path: dist/blink-${{ matrix.name }}${{ matrix.suffix }}

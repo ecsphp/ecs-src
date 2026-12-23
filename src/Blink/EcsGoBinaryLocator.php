@@ -44,7 +44,7 @@ final readonly class EcsGoBinaryLocator
         }
 
         throw new EcsGoBinaryNotFoundException(sprintf(
-            'The blink binary for --blink was not found in "%s" env or on PATH. Build it with "go build" in the blink/ directory and point "%s" to it.',
+            'The blink binary for --blink was not found in "%s" env or on PATH. Build it with "cargo build --release" in the rust/ directory and point "%s" to rust/target/release/ecs-rust.',
             self::ENV_OVERRIDE,
             self::ENV_OVERRIDE,
         ));
