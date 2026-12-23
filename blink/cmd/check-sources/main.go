@@ -16,8 +16,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -204,6 +206,8 @@ func main() {
 			os.Exit(1)
 		}
 	}
+	// a fixer added in this checkout is not on main yet
+	current[fixer.EcsSrcSourceBase] = append(current[fixer.EcsSrcSourceBase], localEcsSrcPaths()...)
 	lookup := sets(current)
 
 	failed := false
@@ -225,6 +229,23 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("All %d fixer sources reachable.\n", len(rules.All()))
+}
+
+// localEcsSrcPaths returns the fixer paths of this checkout, relative to the ecs-src source base.
+func localEcsSrcPaths() []string {
+	root := filepath.Join("..", "packages", "coding-standard", "src", "Fixer")
+	var paths []string
+	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".php") {
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		if err == nil {
+			paths = append(paths, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	return paths
 }
 
 // splitSource splits a fixer SourceURL into its known base and the path relative

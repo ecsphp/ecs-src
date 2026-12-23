@@ -415,6 +415,7 @@ mod psr2_switch_declaration;
 mod psr_autoloading;
 mod random_api_migration;
 mod regular_callable_call;
+mod remove_code_coverage_ignore;
 mod remove_dead_param;
 mod remove_dead_var_this;
 mod remove_event_subscriber_description;
@@ -1082,6 +1083,7 @@ pub use psr12_control_structure_spacing_sniff::Psr12ControlStructureSpacingSniff
 pub use psr12_operator_spacing_sniff::Psr12OperatorSpacingSniff;
 pub use random_api_migration::RandomApiMigration;
 pub use regular_callable_call::RegularCallableCall;
+pub use remove_code_coverage_ignore::RemoveCodeCoverageIgnore;
 pub use remove_dead_param::RemoveDeadParam;
 pub use remove_dead_var_this::RemoveDeadVarThis;
 pub use remove_event_subscriber_description::RemoveEventSubscriberDescription;
@@ -1752,6 +1754,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PsrAutoloading),
         Box::new(RandomApiMigration),
         Box::new(RegularCallableCall),
+        Box::new(RemoveCodeCoverageIgnore),
         Box::new(RemoveDeadParam),
         Box::new(RemoveDeadVarThis),
         Box::new(RemoveEventSubscriberDescription),

@@ -253,6 +253,7 @@ func ConstructFixers() []fixer.Fixer {
 		RemoveParamNameReference{},
 		SwitchedTypeAndName{},
 		RemovePHPStormAnnotation{},
+		RemoveCodeCoverageIgnore{},
 		RemoveEventSubscriberDescription{},
 		RemoveMethodNameDuplicateDescription{},
 		RemovePropertyVariableNameDescription{},
