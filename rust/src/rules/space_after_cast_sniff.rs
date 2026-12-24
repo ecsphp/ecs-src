@@ -78,7 +78,7 @@ pub(super) fn put_space_after(
         if spacing == 0 {
             return false;
         }
-        s.insert_at(next, Token::new(Kind::Whitespace, &b" ".repeat(spacing)));
+        s.insert_at(next, Token::new(Kind::Whitespace, b" ".repeat(spacing)));
         return true;
     }
     if !has_newline && width(s, i + 1) == spacing {

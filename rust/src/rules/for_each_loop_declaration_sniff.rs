@@ -162,13 +162,11 @@ impl ForEachLoopDeclarationSniff {
             return;
         };
         let pad = |n: usize| b" ".repeat(n);
-        match required_spaces(f, open + 1, self.required_spaces_after_open) {
-            Some(n) => f.add(open, &pad(n)),
-            None => {}
+        if let Some(n) = required_spaces(f, open + 1, self.required_spaces_after_open) {
+            f.add(open, &pad(n));
         }
-        match required_spaces(f, close - 1, self.required_spaces_before_close) {
-            Some(n) => f.add_before(close, &pad(n)),
-            None => {}
+        if let Some(n) = required_spaces(f, close - 1, self.required_spaces_before_close) {
+            f.add_before(close, &pad(n));
         }
         let Some(word) = f.next(open, |j| f.is_keyword(j, b"as")) else {
             return;

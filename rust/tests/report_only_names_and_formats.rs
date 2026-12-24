@@ -59,7 +59,7 @@ $a = 'a' . "b";
 $a = '?' . '>';
 "#;
     let want = &[(2, "Found"), (3, "Found")];
-    assert_finds(UnnecessaryStringConcatSniff, src, want);
+    assert_finds(UnnecessaryStringConcatSniff::default(), src, want);
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn long_lines() {
         "aaa ".repeat(30)
     );
     let want = &[(2, "MaxExceeded"), (4, "MaxExceeded")];
-    assert_finds(LineLengthSniff, &src, want);
+    assert_finds(LineLengthSniff::default(), &src, want);
 }
 
 #[test]
@@ -179,7 +179,7 @@ function sizeof() {}
         (3, "FoundWithAlternative"),
         (5, "FoundWithAlternative"),
     ];
-    assert_finds(ForbiddenFunctionsSniff, src, want);
+    assert_finds(ForbiddenFunctionsSniff::default(), src, want);
 }
 
 #[test]
@@ -190,7 +190,7 @@ $a->utf8_encode($a);
 \strftime($a);
 ";
     let want = &[(2, "Deprecated"), (4, "Deprecated")];
-    assert_finds(DeprecatedFunctionsSniff, src, want);
+    assert_finds(DeprecatedFunctionsSniff::default(), src, want);
 }
 
 #[test]
@@ -331,7 +331,7 @@ $a
   = 1;
 ";
     let want = &[(2, "EqualSignLine"), (7, "Indent")];
-    assert_finds(MultiLineAssignmentSniff, src, want);
+    assert_finds(MultiLineAssignmentSniff::default(), src, want);
 }
 
 #[test]
@@ -381,7 +381,7 @@ fn deep_names_in_grouped_imports() {
 use A\{B\C, D\E\F, G};
 ";
     let want = &[(2, "TooDeep")];
-    assert_finds(CompoundNamespaceDepthSniff, src, want);
+    assert_finds(CompoundNamespaceDepthSniff::default(), src, want);
 }
 
 #[test]
