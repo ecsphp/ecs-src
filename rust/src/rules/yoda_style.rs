@@ -350,8 +350,11 @@ fn is_variable(s: &Stream, (start, end): Side, strict: bool) -> bool {
     while i <= end {
         let kind = s.kind(i);
         if is_one_token(i) {
+            // "class" of "$a->b::class" is no name for PHP-CS-Fixer
+            let is_class_constant = s.at(i).value.eq_ignore_ascii_case(b"class")
+                && s.is_punct(s.prev_meaningful(i), b"::");
             return kind
-                == if is_member {
+                == if is_member && !is_class_constant {
                     Kind::Ident
                 } else {
                     Kind::Variable

@@ -92,8 +92,28 @@ func TestRunFixSkipsUnparseableResult(t *testing.T) {
 	}
 }
 
-// A file that did not parse before fixing is not blamed on the fixers.
-func TestRunFixWritesWhenOriginalUnparseable(t *testing.T) {
+// A file that parses but does not compile, like a closure in an attribute
+// before PHP 8.5, is fixed as usual.
+func TestRunFixFixesCompileErrorOriginal(t *testing.T) {
+	php := requirePHP(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "sample.php")
+	writeFile(t, path, "<?php\n\n#[A(static function () {})]\nclass B {}\n\n$a = 2;\n")
+
+	cfg := config.Configure().WithPaths(dir).WithRules(breakingFixer{})
+	cfg.PHPBinary = php
+
+	if _, err := Run(context.Background(), cfg, true, nil); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "<?php\n\n#[A(static function () {})]\nclass B {}\n\n$a = 3;\n" {
+		t.Fatalf("compile error file must be fixed, got %q", b)
+	}
+}
+
+// PHP-CS-Fixer cannot tokenize a file that does not parse, so like ECS only
+// the sniffs fix it, and no error is reported.
+func TestRunFixLeavesUnparseableOriginal(t *testing.T) {
 	php := requirePHP(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "sample.php")
@@ -106,8 +126,13 @@ func TestRunFixWritesWhenOriginalUnparseable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(results) != 1 || !results[0].Changed() || len(results[0].Errors) != 0 {
-		t.Fatalf("want the fix applied without errors, got %+v", results)
+	for _, res := range results {
+		if res.Changed() || len(res.Errors) != 0 {
+			t.Fatalf("want the file left unchanged without errors, got %+v", res)
+		}
+	}
+	if b, _ := os.ReadFile(path); string(b) != "<?php\n\n$a = 1 +;\n" {
+		t.Fatalf("unparseable file must stay, got %q", b)
 	}
 }
 

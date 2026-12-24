@@ -43,7 +43,8 @@ impl Fixer for ArrayOpenerAndCloserNewline {
                 true => start + 1,
                 false => end - 1,
             };
-            if at >= s.len() || has_line_feed(s, at) {
+            // the heredoc end of PHP has no line feed, the one before it is its text's
+            if at >= s.len() || has_line_feed(s, at) && (is_opener || !s.at(at).ends_heredoc()) {
                 continue;
             }
             changed |= ensure_whitespace(s, at, usize::from(!is_opener), b"\n");

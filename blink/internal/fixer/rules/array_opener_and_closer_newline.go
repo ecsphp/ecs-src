@@ -47,7 +47,8 @@ func (ArrayOpenerAndCloserNewline) Fix(s *tokens.Stream) bool {
 		if b.isOpener {
 			at, offset = start+1, 0
 		}
-		if at >= s.Len() || hasLineFeed(s, at) {
+		// the heredoc end of PHP has no line feed, the one before it is its text's
+		if at >= s.Len() || hasLineFeed(s, at) && (b.isOpener || !s.At(at).EndsHeredoc()) {
 			continue
 		}
 		if ensureWhitespace(s, at, offset, "\n") {

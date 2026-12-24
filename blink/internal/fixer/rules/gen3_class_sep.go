@@ -113,8 +113,11 @@ func (f ClassAttributesSeparation) Fix(s *tokens.Stream) bool {
 		if kind, _ := classifyBrace(s, i); kind != braceClassLike {
 			continue
 		}
+		// PHP-CS-Fixer takes the first "{" after "class" for the body, which is
+		// in the arguments of "new class(...)" when they have one
+		misread := hasBraceInClassArguments(s, i)
 		starts := classMemberStarts(s, i)
-		if len(starts) > 0 && f.fixLastMemberGap(s, starts[len(starts)-1]) {
+		if len(starts) > 0 && !misread && f.fixLastMemberGap(s, starts[len(starts)-1]) {
 			changed = true
 		}
 		// last member first, as PHP-CS-Fixer does: a newline inserted above a
@@ -125,6 +128,9 @@ func (f ClassAttributesSeparation) Fix(s *tokens.Stream) bool {
 				changed = true
 			}
 			if k > 0 && f.fixMemberGap(s, starts[k-1], start) {
+				changed = true
+			}
+			if k == 0 && misread && f.fixGapAfterMisreadOpen(s, i, start) {
 				changed = true
 			}
 		}
@@ -160,6 +166,7 @@ func (f ClassAttributesSeparation) fixMemberGap(s *tokens.Stream, prevStart, nex
 	if prevEnd < 0 || prevEnd >= nextStart {
 		return false
 	}
+	prevEnd = withTrailingComment(s, prevStart, prevEnd)
 	nextType := classSepMemberType(s, nextStart)
 	if nextType == sepUnknown {
 		return false
@@ -254,26 +261,7 @@ func (f ClassAttributesSeparation) fixLastMemberGap(s *tokens.Stream, m int) boo
 		}
 	}
 
-	singleLine := true
-	for x := m + 1; x < end; x++ {
-		if hasNewline(s.At(x).Value) {
-			singleLine = false
-			break
-		}
-	}
-	if singleLine {
-		// trailing same-line comments belong to the member
-		for end+1 < s.Len() {
-			t := s.At(end + 1)
-			if t.Kind != token.Whitespace && t.Kind != token.Comment || hasNewline(t.Value) {
-				break
-			}
-			end++
-		}
-		if s.At(end).Kind == token.Whitespace {
-			end--
-		}
-	}
+	end = withTrailingComment(s, m, end)
 
 	// a class on one line is left alone: upstream also breaks its first member's
 	// line there, which this fixer does not do
@@ -282,6 +270,76 @@ func (f ClassAttributesSeparation) fixLastMemberGap(s *tokens.Stream, m int) boo
 		return false
 	}
 	return setNewlineCount(s, ws, 1)
+}
+
+// withTrailingComment returns the end of the member at m that ends at end: a
+// member on one line takes the comments after it on that line.
+func withTrailingComment(s *tokens.Stream, m, end int) int {
+	for x := m + 1; x < end; x++ {
+		if hasNewline(s.At(x).Value) {
+			return end
+		}
+	}
+	for end+1 < s.Len() {
+		t := s.At(end + 1)
+		if t.Kind != token.Whitespace && t.Kind != token.Comment || hasNewline(t.Value) {
+			break
+		}
+		end++
+	}
+	if s.At(end).Kind == token.Whitespace {
+		end--
+	}
+	return end
+}
+
+// hasBraceInClassArguments reports a "{" in the arguments of the "new class"
+// whose body opens at brace.
+func hasBraceInClassArguments(s *tokens.Stream, brace int) bool {
+	for j := brace - 1; j >= 0; j-- {
+		t := s.At(j)
+		switch {
+		case t.Kind == token.Punct && t.Value == ")":
+			open := s.MatchBackward(j)
+			if open < 0 {
+				return false
+			}
+			for k := open + 1; k < j; k++ {
+				if isPunctVal(s, k, "{") {
+					return true
+				}
+			}
+			j = open
+		case t.Kind == token.Punct && (t.Value == ";" || t.Value == "{" || t.Value == "}"):
+			return false
+		case t.Kind == token.Keyword && strings.EqualFold(t.Value, "class"):
+			return false
+		}
+	}
+	return false
+}
+
+// fixGapAfterMisreadOpen gives the first member of a body that PHP-CS-Fixer
+// does not see open the gap it puts between two members.
+func (f ClassAttributesSeparation) fixGapAfterMisreadOpen(s *tokens.Stream, open, start int) bool {
+	spacing, ok := f.classSepSpacingFor(classSepMemberType(s, start))
+	if !ok {
+		return false
+	}
+	req := 0
+	switch {
+	case hasDocOrAttrAbove(s, start), spacing == "one":
+		req = 2
+	case spacing == "only_if_meta":
+		req = 1
+	default:
+		return false
+	}
+	ws := open + 1
+	if ws >= start || s.At(ws).Kind != token.Whitespace || !hasNewline(s.At(ws).Value) {
+		return false
+	}
+	return setNewlineCount(s, ws, req)
 }
 
 // hasPromotedProperty reports whether the method at m is a "__construct" whose

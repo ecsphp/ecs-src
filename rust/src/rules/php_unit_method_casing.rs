@@ -61,7 +61,6 @@ fn rename_tests(s: &mut Stream, open: usize, close: usize, case: fn(&[u8]) -> Ve
         .filter(|&(method, name)| is_test(s, method, name))
         .collect();
     let mut changed = false;
-    let mut kept = Vec::new();
     for &(_, name) in tests.iter().rev() {
         let old = s.at(name).value.to_vec();
         let new = case(&old);
@@ -69,8 +68,7 @@ fn rename_tests(s: &mut Stream, open: usize, close: usize, case: fn(&[u8]) -> Ve
             continue;
         }
         let lower = new.to_ascii_lowercase();
-        if names.contains(&lower) || is_used(s, &old) {
-            kept.push(old);
+        if names.contains(&lower) {
             continue;
         }
         names.push(lower);
@@ -81,7 +79,7 @@ fn rename_tests(s: &mut Stream, open: usize, close: usize, case: fn(&[u8]) -> Ve
         if let Some(doc) =
             doc_comment_place(s, method).filter(|&doc| s.kind(doc) == Kind::DocComment)
         {
-            let v = rename_depends(&s.at(doc).value, &kept, case);
+            let v = rename_depends(&s.at(doc).value, case);
             if v != s.at(doc).value {
                 s.set_value(doc, v);
                 changed = true;
@@ -117,19 +115,6 @@ fn is_test(s: &Stream, method: usize, name: usize) -> bool {
 
 /// Something else than a declaration names the method: a call, or an
 /// attribute like "#[Depends('test_a')]".
-fn is_used(s: &Stream, name: &[u8]) -> bool {
-    s.tokens().iter().enumerate().any(|(i, t)| match t.kind {
-        Kind::Ident => {
-            t.value.eq_ignore_ascii_case(name) && !s.is_keyword(s.prev_meaningful(i), b"function")
-        }
-        Kind::String => {
-            let v = t.value.as_slice();
-            v.len() == name.len() + 2 && v[1..=name.len()].eq_ignore_ascii_case(name)
-        }
-        _ => false,
-    })
-}
-
 fn camel_case(name: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(name.len());
     for (i, &c) in name.iter().enumerate() {
@@ -146,8 +131,8 @@ fn camel_case(name: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Renames the first "@depends test_a" of each line, unless test_a is kept.
-fn rename_depends(doc: &[u8], kept: &[Vec<u8>], case: fn(&[u8]) -> Vec<u8>) -> Vec<u8> {
+/// Renames the first "@depends test_a" of each line.
+fn rename_depends(doc: &[u8], case: fn(&[u8]) -> Vec<u8>) -> Vec<u8> {
     const TAG: &[u8] = b"@depends";
     let lines: Vec<Vec<u8>> = doc
         .split(|&c| c == b'\n')
@@ -162,9 +147,6 @@ fn rename_depends(doc: &[u8], kept: &[Vec<u8>], case: fn(&[u8]) -> Vec<u8>) -> V
             };
             let start = count(at + TAG.len(), true);
             let end = count(start, false);
-            if kept.iter().any(|name| *name == line[start..end]) {
-                return line.to_vec();
-            }
             [&line[..start], &case(&line[start..end]), &line[end..]].concat()
         })
         .collect();

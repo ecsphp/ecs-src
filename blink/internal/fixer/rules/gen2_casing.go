@@ -7,29 +7,20 @@ import (
 	"github.com/ecsphp/ecs-src/blink/internal/tokens"
 )
 
-// builtinClassNames maps the lowercased name of a well-known internal PHP class
+// builtinClassNames maps the lowercased name of a well-known internal PHP class,
+// no interface, as PHP-CS-Fixer takes get_declared_classes(),
 // to its canonical casing. Only reserved/built-in names appear here: a user
 // class cannot be declared with any of these names, so a fully-qualified
 // reference to one is unambiguous.
 var builtinClassNames = map[string]string{
 	// core
-	"stdclass":          "stdClass",
-	"closure":           "Closure",
-	"generator":         "Generator",
-	"fiber":             "Fiber",
-	"weakmap":           "WeakMap",
-	"weakreference":     "WeakReference",
-	"stringable":        "Stringable",
-	"throwable":         "Throwable",
-	"traversable":       "Traversable",
-	"iterator":          "Iterator",
-	"iteratoraggregate": "IteratorAggregate",
-	"arrayaccess":       "ArrayAccess",
-	"countable":         "Countable",
-	"jsonserializable":  "JsonSerializable",
-	"unitenum":          "UnitEnum",
-	"backedenum":        "BackedEnum",
-	"attribute":         "Attribute",
+	"stdclass":      "stdClass",
+	"closure":       "Closure",
+	"generator":     "Generator",
+	"fiber":         "Fiber",
+	"weakmap":       "WeakMap",
+	"weakreference": "WeakReference",
+	"attribute":     "Attribute",
 	// exceptions / errors
 	"exception":                "Exception",
 	"errorexception":           "ErrorException",
@@ -72,7 +63,6 @@ var builtinClassNames = map[string]string{
 	// date / time
 	"datetime":          "DateTime",
 	"datetimeimmutable": "DateTimeImmutable",
-	"datetimeinterface": "DateTimeInterface",
 	"dateinterval":      "DateInterval",
 	"dateperiod":        "DatePeriod",
 	"datetimezone":      "DateTimeZone",

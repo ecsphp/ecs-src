@@ -113,8 +113,6 @@ var phpdocScalarMap = map[string]string{
 	"never-return": "never", "never-returns": "never", "no-return": "never",
 }
 
-var phpdocTypeTagRe = regexp.MustCompile(`(?i)^(@(?:param|return|var|throws|property|property-read|property-write|method)\s+)(\S+)(.*)$`)
-
 // PHP-CS-Fixer: https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/Phpdoc/PhpdocScalarFixer.php
 //
 // PhpdocScalar normalizes scalar type aliases in phpdoc tags (integer -> int,
