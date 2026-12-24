@@ -172,12 +172,7 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             continue;
         }
         let fixer = match configured {
-            Some(make) => {
-                if !options.is_empty() {
-                    config_ignored.push(class.clone());
-                }
-                make()
-            }
+            Some(make) => make(options),
             None => {
                 let configured = (!options.is_empty()).then(|| all[index].with_config(options));
                 if configured.as_ref().is_some_and(Option::is_none) {
