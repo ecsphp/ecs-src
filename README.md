@@ -38,3 +38,12 @@ Rules blink (Go) and ecs-rust run natively, per source. Regenerate with `rust/bi
 | slevomat | 132 | 132 | 100% | 132 | 100% |
 | **total** | **651** | **651** | **100%** | **651** | **100%** |
 <!-- parity-counts:end -->
+
+Fixed output compared with the PHP engine, on real projects: the number of files where the result differs. Measured with [`blink/parity/run.sh`](blink/parity) at `476565ae` (2026-12-24); the limit is what CI allows.
+
+| corpus | files | blink differs | ecs-rust differs | limit |
+|---|---:|---:|---:|---:|
+| laravel/framework | 3,153 | 4 | 5 | 2 |
+| mautic/mautic | 4,510 | 0 | 0 | 1 |
+| rectorphp/rector-src | 1,526 | 0 | 0 | 0 |
+| symfony/symfony | 13,643 | 17 | 17 | 50 |
