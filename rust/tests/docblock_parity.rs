@@ -347,3 +347,44 @@ class A
 "#
     );
 }
+
+#[test]
+fn a_fixer_runs_each_time_the_config_lists_it() {
+    assert_eq!(
+        fix(
+            &[
+                (r"Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer", r#"{}"#),
+                (r"Symplify\CodingStandard\Fixer\Commenting\SingleLineInlineVarDocBlockFixer", r#"{}"#),
+                (r"Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer", r#"{}"#)
+            ],
+            r#"<?php
+
+class A
+{
+    public function x($context)
+    {
+        /**
+         * @var callable|null
+         */
+        $callback = $context['callback'] ?? null;
+
+        return $callback;
+    }
+}
+"#,
+        ),
+        r#"<?php
+
+class A
+{
+    public function x($context)
+    {
+        /** @var callable|null $callback */
+        $callback = $context['callback'] ?? null;
+
+        return $callback;
+    }
+}
+"#
+    );
+}

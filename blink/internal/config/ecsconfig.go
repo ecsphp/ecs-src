@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/ecsphp/ecs-src/blink/internal/fixer"
 	"github.com/ecsphp/ecs-src/blink/internal/fixer/rules"
@@ -188,8 +189,9 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 	seen := map[string]bool{}
 	// configured classes per resolved fixer, in config order
 	classesByFixer := map[string][]string{}
-	// where each fixer first shows up in the config
-	place := map[string]int{}
+	// where the config lists each fixer, by its key
+	places := map[string][]int{}
+	ruleOf := map[string]int{}
 	for index, rule := range f.Rules {
 		if skippedClasses[rule.Class] {
 			continue
@@ -199,9 +201,6 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 		if !ok {
 			resolution.Unsupported = append(resolution.Unsupported, rule.Class)
 			continue
-		}
-		if _, ok := place[resolved.Name()]; !ok {
-			place[resolved.Name()] = index
 		}
 		if !slices.Contains(classesByFixer[resolved.Name()], rule.Class) {
 			classesByFixer[resolved.Name()] = append(classesByFixer[resolved.Name()], rule.Class)
@@ -231,8 +230,10 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 		if !seen[key] {
 			seen[key] = true
 			resolution.Mapped++
+			ruleOf[key] = len(config.Rules)
 			config.Rules = append(config.Rules, resolved)
 		}
+		places[key] = append(places[key], index)
 	}
 
 	// a fixer is skipped on a path only when every class configured for it is
@@ -256,9 +257,24 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 		config.PerPathRuleSkips[name] = groups
 	}
 
+	// ECS runs a fixer each time its config lists it
+	var runs []fixer.Fixer
+	var runPlaces, runIDs []int
+	for key, at := range places {
+		rule := config.Rules[ruleOf[key]]
+		_, reports := rule.(fixer.ErrorReporter)
+		if reports || !strings.HasSuffix(rule.Name(), "Fixer") {
+			at = at[:1]
+		}
+		for _, place := range at {
+			runs = append(runs, rule)
+			runPlaces = append(runPlaces, place)
+			runIDs = append(runIDs, ruleOf[key])
+		}
+	}
 	// by priority as the standalone path; ECS dumps its fixers in the order it
 	// runs them, so fixers of one priority keep their place in the config
-	rules.ConfigOrder(config.Rules, place)
+	config.Rules = rules.ConfigOrder(runs, runPlaces, runIDs)
 
 	sort.Strings(resolution.Unsupported)
 	sort.Strings(resolution.ConfigIgnored)

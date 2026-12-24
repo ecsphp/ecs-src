@@ -322,3 +322,40 @@ class A
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestDocblockParityAFixerRunsEachTimeTheConfigListsIt(t *testing.T) {
+	got := fixWithECSRules(t, []configuredRule{
+		{`Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer`, `{}`},
+		{`Symplify\CodingStandard\Fixer\Commenting\SingleLineInlineVarDocBlockFixer`, `{}`},
+		{`Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer`, `{}`},
+	}, `<?php
+
+class A
+{
+    public function x($context)
+    {
+        /**
+         * @var callable|null
+         */
+        $callback = $context['callback'] ?? null;
+
+        return $callback;
+    }
+}
+`)
+	if want := `<?php
+
+class A
+{
+    public function x($context)
+    {
+        /** @var callable|null $callback */
+        $callback = $context['callback'] ?? null;
+
+        return $callback;
+    }
+}
+`; got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

@@ -2,6 +2,7 @@
 //! skips, read as blink reads it with --ecs-config.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::config::DEPRECATED;
 use crate::fixer::Fixer;
@@ -169,6 +170,7 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             if !entry.classes.contains(class) {
                 entry.classes.push(class.clone());
             }
+            entry.places.push(place_in_config);
             continue;
         }
         let fixer = match configured {
@@ -195,44 +197,63 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             key,
             fixer,
             name,
-            place_in_config,
+            places: vec![place_in_config],
             classes: vec![class.clone()],
         });
     }
 
+    let mut runs: Vec<(usize, Arc<dyn Fixer>)> = Vec::new();
+    for Resolved {
+        fixer,
+        name,
+        places,
+        classes,
+        ..
+    } in resolved
+    {
+        // skipped on a path only when every class configured for it is
+        let groups: Option<Vec<PathMatcher>> = classes
+            .iter()
+            .map(|class| {
+                let (_, patterns) = class_skips.iter().find(|(c, _)| c == class)?;
+                Some(PathMatcher::new(patterns))
+            })
+            .collect();
+        let fixer: Arc<dyn Fixer> = match groups {
+            Some(groups) => Arc::new(SkippedOn { fixer, groups }),
+            None => Arc::from(fixer),
+        };
+        // ECS runs a fixer each time its config lists it
+        let repeats = if is_sniff(name) || fixer.is_report_only() {
+            &places[..1]
+        } else {
+            &places[..]
+        };
+        for &place in repeats {
+            runs.push((place, Arc::clone(&fixer)));
+        }
+    }
     // by priority as in rules::all(); ECS dumps its fixers in the order it runs
     // them, so fixers of one priority keep their place in the config
-    resolved.sort_by_key(|r| {
-        let is_native = r.name.starts_with(r"PhpCsFixer\");
-        let is_sniff = !r.name.ends_with("Fixer");
-        let tie = if is_sniff {
-            (r.name, 0)
+    runs.sort_by_key(|(place, fixer)| {
+        let name = fixer.name();
+        let is_native = name.starts_with(r"PhpCsFixer\");
+        let tie = if is_sniff(name) {
+            (name, 0)
         } else {
-            ("", r.place_in_config)
+            ("", *place)
         };
         (
-            std::cmp::Reverse(r.fixer.priority()),
+            std::cmp::Reverse(fixer.priority()),
             is_native,
-            !is_sniff,
+            !is_sniff(name),
             tie,
         )
     });
-    let fixers = resolved
+    runs.dedup_by(|a, b| Arc::ptr_eq(&a.1, &b.1));
+    let fixers = runs
         .into_iter()
-        .map(|Resolved { fixer, classes, .. }| {
-            // skipped on a path only when every class configured for it is
-            let groups: Option<Vec<PathMatcher>> = classes
-                .iter()
-                .map(|class| {
-                    let (_, patterns) = class_skips.iter().find(|(c, _)| c == class)?;
-                    Some(PathMatcher::new(patterns))
-                })
-                .collect();
-            match groups {
-                Some(groups) => Box::new(SkippedOn { fixer, groups }) as Box<dyn Fixer>,
-                None => fixer,
-            }
-        })
+        .map(|(_, fixer)| Box::new(fixer) as Box<dyn Fixer>)
         .collect();
 
     unsupported.sort();
@@ -255,8 +276,59 @@ struct Resolved {
     key: String,
     fixer: Box<dyn Fixer>,
     name: &'static str,
-    place_in_config: usize,
+    /// Where the config lists it, first to last.
+    places: Vec<usize>,
     classes: Vec<String>,
+}
+
+fn is_sniff(name: &str) -> bool {
+    !name.ends_with("Fixer")
+}
+
+impl Fixer for Arc<dyn Fixer> {
+    fn name(&self) -> &'static str {
+        (**self).name()
+    }
+
+    fn source_url(&self) -> String {
+        (**self).source_url()
+    }
+
+    fn priority(&self) -> i32 {
+        (**self).priority()
+    }
+
+    fn is_risky(&self) -> bool {
+        (**self).is_risky()
+    }
+
+    fn is_opposite(&self) -> bool {
+        (**self).is_opposite()
+    }
+
+    fn is_report_only(&self) -> bool {
+        (**self).is_report_only()
+    }
+
+    fn reports_on(&self, path: &Path) -> bool {
+        (**self).reports_on(path)
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        (**self).with_config(options)
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        (**self).errors(f, path)
+    }
+
+    fn is_candidate(&self, s: &Stream) -> bool {
+        (**self).is_candidate(s)
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        (**self).fix(s)
+    }
 }
 
 /// A rule that does nothing on the paths its classes are skipped on.
