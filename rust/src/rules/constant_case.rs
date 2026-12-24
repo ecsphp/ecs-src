@@ -1,9 +1,10 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Lowercases (or with `upper`, uppercases) true, false and null.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub struct ConstantCase {
     pub upper: bool,
 }
@@ -19,6 +20,14 @@ impl Fixer for ConstantCase {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(case) = options.get("case").and_then(Value::as_str) {
+            f.upper = case == "upper";
+        }
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

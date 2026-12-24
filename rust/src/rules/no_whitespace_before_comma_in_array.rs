@@ -1,9 +1,14 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Removes single-line whitespace before a comma of an array: "[1 , 2]" -> "[1, 2]".
-pub struct NoWhitespaceBeforeCommaInArray;
+#[derive(Clone, Copy, Default)]
+pub struct NoWhitespaceBeforeCommaInArray {
+    /// Also after the end of a heredoc.
+    pub after_heredoc: bool,
+}
 
 impl Fixer for NoWhitespaceBeforeCommaInArray {
     fn name(&self) -> &'static str {
@@ -16,6 +21,14 @@ impl Fixer for NoWhitespaceBeforeCommaInArray {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("after_heredoc").and_then(Value::as_bool) {
+            f.after_heredoc = v;
+        }
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -50,7 +63,7 @@ impl Fixer for NoWhitespaceBeforeCommaInArray {
                 }
                 b"," if top == Scope::Array && i > 0 && s.is_inline_space(i - 1) => {
                     // PHP before 7.3 needs the line break after a heredoc
-                    if i < 2 || !s.at(i - 2).ends_heredoc() {
+                    if self.after_heredoc || i < 2 || !s.at(i - 2).ends_heredoc() {
                         spaces.push(i - 1);
                     }
                 }
