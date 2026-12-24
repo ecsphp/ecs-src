@@ -5,7 +5,9 @@
 # blink output differs from ECS, grouped by the ECS checker that caused it.
 #
 # Usage:
-#   blink/parity/run.sh <corpus.json> [--workdir DIR] [--keep]
+#   blink/parity/run.sh <corpus.json> [--workdir DIR] [--keep] [--rust]
+#
+# --rust runs ecs-rust (built from rust/) in place of the Go blink binary.
 #
 # A corpus.json describes one codebase:
 #   {
@@ -31,17 +33,24 @@ log() { printf '==> [%4ds] %s\n' "$(( $(date +%s) - START ))" "$*" >&2; }
 CORPUS=""
 WORKDIR=""
 KEEP=0
+RUST=0
+engine=blink
 while [ $# -gt 0 ]; do
     case "$1" in
         --workdir) WORKDIR="$2"; shift 2 ;;
         --keep) KEEP=1; shift ;;
+        --rust) RUST=1; engine=ecs-rust; shift ;;
         -*) fail "unknown flag $1" ;;
         *) CORPUS="$1"; shift ;;
     esac
 done
 [ -n "$CORPUS" ] && [ -f "$CORPUS" ] || fail "corpus json not found: $CORPUS"
 command -v jq >/dev/null || fail "jq is required"
-command -v go >/dev/null || fail "go is required"
+if [ "$RUST" -eq 1 ]; then
+    command -v cargo >/dev/null || fail "cargo is required"
+else
+    command -v go >/dev/null || fail "go is required"
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 [ -x "$REPO_ROOT/bin/ecs" ] || fail "bin/ecs not found at $REPO_ROOT"
@@ -59,10 +68,16 @@ if [ -z "$WORKDIR" ]; then
 fi
 mkdir -p "$WORKDIR"
 
-# 1. build blink from this checkout
-log "building blink from $REPO_ROOT/blink"
+# 1. build blink (or ecs-rust) from this checkout
 blink_bin="$WORKDIR/blink"
-( cd "$REPO_ROOT/blink" && go build -o "$blink_bin" . ) || fail "blink build failed"
+if [ "$RUST" -eq 1 ]; then
+    log "building ecs-rust from $REPO_ROOT/rust"
+    ( cd "$REPO_ROOT/rust" && cargo build --release --locked -q ) || fail "ecs-rust build failed"
+    cp "$REPO_ROOT/rust/target/release/ecs-rust" "$blink_bin"
+else
+    log "building blink from $REPO_ROOT/blink"
+    ( cd "$REPO_ROOT/blink" && go build -o "$blink_bin" . ) || fail "blink build failed"
+fi
 
 # 2. the shared ECS config: the corpus paths, skips and prepared sets
 ecs_php="$WORKDIR/ecs.php"

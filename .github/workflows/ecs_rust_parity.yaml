@@ -1,0 +1,51 @@
+name: ECS Rust Parity
+
+# Runs ecs-rust (--blink) and the PHP ECS engine over the same real-world
+# corpora and fails when ecs-rust's output diverges beyond each corpus's
+# threshold in blink/parity/corpora/, the same limits Go blink is held to.
+
+on:
+    pull_request:
+        paths:
+            - 'rust/**'
+            - 'src/**'
+            - 'config/**'
+            - 'blink/parity/**'
+            - '.github/workflows/ecs_rust_parity.yaml'
+    workflow_dispatch: null
+
+jobs:
+    parity:
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                corpus:
+                    - laravel
+                    - mautic
+                    - rector-src
+                    - symfony
+        name: "ecs-rust parity: ${{ matrix.corpus }}"
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: actions/cache@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      rust/target
+                  key: ecs-rust-parity-${{ hashFiles('rust/Cargo.lock', 'rust/src/**') }}
+                  restore-keys: ecs-rust-parity-
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.4"
+                  coverage: none
+
+            - uses: "ramsey/composer-install@v4"
+
+            - name: "ecs-rust parity ${{ matrix.corpus }}"
+              run: blink/parity/run.sh "blink/parity/corpora/${{ matrix.corpus }}.json" --rust
