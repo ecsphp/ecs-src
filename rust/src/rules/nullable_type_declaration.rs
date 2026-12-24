@@ -1,10 +1,15 @@
 use crate::class_like::{MemberKind, members};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
-/// Writes a nullable type with a question mark: "int|null" -> "?int".
-pub struct NullableTypeDeclaration;
+/// Writes a nullable type with a question mark: "int|null" -> "?int", or with
+/// the syntax "union" as a union: "?int" -> "null|int".
+#[derive(Clone, Copy, Default)]
+pub struct NullableTypeDeclaration {
+    pub union: bool,
+}
 
 impl Fixer for NullableTypeDeclaration {
     fn name(&self) -> &'static str {
@@ -19,8 +24,16 @@ impl Fixer for NullableTypeDeclaration {
         2
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(syntax) = options.get("syntax").and_then(Value::as_str) {
+            f.union = syntax == "union";
+        }
+        Some(Box::new(f))
+    }
+
     fn is_candidate(&self, s: &Stream) -> bool {
-        s.index().has_word(b"null")
+        self.union || s.index().has_word(b"null")
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -38,7 +51,11 @@ impl Fixer for NullableTypeDeclaration {
         types.sort_unstable();
         let mut changed = false;
         for ty in types.iter().rev() {
-            changed |= use_question_mark(s, ty);
+            changed |= if self.union {
+                use_union(s, ty)
+            } else {
+                use_question_mark(s, ty)
+            };
         }
         changed
     }
@@ -148,10 +165,32 @@ fn use_question_mark(s: &mut Stream, ty: &[usize]) -> bool {
     }
     let mut tokens = vec![Token::new(Kind::Punct, b"?")];
     tokens.extend(other.iter().map(|&i| s.at(i).clone()));
+    replace_type(s, ty, tokens);
+    true
+}
+
+/// Rewrites "?T" as "null|T".
+fn use_union(s: &mut Stream, ty: &[usize]) -> bool {
+    let name: Vec<u8> = ty.iter().flat_map(|&i| s.at(i).value.to_vec()).collect();
+    let Some(name) = name.strip_prefix(b"?") else {
+        return false;
+    };
+    if name.eq_ignore_ascii_case(b"null") || name.contains(&b'&') || name.contains(&b'|') {
+        return false;
+    }
+    let mut tokens = vec![
+        Token::new(Kind::Ident, b"null"),
+        Token::new(Kind::Punct, b"|"),
+    ];
+    tokens.extend(ty[1..].iter().map(|&i| s.at(i).clone()));
+    replace_type(s, ty, tokens);
+    true
+}
+
+fn replace_type(s: &mut Stream, ty: &[usize], tokens: Vec<Token>) {
     let start = ty[0];
     s.replace_range(start, ty[ty.len() - 1], tokens);
     if s.kind(start - 1) != Kind::Whitespace && !s.is_punct(Some(start - 1), b"(") {
         s.insert_at(start, Token::new(Kind::Whitespace, b" "));
     }
-    true
 }

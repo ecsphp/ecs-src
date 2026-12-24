@@ -811,7 +811,7 @@ fn adds_tokens_up_to_the_last_class() {
     let class = "class A { function __construct(private $a) {} }\n";
     let fixed = "class A { function __construct(\n    private $a\n) {} }\n";
     assert_fixes(
-        &MultilinePromotedProperties,
+        &MultilinePromotedProperties::default(),
         &format!("<?php\n{}", class.repeat(9)),
         &format!("<?php\n{}", fixed.repeat(9)),
     );
@@ -860,12 +860,12 @@ fn doctrine_annotations_keep_text_after_an_open_string() {
     // blink adds a quote
     let src = "<?php\n/** @A(x=\"a\\\"b=c\", y=1) */\nclass C {}\n";
     assert_keeps(&DoctrineAnnotationArrayAssignment::default(), src);
-    assert_keeps(&DoctrineAnnotationBraces, src);
-    assert_keeps(&DoctrineAnnotationIndentation, src);
-    assert_keeps(&DoctrineAnnotationSpaces, src);
+    assert_keeps(&DoctrineAnnotationBraces::default(), src);
+    assert_keeps(&DoctrineAnnotationIndentation::default(), src);
+    assert_keeps(&DoctrineAnnotationSpaces::default(), src);
     // blink drops the "$" and the "%"
     assert_keeps(
-        &DoctrineAnnotationSpaces,
+        &DoctrineAnnotationSpaces::default(),
         "<?php\n/** @A($a, 5%) */\nclass C {}\n",
     );
 }
@@ -893,7 +893,7 @@ fn no_useless_return() {
 #[test]
 fn single_import_per_statement_keeps_a_commented_group() {
     assert_keeps(
-        &SingleImportPerStatement,
+        &SingleImportPerStatement::default(),
         "<?php\nuse Foo\\{A, // first\n    B};\n",
     );
 }
@@ -1023,7 +1023,7 @@ fn data_providers_are_renamed_as_whole_words() {
         )
     };
     assert_fixes(
-        &PhpUnitDataProviderName,
+        &PhpUnitDataProviderName::default(),
         &class("data"),
         &class("provideCCases"),
     );
@@ -1032,7 +1032,7 @@ fn data_providers_are_renamed_as_whole_words() {
 #[test]
 fn get_class_without_arguments_is_self() {
     assert_fixes(
-        &FunctionToConstant,
+        &FunctionToConstant::default(),
         "<?php class A { function b() { return get_class() . \\get_class( ); } }",
         "<?php class A { function b() { return self::class . self::class; } }",
     );

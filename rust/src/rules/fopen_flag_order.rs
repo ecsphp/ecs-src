@@ -37,7 +37,7 @@ impl Fixer for FopenFlagOrder {
 }
 
 /// Rewrites the mode of each fopen() call that has a valid one.
-pub(crate) fn fix_modes(s: &mut Stream, fix: fn(&[u8]) -> Vec<u8>) -> bool {
+pub(crate) fn fix_modes(s: &mut Stream, fix: impl Fn(&[u8]) -> Vec<u8>) -> bool {
     let mut changed = false;
     let mut from = 0;
     while let Some(call) = find_call(s, b"fopen", from, s.len()) {

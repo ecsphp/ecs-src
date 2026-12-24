@@ -1,11 +1,35 @@
 use crate::calls::{ident, is_namespace_operator, punct};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
+use super::php_unit_mock::target_fulfills;
+
 /// Uses the namespaced classes of PHPUnit: "PHPUnit_Framework_TestCase" ->
 /// "PHPUnit\Framework\TestCase".
-pub struct PhpUnitNamespaced;
+#[derive(Clone, Default)]
+pub struct PhpUnitNamespaced {
+    /// The PHPUnit version, "" for the newest
+    pub target: String,
+}
+
+impl PhpUnitNamespaced {
+    /// The class has a namespaced name in the target version.
+    fn renames(&self, name: &[u8]) -> bool {
+        let name = name.to_ascii_lowercase();
+        if target_fulfills(&self.target, "6.0") {
+            return true;
+        }
+        let since_5_7: &[&[u8]] = &[
+            b"phpunit_framework_assert",
+            b"phpunit_framework_basetestlistener",
+            b"phpunit_framework_testlistener",
+        ];
+        name == b"phpunit_framework_testcase"
+            || (target_fulfills(&self.target, "5.7") && since_5_7.contains(&name.as_slice()))
+    }
+}
 
 impl Fixer for PhpUnitNamespaced {
     fn name(&self) -> &'static str {
@@ -24,12 +48,20 @@ impl Fixer for PhpUnitNamespaced {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(target) = options.get("target").and_then(Value::as_str) {
+            f.target = target.to_string();
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut imported: Vec<Vec<u8>> = Vec::new();
         let mut i = 0;
         while i < s.len() {
-            if s.kind(i) == Kind::Ident && is_legacy_class(s, i) {
+            if s.kind(i) == Kind::Ident && is_legacy_class(s, i) && self.renames(&s.at(i).value) {
                 let old = s.at(i).value.to_vec();
                 let mut name = namespaced(&old);
                 if imported.contains(&old) {

@@ -129,7 +129,7 @@ fn native_function_type_declaration_casing() {
 
 #[test]
 fn no_useless_concat_operator() {
-    let f = &NoUselessConcatOperator;
+    let f = &NoUselessConcatOperator::default();
     assert_fixes(
         f,
         "<?php $a = 'a' . 'b' . 'c' . \"d\" . \"e\";",

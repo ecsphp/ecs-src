@@ -1,13 +1,17 @@
 use super::no_whitespace_before_comma_in_array::opens_instantiation;
 use crate::calls::block_end;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 use crate::words::clear_parenthesis;
 
 /// Drops the parentheses that PHP 8.4 does not need around "new":
-/// "(new Foo())->bar()" -> "new Foo()->bar()".
-pub struct NewExpressionParentheses;
+/// "(new Foo())->bar()" -> "new Foo()->bar()". With use_parentheses it adds them.
+#[derive(Clone, Copy, Default)]
+pub struct NewExpressionParentheses {
+    pub use_parentheses: bool,
+}
 
 impl Fixer for NewExpressionParentheses {
     fn name(&self) -> &'static str {
@@ -22,13 +26,25 @@ impl Fixer for NewExpressionParentheses {
         29
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("use_parentheses").and_then(Value::as_bool) {
+            f.use_parentheses = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in (1..s.len().saturating_sub(2)).rev() {
             if s.is_keyword(Some(i), b"new")
                 && let Some(end) = expression_end(s, i)
             {
-                changed |= unwrap(s, i, end);
+                changed |= if self.use_parentheses {
+                    wrap(s, i, end)
+                } else {
+                    unwrap(s, i, end)
+                };
             }
         }
         changed
@@ -73,16 +89,33 @@ fn is_class_name_part(s: &Stream, i: usize) -> bool {
                 .is_some_and(|p| s.at(p).is(Kind::Variable, b"$")))
 }
 
+/// The parentheses around start..=end, when they only wrap the instantiation.
+fn wrapping(s: &Stream, start: usize, end: usize) -> Option<(usize, usize)> {
+    let (open, close) = (s.prev_meaningful(start)?, s.next_meaningful(end)?);
+    let wraps = s.is_punct(Some(open), b"(")
+        && s.match_forward(open) == Some(close)
+        && (opens_instantiation(s, open) || follows_cast(s, open));
+    wraps.then_some((open, close))
+}
+
+/// Puts start..=end in parentheses when a member follows it.
+fn wrap(s: &mut Stream, start: usize, end: usize) -> bool {
+    if wrapping(s, start, end).is_some()
+        || !s.is_any_punct(s.next_meaningful(end), &[b"->", b"?->", b"::"])
+    {
+        return false;
+    }
+    s.insert_at(end + 1, Token::new(Kind::Punct, b")"));
+    s.insert_at(start, Token::new(Kind::Punct, b"("));
+    true
+}
+
 /// Drops the parentheses around start..=end when a member follows them.
 fn unwrap(s: &mut Stream, start: usize, end: usize) -> bool {
-    let (Some(open), Some(close)) = (s.prev_meaningful(start), s.next_meaningful(end)) else {
+    let Some((open, close)) = wrapping(s, start, end) else {
         return false;
     };
-    if !s.is_punct(Some(open), b"(")
-        || s.match_forward(open) != Some(close)
-        || !(opens_instantiation(s, open) || follows_cast(s, open))
-        || !s.is_any_punct(s.next_meaningful(close), &[b"->", b"?->", b"::"])
-    {
+    if !s.is_any_punct(s.next_meaningful(close), &[b"->", b"?->", b"::"]) {
         return false;
     }
     clear_parenthesis(s, open);

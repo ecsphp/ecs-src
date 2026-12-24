@@ -1,12 +1,19 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::imports::joins_types;
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 use super::{is_nullable_type, is_type_colon};
 
-/// Moves an operator at the end of a line to the start of the next one.
-pub struct OperatorLinebreak;
+/// Moves an operator at the end of a line to the start of the next one, or
+/// with the position "end" the other way.
+#[derive(Clone, Copy, Default)]
+pub struct OperatorLinebreak {
+    /// Only "&&", "||", "and", "or" and "xor" move
+    pub only_booleans: bool,
+    pub at_end: bool,
+}
 
 impl Fixer for OperatorLinebreak {
     fn name(&self) -> &'static str {
@@ -21,13 +28,27 @@ impl Fixer for OperatorLinebreak {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("only_booleans").and_then(Value::as_bool) {
+            f.only_booleans = v;
+        }
+        if let Some(position) = options.get("position").and_then(Value::as_str) {
+            f.at_end = position == "end";
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let case_colons = case_colons(s);
         let mut i = s.len();
         while i > 1 {
             i -= 1;
-            if !is_operator(s, i) || case_colons.contains(&i) {
+            let is_boolean = s.is_any_keyword(Some(i), &[b"and", b"or", b"xor"])
+                || s.is_any_punct(Some(i), &[b"||", b"&&"]);
+            if (self.only_booleans && !is_boolean) || !is_operator(s, i) || case_colons.contains(&i)
+            {
                 continue;
             }
             let previous = s.prev_meaningful(i);
@@ -40,7 +61,16 @@ impl Fixer for OperatorLinebreak {
                 continue;
             };
             let ends_line = s.tokens()[i..next].iter().any(Token::has_newline);
-            if ends_line && s.prev_meaningful(first).is_some() {
+            let Some(before) = s.prev_meaningful(first) else {
+                continue;
+            };
+            if self.at_end {
+                if s.tokens()[before + 1..first].iter().any(Token::has_newline) {
+                    move_after(s, first, i, before);
+                    changed = true;
+                    i = first;
+                }
+            } else if ends_line {
                 move_before(s, first, i, next);
                 changed = true;
                 i = first;
@@ -223,6 +253,25 @@ fn move_before(s: &mut Stream, first: usize, last: usize, next: usize) {
         operator.push(Token::new(Kind::Whitespace, b" "));
     }
     s.insert_slice_at(next, operator);
+}
+
+/// Moves the operator in first..=last after the token at before.
+fn move_after(s: &mut Stream, first: usize, last: usize, before: usize) {
+    let mut operator = Vec::new();
+    if last + 1 < s.len() && s.kind(last + 1) == Kind::Whitespace {
+        operator.push(Token::new(Kind::Whitespace, b" "));
+    }
+    operator.push(s.at(first).clone());
+    if last > first {
+        operator.push(s.at(last).clone());
+    }
+    for i in [first, last] {
+        s.set_value(i, b"");
+        if i + 1 < s.len() && s.kind(i + 1) == Kind::Whitespace {
+            s.clear(i + 1);
+        }
+    }
+    s.insert_slice_at(before + 1, operator);
 }
 
 /// Without a space, "-" and "-$a" would become "--$a", and "." and "5" ".5".

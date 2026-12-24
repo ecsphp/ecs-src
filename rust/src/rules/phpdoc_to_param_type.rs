@@ -2,16 +2,20 @@ use std::collections::BTreeMap;
 
 use crate::array_items::top_level;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpdoc_to_type::{
-    Annotation, ClassNames, Place, annotations_of, function_doc, insert_all, local_types,
-    native_type,
+    Annotation, ClassNames, Place, TypeOptions, annotations_of, function_doc, insert_all,
+    local_types, native_type,
 };
 use crate::stream::Stream;
 use crate::symbols::Symbols;
 use crate::token::{Kind, Token};
 
 /// Declares the type of "@param" for a parameter without one.
-pub struct PhpdocToParamType;
+#[derive(Clone, Default)]
+pub struct PhpdocToParamType {
+    pub options: TypeOptions,
+}
 
 impl Fixer for PhpdocToParamType {
     fn name(&self) -> &'static str {
@@ -30,6 +34,11 @@ impl Fixer for PhpdocToParamType {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let options = self.options.with_config(options);
+        Some(Box::new(PhpdocToParamType { options }))
+    }
+
     fn is_candidate(&self, s: &Stream) -> bool {
         s.index().has_any_word(&[b"function", b"fn"])
     }
@@ -41,7 +50,7 @@ impl Fixer for PhpdocToParamType {
         let symbols = Symbols::new(s);
         let mut inserts = BTreeMap::new();
         for scope in &symbols.scopes {
-            let names = ClassNames::new(&symbols, scope);
+            let names = ClassNames::new(&symbols, scope, &self.options);
             let mut excluded = Vec::new();
             for i in scope.start..=scope.end {
                 if s.kind(i) == Kind::DocComment {

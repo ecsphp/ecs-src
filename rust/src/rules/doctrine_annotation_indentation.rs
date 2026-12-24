@@ -1,9 +1,16 @@
-use crate::doctrine::{Token, Type, annotation_end, edit_annotations};
+use crate::doctrine::{
+    Token, Type, annotation_end, edit_annotations_ignoring, ignored_tags_option,
+};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 
 /// Indents the lines of Doctrine annotations by their nesting.
-pub struct DoctrineAnnotationIndentation;
+#[derive(Clone, Default)]
+pub struct DoctrineAnnotationIndentation {
+    pub indent_mixed_lines: bool,
+    pub ignored_tags: Option<Vec<Vec<u8>>>,
+}
 
 impl Fixer for DoctrineAnnotationIndentation {
     fn name(&self) -> &'static str {
@@ -18,12 +25,25 @@ impl Fixer for DoctrineAnnotationIndentation {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(v) = options.get("indent_mixed_lines").and_then(Value::as_bool) {
+            f.indent_mixed_lines = v;
+        }
+        if let Some(tags) = ignored_tags_option(options) {
+            f.ignored_tags = Some(tags);
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        edit_annotations(s, |tokens| indent(tokens))
+        edit_annotations_ignoring(s, self.ignored_tags.as_deref(), |tokens| {
+            indent(tokens, self.indent_mixed_lines)
+        })
     }
 }
 
-fn indent(tokens: &mut [Token]) {
+fn indent(tokens: &mut [Token], indent_mixed_lines: bool) {
     let mut annotations = Vec::new();
     let mut i = 0;
     while i < tokens.len() {
@@ -56,10 +76,21 @@ fn indent(tokens: &mut [Token]) {
             }
         }
         let is_mixed = opened == closed && opened > 0;
-        if closed > opened || is_mixed {
-            level = level.saturating_sub(1);
+        let mut extra = 0;
+        if level > 0 && (closed > opened || is_mixed) {
+            level -= 1;
+            // a line like "), @Bar({" keeps the level of what it closes
+            let first = tokens[i + 1..]
+                .iter()
+                .take_while(|t| !is_line_start(t))
+                .find(|t| t.kind != Type::None);
+            if indent_mixed_lines
+                && first.is_some_and(|t| !matches!(t.kind, Type::CloseParen | Type::CloseCurly))
+            {
+                extra = 1;
+            }
         }
-        set_indent(&mut tokens[i].content, 4 * level + 1);
+        set_indent(&mut tokens[i].content, 4 * (level + extra) + 1);
         if opened > closed || is_mixed {
             level += 1;
         }
