@@ -1,4 +1,6 @@
-use crate::array_items::{break_brackets, has_key, is_array_literal, opens_array};
+use crate::array_items::{
+    array_blocks, ensure_whitespace, has_line_feed, is_indexed_list, opens_array_block,
+};
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
 use crate::stream::Stream;
 
@@ -18,21 +20,33 @@ impl Fixer for ArrayOpenerAndCloserNewline {
         34
     }
 
+    /// Like Symplify, the brackets are found once and fixed from the last one,
+    /// so the end of an array can be stale when its opener is fixed.
     fn fix(&self, s: &mut Stream) -> bool {
+        let mut borders: Vec<(usize, bool, usize, usize)> = Vec::new();
+        for (start, end) in array_blocks(s) {
+            borders.push((start, true, start, end));
+            borders.push((end, false, start, end));
+        }
+        borders.sort_unstable_by_key(|b| std::cmp::Reverse(b.0));
         let mut changed = false;
-        for open in (0..s.len()).rev() {
-            if !s.is_punct(Some(open), b"[") {
+        for (_, is_opener, start, end) in borders {
+            if s.next_meaningful(start).is_none_or(|next| {
+                opens_array_block(s, next) || s.is_any_punct(Some(next), &[b"]", b")"])
+            }) {
                 continue;
             }
-            let Some(close) = s.match_forward(open) else {
+            if !is_indexed_list(s, start, end) {
                 continue;
+            }
+            let at = match is_opener {
+                true => start + 1,
+                false => end - 1,
             };
-            let starts_with_array = s
-                .next_meaningful(open)
-                .is_some_and(|first| opens_array(s, first));
-            if !starts_with_array && has_key(s, open, close) && is_array_literal(s, open) {
-                changed |= break_brackets(s, open, close);
+            if at >= s.len() || has_line_feed(s, at) {
+                continue;
             }
+            changed |= ensure_whitespace(s, at, usize::from(!is_opener), b"\n");
         }
         changed
     }

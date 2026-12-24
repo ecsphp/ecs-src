@@ -1,4 +1,4 @@
-use crate::array_items::{break_items, has_key, is_array_literal, top_level};
+use crate::array_items::{array_opener_at, newline_items, skip_block_reversed};
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
 use crate::stream::Stream;
 
@@ -20,40 +20,70 @@ impl Fixer for StandaloneLineInMultilineArray {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for open in 0.. {
-            if open >= s.len() {
-                break;
+        let mut i = 0;
+        while i < s.len() {
+            if let Some(start) = array_opener_at(s, i)
+                && let Some(end) = s.match_forward(start)
+            {
+                // Symplify stops at the first array that stays as it is
+                if skips(s, start, end) {
+                    break;
+                }
+                changed |= newline_items(s, start, end, false);
             }
-            if !s.is_punct(Some(open), b"[") || !is_array_literal(s, open) {
-                continue;
-            }
-            let Some(close) = s.match_forward(open) else {
-                continue;
-            };
-            if s.next_meaningful(open) == Some(close) {
-                continue;
-            }
-            // Symplify stops at the first array that stays as it is
-            if !is_broken(s, open, close) {
-                break;
-            }
-            changed |= break_items(s, open, close);
+            i += 1;
         }
         changed
     }
 }
 
-/// The array has keys, and more than one item unless that one holds an array.
-fn is_broken(s: &Stream, open: usize, close: usize) -> bool {
-    if !has_key(s, open, close) {
+/// Like StandaloneLineInMultilineArrayFixer::shouldSkipNestedArrayValue().
+fn skips(s: &Stream, start: usize, end: usize) -> bool {
+    if !is_associative(s, start, end) {
+        return true;
+    }
+    let arrows: Vec<usize> = arrows_reversed(s, start, end).collect();
+    if arrows.len() != 1 || last_value_is_array(s, arrows[0]) {
         return false;
     }
-    let mut items = top_level(s, open, close)
-        .filter(|&i| s.is_punct(Some(i), b",") && s.next_meaningful(i) != Some(close));
-    let first_arrow = top_level(s, open, close).find(|&i| s.is_punct(Some(i), b"=>"));
-    let holds_array = first_arrow
-        .and_then(|arrow| s.next_meaningful(arrow))
-        .is_some_and(|value| s.is_punct(Some(value), b"["));
-    let before = s.prev_meaningful(open);
-    items.next().is_some() || holds_array || before.is_none() || s.is_punct(before, b"=>")
+    s.prev_meaningful(start)
+        .is_some_and(|before| !s.is_punct(Some(before), b"=>"))
+}
+
+/// Like ArrayWrapper::isAssociativeArray(): parentheses are not skipped.
+fn is_associative(s: &Stream, start: usize, end: usize) -> bool {
+    let mut i = start + 1;
+    while i < end {
+        if s.is_punct(Some(i), b"{") {
+            i = s.match_forward(i).unwrap_or(i);
+        } else if let Some(open) = array_opener_at(s, i) {
+            i = s.match_forward(open).unwrap_or(i);
+        }
+        if s.is_punct(Some(i), b"=>") {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// The "=>" of the array, the last one first, like ArrayWrapper::getItemCount().
+fn arrows_reversed(s: &Stream, start: usize, end: usize) -> impl Iterator<Item = usize> {
+    let mut i = end;
+    std::iter::from_fn(move || {
+        while i > start {
+            i -= 1;
+            i = skip_block_reversed(s, i);
+            if s.is_punct(Some(i), b"=>") {
+                return Some(i);
+            }
+        }
+        None
+    })
+}
+
+/// Like ArrayWrapper::isFirstItemArray(), which looks at the last "=>".
+fn last_value_is_array(s: &Stream, arrow: usize) -> bool {
+    s.next_non_whitespace(arrow)
+        .is_some_and(|value| array_opener_at(s, value).is_some())
 }

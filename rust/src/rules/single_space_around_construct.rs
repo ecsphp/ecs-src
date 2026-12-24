@@ -179,6 +179,9 @@ fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
         Kind::OpenTag => true,
         Kind::AttributeEnd | Kind::DocComment => !breaks_line,
         // the line break ends a line comment
+        // PHP-CS-Fixer splits the blanks that end a line comment before "?>" off
+        // into the space after it
+        Kind::Comment if s.at(i).is_line_comment() && s.at(i).value.ends_with(b" ") => false,
         Kind::Comment => {
             !breaks_line && !(s.at(i).is_line_comment() && is_space && space.has_newline())
         }
