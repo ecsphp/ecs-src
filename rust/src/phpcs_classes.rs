@@ -12,6 +12,8 @@ pub struct Class {
     pub open: usize,
     /// The parentheses of the arguments of an anonymous class.
     pub arguments: Option<(usize, usize)>,
+    /// Columns that the names of a list over several lines are indented by.
+    pub indent: usize,
     is_anonymous: bool,
 }
 
@@ -44,6 +46,7 @@ impl Class {
                     keyword: i,
                     open: j,
                     arguments: None,
+                    indent: INDENT,
                     is_anonymous: false,
                 });
             }
@@ -69,6 +72,7 @@ impl Class {
             keyword: i,
             open: f.partner(f.scope_closer(i)?)?,
             arguments: paren.and_then(|open| Some((open, f.closer(open)?))),
+            indent: INDENT,
             is_anonymous: true,
         })
     }
@@ -238,7 +242,7 @@ fn space_parents(f: &PhpcsFixer, class: &Class, start: usize) {
             continue;
         }
         if let Some(list_start) = list_start.filter(|_| spans_lines) {
-            place_parent(f, name, list_start, base + INDENT);
+            place_parent(f, name, list_start, base + class.indent);
         } else if f.is(name - 1, b",") {
             if let Some(comma) = comma {
                 f.prepend(comma + 1, b" ");

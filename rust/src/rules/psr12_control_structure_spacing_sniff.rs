@@ -1,14 +1,27 @@
 use super::psr2_control_structure_spacing_sniff::{condition, trim_condition};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_file::spaces;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::INDENT;
+use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Like Psr2ControlStructureSpacingSniff, and puts each line of a condition over
 /// several lines, and the ")", on a line of its own with its indent.
-pub struct Psr12ControlStructureSpacingSniff;
+#[derive(Clone, Copy)]
+pub struct Psr12ControlStructureSpacingSniff {
+    pub indent: usize,
+}
+
+impl Default for Psr12ControlStructureSpacingSniff {
+    fn default() -> Self {
+        Self {
+            indent: INDENT,
+        }
+    }
+}
 
 impl Fixer for Psr12ControlStructureSpacingSniff {
     fn name(&self) -> &'static str {
@@ -29,6 +42,12 @@ impl Fixer for Psr12ControlStructureSpacingSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             for i in 0..f.len() {
@@ -36,7 +55,7 @@ impl Fixer for Psr12ControlStructureSpacingSniff {
                     Some((open, close)) if f.line(open) == f.line(close) => {
                         trim_condition(f, open, close);
                     }
-                    Some((open, close)) => lay_out(f, i, open, close),
+                    Some((open, close)) => lay_out(f, i, open, close, self.indent),
                     None => {}
                 }
             }
@@ -44,7 +63,7 @@ impl Fixer for Psr12ControlStructureSpacingSniff {
     }
 }
 
-fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize) {
+fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize, indent: usize) {
     let first = f.next_non_space(open + 1).unwrap_or(close);
     if first == close {
         return;
@@ -73,10 +92,13 @@ fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize) {
             continue;
         }
         let found = if f.is_space(i) { f.length(i) } else { 0 };
+        if found >= base + indent {
+            continue;
+        }
         if found == 0 {
-            f.prepend(i, &spaces(base + INDENT));
-        } else if found < base + INDENT {
-            f.replace(i, spaces(base + INDENT));
+            f.prepend(i, &spaces(base + indent));
+        } else {
+            f.replace(i, spaces(base + indent));
         }
     }
 

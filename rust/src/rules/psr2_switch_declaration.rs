@@ -2,18 +2,29 @@ use super::switch_case_space::case_colon;
 use crate::array_items::set_space_after;
 use crate::calls::{punct, relex};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::function_body::{after_last_break, through_first_break};
 use crate::interpolation::{code_tokens, string_end};
 use crate::phpcs::{column, expand_tabs, line_end};
+use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
-
-const INDENT: usize = 4;
 
 /// Lays out the cases of a switch: "case" in lower case and with one space after
 /// it, a ":" right after the value, the body on the next line and the "break" on
 /// a line of its own.
-pub struct Psr2SwitchDeclaration;
+#[derive(Clone, Copy)]
+pub struct Psr2SwitchDeclaration {
+    pub indent: usize,
+}
+
+impl Default for Psr2SwitchDeclaration {
+    fn default() -> Self {
+        Self {
+            indent: 4,
+        }
+    }
+}
 
 impl Fixer for Psr2SwitchDeclaration {
     fn name(&self) -> &'static str {
@@ -30,6 +41,12 @@ impl Fixer for Psr2SwitchDeclaration {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let switches = code_tokens(s)
@@ -37,7 +54,7 @@ impl Fixer for Psr2SwitchDeclaration {
             .filter(|&i| s.is_keyword(Some(i), b"switch"));
         // from the end, so that the indexes stay valid
         for switch in switches.collect::<Vec<_>>().into_iter().rev() {
-            changed |= fix_switch(s, switch);
+            changed |= fix_switch(s, switch, self.indent);
         }
         if changed {
             relex(s);
@@ -59,7 +76,7 @@ struct Case {
     is_block: bool,
 }
 
-fn fix_switch(s: &mut Stream, switch: usize) -> bool {
+fn fix_switch(s: &mut Stream, switch: usize, indent: usize) -> bool {
     let column = column(s, switch);
     let mut changed = false;
     let mut cases = find_cases(s, switch);
@@ -71,7 +88,7 @@ fn fix_switch(s: &mut Stream, switch: usize) -> bool {
             changed = true;
             cases = find_cases(s, switch);
         }
-        if fix_case(s, &cases[n], column) {
+        if fix_case(s, &cases[n], column, indent) {
             changed = true;
             cases = find_cases(s, switch);
         }
@@ -80,14 +97,14 @@ fn fix_switch(s: &mut Stream, switch: usize) -> bool {
     changed
 }
 
-fn fix_case(s: &mut Stream, case: &Case, switch_column: usize) -> bool {
+fn fix_case(s: &mut Stream, case: &Case, switch_column: usize, indent: usize) -> bool {
     let mut changed = false;
     // from the end, so that the indexes stay valid
     if !case.is_block {
         if case.owns_end {
-            changed = align_end(s, case);
+            changed = align_end(s, case, indent);
         }
-        changed |= break_before_body(s, case, switch_column);
+        changed |= break_before_body(s, case, switch_column + 2 * indent);
         changed |= fix_colon(s, case.colon);
     }
     let i = case.keyword;
@@ -103,8 +120,8 @@ fn fix_case(s: &mut Stream, case: &Case, switch_column: usize) -> bool {
 }
 
 /// Puts the "break" on a line of its own, one level deeper than the case.
-fn align_end(s: &mut Stream, case: &Case) -> bool {
-    let target = column(s, case.keyword) + INDENT;
+fn align_end(s: &mut Stream, case: &Case, indent: usize) -> bool {
+    let target = column(s, case.keyword) + indent;
     let mut end = case.end;
     let mut changed = false;
     if s.kind(end - 1) != Kind::Whitespace {
@@ -139,7 +156,7 @@ fn align_end(s: &mut Stream, case: &Case) -> bool {
 }
 
 /// The body starts on the line after the colon.
-fn break_before_body(s: &mut Stream, case: &Case, switch_column: usize) -> bool {
+fn break_before_body(s: &mut Stream, case: &Case, body_column: usize) -> bool {
     let mut body = case.colon + 1;
     while s.at(body).is_trivia() {
         if s.at(body).is_comment() && s.at(body).has_newline() {
@@ -159,7 +176,7 @@ fn break_before_body(s: &mut Stream, case: &Case, switch_column: usize) -> bool 
         s.set_value(body - 1, one);
         return true;
     }
-    let indent = vec![b' '; switch_column + 2 * INDENT];
+    let indent = vec![b' '; body_column];
     let line_start = [line_end(s), &indent].concat();
     if s.kind(body - 1) == Kind::Whitespace {
         let v = [&s.at(body - 1).value[..], &line_start].concat();
