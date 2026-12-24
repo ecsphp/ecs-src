@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, trim};
 use crate::phpcs_scope::Code;
 use crate::stream::Stream;
@@ -59,6 +60,11 @@ pub trait ReportOnly: Send + Sync {
     fn reports_on(&self, _: &Path) -> bool {
         true
     }
+
+    /// The sniff with the options of an ECS config, None when it takes none.
+    fn with_config(&self, _: &Value) -> Option<Box<dyn Fixer>> {
+        None
+    }
 }
 
 impl<T: ReportOnly> Fixer for T {
@@ -86,6 +92,10 @@ impl<T: ReportOnly> Fixer for T {
 
     fn reports_on(&self, path: &Path) -> bool {
         ReportOnly::reports_on(self, path)
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        ReportOnly::with_config(self, options)
     }
 
     fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {

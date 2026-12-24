@@ -62,7 +62,7 @@ impl Fixer for ForbiddenComments {
 
 /// A PCRE pattern with delimiters and flags as Go's regexp of blink, None
 /// where blink cannot compile it.
-fn compile_pattern(p: &str) -> Option<Regex> {
+pub(super) fn compile_pattern(p: &str) -> Option<Regex> {
     let b = p.as_bytes();
     if b.len() < 2 {
         return None;
