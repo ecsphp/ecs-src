@@ -877,6 +877,11 @@ pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
     if !f.is(i, b"?") {
         return false;
     }
+    // the "?" that starts a return type is nullable whatever follows: "): ?static"
+    let colon = f.prev_effective(i).filter(|&colon| f.is(colon, b":"));
+    if colon.is_some_and(|colon| f.is(f.prev_effective(colon), b")")) {
+        return false;
+    }
     // PHP has tokens of their own for these
     let is_magic = |v: &[u8]| {
         matches!(
