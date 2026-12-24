@@ -1,12 +1,41 @@
 use crate::calls::space;
 use crate::docblock::Docblock;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpunit::has_modifier;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Makes classes marked as internal final.
-pub struct FinalInternalClass;
+#[derive(Clone)]
+pub struct FinalInternalClass {
+    /// The tags and attributes that mark a class, in lower case; none for any.
+    pub include: Vec<Vec<u8>>,
+    /// Those that keep it as it is.
+    pub exclude: Vec<Vec<u8>>,
+    pub consider_absent_docblock_as_internal_class: bool,
+    /// The deprecated annotation_include and annotation_exclude skip attributes.
+    pub no_attributes: bool,
+}
+
+impl Default for FinalInternalClass {
+    fn default() -> Self {
+        FinalInternalClass {
+            include: vec![b"internal".to_vec()],
+            exclude: EXCLUDED.iter().map(|tag| tag.to_vec()).collect(),
+            consider_absent_docblock_as_internal_class: false,
+            no_attributes: false,
+        }
+    }
+}
+
+/// What a comment or an attribute says about its class.
+#[derive(PartialEq)]
+enum Decision {
+    Abstain,
+    Yes,
+    No,
+}
 
 impl Fixer for FinalInternalClass {
     fn name(&self) -> &'static str {
@@ -25,6 +54,35 @@ impl Fixer for FinalInternalClass {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let tags = |key: &str| {
+            let list = options.get(key)?.as_array()?;
+            let tags = list.iter().filter_map(Value::as_str).map(|tag| {
+                let tag = tag.strip_prefix('@').unwrap_or(tag);
+                tag.to_lowercase().into_bytes()
+            });
+            Some(tags.collect::<Vec<_>>())
+        };
+        let mut f = self.clone();
+        if let Some(include) = tags("annotation_include") {
+            f.include = include;
+            f.no_attributes = true;
+        } else if let Some(include) = tags("include") {
+            f.include = include;
+        }
+        if let Some(exclude) = tags("annotation_exclude") {
+            f.exclude = exclude;
+            f.no_attributes = true;
+        } else if let Some(exclude) = tags("exclude") {
+            f.exclude = exclude;
+        }
+        let absent = options.get("consider_absent_docblock_as_internal_class");
+        if let Some(v) = absent.and_then(Value::as_bool) {
+            f.consider_absent_docblock_as_internal_class = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in (0..s.len()).rev() {
@@ -32,7 +90,7 @@ impl Fixer for FinalInternalClass {
                 && !s.is_anonymous_class(i)
                 && !has_modifier(s, i, b"final")
                 && !has_modifier(s, i, b"abstract")
-                && is_internal(s, i)
+                && self.is_internal(s, i)
             {
                 s.insert_slice_at(i, vec![Token::new(Kind::Keyword, b"final"), space()]);
                 changed = true;
@@ -53,29 +111,48 @@ pub(super) const EXCLUDED: &[&[u8]] = &[
     b"odm\\document",
 ];
 
-fn is_internal(s: &Stream, class: usize) -> bool {
-    let mut is_internal = false;
-    let mut before = s.prev_non_whitespace(class);
-    while let Some(i) = before {
-        let mut start = i;
-        let names = match s.kind(i) {
-            Kind::AttributeEnd => {
-                start = s.attribute_start_of(i).unwrap_or(i);
-                attribute_names(s, start, i)
-            }
-            Kind::DocComment => tags(&s.at(i).value),
-            Kind::Comment => Vec::new(),
-            _ if s.is_keyword(before, b"readonly") => Vec::new(),
-            _ => break,
-        };
+impl FinalInternalClass {
+    fn is_internal(&self, s: &Stream, class: usize) -> bool {
         // each comment or attribute decides for itself
-        if names.iter().any(|name| EXCLUDED.contains(&&name[..])) {
+        let mut decisions = Vec::new();
+        let mut before = s.prev_non_whitespace(class);
+        while let Some(i) = before {
+            let mut start = i;
+            match s.kind(i) {
+                Kind::AttributeEnd if !self.no_attributes => {
+                    let Some(open) = s.attribute_start_of(i) else {
+                        break;
+                    };
+                    start = open;
+                    decisions.push(self.decide(&attribute_names(s, start, i)));
+                }
+                Kind::DocComment if Docblock::parse(&s.at(i).value).is_none() => {
+                    decisions.push(Decision::Abstain)
+                }
+                Kind::DocComment => decisions.push(self.decide(&tags(&s.at(i).value))),
+                Kind::AttributeEnd | Kind::Comment => {}
+                _ if s.is_keyword(before, b"readonly") => {}
+                _ => break,
+            }
+            before = s.prev_non_whitespace(start);
+        }
+        if decisions.contains(&Decision::No) {
             return false;
         }
-        is_internal |= names.iter().any(|name| name == b"internal");
-        before = s.prev_non_whitespace(start);
+        decisions.contains(&Decision::Yes)
+            || (decisions.is_empty() && self.consider_absent_docblock_as_internal_class)
     }
-    is_internal
+
+    fn decide(&self, names: &[Vec<u8>]) -> Decision {
+        let names = || names.iter().filter(|name| !name.is_empty());
+        if names().any(|name| self.exclude.contains(name)) {
+            Decision::No
+        } else if self.include.is_empty() || names().any(|name| self.include.contains(name)) {
+            Decision::Yes
+        } else {
+            Decision::Abstain
+        }
+    }
 }
 
 /// All names in the attributes, in lower case.

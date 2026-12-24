@@ -304,7 +304,7 @@ fn return_type_hint_spacing() {
 
 #[test]
 fn trailing_array_comma() {
-    let f = &TrailingArrayComma;
+    let f = &TrailingArrayComma::default();
     assert_fixes(
         f,
         "<?php [\n1\n]; array(\n1 // a\n);",

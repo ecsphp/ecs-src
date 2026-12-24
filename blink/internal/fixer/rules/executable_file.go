@@ -29,7 +29,7 @@ func (ExecutableFile) Fix(*tokens.Stream) bool { return false }
 func (ExecutableFile) phpcsReadsFileSystem() {}
 
 func (e ExecutableFile) Errors(s *tokens.Stream) []fixer.CodingStandardError {
-	if s.Path() == "" {
+	if s.Path() == "" || !phpcsHasOpenTag(s, true) {
 		return nil
 	}
 	info, err := os.Stat(s.Path())
