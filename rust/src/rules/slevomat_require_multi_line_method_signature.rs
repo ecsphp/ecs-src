@@ -45,7 +45,8 @@ impl Options {
             let is_set = options.get(key).is_some_and(|v| *v != Value::Null);
             is_set.then(|| sniff_properties::int(options, key, 0))
         };
-        let (min_line_length, min_parameters_count) = (int("minLineLength"), int("minParametersCount"));
+        let (min_line_length, min_parameters_count) =
+            (int("minLineLength"), int("minParametersCount"));
         let is_default = min_line_length.is_none() && min_parameters_count.is_none();
         Options {
             min_line_length: min_line_length.or(is_default.then_some(MIN_LINE_LENGTH)),

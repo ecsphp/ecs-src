@@ -314,7 +314,11 @@ fn check_groups(o: &Options, f: &PhpcsFixer, open: usize, annotations: &[Annotat
     let mut groups: Vec<Vec<&Annotation>> = Vec::new();
     for a in annotations {
         match groups.last_mut() {
-            Some(group) if group.last().is_some_and(|p| f.line(p.end) + 1 == f.line(a.start)) => {
+            Some(group)
+                if group
+                    .last()
+                    .is_some_and(|p| f.line(p.end) + 1 == f.line(a.start)) =>
+            {
                 group.push(a);
             }
             _ => groups.push(vec![a]),
@@ -405,9 +409,8 @@ fn check_groups_order(
         let Some(sorted_group) = positions.get(&position).and_then(|&at| sorted.get(at)) else {
             continue;
         };
-        let is_same = |(n, a): (usize, &&Annotation)| {
-            sorted_group.get(n).is_some_and(|b| b.start == a.start)
-        };
+        let is_same =
+            |(n, a): (usize, &&Annotation)| sorted_group.get(n).is_some_and(|b| b.start == a.start);
         fix |= !group.iter().enumerate().all(is_same);
     }
 
@@ -452,7 +455,10 @@ fn check_groups_order(
 fn go_trim_space(v: &[u8]) -> &[u8] {
     let is_space = |c: &u8| matches!(c, b'\t' | b'\n' | b'\x0b' | b'\x0c' | b'\r' | b' ');
     let start = v.iter().position(|c| !is_space(c)).unwrap_or(v.len());
-    let end = v.iter().rposition(|c| !is_space(c)).map_or(start, |i| i + 1);
+    let end = v
+        .iter()
+        .rposition(|c| !is_space(c))
+        .map_or(start, |i| i + 1);
     &v[start..end]
 }
 
@@ -465,7 +471,10 @@ fn is_group_defined(o: &Options, group: &[&Annotation]) -> bool {
 
 /// The annotations by the group of the options they are in, in its order of
 /// names; the ones in no group go last.
-fn sort_to_groups<'a>(o: &Options, annotations: &'a [Annotation<'a>]) -> Vec<Vec<&'a Annotation<'a>>> {
+fn sort_to_groups<'a>(
+    o: &Options,
+    annotations: &'a [Annotation<'a>],
+) -> Vec<Vec<&'a Annotation<'a>>> {
     let mut by_position: BTreeMap<usize, Vec<&Annotation>> = BTreeMap::new();
     let mut in_none = Vec::new();
     for a in annotations {
@@ -483,7 +492,11 @@ fn sort_to_groups<'a>(o: &Options, annotations: &'a [Annotation<'a>]) -> Vec<Vec
             // the last of the same names counts
             let exact = names.iter().rposition(|expected| expected == name);
             exact
-                .or_else(|| names.iter().position(|expected| in_namespace(expected, name)))
+                .or_else(|| {
+                    names
+                        .iter()
+                        .position(|expected| in_namespace(expected, name))
+                })
                 .unwrap_or(0)
         };
         group.sort_by_key(|a| (order(a.name), a.start));
@@ -508,7 +521,13 @@ fn is_matched(annotation_name: &str, name: &str) -> bool {
     annotation_name == name || in_namespace(name, annotation_name)
 }
 
-fn after_last_content(o: &Options, f: &PhpcsFixer, open: usize, closer: usize, last_content_end: usize) {
+fn after_last_content(
+    o: &Options,
+    f: &PhpcsFixer,
+    open: usize,
+    closer: usize,
+    last_content_end: usize,
+) {
     if lines(f, &span(f, last_content_end + 1, closer)) == o.after_last {
         return;
     }

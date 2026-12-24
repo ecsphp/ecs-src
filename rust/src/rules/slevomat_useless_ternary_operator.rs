@@ -86,8 +86,10 @@ fn only_condition(
     });
     // "$a ?: true" has no value between
     let is_short = then == colon;
-    let is_then_useless =
-        is_short || is_boolean_literal(s, then) && s.next_meaningful(then) == Some(colon);
+    let is_then_useless = is_short
+        || is_boolean_literal(s, then)
+            && s.next_meaningful(then) == Some(colon)
+            && is_true(then) != is_true(end);
     if !is_then_useless
         || !is_boolean_literal(s, end)
         || !ends_there

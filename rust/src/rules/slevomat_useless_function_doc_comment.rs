@@ -151,8 +151,7 @@ fn repeats(
     let is_name = t.kind == TypeKind::Name;
     let is_traversable = matches!(single, b"array" | b"iterable")
         || !traversable.is_empty() && traversable.contains(&resolve(s, at, single));
-    if is_traversable
-        && !(is_name && matches!(name.as_slice(), b"array" | b"iterable"))
+    if is_traversable && !(is_name && matches!(name.as_slice(), b"array" | b"iterable"))
         || has_late_static(t)
     {
         return false;

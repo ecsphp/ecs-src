@@ -30,9 +30,11 @@ impl Fixer for ThrowsAnnotationsOrder {
     /// "caseSensitive": upper case names go first.
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let case_sensitive = sniff_properties::bool(options, "caseSensitive", false);
-        with_options(ThrowsAnnotationsOrder, case_sensitive, |&case_sensitive, s| {
-            fix_with(case_sensitive, s)
-        })
+        with_options(
+            ThrowsAnnotationsOrder,
+            case_sensitive,
+            |&case_sensitive, s| fix_with(case_sensitive, s),
+        )
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

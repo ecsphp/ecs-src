@@ -1,7 +1,7 @@
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::json::Value;
-use crate::sniff_properties;
 use crate::phpdoc_parser::tags;
+use crate::sniff_properties;
 use crate::stream::Stream;
 use crate::token::Kind;
 use crate::with_options::with_options;
@@ -26,9 +26,11 @@ impl Fixer for InlineDocCommentDeclaration {
     /// its "@var $a int".
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let above_return = sniff_properties::bool(options, "allowDocCommentAboveReturn", false);
-        with_options(InlineDocCommentDeclaration, above_return, |&above_return, s| {
-            fix_with(above_return, s)
-        })
+        with_options(
+            InlineDocCommentDeclaration,
+            above_return,
+            |&above_return, s| fix_with(above_return, s),
+        )
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

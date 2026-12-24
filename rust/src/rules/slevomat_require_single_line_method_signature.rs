@@ -59,7 +59,10 @@ fn matches(patterns: &[Option<Regex>], name: &[u8]) -> Result<bool, InvalidPatte
 }
 
 /// Runs fix, and brings the file back when it sets the flag.
-pub(super) fn fix_unless_aborted(s: &mut Stream, fix: impl FnOnce(&mut Stream, &Cell<bool>) -> bool) -> bool {
+pub(super) fn fix_unless_aborted(
+    s: &mut Stream,
+    fix: impl FnOnce(&mut Stream, &Cell<bool>) -> bool,
+) -> bool {
     let original = s.render();
     let aborted = Cell::new(false);
     let changed = fix(s, &aborted);
