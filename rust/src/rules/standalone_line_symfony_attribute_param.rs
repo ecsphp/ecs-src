@@ -1,6 +1,6 @@
 use crate::array_items::{line_indent, set_space_after, set_space_before, top_level};
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
-use crate::stream::{INDENT, Stream};
+use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Puts each argument of a Symfony attribute on its own line.
@@ -70,7 +70,7 @@ fn break_arguments(s: &mut Stream, attribute: usize, open: usize, close: usize) 
     }
     let trailing = commas.last().copied().filter(|&comma| is_last(comma));
     let end = [b"\n", line_indent(s, attribute).as_slice()].concat();
-    let item = [end.as_slice(), INDENT].concat();
+    let item = [end.as_slice(), s.indent().as_bytes()].concat();
     let mut changed = set_space_before(s, close, &end);
     for comma in commas.into_iter().rev() {
         if Some(comma) != trailing {

@@ -1,7 +1,7 @@
 use super::operator_linebreak::opens_alternative_block;
 use crate::array_items::opens_array;
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::stream::{INDENT, Stream};
+use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Indents each line by the blocks it is in.
@@ -328,7 +328,7 @@ impl Walk {
             self.previous_initial = indent_of(old).to_vec();
             let mut indent = scope.initial_indent.clone();
             if scope.is_indented && has_line_before_end(s, i, scope) {
-                indent.extend_from_slice(INDENT);
+                indent.extend_from_slice(s.indent().as_bytes());
             }
             let new = replace_block_indent(old, &indent);
             self.previous_new = indent_of(&new).to_vec();

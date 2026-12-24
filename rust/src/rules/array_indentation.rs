@@ -1,6 +1,5 @@
 use super::no_spaces_after_function_name::opens_array_literal;
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::stream::INDENT;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -65,7 +64,11 @@ impl Fixer for ArrayIndentation {
                         !s.at(k).is_trivia()
                             || (s.kind(k) == Kind::Whitespace && s.at(k).has_newline())
                     });
-                    let level: &[u8] = if holds_more { INDENT } else { b"" };
+                    let level: &[u8] = if holds_more {
+                        s.indent().as_bytes()
+                    } else {
+                        b""
+                    };
                     let new = with_indent(&v, &[&scope.indent, level].concat());
                     line = (indent_of(&v).to_vec(), indent_of(&new).to_vec());
                     new

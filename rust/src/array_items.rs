@@ -1,7 +1,7 @@
 //! Array literals and lists of items that get a line each, like Symplify's
 //! TokensNewliner.
 
-use crate::stream::{INDENT, Stream};
+use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// The "[" at i opens an array, not an offset or a destructuring target.
@@ -133,7 +133,7 @@ pub fn break_arguments(s: &mut Stream, open: usize, close: usize) -> bool {
 
 fn break_list(s: &mut Stream, open: usize, close: usize, keeps_space: bool) -> bool {
     let base = line_indent(s, open);
-    let item = [b"\n", base.as_slice(), INDENT].concat();
+    let item = [b"\n", base.as_slice(), s.indent().as_bytes()].concat();
     let commas: Vec<usize> = separators(s, open, close);
     let mut changed = set_space_before(s, close, &[b"\n", base.as_slice()].concat());
     for comma in commas.into_iter().rev() {

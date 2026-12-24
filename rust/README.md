@@ -41,7 +41,7 @@ With a config, only the rules it lists run. It is blink's format, but any key ot
 
 Without one, all rules run except the risky ones, which can change what code does, and those that undo another rule, like `DisallowShortArraySyntaxSniff`.
 
-`--ecs-config` reads what `vendor/bin/ecs dump-config` writes, as blink does: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have, and options a rule does not take yet, are listed on stderr; such a rule runs with its default options. Only an indent of four spaces is supported.
+`--ecs-config` reads what `vendor/bin/ecs dump-config` writes, as blink does: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have, and options a rule does not take yet, are listed on stderr; such a rule runs with its default options. The indent can be four spaces, two spaces or a tab, as in blink.
 
 Some sniffs fix nothing. They run only when a config lists them and report what they find in ECS's errors table; the run then exits with 1.
 

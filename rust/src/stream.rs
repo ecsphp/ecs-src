@@ -11,13 +11,12 @@ use crate::lexer::lex;
 use crate::phpcs_file::PhpcsFile;
 use crate::token::{Kind, Text, Token};
 
-/// One level of indentation.
-pub const INDENT: &[u8] = b"    ";
-
 pub struct Stream {
     toks: Vec<Token>,
     /// The file that the source is from.
     pub path: Option<PathBuf>,
+    /// One indentation level, ECS's withSpacing(indentation: ...).
+    indent: &'static str,
     /// Lets clear_empty_tokens skip the scan when no empty value was written.
     may_have_empty: bool,
     /// Built on demand, every change drops it.
@@ -30,11 +29,15 @@ pub struct Stream {
     non_ascii: OnceCell<bool>,
 }
 
+/// One indentation level when none is configured.
+pub const DEFAULT_INDENT: &str = "    ";
+
 impl Stream {
     pub fn new(toks: Vec<Token>) -> Self {
         Stream {
             toks,
             path: None,
+            indent: DEFAULT_INDENT,
             may_have_empty: true,
             call_index: OnceCell::new(),
             phpcs_file: OnceCell::new(),
@@ -46,8 +49,19 @@ impl Stream {
     /// Replaces all tokens with those of src, the file stays the same.
     pub fn reload(&mut self, src: &[u8]) {
         let path = self.path.take();
+        let indent = self.indent;
         *self = Stream::from_source(src);
         self.path = path;
+        self.indent = indent;
+    }
+
+    /// One indentation level: the configured one, or four spaces.
+    pub fn indent(&self) -> &'static str {
+        self.indent
+    }
+
+    pub fn set_indent(&mut self, indent: &'static str) {
+        self.indent = indent;
     }
 
     pub fn from_source(src: &[u8]) -> Self {

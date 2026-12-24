@@ -839,7 +839,7 @@ fn psr_autoloading() {
     for (path, src, want) in cases {
         let path = Path::new("/app").join(path);
         let fixers: [Box<dyn Fixer>; 1] = [Box::new(PsrAutoloading)];
-        let (fixed, _) = fix_source_of(&fixers, src.as_bytes(), &path);
+        let (fixed, _) = fix_source_of(&fixers, src.as_bytes(), &path, "    ");
         assert_eq!(
             String::from_utf8(fixed).unwrap(),
             want,
@@ -854,7 +854,7 @@ fn psr_autoloading() {
 fn psr_autoloading_after_a_rule_that_lexes_again() {
     let fixers: [Box<dyn Fixer>; 2] = [Box::new(DisallowTabIndentSniff), Box::new(PsrAutoloading)];
     let src = b"<?php\nclass a {\n\tfunction b() {}\n}\n";
-    let (fixed, applied) = fix_source_of(&fixers, src, Path::new("/app/Foo.php"));
+    let (fixed, applied) = fix_source_of(&fixers, src, Path::new("/app/Foo.php"), "    ");
     assert_eq!(applied.len(), 2);
     assert!(fixed.starts_with(b"<?php\nclass Foo {\n    function"));
 }

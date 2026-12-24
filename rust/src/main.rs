@@ -94,6 +94,7 @@ fn run(mut args: Vec<String>) -> u8 {
 
     let mut skip = Vec::new();
     let mut config_paths: Vec<PathBuf> = Vec::new();
+    let mut indent = ecs_rust::stream::DEFAULT_INDENT;
     let fixers = if let Some(path) = ecs_config_path {
         let config = std::fs::read_to_string(&path)
             .map_err(|e| skip::path_error("open", &path, e).to_string())
@@ -105,6 +106,7 @@ fn run(mut args: Vec<String>) -> u8 {
                 report_resolution(&config);
                 skip = config.skip;
                 config_paths = config.paths;
+                indent = config.indent;
                 config.fixers
             }
             Err(e) => {
@@ -152,6 +154,7 @@ fn run(mut args: Vec<String>) -> u8 {
     let options = RunOptions {
         write: fix,
         diffs: show_diffs || json,
+        indent,
         php: php.as_deref(),
     };
     let results = runner::run(&fixers, &files, &options, &|| {
