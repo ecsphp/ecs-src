@@ -44,8 +44,8 @@ impl Fixer for ObjectOperatorSpacingSniff {
             if s.is_any_punct(Some(i), &[b"->", b"?->", b"::"]) {
                 if i > 0 && s.is_phpcs_space(i - 1) {
                     // the line break of a line comment is part of the comment
-                    let newline = s.at(i - 1).has_newline()
-                        || (i > 1 && s.at(i - 2).is_line_comment());
+                    let newline =
+                        s.at(i - 1).has_newline() || (i > 1 && s.at(i - 2).is_line_comment());
                     if !newline || !self.ignore_newlines {
                         i -= usize::from(s.drop_phpcs_space(i - 1));
                         changed = true;

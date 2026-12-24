@@ -100,75 +100,75 @@ fn is_parameter(f: &PhpcsFile, i: usize) -> bool {
 }
 
 impl MemberVarSpacingSniff {
-fn fix_spacing(&self, f: &PhpcsFixer, i: usize) {
-    let Some(declaration) = start_of_declaration(f, i) else {
-        return;
-    };
-    let mut start = declaration;
-    let mut prev = f.prev_non_space(declaration);
-    while let Some(open) = prev
-        .filter(|&p| f.kind(p) == Kind::AttributeEnd)
-        .and_then(|p| f.partner(p))
-    {
-        start = open;
-        prev = f.prev_non_space(open);
-    }
-    if let Some(prev) = prev.filter(|&p| f.is_empty(p)) {
-        let code = f.prev_effective(prev);
-        if f.doc(prev) == Some(DocPart::Close)
-            || code.is_none_or(|code| f.line(code) != f.line(prev))
-        {
-            start = prev;
-        }
-    }
-    clear_blank_lines(f, start + 1, declaration);
-
-    let first = if start == declaration {
-        (f.first_on_line(start)..=start)
-            .find(|&j| !f.is_empty(j))
-            .unwrap_or(start)
-    } else if f.doc(start) == Some(DocPart::Close) {
-        f.doc_opener(start)
-    } else {
-        let code = f.prev_effective(start).map_or(0, |code| code + 1);
-        let is_first = |j: usize| {
-            matches!(
-                f.kind(j),
-                Kind::Comment | Kind::DocComment | Kind::AttributeStart
-            )
+    fn fix_spacing(&self, f: &PhpcsFixer, i: usize) {
+        let Some(declaration) = start_of_declaration(f, i) else {
+            return;
         };
-        f.next(code, is_first).unwrap_or(start)
-    };
-    let Some(prev) = f.prev_non_space(first) else {
-        return;
-    };
-    let owner = f.scope_condition(prev).filter(|_| f.is(prev, b"}"));
-    let follows_function =
-        owner.is_some_and(|owner| f.is_keyword(owner, b"function") && !f.is_closure(owner));
-    if follows_function {
-        return;
-    }
-    let owner = f.scope_condition(prev).filter(|_| f.is(prev, b"{"));
-    let spacing = if owner.is_some_and(|owner| f.is_class_like(owner)) {
-        self.spacing_before_first
-    } else {
-        self.spacing
-    };
-    if f.line(first) == f.line(prev) + 1 + spacing {
-        return;
-    }
-    f.changeset(|| {
-        for j in (prev + 1..first).filter(|&j| f.line(j) != f.line(prev)) {
-            if f.line(j) == f.line(first) {
-                if spacing > 0 {
-                    f.prepend(j, &f.eol.repeat(spacing));
-                }
-                break;
-            }
-            f.clear(j);
+        let mut start = declaration;
+        let mut prev = f.prev_non_space(declaration);
+        while let Some(open) = prev
+            .filter(|&p| f.kind(p) == Kind::AttributeEnd)
+            .and_then(|p| f.partner(p))
+        {
+            start = open;
+            prev = f.prev_non_space(open);
         }
-    });
-}
+        if let Some(prev) = prev.filter(|&p| f.is_empty(p)) {
+            let code = f.prev_effective(prev);
+            if f.doc(prev) == Some(DocPart::Close)
+                || code.is_none_or(|code| f.line(code) != f.line(prev))
+            {
+                start = prev;
+            }
+        }
+        clear_blank_lines(f, start + 1, declaration);
+
+        let first = if start == declaration {
+            (f.first_on_line(start)..=start)
+                .find(|&j| !f.is_empty(j))
+                .unwrap_or(start)
+        } else if f.doc(start) == Some(DocPart::Close) {
+            f.doc_opener(start)
+        } else {
+            let code = f.prev_effective(start).map_or(0, |code| code + 1);
+            let is_first = |j: usize| {
+                matches!(
+                    f.kind(j),
+                    Kind::Comment | Kind::DocComment | Kind::AttributeStart
+                )
+            };
+            f.next(code, is_first).unwrap_or(start)
+        };
+        let Some(prev) = f.prev_non_space(first) else {
+            return;
+        };
+        let owner = f.scope_condition(prev).filter(|_| f.is(prev, b"}"));
+        let follows_function =
+            owner.is_some_and(|owner| f.is_keyword(owner, b"function") && !f.is_closure(owner));
+        if follows_function {
+            return;
+        }
+        let owner = f.scope_condition(prev).filter(|_| f.is(prev, b"{"));
+        let spacing = if owner.is_some_and(|owner| f.is_class_like(owner)) {
+            self.spacing_before_first
+        } else {
+            self.spacing
+        };
+        if f.line(first) == f.line(prev) + 1 + spacing {
+            return;
+        }
+        f.changeset(|| {
+            for j in (prev + 1..first).filter(|&j| f.line(j) != f.line(prev)) {
+                if f.line(j) == f.line(first) {
+                    if spacing > 0 {
+                        f.prepend(j, &f.eol.repeat(spacing));
+                    }
+                    break;
+                }
+                f.clear(j);
+            }
+        });
+    }
 }
 
 /// The first word of the declaration of the property at i.

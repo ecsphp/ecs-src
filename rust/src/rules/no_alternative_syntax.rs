@@ -33,7 +33,10 @@ impl Fixer for NoAlternativeSyntax {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let mut f = *self;
-        if let Some(v) = options.get("fix_non_monolithic_code").and_then(Value::as_bool) {
+        if let Some(v) = options
+            .get("fix_non_monolithic_code")
+            .and_then(Value::as_bool)
+        {
             f.fix_non_monolithic_code = v;
         }
         Some(Box::new(f))

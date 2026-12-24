@@ -852,7 +852,10 @@ fn psr_autoloading() {
 
 #[test]
 fn psr_autoloading_after_a_rule_that_lexes_again() {
-    let fixers: [Box<dyn Fixer>; 2] = [Box::new(DisallowTabIndentSniff), Box::new(PsrAutoloading::default())];
+    let fixers: [Box<dyn Fixer>; 2] = [
+        Box::new(DisallowTabIndentSniff),
+        Box::new(PsrAutoloading::default()),
+    ];
     let src = b"<?php\nclass a {\n\tfunction b() {}\n}\n";
     let (fixed, applied) = fix_source_of(&fixers, src, Path::new("/app/Foo.php"), "    ");
     assert_eq!(applied.len(), 2);

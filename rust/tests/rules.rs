@@ -691,7 +691,10 @@ const BROKEN_BY_BLINK: &[&[u8]] = &[
 #[test]
 fn does_not_break_code() {
     // blink removes the "?>"
-    assert_keeps(&EmptyLoopCondition::default(), "<?php\ndo {\n} while (true) ?>\n");
+    assert_keeps(
+        &EmptyLoopCondition::default(),
+        "<?php\ndo {\n} while (true) ?>\n",
+    );
     // blink joins the "$" and the new "{$a}" to a variable variable
     assert_fixes(
         &SimpleToComplexStringVariable,
@@ -776,7 +779,10 @@ fn does_not_break_expressions() {
     // blink ends the command at the quote
     assert_keeps(&StringImplicitBackslashes, r"<?php echo `a \` b`;");
     // blink writes "$a[1_000]"
-    assert_keeps(&NumericLiteralSeparator::default(), r#"<?php echo "$a[1000]";"#);
+    assert_keeps(
+        &NumericLiteralSeparator::default(),
+        r#"<?php echo "$a[1000]";"#,
+    );
     // a hook must return a value
     assert_keeps(
         &SimplifiedNullReturn,

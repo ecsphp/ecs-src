@@ -121,7 +121,11 @@ fn replace_in_string(t: &Token) -> Vec<u8> {
     if !t.opens_string() || !rest.starts_with(b"<<<") {
         return replace(v, false);
     }
-    let start = prefix.len() + rest.iter().position(|c| matches!(c, b'\r' | b'\n')).unwrap_or(0);
+    let start = prefix.len()
+        + rest
+            .iter()
+            .position(|c| matches!(c, b'\r' | b'\n'))
+            .unwrap_or(0);
     [&v[..start], &replace(&v[start..], false)].concat()
 }
 

@@ -69,8 +69,9 @@ impl Fixer for WhitespaceAfterCommaInArray {
                     && i + 1 < s.len()
                     && s.kind(i + 1) == Kind::Whitespace =>
                 {
-                    let is_comment =
-                        |j: usize| j < s.len() && matches!(s.kind(j), Kind::Comment | Kind::DocComment);
+                    let is_comment = |j: usize| {
+                        j < s.len() && matches!(s.kind(j), Kind::Comment | Kind::DocComment)
+                    };
                     if s.at(i + 1).value != b" "
                         && is_horizontal(s, i + 1)
                         && (!is_comment(i + 2) || is_horizontal(s, i + 3))

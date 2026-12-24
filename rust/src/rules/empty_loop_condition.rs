@@ -75,33 +75,33 @@ impl Fixer for EmptyLoopCondition {
 
 /// The last token of the loop header at i, and the "do" when it ends a do-while.
 impl EmptyLoopCondition {
-fn endless_loop(&self, s: &Stream, i: usize) -> Option<(usize, Option<usize>)> {
-    let is_for = s.is_keyword(Some(i), b"for") && !self.for_style;
-    if !is_for && !s.is_keyword(Some(i), b"while")
-        || s.is_any_punct(s.prev_meaningful(i), &[b"->", b"?->", b"::"])
-    {
-        return None;
-    }
-    let open = (i + 1..s.len()).find(|&j| s.is_punct(Some(j), b"("))?;
-    let close = s.match_forward(open)?;
-    let header: Vec<&Token> = s.tokens()[open + 1..close]
-        .iter()
-        .filter(|t| !t.is_trivia())
-        .collect();
-    match header[..] {
-        [a, b] if is_for && a.is(Kind::Punct, b";") && b.is(Kind::Punct, b";") => {
-            Some((close, None))
+    fn endless_loop(&self, s: &Stream, i: usize) -> Option<(usize, Option<usize>)> {
+        let is_for = s.is_keyword(Some(i), b"for") && !self.for_style;
+        if !is_for && !s.is_keyword(Some(i), b"while")
+            || s.is_any_punct(s.prev_meaningful(i), &[b"->", b"?->", b"::"])
+        {
+            return None;
         }
-        [a] if !is_for && a.is(Kind::Ident, b"true") => {
-            let Some(do_keyword) = s.do_of_while(i) else {
-                return self.for_style.then_some((close, None));
-            };
-            let end = s
-                .next_meaningful(close)
-                .filter(|&n| s.is_punct(Some(n), b";"))?;
-            Some((end, Some(do_keyword)))
+        let open = (i + 1..s.len()).find(|&j| s.is_punct(Some(j), b"("))?;
+        let close = s.match_forward(open)?;
+        let header: Vec<&Token> = s.tokens()[open + 1..close]
+            .iter()
+            .filter(|t| !t.is_trivia())
+            .collect();
+        match header[..] {
+            [a, b] if is_for && a.is(Kind::Punct, b";") && b.is(Kind::Punct, b";") => {
+                Some((close, None))
+            }
+            [a] if !is_for && a.is(Kind::Ident, b"true") => {
+                let Some(do_keyword) = s.do_of_while(i) else {
+                    return self.for_style.then_some((close, None));
+                };
+                let end = s
+                    .next_meaningful(close)
+                    .filter(|&n| s.is_punct(Some(n), b";"))?;
+                Some((end, Some(do_keyword)))
+            }
+            _ => None,
         }
-        _ => None,
     }
-}
 }

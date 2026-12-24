@@ -101,7 +101,7 @@ fn return_assignment_keeps_the_meaning() {
 
 #[test]
 fn no_unneeded_control_parentheses_keeps_the_meaning() {
-    let f = NoUnneededControlParentheses;
+    let f = NoUnneededControlParentheses::default();
     for src in [
         "<?php print ($a and $b);",
         "<?php function f() { yield ($a or $b); }",

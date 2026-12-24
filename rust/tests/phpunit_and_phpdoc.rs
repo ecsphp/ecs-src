@@ -52,7 +52,10 @@ fn heredoc_indentation_only_indents_after_line_breaks() {
 
 #[test]
 fn comment_to_phpdoc_keeps_the_end_of_a_comment_in_a_line_comment() {
-    assert_keeps(&CommentToPhpdoc::default(), "<?php\nfoo();\n// @var a */ b\n$a = 1;\n");
+    assert_keeps(
+        &CommentToPhpdoc::default(),
+        "<?php\nfoo();\n// @var a */ b\n$a = 1;\n",
+    );
 }
 
 #[test]

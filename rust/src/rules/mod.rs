@@ -1614,7 +1614,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoTrailingWhitespaceInComment),
         Box::new(NoTrailingWhitespaceInString),
         Box::new(NoUnneededBraces::default()),
-        Box::new(NoUnneededControlParentheses),
+        Box::new(NoUnneededControlParentheses::default()),
         Box::new(NoUnneededFinalMethod::default()),
         Box::new(NoUnneededImportAlias),
         Box::new(NoUnreachableDefaultArgumentValue),

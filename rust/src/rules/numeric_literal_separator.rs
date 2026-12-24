@@ -42,7 +42,14 @@ impl Fixer for NumericLiteralSeparator {
             if s.kind(i) != Kind::Number || is_simple_offset(s, i) {
                 continue;
             }
-            let plain = || s.at(i).value.iter().copied().filter(|&c| c != b'_').collect();
+            let plain = || {
+                s.at(i)
+                    .value
+                    .iter()
+                    .copied()
+                    .filter(|&c| c != b'_')
+                    .collect()
+            };
             let v: Vec<u8> = if self.no_separator {
                 plain()
             } else if self.override_existing {

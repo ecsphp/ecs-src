@@ -68,69 +68,69 @@ fn set_space(s: &mut Stream, i: usize, v: &[u8]) -> bool {
 }
 
 impl SquizOperatorSpacingSniff {
-/// The single space the sniff wants, or a line break it is told to ignore.
-fn is_spacing_ok(&self, s: &Stream, i: usize, newline: bool) -> bool {
-    if newline {
-        self.ignore_newlines
-    } else {
-        s.phpcs_width(i) == 1
+    /// The single space the sniff wants, or a line break it is told to ignore.
+    fn is_spacing_ok(&self, s: &Stream, i: usize, newline: bool) -> bool {
+        if newline {
+            self.ignore_newlines
+        } else {
+            s.phpcs_width(i) == 1
+        }
     }
-}
 
-fn fix_after(&self, s: &mut Stream, i: usize) -> bool {
-    let next = i + 1;
-    if next >= s.len() {
-        return false;
-    }
-    if s.kind(next) != Kind::Whitespace {
-        if s.is_punct(Some(i), b"?") && s.is_punct(Some(next), b":") {
+    fn fix_after(&self, s: &mut Stream, i: usize) -> bool {
+        let next = i + 1;
+        if next >= s.len() {
             return false;
         }
-        s.insert_at(next, space());
-        return true;
-    }
-    let keeps_comment_line = next + 1 < s.len()
-        && s.at(next).has_newline()
-        && s.at(next + 1).is_comment()
-        && !s.is_punct(Some(i), b"&");
-    let newline = s.at(next).has_newline();
-    if next + 1 >= s.len() || self.is_spacing_ok(s, next, newline) || keeps_comment_line {
-        return false;
-    }
-    set_space(s, next, b" ")
-}
-
-fn fix_before(&self, s: &mut Stream, i: usize) -> bool {
-    let before = i - 1;
-    if !s.is_phpcs_space(before) {
-        if s.is_punct(Some(i), b":") && s.is_punct(Some(before), b"?") {
+        if s.kind(next) != Kind::Whitespace {
+            if s.is_punct(Some(i), b"?") && s.is_punct(Some(next), b":") {
+                return false;
+            }
+            s.insert_at(next, space());
+            return true;
+        }
+        let keeps_comment_line = next + 1 < s.len()
+            && s.at(next).has_newline()
+            && s.at(next + 1).is_comment()
+            && !s.is_punct(Some(i), b"&");
+        let newline = s.at(next).has_newline();
+        if next + 1 >= s.len() || self.is_spacing_ok(s, next, newline) || keeps_comment_line {
             return false;
         }
-        s.insert_at(i, space());
-        return true;
+        set_space(s, next, b" ")
     }
-    let comment_end = s.comment_newline(before);
-    let newline = comment_end > 0 || s.at(before).has_newline();
-    let is_ok = self.is_spacing_ok(s, before, newline);
-    // what aligns assignments stays
-    let aligned = is_assignment(s.at(i)) || s.is_punct(Some(i), b"=>");
-    if !s.is_punct(Some(i), b"&") && aligned && self.ignore_spacing_before_assignments {
-        return false;
+
+    fn fix_before(&self, s: &mut Stream, i: usize) -> bool {
+        let before = i - 1;
+        if !s.is_phpcs_space(before) {
+            if s.is_punct(Some(i), b":") && s.is_punct(Some(before), b"?") {
+                return false;
+            }
+            s.insert_at(i, space());
+            return true;
+        }
+        let comment_end = s.comment_newline(before);
+        let newline = comment_end > 0 || s.at(before).has_newline();
+        let is_ok = self.is_spacing_ok(s, before, newline);
+        // what aligns assignments stays
+        let aligned = is_assignment(s.at(i)) || s.is_punct(Some(i), b"=>");
+        if !s.is_punct(Some(i), b"&") && aligned && self.ignore_spacing_before_assignments {
+            return false;
+        }
+        if is_ok {
+            return false;
+        }
+        if s.is_punct(Some(i), b"&") {
+            let v = &s.at(before).value;
+            let kept = comment_end + before_last_line(&v[comment_end..]).len();
+            let fixed = [&v[..kept], b" "].concat();
+            return set_space(s, before, &fixed);
+        }
+        if before > 0 && s.at(before - 1).is_comment() {
+            return false;
+        }
+        set_space(s, before, b" ")
     }
-    if is_ok {
-        return false;
-    }
-    if s.is_punct(Some(i), b"&") {
-        let v = &s.at(before).value;
-        let kept = comment_end + before_last_line(&v[comment_end..]).len();
-        let fixed = [&v[..kept], b" "].concat();
-        return set_space(s, before, &fixed);
-    }
-    if before > 0 && s.at(before - 1).is_comment() {
-        return false;
-    }
-    set_space(s, before, b" ")
-}
 }
 
 /// v without its last line, which can be one that ends with a line break.

@@ -79,7 +79,10 @@ impl Fixer for NoAliasFunctions {
             let main = self.aliases[alias].1;
             // mktime() is time() only without arguments
             let takes_arguments = main == b"time"
-                && !s.is_punct(s.next_meaningful(i).and_then(|o| s.next_meaningful(o)), b")");
+                && !s.is_punct(
+                    s.next_meaningful(i).and_then(|o| s.next_meaningful(o)),
+                    b")",
+                );
             if is_global_call(s, i) && !takes_arguments {
                 s.set_value(i, main);
                 changed = true;
@@ -154,18 +157,8 @@ const SETS: &[(&str, &[Alias])] = &[
             (b"mysqli_escape_string", b"mysqli_real_escape_string"),
         ],
     ),
-    (
-        "@pg",
-        &[
-            (b"pg_exec", b"pg_query"),
-        ],
-    ),
-    (
-        "@oci",
-        &[
-            (b"oci_free_cursor", b"oci_free_statement"),
-        ],
-    ),
+    ("@pg", &[(b"pg_exec", b"pg_query")]),
+    ("@oci", &[(b"oci_free_cursor", b"oci_free_statement")]),
     (
         "@odbc",
         &[
@@ -201,39 +194,14 @@ const SETS: &[(&str, &[Alias])] = &[
     ),
     (
         "@sodium",
-        &[
-            (b"sodium_crypto_scalarmult_base", b"sodium_crypto_box_publickey_from_secretkey"),
-        ],
+        &[(
+            b"sodium_crypto_scalarmult_base",
+            b"sodium_crypto_box_publickey_from_secretkey",
+        )],
     ),
-    (
-        "@exif",
-        &[
-            (b"read_exif_data", b"exif_read_data"),
-        ],
-    ),
-    (
-        "@ftp",
-        &[
-            (b"ftp_quit", b"ftp_close"),
-        ],
-    ),
-    (
-        "@posix",
-        &[
-            (b"posix_errno", b"posix_get_last_error"),
-        ],
-    ),
-    (
-        "@pcntl",
-        &[
-            (b"pcntl_errno", b"pcntl_get_last_error"),
-        ],
-    ),
-    (
-        "@time",
-        &[
-            (b"mktime", b"time"),
-            (b"gmmktime", b"time"),
-        ],
-    ),
+    ("@exif", &[(b"read_exif_data", b"exif_read_data")]),
+    ("@ftp", &[(b"ftp_quit", b"ftp_close")]),
+    ("@posix", &[(b"posix_errno", b"posix_get_last_error")]),
+    ("@pcntl", &[(b"pcntl_errno", b"pcntl_get_last_error")]),
+    ("@time", &[(b"mktime", b"time"), (b"gmmktime", b"time")]),
 ];

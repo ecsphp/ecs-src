@@ -60,37 +60,38 @@ impl Fixer for OrderedInterfaces {
 }
 
 impl OrderedInterfaces {
-fn sort_interfaces(&self, s: &mut Stream, start: usize, end: usize) -> bool {
-    let interfaces: Vec<Vec<Token>> = s.tokens()[start..=end]
-        .split(|t| t.is(Kind::Punct, b","))
-        .map(<[Token]>::to_vec)
-        .collect();
-    let mut keyed: Vec<(Vec<u8>, usize)> = interfaces
-        .iter()
-        .enumerate()
-        .map(|(i, interface)| (sort_key(interface, self.length || self.case_sensitive), i))
-        .collect();
-    keyed.sort_by(|(a, _), (b, _)| {
-        let order = if self.length {
-            a.len().cmp(&b.len())
-        } else {
-            a.cmp(b)
-        };
-        if self.descend { order.reverse() } else { order }
-    });
-    if keyed.iter().enumerate().all(|(place, &(_, i))| place == i) {
-        return false;
+    fn sort_interfaces(&self, s: &mut Stream, start: usize, end: usize) -> bool {
+        let interfaces: Vec<Vec<Token>> = s.tokens()[start..=end]
+            .split(|t| t.is(Kind::Punct, b","))
+            .map(<[Token]>::to_vec)
+            .collect();
+        let mut keyed: Vec<(Vec<u8>, usize)> = interfaces
+            .iter()
+            .enumerate()
+            .map(|(i, interface)| (sort_key(interface, self.length || self.case_sensitive), i))
+            .collect();
+        keyed.sort_by(|(a, _), (b, _)| {
+            let order = if self.length {
+                a.len().cmp(&b.len())
+            } else {
+                a.cmp(b)
+            };
+            if self.descend { order.reverse() } else { order }
+        });
+        if keyed.iter().enumerate().all(|(place, &(_, i))| place == i) {
+            return false;
+        }
+        let mut sorted: Vec<Vec<Token>> =
+            keyed.iter().map(|&(_, i)| interfaces[i].clone()).collect();
+        if let Some(first) = sorted.first_mut()
+            && first.first().is_some_and(|t| t.kind == Kind::Ident)
+        {
+            // "implements B,A"
+            first.insert(0, Token::new(Kind::Whitespace, b" "));
+        }
+        let tokens = sorted.join(&Token::new(Kind::Punct, b","));
+        s.replace_reordered(start, end, tokens)
     }
-    let mut sorted: Vec<Vec<Token>> = keyed.iter().map(|&(_, i)| interfaces[i].clone()).collect();
-    if let Some(first) = sorted.first_mut()
-        && first.first().is_some_and(|t| t.kind == Kind::Ident)
-    {
-        // "implements B,A"
-        first.insert(0, Token::new(Kind::Whitespace, b" "));
-    }
-    let tokens = sorted.join(&Token::new(Kind::Punct, b","));
-    s.replace_reordered(start, end, tokens)
-}
 }
 
 /// The name, in lower case unless as written, with "\" as a space.
@@ -99,6 +100,12 @@ fn sort_key(interface: &[Token], as_written: bool) -> Vec<u8> {
     name.take_while(|t| !t.is_trivia())
         .flat_map(|t| t.value.iter().copied())
         .map(|c| if c == b'\\' { b' ' } else { c })
-        .map(|c| if as_written { c } else { c.to_ascii_lowercase() })
+        .map(|c| {
+            if as_written {
+                c
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
         .collect()
 }

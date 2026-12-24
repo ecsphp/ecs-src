@@ -120,7 +120,13 @@ fn sort_key(tokens: &[Token], case_sensitive: bool) -> Vec<u8> {
     let names = tokens.iter().filter(|t| is_name(t));
     names
         .flat_map(|t| t.value.iter().copied())
-        .map(|c| if case_sensitive { c } else { c.to_ascii_lowercase() })
+        .map(|c| {
+            if case_sensitive {
+                c
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
         .skip_while(|&c| c == b'\\')
         .collect()
 }

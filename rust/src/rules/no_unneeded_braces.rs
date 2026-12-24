@@ -87,7 +87,10 @@ fn fix_namespace_block(s: &mut Stream) -> bool {
     s.set_value(open, b";");
     if open > 1
         && s.kind(open - 1) == Kind::Whitespace
-        && s.at(open - 1).value.iter().all(|c| matches!(c, b' ' | b'\t'))
+        && s.at(open - 1)
+            .value
+            .iter()
+            .all(|c| matches!(c, b' ' | b'\t'))
         && !matches!(s.kind(open - 2), Kind::Comment | Kind::DocComment)
     {
         s.remove_at(open - 1);

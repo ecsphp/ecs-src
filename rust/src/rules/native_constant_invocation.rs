@@ -1,8 +1,8 @@
 use super::native_function_invocation::is_part_of_name;
 use crate::calls::{is_name, punct, scopes};
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::json::Value;
 use crate::imports::Imports;
+use crate::json::Value;
 use crate::native_constants::NATIVE_CONSTANTS;
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -113,11 +113,7 @@ impl Fixer for NativeConstantInvocation {
                     .any(|import| import.constant() == Some(name))
                     || is_declared(s, name)
             };
-            if is_qualified
-                || !in_scope(i)
-                || !imports.is_constant_invocation(s, i)
-                || is_taken()
-            {
+            if is_qualified || !in_scope(i) || !imports.is_constant_invocation(s, i) || is_taken() {
                 continue;
             }
             if let Some(slash) = slash {

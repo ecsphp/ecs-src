@@ -503,7 +503,7 @@ mod tests {
     #[test]
     fn keeps_every_byte() {
         let v = b"/**\n * @Foo(a=\"b \"\"c\"\"\", {1.5, -2}) text\n * @var int\n * @A\\B::C\n */";
-        let tokens = parse(v).unwrap();
+        let tokens = parse(v, None).unwrap();
         let joined: Vec<u8> = tokens.iter().flat_map(|t| t.content.clone()).collect();
         assert_eq!(joined, v);
         let kinds = |kind| tokens.iter().filter(|t| t.kind == kind).count();
@@ -511,6 +511,6 @@ mod tests {
             (kinds(Type::At), kinds(Type::String), kinds(Type::Number)),
             (2, 1, 2)
         );
-        assert!(parse(b"/** @Foo(a=\" ) */").is_none());
+        assert!(parse(b"/** @Foo(a=\" ) */", None).is_none());
     }
 }
