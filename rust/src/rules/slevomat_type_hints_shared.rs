@@ -99,7 +99,7 @@ fn next_effective_before(f: &PhpcsFile, start: usize, limit: usize) -> Option<us
 }
 
 /// An attribute of a "#[...]" group: its name.
-fn attribute_names(f: &PhpcsFile, open: usize) -> Vec<Vec<u8>> {
+pub fn attribute_names(f: &PhpcsFile, open: usize) -> Vec<Vec<u8>> {
     let Some(close) = f.closer(open) else {
         return Vec::new();
     };
