@@ -38,7 +38,10 @@ impl Fixer for SingleLineArrayWhitespace {
             let spaces = spaces.parse::<f64>().unwrap_or(0.0);
             f.spaces_around_brackets = if spaces > 0.0 { spaces as usize } else { 0 };
         }
-        if let Some(enable) = options.get("enableEmptyArrayCheck").and_then(Value::as_bool) {
+        if let Some(enable) = options
+            .get("enableEmptyArrayCheck")
+            .and_then(Value::as_bool)
+        {
             f.enable_empty_array_check = enable;
         }
         Some(Box::new(f))

@@ -767,14 +767,20 @@ fn matches_blink_on_its_test_sources() {
 #[test]
 fn does_not_break_expressions() {
     // blink writes "\\{$a}", which loses the braces
-    assert_keeps(&StringImplicitBackslashes::default(), r#"<?php echo "\{$a}";"#);
+    assert_keeps(
+        &StringImplicitBackslashes::default(),
+        r#"<?php echo "\{$a}";"#,
+    );
     assert_fixes(
         &StringImplicitBackslashes::default(),
         r#"<?php echo "\d{$a}";"#,
         r#"<?php echo "\\d{$a}";"#,
     );
     // blink ends the command at the quote
-    assert_keeps(&StringImplicitBackslashes::default(), r"<?php echo `a \` b`;");
+    assert_keeps(
+        &StringImplicitBackslashes::default(),
+        r"<?php echo `a \` b`;",
+    );
     // blink writes "$a[1_000]"
     assert_keeps(&NumericLiteralSeparator, r#"<?php echo "$a[1000]";"#);
     // a hook must return a value

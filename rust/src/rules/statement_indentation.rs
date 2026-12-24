@@ -373,13 +373,19 @@ impl Walk {
 
 /// The line after the line break at i is a comment before "} else" or "} elseif".
 fn comment_sticks_to_alternative(s: &Stream, i: usize) -> bool {
-    let Some(comment) = s.next_non_whitespace(i).filter(|&c| s.kind(c) == Kind::Comment) else {
+    let Some(comment) = s
+        .next_non_whitespace(i)
+        .filter(|&c| s.kind(c) == Kind::Comment)
+    else {
         return false;
     };
     let close = s.next_meaningful(comment);
     s.is_punct(close, b"}")
         && !s.is_punct(s.prev_meaningful(comment), b"{")
-        && s.is_any_keyword(close.and_then(|c| s.next_meaningful(c)), &[b"else", b"elseif"])
+        && s.is_any_keyword(
+            close.and_then(|c| s.next_meaningful(c)),
+            &[b"else", b"elseif"],
+        )
 }
 
 /// The line after the line break at i has something of the scope, not only its end.

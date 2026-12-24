@@ -164,12 +164,18 @@ fn remove_declaration(s: &mut Stream, d: &Declaration) {
         return;
     }
     clear_range(s, start, end);
-    if let Some(comma) = s.prev_meaningful(start).filter(|&p| s.is_punct(Some(p), b",")) {
+    if let Some(comma) = s
+        .prev_meaningful(start)
+        .filter(|&p| s.is_punct(Some(p), b","))
+    {
         s.clear_and_merge_space(comma);
         if let Some(next) = s.next_meaningful(end) {
             remove_leading_blanks(s, next);
         }
-    } else if let Some(comma) = s.next_meaningful(end).filter(|&n| s.is_punct(Some(n), b",")) {
+    } else if let Some(comma) = s
+        .next_meaningful(end)
+        .filter(|&n| s.is_punct(Some(n), b","))
+    {
         s.clear_and_merge_space(comma);
         if let Some(after) = s.next_meaningful(comma) {
             remove_leading_blanks(s, after);

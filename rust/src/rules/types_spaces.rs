@@ -26,7 +26,12 @@ impl Fixer for TypesSpaces {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let mut f = *self;
-        let is_single = |key: &str| options.get(key).and_then(Value::as_str).map(|v| v == "single");
+        let is_single = |key: &str| {
+            options
+                .get(key)
+                .and_then(Value::as_str)
+                .map(|v| v == "single")
+        };
         if let Some(single) = is_single("space") {
             f.single = single;
         }
@@ -52,7 +57,11 @@ impl Fixer for TypesSpaces {
                 (s.is_punct(Some(i), b"|") || s.is_punct(Some(i), b"&")) && joins_types(s, i)
             };
             if is_type_operator {
-                let single = if in_catch { self.catch_single } else { self.single };
+                let single = if in_catch {
+                    self.catch_single
+                } else {
+                    self.single
+                };
                 let len = s.len();
                 let (at, spaced) = space_operator(s, i, single);
                 catch_end = catch_end.map(|end| (end + s.len()).saturating_sub(len));

@@ -6,7 +6,8 @@ use std::cmp::Ordering;
 use crate::doc_lines::{annotations, split_lines};
 use crate::text::{char_at, is_hspace, is_pcre_space, skip_chars};
 use crate::token::Kind;
-use crate::type_expression::{callable_end, members, name, parse_types, skip_hspace, sort_types_by,
+use crate::type_expression::{
+    callable_end, members, name, parse_types, skip_hspace, sort_types_by,
 };
 
 /// Sorts the members of phpdoc types, null first.
@@ -160,7 +161,11 @@ fn spaceship(a: &[u8], b: &[u8]) -> Ordering {
                 std::num::IntErrorKind::PosOverflow | std::num::IntErrorKind::NegOverflow
             ) =>
         {
-            if text.starts_with('-') { -1 } else { 1 }
+            if text.starts_with('-') {
+                -1
+            } else {
+                1
+            }
         }
         _ => 0,
     };

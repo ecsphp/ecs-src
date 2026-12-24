@@ -129,10 +129,7 @@ fn element(s: &Stream, i: usize) -> Option<usize> {
         let at = Some(j);
         match s.kind(j) {
             Kind::Whitespace | Kind::Comment | Kind::Ident => {}
-            Kind::AttributeStart => match s.attribute_end(j) {
-                Some(end) => j = end,
-                None => return None,
-            },
+            Kind::AttributeStart => j = s.attribute_end(j)?,
             Kind::Variable => return has_modifier.then_some(PROPERTY),
             Kind::Punct if s.is_any_punct(at, &[b"?", b"|", b"&", b"\\"]) => {}
             Kind::Keyword => {

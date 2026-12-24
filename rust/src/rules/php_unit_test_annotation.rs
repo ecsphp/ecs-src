@@ -264,7 +264,9 @@ fn has_test_tag_after_star(v: &[u8]) -> bool {
 
 fn without_prefix(name: &[u8]) -> Vec<u8> {
     let mut rest = name;
-    if name.len() > 4 && name.starts_with(b"test") && (name[4] == b'_' || name[4].is_ascii_uppercase())
+    if name.len() > 4
+        && name.starts_with(b"test")
+        && (name[4] == b'_' || name[4].is_ascii_uppercase())
     {
         rest = &name[4..];
         rest = rest.strip_prefix(b"_").unwrap_or(rest);
@@ -301,7 +303,12 @@ fn line_tag(line: &[u8]) -> &[u8] {
 
 /// Splits a single-line doc comment that needs the tag, and drops the prefix
 /// of what "@depends" names.
-fn annotation_lines(s: &Stream, doc: usize, mut lines: Vec<Vec<u8>>, has_test: bool) -> Vec<Vec<u8>> {
+fn annotation_lines(
+    s: &Stream,
+    doc: usize,
+    mut lines: Vec<Vec<u8>>,
+    has_test: bool,
+) -> Vec<Vec<u8>> {
     let is_single = |line: &[u8]| find(line, 0, b"/**").is_some() && find(line, 0, b"*/").is_some();
     if !has_test && lines.iter().any(|line| is_single(line)) {
         let content = single_line_entry(&lines[0]);
@@ -339,9 +346,18 @@ fn single_line_entry(line: &[u8]) -> Vec<u8> {
     let b: Vec<u8> = replace_all(line, b"*/", b"");
     let is_trimmed = |c: &u8| matches!(c, b' ' | b'\t' | b'\n' | b'\r' | 0 | 0x0b);
     let start = b.iter().position(|c| !is_trimmed(c)).unwrap_or(b.len());
-    let end = b.iter().rposition(|c| !is_trimmed(c)).map_or(start, |e| e + 1);
+    let end = b
+        .iter()
+        .rposition(|c| !is_trimmed(c))
+        .map_or(start, |e| e + 1);
     let b = &b[start..end];
-    let at = |k: isize| usize::try_from(k).ok().and_then(|k| b.get(k)).copied().unwrap_or(0);
+    let at = |k: isize| {
+        usize::try_from(k)
+            .ok()
+            .and_then(|k| b.get(k))
+            .copied()
+            .unwrap_or(0)
+    };
     let mut i = b.len() as isize;
     loop {
         i -= 1;

@@ -66,7 +66,10 @@ fn phpdoc_summary_keeps_windows_line_breaks() {
 
 #[test]
 fn phpdoc_tag_no_named_arguments_skips_anonymous_classes() {
-    assert_keeps(&PhpdocTagNoNamedArguments::default(), "<?php\n$a = new class {};\n");
+    assert_keeps(
+        &PhpdocTagNoNamedArguments::default(),
+        "<?php\n$a = new class {};\n",
+    );
 }
 
 #[test]

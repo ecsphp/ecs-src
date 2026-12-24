@@ -46,8 +46,8 @@ impl Fixer for PhpdocToComment {
             if s.kind(i) != Kind::DocComment || is_file_header(s, i) {
                 continue;
             }
-            let before_return = self.allow_before_return_statement
-                && s.is_keyword(documented(s, i), b"return");
+            let before_return =
+                self.allow_before_return_statement && s.is_keyword(documented(s, i), b"return");
             if before_return || documents_code(s, i) || self.has_ignored_tag(&s.at(i).value) {
                 continue;
             }

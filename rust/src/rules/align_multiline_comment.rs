@@ -55,10 +55,7 @@ impl Fixer for AlignMultilineComment {
                 },
                 _ => false,
             };
-            if !is_wanted
-                || s.kind(i - 1) != Kind::Whitespace
-                || !s.at(i).value.contains(&b'\n')
-            {
+            if !is_wanted || s.kind(i - 1) != Kind::Whitespace || !s.at(i).value.contains(&b'\n') {
                 continue;
             }
             let space = &s.at(i - 1).value;

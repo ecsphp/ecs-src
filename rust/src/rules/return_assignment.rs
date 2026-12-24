@@ -213,8 +213,9 @@ fn has_named_var_tag(s: &Stream, assigned: usize, open: usize) -> bool {
         name.strip_prefix(b"var")
             .filter(|rest| !is_word(rest.first()))
             .is_some_and(|rest| {
-                rest.windows(2)
-                    .any(|pair| pair[0] == b'$' && (pair[1] == b'_' || pair[1].is_ascii_alphabetic()))
+                rest.windows(2).any(|pair| {
+                    pair[0] == b'$' && (pair[1] == b'_' || pair[1].is_ascii_alphabetic())
+                })
             })
     })
 }
