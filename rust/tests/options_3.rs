@@ -1150,3 +1150,40 @@ fn annotation_remove_only_runs_with_options() {
     let code = "<?php\n/**\n * @author X\n */\nclass A {}\n";
     assert_eq!(fix(name, "{}", code), code);
 }
+
+#[test]
+fn function_declaration_options() {
+    let class = r"PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer";
+    let code =
+        "<?php\n$f = fn ($a,) => $a;\n$g = function ($b, ) use ($a) {};\nfunction foo ($c,) {}\n";
+    assert_eq!(
+        fix(class, r#"{"closure_fn_spacing": "none"}"#, code),
+        "<?php\n$f = fn($a) => $a;\n$g = function ($b) use ($a) {};\nfunction foo($c) {}\n"
+    );
+    assert_eq!(
+        fix(
+            class,
+            r#"{"closure_function_spacing": "none", "trailing_comma_single_line": true}"#,
+            code
+        ),
+        "<?php\n$f = fn ($a,) => $a;\n$g = function($b,) use ($a) {};\nfunction foo($c,) {}\n"
+    );
+    assert_eq!(
+        fix(class, "{}", code),
+        "<?php\n$f = fn ($a) => $a;\n$g = function ($b) use ($a) {};\nfunction foo($c) {}\n"
+    );
+}
+
+#[test]
+fn unary_operator_spaces_only_dec_inc() {
+    let class = r"PhpCsFixer\Fixer\Operator\UnaryOperatorSpacesFixer";
+    let code = "<?php\n$a = ! $b;\n$c = $d ++;\n$e = - $f;\n$g = -- $h;\n";
+    assert_eq!(
+        fix(class, r#"{"only_dec_inc": true}"#, code),
+        "<?php\n$a = ! $b;\n$c = $d++;\n$e = - $f;\n$g = --$h;\n"
+    );
+    assert_eq!(
+        fix(class, r#"{"only_dec_inc": false}"#, code),
+        "<?php\n$a = !$b;\n$c = $d++;\n$e = -$f;\n$g = --$h;\n"
+    );
+}

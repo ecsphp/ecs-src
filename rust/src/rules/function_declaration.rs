@@ -1,9 +1,28 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Normalizes the spaces and trailing comma of a function declaration.
-pub struct FunctionDeclaration;
+#[derive(Clone, Copy)]
+pub struct FunctionDeclaration {
+    /// closure_function_spacing "none": "function(" for a closure
+    pub closure_function_spacing_none: bool,
+    /// closure_fn_spacing "none": "fn(" for an arrow function
+    pub closure_fn_spacing_none: bool,
+    /// trailing_comma_single_line false: drop the trailing comma of a one-line list
+    pub remove_trailing_comma_single_line: bool,
+}
+
+impl Default for FunctionDeclaration {
+    fn default() -> Self {
+        FunctionDeclaration {
+            closure_function_spacing_none: false,
+            closure_fn_spacing_none: false,
+            remove_trailing_comma_single_line: true,
+        }
+    }
+}
 
 impl Fixer for FunctionDeclaration {
     fn name(&self) -> &'static str {
@@ -18,6 +37,26 @@ impl Fixer for FunctionDeclaration {
         31
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options
+            .get("closure_function_spacing")
+            .and_then(Value::as_str)
+        {
+            f.closure_function_spacing_none = v == "none";
+        }
+        if let Some(v) = options.get("closure_fn_spacing").and_then(Value::as_str) {
+            f.closure_fn_spacing_none = v == "none";
+        }
+        if let Some(v) = options
+            .get("trailing_comma_single_line")
+            .and_then(Value::as_bool)
+        {
+            f.remove_trailing_comma_single_line = !v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0.. {
@@ -25,16 +64,16 @@ impl Fixer for FunctionDeclaration {
                 break;
             }
             if s.is_keyword(Some(i), b"function") {
-                changed |= fix_function(s, i);
+                changed |= fix_function(self, s, i);
             } else if s.is_keyword(Some(i), b"fn") {
-                changed |= fix_arrow_function(s, i);
+                changed |= fix_arrow_function(self, s, i);
             }
         }
         changed
     }
 }
 
-fn fix_arrow_function(s: &mut Stream, i: usize) -> bool {
+fn fix_arrow_function(f: &FunctionDeclaration, s: &mut Stream, i: usize) -> bool {
     let mut open = s.next_non_whitespace(i);
     if let Some(reference) = open.filter(|_| s.is_punct(open, b"&")) {
         open = s.next_non_whitespace(reference);
@@ -42,12 +81,15 @@ fn fix_arrow_function(s: &mut Stream, i: usize) -> bool {
     let Some(open) = open.filter(|_| s.is_punct(open, b"(")) else {
         return false;
     };
-    let changed = fix_parentheses(s, i, open);
+    let changed = fix_parentheses(f, s, i, open);
+    if f.closure_fn_spacing_none {
+        return remove_space(s, i + 1) || changed;
+    }
     ensure_space(s, i + 1, i + 1) || changed
 }
 
 /// Fixes from the end, so the indexes before stay valid.
-fn fix_function(s: &mut Stream, i: usize) -> bool {
+fn fix_function(f: &FunctionDeclaration, s: &mut Stream, i: usize) -> bool {
     let mut open = i + 1;
     while open < s.len()
         && (matches!(s.kind(open), Kind::Whitespace | Kind::Ident) || s.is_punct(Some(open), b"&"))
@@ -70,9 +112,9 @@ fn fix_function(s: &mut Stream, i: usize) -> bool {
 
     let mut changed = false;
     if is_known && name.is_none() {
-        changed |= fix_closure_use(s, i, open);
+        changed |= fix_closure_use(f, s, i, open);
     }
-    changed |= fix_parentheses(s, i, open);
+    changed |= fix_parentheses(f, s, i, open);
     if !is_known {
         return changed;
     }
@@ -82,7 +124,11 @@ fn fix_function(s: &mut Stream, i: usize) -> bool {
             changed |= remove_space(s, reference + 1);
         }
     }
-    changed |= ensure_space(s, i + 1, i + 1);
+    if name.is_none() && f.closure_function_spacing_none {
+        changed |= remove_space(s, i + 1);
+    } else {
+        changed |= ensure_space(s, i + 1, i + 1);
+    }
     if name.is_none()
         && i > 0
         && s.kind(i - 1) == Kind::Whitespace
@@ -94,7 +140,7 @@ fn fix_function(s: &mut Stream, i: usize) -> bool {
 }
 
 /// Spaces around the "use" of the closure with parameters at open.
-fn fix_closure_use(s: &mut Stream, function: usize, open: usize) -> bool {
+fn fix_closure_use(f: &FunctionDeclaration, s: &mut Stream, function: usize, open: usize) -> bool {
     let after = s
         .match_forward(open)
         .and_then(|close| s.next_non_whitespace(close));
@@ -106,7 +152,7 @@ fn fix_closure_use(s: &mut Stream, function: usize, open: usize) -> bool {
         .next_non_whitespace(keyword)
         .filter(|&n| s.is_punct(Some(n), b"("))
     {
-        changed |= fix_parentheses(s, function, open);
+        changed |= fix_parentheses(f, s, function, open);
     }
     changed |= ensure_space(s, keyword + 1, keyword + 1);
     ensure_space(s, keyword - 1, keyword) || changed
@@ -114,14 +160,14 @@ fn fix_closure_use(s: &mut Stream, function: usize, open: usize) -> bool {
 
 /// Removes the space inside the parentheses, and the trailing comma when the
 /// declaration up to them is on one line.
-fn fix_parentheses(s: &mut Stream, function: usize, open: usize) -> bool {
+fn fix_parentheses(f: &FunctionDeclaration, s: &mut Stream, function: usize, open: usize) -> bool {
     let Some(close) = s.match_forward(open) else {
         return false;
     };
     let mut changed = false;
     let comma = s
         .prev_meaningful(close)
-        .filter(|&p| p > open && s.is_punct(Some(p), b","));
+        .filter(|&p| f.remove_trailing_comma_single_line && p > open && s.is_punct(Some(p), b","));
     let is_single_line = !s.tokens()[function..=close]
         .iter()
         .any(|t| t.value.contains(&b'\n'));

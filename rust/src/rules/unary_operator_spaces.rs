@@ -1,10 +1,14 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Removes the whitespace between a unary operator and its operand:
-/// "$i ++" -> "$i++", "! $a" -> "!$a".
-pub struct UnaryOperatorSpaces;
+/// "$i ++" -> "$i++", "! $a" -> "!$a". With only_dec_inc only around "++" and "--".
+#[derive(Clone, Copy, Default)]
+pub struct UnaryOperatorSpaces {
+    pub only_dec_inc: bool,
+}
 
 impl Fixer for UnaryOperatorSpaces {
     fn name(&self) -> &'static str {
@@ -19,6 +23,14 @@ impl Fixer for UnaryOperatorSpaces {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("only_dec_inc").and_then(Value::as_bool) {
+            f.only_dec_inc = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in (0..s.len()).rev() {
@@ -31,7 +43,11 @@ impl Fixer for UnaryOperatorSpaces {
                     s.remove_at(i - 1);
                     changed = true;
                 }
-            } else if i + 1 < s.len() && s.kind(i + 1) == Kind::Whitespace && is_predecessor(s, i) {
+            } else if i + 1 < s.len()
+                && s.kind(i + 1) == Kind::Whitespace
+                && (!self.only_dec_inc || is_inc_dec(&s.at(i).value))
+                && is_predecessor(s, i)
+            {
                 s.remove_at(i + 1);
                 changed = true;
             }
