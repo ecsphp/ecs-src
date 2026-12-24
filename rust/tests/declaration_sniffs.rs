@@ -46,7 +46,7 @@ fn no_space_after_spread() {
 
 #[test]
 fn for_loop_head() {
-    let f = &ForLoopDeclaration;
+    let f = &ForLoopDeclaration::default();
     assert_fixes(
         f,
         "<?php for ( $i = 0 ;$i < 1;  $i++ ) {}",

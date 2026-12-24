@@ -1,9 +1,21 @@
-use super::scope_indent_sniff::indent;
+use super::scope_indent_sniff::{ScopeIndent, indent};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 
 /// Indents each line by 4 spaces per scope, with a "case" below its "switch".
-pub struct PearScopeIndentSniff;
+#[derive(Clone, Copy)]
+pub struct PearScopeIndentSniff {
+    pub options: ScopeIndent,
+}
+
+impl Default for PearScopeIndentSniff {
+    fn default() -> Self {
+        Self {
+            options: ScopeIndent::new(false),
+        }
+    }
+}
 
 impl Fixer for PearScopeIndentSniff {
     fn name(&self) -> &'static str {
@@ -22,7 +34,13 @@ impl Fixer for PearScopeIndentSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            options: self.options.with_config(options),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        indent(s, false)
+        indent(s, &self.options)
     }
 }

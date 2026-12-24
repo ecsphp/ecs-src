@@ -55,7 +55,7 @@ fn fully_qualified_global_functions() {
 
 #[test]
 fn pear_function_call_signature() {
-    let f = &PearFunctionCallSignatureSniff;
+    let f = &PearFunctionCallSignatureSniff::default();
     assert_fixes(
         f,
         "<?php\nfoo ( $a ) ;\nbar($a,\n  $b);\n",
@@ -77,7 +77,7 @@ fn pear_function_call_signature() {
 
 #[test]
 fn psr2_function_call_signature() {
-    let f = &Psr2FunctionCallSignatureSniff;
+    let f = &Psr2FunctionCallSignatureSniff::default();
     assert_fixes(
         f,
         "<?php\nfoo($a,\n    $b, $c);\n",
@@ -89,7 +89,7 @@ fn psr2_function_call_signature() {
 #[test]
 fn object_operator_indent() {
     assert_fixes(
-        &ObjectOperatorIndentSniff,
+        &ObjectOperatorIndentSniff::default(),
         "<?php\n$a = $b\n  ->c()->\n      d()\n        ->e();\n",
         "<?php\n$a = $b\n    ->c()\n    ->d()\n    ->e();\n",
     );
@@ -99,24 +99,24 @@ fn object_operator_indent() {
 fn scope_closing_brace() {
     let src = "<?php\nfunction a()\n{\n    return 1;}\n";
     let want = "<?php\nfunction a()\n{\n    return 1;\n}\n";
-    assert_fixes(&PearScopeClosingBraceSniff, src, want);
+    assert_fixes(&PearScopeClosingBraceSniff::default(), src, want);
     assert_fixes(&SquizScopeClosingBraceSniff, src, want);
 }
 
 #[test]
 fn function_declaration() {
     assert_fixes(
-        &PearFunctionDeclarationSniff,
+        &PearFunctionDeclarationSniff::default(),
         "<?php\nfunction  a ($b,\n  $c) {\n}\n",
         "<?php\nfunction a($b,\n    $c\n) {\n}\n",
     );
     assert_fixes(
-        &MultiLineFunctionDeclarationSniff,
+        &MultiLineFunctionDeclarationSniff::default(),
         "<?php\nfunction a(\n  $b, $c)\n{\n}\n",
         "<?php\nfunction a(\n    $b,\n    $c\n) {\n}\n",
     );
     assert_fixes(
-        &FunctionDeclarationArgumentSpacingSniff,
+        &FunctionDeclarationArgumentSpacingSniff::default(),
         "<?php function a( int  $b = 1 ,$c ) {}",
         "<?php function a(int $b=1, $c) {}",
     );
@@ -136,14 +136,14 @@ fn class_declaration() {
         want,
     );
     let src = "<?php\nclass  A  extends  B {\n}\n";
-    assert_fixes(&Psr2ClassDeclarationSniff, src, want);
+    assert_fixes(&Psr2ClassDeclarationSniff::default(), src, want);
     assert_fixes(
-        &SquizClassDeclarationSniff,
+        &SquizClassDeclarationSniff::default(),
         "<?php\n  class A\n{\n  }\n$a = 1;\n",
         "<?php\nclass A\n{\n}\n\n$a = 1;\n",
     );
     assert_fixes(
-        &AnonClassDeclarationSniff,
+        &AnonClassDeclarationSniff::default(),
         "<?php\n$a = new class( $b ,$c ) extends D {\n};\n",
         "<?php\n$a = new class ($b, $c) extends D {\n};\n",
     );
@@ -161,12 +161,12 @@ fn member_var_spacing() {
 #[test]
 fn control_structure_spacing() {
     assert_fixes(
-        &Psr2ControlStructureSpacingSniff,
+        &Psr2ControlStructureSpacingSniff::default(),
         "<?php if ( $a ) {}",
         "<?php if ($a) {}",
     );
     assert_fixes(
-        &Psr12ControlStructureSpacingSniff,
+        &Psr12ControlStructureSpacingSniff::default(),
         "<?php\nif ($a\n  && $b) {\n}\n",
         "<?php\nif (\n    $a\n    && $b\n) {\n}\n",
     );
@@ -176,7 +176,7 @@ fn control_structure_spacing() {
         "<?php\nif ($a) {\n    b();\n}\n\nc();\n",
     );
     assert_fixes(
-        &MultiLineConditionSniff,
+        &MultiLineConditionSniff::default(),
         "<?php\nif ($a\n  && $b) {\n}\n",
         "<?php\nif ($a\n    && $b\n) {\n}\n",
     );
@@ -185,7 +185,7 @@ fn control_structure_spacing() {
 #[test]
 fn switch_declaration() {
     assert_fixes(
-        &SquizSwitchDeclarationSniff,
+        &SquizSwitchDeclarationSniff::default(),
         "<?php\nswitch ($a) {\ncase  1 :\n    b();\n    break;\ndefault:\n    c();\n    break;\n}\n",
         "<?php\nswitch ($a) {\n    case 1:\n    b();\n    break;\n\n    default:\n    c();\n    break;\n}\n",
     );
@@ -194,13 +194,13 @@ fn switch_declaration() {
 #[test]
 fn array_indent() {
     assert_fixes(
-        &ArrayIndentSniff,
+        &ArrayIndentSniff::default(),
         "<?php\n$a = [\n  'b' => 1,\n      'c' => [\n    2,\n  ],];\n",
         "<?php\n$a = [\n    'b' => 1,\n    'c' => [\n        2,\n    ],\n];\n",
     );
     // blink leaves the first "]"
     assert_fixes(
-        &ArrayIndentSniff,
+        &ArrayIndentSniff::default(),
         "<?php\n$a = [['b' =>\n  1]];\n",
         "<?php\n$a = [['b' =>\n  1\n]\n];\n",
     );

@@ -38,7 +38,7 @@ fn echoed_strings() {
 
 #[test]
 fn for_each_loop_declaration() {
-    let f = &ForEachLoopDeclarationSniff;
+    let f = &ForEachLoopDeclarationSniff::default();
     assert_fixes(
         f,
         "<?php foreach ( $a  AS $k=>$v ) {}",

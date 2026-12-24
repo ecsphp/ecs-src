@@ -177,7 +177,7 @@ fn closing_declaration_comment() {
 
 #[test]
 fn long_condition_closing_comment() {
-    let f = &LongConditionClosingCommentSniff;
+    let f = &LongConditionClosingCommentSniff::default();
     let lines = "    foo();\n".repeat(20);
     let source = format!("<?php\nif ($a) {{\n{lines}}}\n");
     let want = format!("<?php\nif ($a) {{\n{lines}}}//end if\n");
