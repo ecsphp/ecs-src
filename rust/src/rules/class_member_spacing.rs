@@ -93,7 +93,11 @@ fn space_between(
         v if end != prev.end => &v[..after_break(v)],
         _ => b"",
     };
-    let count = if line.ends_with(eol) { lines } else { lines + 1 };
+    let count = if line.ends_with(eol) {
+        lines
+    } else {
+        lines + 1
+    };
     let count = count.max(0) as usize;
     let indent = space.iter().rposition(|&c| c == b'\n').map_or(0, |p| p + 1);
     let space = [&space[..own], &eol.repeat(count), &space[indent..]].concat();
