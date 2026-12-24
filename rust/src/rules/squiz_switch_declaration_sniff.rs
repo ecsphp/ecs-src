@@ -1,12 +1,25 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::phpcs_functions::INDENT;
+use crate::sniff_options::size;
 use crate::stream::Stream;
 
 /// Indents each "case" and its "break" one level deeper than the "switch", on
 /// lines of their own, with a blank line after the "break".
-pub struct SquizSwitchDeclarationSniff;
+#[derive(Clone, Copy)]
+pub struct SquizSwitchDeclarationSniff {
+    pub indent: usize,
+}
+
+impl Default for SquizSwitchDeclarationSniff {
+    fn default() -> Self {
+        Self {
+            indent: INDENT,
+        }
+    }
+}
 
 impl Fixer for SquizSwitchDeclarationSniff {
     fn name(&self) -> &'static str {
@@ -27,17 +40,27 @@ impl Fixer for SquizSwitchDeclarationSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_tokens(s, |f, i| f.scopes().codes[i] == "switch", lay_out)
+        fix_tokens(
+            s,
+            |f, i| f.scopes().codes[i] == "switch",
+            |f, i| lay_out(f, i, self.indent),
+        )
     }
 }
 
-fn lay_out(f: &PhpcsFixer, switch: usize) {
+fn lay_out(f: &PhpcsFixer, switch: usize, level: usize) {
     let scopes = f.scopes();
     let Some(end) = scopes.scopes[switch].closer else {
         return;
     };
-    let indent = f.column(switch) - 1 + INDENT;
+    let indent = f.column(switch) - 1 + level;
     let mut next = next_case(f, switch + 1, end);
     while let Some(case) = next {
         next = next_case(f, case + 1, end);
@@ -69,7 +92,7 @@ fn lay_out(f: &PhpcsFixer, switch: usize) {
             )
             && scopes.scopes[close].condition == Some(case)
         {
-            lay_out_body(f, case, (open, close), end, indent);
+            lay_out_body(f, case, (open, close), end, (indent, level));
         }
     }
 }
@@ -112,7 +135,7 @@ fn lay_out_body(
     case: usize,
     (open, close): (usize, usize),
     switch_end: usize,
-    indent: usize,
+    (indent, level): (usize, usize),
 ) {
     start_line(f, close, indent);
 
@@ -129,7 +152,7 @@ fn lay_out_body(
     let is_body = |i: usize| !f.is_empty(i) || (!f.is_space(i) && f.line(i) != f.line(open));
     let first = (open + 1..close).find(|&i| is_body(i)).unwrap_or(close);
     if f.line(first) == f.line(case) {
-        let line = [f.eol, &spaces(indent + INDENT)].concat();
+        let line = [f.eol, &spaces(indent + level)].concat();
         if f.is_space(first - 1) {
             f.replace(first - 1, line);
         } else {

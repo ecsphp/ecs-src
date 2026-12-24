@@ -1,11 +1,18 @@
 use crate::calls::{relex, space};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
+use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::statements::with_joined_space;
+use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Spaces the head of a foreach: "foreach ( $a AS $k=>$v )" -> "foreach ($a as $k => $v)".
-pub struct ForEachLoopDeclarationSniff;
+#[derive(Clone, Copy, Default)]
+pub struct ForEachLoopDeclarationSniff {
+    pub required_spaces_after_open: usize,
+    pub required_spaces_before_close: usize,
+}
 
 impl Fixer for ForEachLoopDeclarationSniff {
     fn name(&self) -> &'static str {
@@ -22,7 +29,17 @@ impl Fixer for ForEachLoopDeclarationSniff {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            required_spaces_after_open: size(options, "requiredSpacesAfterOpen", self.required_spaces_after_open),
+            required_spaces_before_close: size(options, "requiredSpacesBeforeClose", self.required_spaces_before_close),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.required_spaces_after_open > 0 || self.required_spaces_before_close > 0 {
+            return fix_tokens(s, |f, i| f.is_keyword(i, b"foreach"), |f, i| self.process(f, i));
+        }
         with_joined_space(s, |s| {
             if !(0..s.len()).any(|i| s.is_keyword(Some(i), b"foreach")) {
                 return false;
@@ -121,4 +138,78 @@ fn space_after(s: &mut Stream, i: usize) -> bool {
     let changed = v != s.at(i + 1).value;
     s.set_value(i + 1, v);
     changed
+}
+
+impl ForEachLoopDeclarationSniff {
+    /// The sniff itself, for options other than the default ones.
+    fn process(&self, f: &PhpcsFixer, i: usize) {
+        let Some(open) = f.next(i, |j| f.is(j, b"(")) else {
+            return;
+        };
+        let Some(close) = f.closer(open) else {
+            return;
+        };
+        let pad = |n: usize| b" ".repeat(n);
+        match required_spaces(f, open + 1, self.required_spaces_after_open) {
+            Some(n) => f.add(open, &pad(n)),
+            None => {}
+        }
+        match required_spaces(f, close - 1, self.required_spaces_before_close) {
+            Some(n) => f.add_before(close, &pad(n)),
+            None => {}
+        }
+        let Some(word) = f.next(open, |j| f.is_keyword(j, b"as")) else {
+            return;
+        };
+        let lower = f.orig(word).to_ascii_lowercase();
+        if f.orig(word) != lower {
+            f.replace(word, lower);
+        }
+        if let Some(arrow) = (word..close).find(|&j| f.is(j, b"=>")) {
+            if one_space(f, arrow - 1) {
+                f.add_before(arrow, b" ");
+            }
+            if one_space(f, arrow + 1) {
+                f.add(arrow, b" ");
+            }
+        }
+        if one_space(f, word - 1) {
+            f.add_before(word, b" ");
+        }
+        if one_space(f, word + 1) {
+            f.add(word, b" ");
+        }
+    }
+}
+
+/// Wants n spaces in the whitespace at i. Returns how many to add when there
+/// is none.
+fn required_spaces(f: &PhpcsFixer, i: usize, n: usize) -> Option<usize> {
+    let is_space = f.is_space(i);
+    if n == 0 {
+        if is_space {
+            f.clear(i);
+        }
+        return None;
+    }
+    let found = if is_space { f.length(i) } else { 0 };
+    if found == n {
+        return None;
+    }
+    if found == 0 {
+        return Some(n);
+    }
+    f.replace(i, b" ".repeat(n));
+    None
+}
+
+/// Wants one space in the whitespace at i. Returns whether there is none.
+fn one_space(f: &PhpcsFixer, i: usize) -> bool {
+    if !f.is_space(i) {
+        return true;
+    }
+    if f.length(i) != 1 {
+        f.replace(i, b" ");
+    }
+    false
 }
