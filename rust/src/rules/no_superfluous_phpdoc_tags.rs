@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use crate::doc_lines::{has_tag, has_text};
+use crate::doc_lines::{annotations, has_tag, has_text};
+use crate::doc_types::{tag_of, types_range};
 use crate::docblock::Docblock;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
@@ -248,7 +249,7 @@ fn documented_at(s: &Stream, doc: usize) -> Option<Documented> {
     while i < s.len() {
         let at = Some(i);
         match s.kind(i) {
-            Kind::Whitespace | Kind::Comment => {}
+            Kind::Whitespace | Kind::Comment | Kind::DocComment => {}
             Kind::AttributeStart => i = s.attribute_end(i)?,
             Kind::Keyword if s.is_keyword(at, b"function") => return signature(s, i),
             Kind::Keyword if s.is_any_keyword(at, &[b"const", b"var"]) => return None,
@@ -405,7 +406,7 @@ fn hidden_parameters(s: &Stream, open: usize, close: usize) -> Vec<Vec<u8>> {
     hidden
 }
 
-/// Drops "{@inheritdoc}" lines that only tags or the ends of the comment surround.
+/// Blanks "{@inheritdoc}" lines that only tags or the ends of the comment surround.
 fn remove_inheritdoc(doc: &mut Docblock) -> bool {
     let texts: Vec<String> = doc
         .lines
@@ -418,9 +419,14 @@ fn remove_inheritdoc(doc: &mut Docblock) -> bool {
         } else {
             Box::new(texts[i + 1..].iter())
         };
-        others
-            .find(|text| !text.is_empty())
-            .is_none_or(|text| text.contains('@'))
+        others.find(|text| !text.is_empty()).is_none_or(|text| {
+            // PHP-CS-Fixer wants a tag before it, and a tag that starts the line after it
+            if back {
+                text[..text.len() - 1].contains('@')
+            } else {
+                text.starts_with('@')
+            }
+        })
     };
     let drops: Vec<bool> = (0..texts.len())
         .map(|i| is_inheritdoc(&texts[i]) && bounded(i, true) && bounded(i, false))
@@ -428,8 +434,12 @@ fn remove_inheritdoc(doc: &mut Docblock) -> bool {
     if !drops.contains(&true) {
         return false;
     }
-    let mut drops = drops.into_iter();
-    doc.lines.retain(|_| !drops.next().unwrap_or(false));
+    // PHP-CS-Fixer takes the tag out and leaves its line blank
+    for (line, drop) in doc.lines.iter_mut().zip(drops) {
+        if drop {
+            line.content.clear();
+        }
+    }
     true
 }
 
@@ -443,17 +453,67 @@ fn is_inheritdoc(text: &str) -> bool {
 
 impl NoSuperfluousPhpdocTags {
     fn remove_tags(&self, doc: &mut Docblock, documented: &Documented, names: &Names) -> bool {
-        let keeps: Vec<bool> = (0..doc.lines.len())
+        let mut keeps: Vec<bool> = (0..doc.lines.len())
             .map(|i| {
                 !self.is_superfluous(&doc.lines[i].content, documented, names)
                     || has_continuation(doc, i)
             })
             .collect();
+        for (start, end) in self.unused_params(doc, documented) {
+            keeps[start..=end].fill(false);
+        }
         let mut keeps = keeps.into_iter();
         let count = doc.lines.len();
         doc.lines.retain(|_| keeps.next().unwrap_or(true));
         doc.lines.len() != count
     }
+}
+
+impl NoSuperfluousPhpdocTags {
+    /// The line spans of @param annotations whose variable the signature lacks;
+    /// PHP-CS-Fixer drops them with their description.
+    fn unused_params(&self, doc: &Docblock, documented: &Documented) -> Vec<(usize, usize)> {
+        let Documented::Function { params, hidden, .. } = documented else {
+            return Vec::new();
+        };
+        if self.allow_unused_params {
+            return Vec::new();
+        }
+        let raws: Vec<Vec<u8>> = (0..doc.lines.len())
+            .filter_map(|i| doc.raw_line(i))
+            .collect();
+        annotations(&raws)
+            .into_iter()
+            .filter(|annotation| {
+                let line = &raws[annotation.start];
+                let Some(name) = param_variable(line) else {
+                    return false;
+                };
+                !params.contains_key(name)
+                    && !(self.allow_hidden_params && hidden.iter().any(|h| h == name))
+            })
+            .map(|annotation| (annotation.start, annotation.end))
+            .collect()
+    }
+}
+
+/// Annotation::getVariableName of a @param line.
+fn param_variable(line: &[u8]) -> Option<&[u8]> {
+    if tag_of(line) != b"param" {
+        return None;
+    }
+    let at = line.iter().position(|&c| c == b'@')?;
+    let mut i = skip_space(line, at + b"@param".len())?;
+    if let Some((_, end)) = types_range(line, b"param") {
+        i = skip(line, end, is_space);
+    }
+    if line.get(i) == Some(&b'&') {
+        i = skip(line, i + 1, is_space);
+    }
+    if line[i..].starts_with(b"...") {
+        i = skip(line, i + 3, is_space);
+    }
+    variable_end(line, i).map(|end| &line[i..end])
 }
 
 /// Text follows the tag at line i, also after one blank line.

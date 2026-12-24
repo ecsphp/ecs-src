@@ -1,4 +1,5 @@
-use crate::docblock::remove_doc_lines;
+use crate::doc_lines::annotations;
+use crate::docblock::edit_docblocks;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -58,7 +59,27 @@ impl Fixer for GeneralPhpdocAnnotationRemove {
         if self.annotations.is_empty() {
             return false;
         }
-        remove_doc_lines(s, |line| self.is_removed(&line.content))
+        edit_docblocks(s, |doc| {
+            if doc.is_single_line() {
+                let before = doc.lines.len();
+                doc.lines.retain(|line| !self.is_removed(&line.content));
+                return doc.lines.len() != before;
+            }
+            // an annotation spans the text lines after its tag, like DocBlock::getAnnotations()
+            let raws: Vec<Vec<u8>> = (0..doc.lines.len())
+                .filter_map(|i| doc.raw_line(i))
+                .collect();
+            let mut keeps = vec![true; doc.lines.len()];
+            for annotation in annotations(&raws) {
+                if self.is_removed(&doc.lines[annotation.start].content) {
+                    keeps[annotation.start..=annotation.end].fill(false);
+                }
+            }
+            let mut keeps = keeps.into_iter();
+            let before = doc.lines.len();
+            doc.lines.retain(|_| keeps.next().unwrap_or(true));
+            doc.lines.len() != before
+        })
     }
 }
 

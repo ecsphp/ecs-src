@@ -52,20 +52,44 @@ func (f GeneralPhpdocAnnotationRemove) Fix(s *tokens.Stream) bool {
 		return false
 	}
 	return applyToDocblocks(s, func(d *docblock) bool {
-		kept := d.inner[:0:0]
+		drop := make([]bool, len(d.inner))
 		removed := false
-		for _, l := range d.inner {
-			if generalPhpdocLineHasTag(l.content, tags, f.caseSensitive) {
-				removed = true
-				continue
+		if d.single {
+			for i, l := range d.inner {
+				drop[i] = generalPhpdocLineHasTag(l.content, tags, f.caseSensitive)
+				removed = removed || drop[i]
 			}
-			kept = append(kept, l)
+		} else {
+			// an annotation spans the text lines after its tag, like DocBlock::getAnnotations()
+			for _, a := range innerAnnotations(d) {
+				if generalPhpdocLineHasTag(d.inner[a.start].content, tags, f.caseSensitive) {
+					for i := a.start; i <= a.end; i++ {
+						drop[i] = true
+					}
+					removed = true
+				}
+			}
 		}
 		if removed {
+			kept := d.inner[:0:0]
+			for i, l := range d.inner {
+				if !drop[i] {
+					kept = append(kept, l)
+				}
+			}
 			d.inner = kept
 		}
 		return removed
 	})
+}
+
+// innerAnnotations is docAnnotations over the lines between "/**" and "*/".
+func innerAnnotations(d *docblock) []docAnnotation {
+	lines := make([]string, len(d.inner))
+	for i, l := range d.inner {
+		lines[i] = l.prefix + l.content
+	}
+	return docAnnotations(lines)
 }
 
 func generalPhpdocLineHasTag(content string, tags []string, caseSensitive bool) bool {

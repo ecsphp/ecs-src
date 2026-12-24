@@ -736,6 +736,7 @@ type registry struct {
 	builtin []fixer.Fixer          // sorted, without the registered fixers
 	byName  map[string]fixer.Fixer // Name -> fixer
 	pos     map[string]int         // Name -> index in sorted
+	prio    map[string]int         // Name -> priority
 }
 
 var (
@@ -797,10 +798,12 @@ func newRegistry(builtins []fixer.Fixer, registered []registration) registry {
 		sorted: all,
 		byName: make(map[string]fixer.Fixer, len(all)),
 		pos:    make(map[string]int, len(all)),
+		prio:   make(map[string]int, len(all)),
 	}
 	for i, f := range all {
 		r.byName[f.Name()] = f
 		r.pos[f.Name()] = i
+		r.prio[f.Name()] = priorityOf(f)
 		if _, registered := priority[f.Name()]; !registered {
 			r.builtin = append(r.builtin, f)
 		}
@@ -850,6 +853,31 @@ func CanonicalOrder(fixers []fixer.Fixer) {
 	}
 	slices.SortStableFunc(fixers, func(a, b fixer.Fixer) int {
 		return cmp.Compare(pos(a), pos(b))
+	})
+}
+
+// ConfigOrder sorts fixers like CanonicalOrder, but fixers of one priority that
+// are no sniffs keep the order of place: ECS dumps its fixers in the order it
+// runs them.
+func ConfigOrder(fixers []fixer.Fixer, place map[string]int) {
+	registryOnce.Do(buildRegistry)
+	const last = 1 << 30
+	pos := func(f fixer.Fixer) int {
+		if i, ok := reg.pos[f.Name()]; ok {
+			return i
+		}
+		return last
+	}
+	isNative := func(f fixer.Fixer) bool { return strings.HasPrefix(f.Name(), `PhpCsFixer\`) }
+	isSniff := func(f fixer.Fixer) bool { return !strings.HasSuffix(f.Name(), "Fixer") }
+	slices.SortStableFunc(fixers, func(a, b fixer.Fixer) int {
+		_, knownA := reg.pos[a.Name()]
+		_, knownB := reg.pos[b.Name()]
+		if !knownA || !knownB || reg.prio[a.Name()] != reg.prio[b.Name()] ||
+			isNative(a) != isNative(b) || isSniff(a) || isSniff(b) {
+			return cmp.Compare(pos(a), pos(b))
+		}
+		return cmp.Compare(place[a.Name()], place[b.Name()])
 	})
 }
 

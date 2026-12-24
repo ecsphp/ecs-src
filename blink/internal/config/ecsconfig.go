@@ -188,7 +188,9 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 	seen := map[string]bool{}
 	// configured classes per resolved fixer, in config order
 	classesByFixer := map[string][]string{}
-	for _, rule := range f.Rules {
+	// where each fixer first shows up in the config
+	place := map[string]int{}
+	for index, rule := range f.Rules {
 		if skippedClasses[rule.Class] {
 			continue
 		}
@@ -197,6 +199,9 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 		if !ok {
 			resolution.Unsupported = append(resolution.Unsupported, rule.Class)
 			continue
+		}
+		if _, ok := place[resolved.Name()]; !ok {
+			place[resolved.Name()] = index
 		}
 		if !slices.Contains(classesByFixer[resolved.Name()], rule.Class) {
 			classesByFixer[resolved.Name()] = append(classesByFixer[resolved.Name()], rule.Class)
@@ -251,9 +256,9 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 		config.PerPathRuleSkips[name] = groups
 	}
 
-	// apply fixers in the same canonical (priority) order as the standalone path,
-	// since the ECS dump lists them in set order, not execution order
-	rules.CanonicalOrder(config.Rules)
+	// by priority as the standalone path; ECS dumps its fixers in the order it
+	// runs them, so fixers of one priority keep their place in the config
+	rules.ConfigOrder(config.Rules, place)
 
 	sort.Strings(resolution.Unsupported)
 	sort.Strings(resolution.ConfigIgnored)

@@ -147,7 +147,7 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
     let mut unsupported = Vec::new();
     let mut config_ignored = Vec::new();
     let mut resolved: Vec<Resolved> = Vec::new();
-    for (class, options) in &rules {
+    for (place_in_config, (class, options)) in rules.iter().enumerate() {
         if skipped_classes.contains(class) {
             continue;
         }
@@ -195,17 +195,28 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             key,
             fixer,
             name,
+            place_in_config,
             classes: vec![class.clone()],
         });
     }
 
-    // as the rules run without a config: by their place in rules::all()
-    let place = |name: &str| {
-        all.iter()
-            .position(|f| f.name() == name)
-            .unwrap_or(usize::MAX)
-    };
-    resolved.sort_by_key(|r| place(r.name));
+    // by priority as in rules::all(); ECS dumps its fixers in the order it runs
+    // them, so fixers of one priority keep their place in the config
+    resolved.sort_by_key(|r| {
+        let is_native = r.name.starts_with(r"PhpCsFixer\");
+        let is_sniff = !r.name.ends_with("Fixer");
+        let tie = if is_sniff {
+            (r.name, 0)
+        } else {
+            ("", r.place_in_config)
+        };
+        (
+            std::cmp::Reverse(r.fixer.priority()),
+            is_native,
+            !is_sniff,
+            tie,
+        )
+    });
     let fixers = resolved
         .into_iter()
         .map(|Resolved { fixer, classes, .. }| {
@@ -244,6 +255,7 @@ struct Resolved {
     key: String,
     fixer: Box<dyn Fixer>,
     name: &'static str,
+    place_in_config: usize,
     classes: Vec<String>,
 }
 

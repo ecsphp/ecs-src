@@ -72,10 +72,10 @@ func (f PhpdocLineSpan) Fix(s *tokens.Stream) bool {
 			continue
 		}
 		kind := phpdocLineSpanElementKind(s, i)
-		if kind == "" || insideFunctionBody(s, i) {
-			// docblocks inside a function/method body are never class members
-			// (PHP's getClassyElements covers class-body elements only); a local
-			// `static $x` is not a property, so it falls through to "other"
+		if kind == "" || (insideFunctionBody(s, i) && !phpdocLineSpanDeclaration(s, i)) {
+			// docblocks directly inside a function/method body are no class
+			// members (a local `static $x` is no property), so they fall through
+			// to "other"; PHP-CS-Fixer still finds classes and named functions there
 			kind = "other"
 		}
 		setting := f.settings[kind]
@@ -264,36 +264,72 @@ func documentsMember(s *tokens.Stream, i int) bool {
 }
 
 // insideFunctionBody reports whether the token at index i sits inside the "{...}"
-// body of a function or method. It scans from the start tracking brace nesting
-// and marks the first "{" after a "function" keyword as a body brace. PHP's
-// PhpdocLineSpanFixer treats class members via getClassyElements (class-body
-// scope only), so a docblock inside a method body - e.g. on a local `static $x`
-// - is never a property/method/const and must be handled as "other".
+// body of a function or method, and not in a class declared there. PHP's
+// PhpdocLineSpanFixer treats class members via getClassyElements, which also
+// covers the members of a class nested in a function body.
 func insideFunctionBody(s *tokens.Stream, i int) bool {
-	depth := 0
-	pendingBody := false
-	funcDepths := []int{}
+	const (
+		scopeOther = iota
+		scopeFunction
+		scopeClass
+	)
+	pending := scopeOther
+	var scopes []int
 	for j := range i {
 		t := s.At(j)
 		switch {
 		case t.Kind == token.Keyword && strings.EqualFold(t.Value, "function"):
-			pendingBody = true
+			pending = scopeFunction
+		case t.Kind == token.Keyword && isClassLikeKeyword(strings.ToLower(t.Value)):
+			if p := prevMeaningfulIndex(s, j); p < 0 || s.At(p).Value != "::" {
+				pending = scopeClass
+			}
 		case t.Kind == token.Punct && t.Value == ";":
-			pendingBody = false
+			pending = scopeOther
 		case t.Kind == token.Punct && t.Value == "{":
-			depth++
-			if pendingBody {
-				funcDepths = append(funcDepths, depth)
-				pendingBody = false
-			}
+			scopes = append(scopes, pending)
+			pending = scopeOther
 		case t.Kind == token.Punct && t.Value == "}":
-			if n := len(funcDepths); n > 0 && funcDepths[n-1] == depth {
-				funcDepths = funcDepths[:n-1]
+			if n := len(scopes); n > 0 {
+				scopes = scopes[:n-1]
 			}
-			depth--
 		}
 	}
-	return len(funcDepths) > 0
+	for k := len(scopes) - 1; k >= 0; k-- {
+		if scopes[k] != scopeOther {
+			return scopes[k] == scopeFunction
+		}
+	}
+	return false
+}
+
+// phpdocLineSpanDeclaration reports whether a class or a named function follows
+// the docblock at i, which PHP-CS-Fixer also finds in a function body.
+func phpdocLineSpanDeclaration(s *tokens.Stream, i int) bool {
+	for j := i + 1; j < s.Len(); j++ {
+		t := s.At(j)
+		switch {
+		case t.Kind == token.Whitespace || t.Kind == token.Comment:
+		case t.Kind == token.AttributeStart:
+			end := s.AttributeEnd(j)
+			if end < 0 {
+				return false
+			}
+			j = end
+		case t.Kind == token.Keyword && (strings.EqualFold(t.Value, "final") || strings.EqualFold(t.Value, "abstract") || strings.EqualFold(t.Value, "readonly")):
+		case t.Kind == token.Keyword && isClassLikeKeyword(strings.ToLower(t.Value)):
+			return true
+		case t.Kind == token.Keyword && strings.EqualFold(t.Value, "function"):
+			name := nextMeaningfulIndex(s, j)
+			if name >= 0 && s.At(name).Value == "&" {
+				name = nextMeaningfulIndex(s, name)
+			}
+			return name >= 0 && s.At(name).Kind == token.Ident
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 // expandDocblock rewrites a single-line docblock into a multi-line one, keeping
