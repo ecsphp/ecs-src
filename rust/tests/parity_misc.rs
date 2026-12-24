@@ -405,3 +405,16 @@ $a = [
 "#
     );
 }
+
+#[test]
+fn class_attributes_separation_one_token_element() {
+    // the stray ";" is an element of one token; the output is blink's
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer"#,
+            r#"{}"#,
+            "<?php\n\nclass A\n{\n    private $a;;\n    public $b;\n}\n",
+        ),
+        "<?php\n\nclass A\n{\n    private $a;;\n\n    public $b;\n}\n"
+    );
+}

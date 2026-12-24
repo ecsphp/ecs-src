@@ -302,7 +302,7 @@ impl ClassAttributesSeparation {
 
 /// A member on one line ends with the comment after it on that line.
 fn with_trailing_comment(s: &Stream, start: usize, mut end: usize) -> usize {
-    if s.tokens()[start + 1..end].iter().any(Token::has_newline) {
+    if (start + 1..end).any(|i| s.at(i).has_newline()) {
         return end;
     }
     while end + 1 < s.len()
