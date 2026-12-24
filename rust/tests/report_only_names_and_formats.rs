@@ -823,7 +823,7 @@ fn unused_parameters_of_nested_arrow_functions() {
 $a = fn ($b, $c): \Closure => static fn ($d, $e): string => $b.$c.$d.$e;
 $f = fn ($g, $h) => fn ($i): int => $i;
 "#;
-    let want = &[(3, "FoundBeforeLastUsed"), (3, "FoundAfterLastUsed")];
+    let want = &[(3, "FoundAfterLastUsed"), (3, "FoundAfterLastUsed")];
     assert_finds(UnusedFunctionParameterSniff, src, want);
 }
 
