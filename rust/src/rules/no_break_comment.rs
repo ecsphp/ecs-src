@@ -1,11 +1,24 @@
 use super::no_superfluous_elseif::is_exit;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::tagged_comments::skip_space;
 use crate::token::{Kind, Token};
 
-/// Marks a case that falls through to the next one with "// no break".
-pub struct NoBreakComment;
+/// Marks a case that falls through to the next one with "// no break", or the
+/// configured text.
+#[derive(Clone)]
+pub struct NoBreakComment {
+    pub comment_text: Vec<u8>,
+}
+
+impl Default for NoBreakComment {
+    fn default() -> Self {
+        NoBreakComment {
+            comment_text: b"no break".to_vec(),
+        }
+    }
+}
 
 impl Fixer for NoBreakComment {
     fn name(&self) -> &'static str {
@@ -18,6 +31,16 @@ impl Fixer for NoBreakComment {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        let text = options.get("comment_text").and_then(Value::as_str);
+        if let Some(text) = text.filter(|text| !text.contains(['\r', '\n'])) {
+            let text = if text.is_empty() { "no break" } else { text };
+            f.comment_text = text.as_bytes().to_vec();
+        }
+        Some(Box::new(f))
     }
 
     fn is_candidate(&self, s: &Stream) -> bool {
@@ -36,14 +59,14 @@ impl Fixer for NoBreakComment {
                 s.is_keyword(Some(i), b"case") && !is_enum_case(s, i)
             };
             if is_case && let Some(colon) = s.next_punct(i, &[b":", b";"]) {
-                changed |= fix_case(s, colon);
+                changed |= fix_case(s, colon, &self.comment_text);
             }
         }
         changed
     }
 }
 
-fn fix_case(s: &mut Stream, colon: usize) -> bool {
+fn fix_case(s: &mut Stream, colon: usize, text: &[u8]) -> bool {
     let (mut is_empty, mut falls_through) = (true, true);
     let mut comment = None;
     let mut i = colon;
@@ -82,7 +105,7 @@ fn fix_case(s: &mut Stream, colon: usize) -> bool {
                 b"case" | b"default" if is_empty || !falls_through => {
                     return remove_comment(s, comment);
                 }
-                b"case" | b"default" => return mark(s, i, comment),
+                b"case" | b"default" => return mark(s, i, comment, text),
                 _ => {}
             }
         }
@@ -90,7 +113,7 @@ fn fix_case(s: &mut Stream, colon: usize) -> bool {
             return remove_comment(s, comment);
         }
         if t.is_comment() {
-            if is_no_break(&t.value) {
+            if is_no_break(&t.value, text) {
                 comment = Some(i);
             }
         } else if t.kind != Kind::Whitespace {
@@ -101,7 +124,7 @@ fn fix_case(s: &mut Stream, colon: usize) -> bool {
 }
 
 /// Puts the comment on its own line before the next case.
-fn mark(s: &mut Stream, mut case: usize, comment: Option<usize>) -> bool {
+fn mark(s: &mut Stream, mut case: usize, comment: Option<usize>, text: &[u8]) -> bool {
     if let Some(comment) = comment {
         if s.prev_non_whitespace(case) == Some(comment) {
             let had_line = s.at(comment - 1).has_newline();
@@ -122,7 +145,7 @@ fn mark(s: &mut Stream, mut case: usize, comment: Option<usize>) -> bool {
         at += 1;
         s.insert_at(at, Token::new(Kind::Whitespace, &space[last..]));
     }
-    s.insert_at(at, Token::new(Kind::Comment, b"// no break"));
+    s.insert_at(at, Token::new(Kind::Comment, [b"// ", text].concat()));
     ensure_new_line(s, at);
     true
 }
@@ -222,13 +245,13 @@ fn is_enum_case(s: &Stream, case: usize) -> bool {
     false
 }
 
-/// "// no break ..." or "/* no break ... */"
-fn is_no_break(comment: &[u8]) -> bool {
+/// "// no break ..." or "/* no break ... */", with the text for "no break".
+fn is_no_break(comment: &[u8], no_break: &[u8]) -> bool {
     let after_text = |at: usize| {
         let start = skip_space(comment, at).unwrap_or(at);
-        let end = start + b"no break".len();
+        let end = start + no_break.len();
         let text = comment.get(start..end)?;
-        text.eq_ignore_ascii_case(b"no break").then_some(end)
+        text.eq_ignore_ascii_case(no_break).then_some(end)
     };
     if comment.starts_with(b"#") {
         return after_text(1).is_some();

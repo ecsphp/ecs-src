@@ -897,6 +897,9 @@ pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
                 | b"__property__"
         )
     };
+    if f.is_keyword(f.prev_effective(i), b"const") {
+        return false;
+    }
     let mut is_named = false;
     for j in i + 1..f.len() {
         if f.is_empty(j) {
@@ -911,53 +914,53 @@ pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
             is_named = true;
             continue;
         }
-        if !is_named && !f.is_keyword(j, b"callable") {
-            return true;
+        if !is_named {
+            return !f.is_keyword(j, b"callable");
         }
-        if is_named && f.is_any(j, &[b"::", b"(", b":"]) {
-            return true;
-        }
-        return is_inline_then_after(f, i);
+        return f.is(j, b"::") || f.is(j, b"(") || f.is(j, b":") || is_inline_then_before(f, i);
     }
-    false
+    true
 }
 
-/// Decides on a "?" before what may be a type, as the tokenizer does: by what
-/// it finds first when reading back from it.
-fn is_inline_then_after(f: &PhpcsFile, i: usize) -> bool {
-    const TYPE_OWNERS: &[&[u8]] = &[
-        b"function",
-        b"fn",
-        b"abstract",
-        b"final",
-        b"static",
-        b"public",
-        b"protected",
-        b"private",
-        b"var",
-        b"readonly",
-    ];
-    let mut is_first = true;
-    let mut after = None;
-    for j in (0..i).rev().filter(|&j| !f.is_empty(j)) {
-        if f.is_keyword(j, b"static") && f.is_any(after, &[b"::", b"("]) {
-            after = Some(j);
+/// Settles a "?" followed by a name by what precedes it: a declaration makes
+/// it a nullable type, the start of an expression a ternary.
+fn is_inline_then_before(f: &PhpcsFile, i: usize) -> bool {
+    let mut previous = None;
+    let mut last_seen = None;
+    for j in (0..i).rev() {
+        if f.is_keyword(j, b"static") && f.is_any(last_seen, &[b"::", b"("]) {
+            last_seen = Some(j);
             continue;
         }
-        let is_type_start = f.is_any(j, &[b":", b","])
-            || f.kind(j) == Kind::AttributeEnd
-            || f.is_keyword(j, b"const");
-        if is_first && is_type_start {
-            return false;
+        if previous.is_none() && !f.is_empty(j) {
+            if f.is(j, b":") || f.is(j, b",") || f.kind(j) == Kind::AttributeEnd {
+                return false;
+            }
+            previous = Some(j);
         }
-        is_first = false;
-        if f.is_any_keyword(j, TYPE_OWNERS) {
+        if f.is_any_keyword(
+            j,
+            &[
+                b"function",
+                b"fn",
+                b"public",
+                b"protected",
+                b"private",
+                b"abstract",
+                b"static",
+                b"final",
+                b"var",
+                b"readonly",
+            ],
+        ) {
             return false;
         }
         if f.kind(j) == Kind::OpenTag || f.is_any(j, &[b"=>", b"=", b"{", b";"]) {
             return true;
         }
-        after = Some(j);
+        if !f.is_empty(j) {
+            last_seen = Some(j);
+        }
     }
     false
 }

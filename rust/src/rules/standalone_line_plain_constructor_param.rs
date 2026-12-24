@@ -16,7 +16,7 @@ impl Fixer for StandaloneLinePlainConstructorParam {
     }
 
     fn priority(&self) -> i32 {
-        0
+        40
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

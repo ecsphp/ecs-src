@@ -1,9 +1,51 @@
+use crate::docblock::Docblock;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Writes the docblocks of classes, functions and members on several lines.
-pub struct PhpdocLineSpan;
+/// Writes the docblocks of classes, functions and members on several lines,
+/// or as configured per element on one line.
+#[derive(Clone, Copy)]
+pub struct PhpdocLineSpan {
+    /// By element, in the order of ELEMENTS.
+    pub spans: [Span; 8],
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Span {
+    Keep,
+    Single,
+    Multi,
+}
+
+const ELEMENTS: [&str; 8] = [
+    "class",
+    "trait_import",
+    "const",
+    "property",
+    "method",
+    "case",
+    "function",
+    "other",
+];
+const CLASS: usize = 0;
+const TRAIT_IMPORT: usize = 1;
+const CONST: usize = 2;
+const PROPERTY: usize = 3;
+const METHOD: usize = 4;
+const CASE: usize = 5;
+const FUNCTION: usize = 6;
+const OTHER: usize = 7;
+
+impl Default for PhpdocLineSpan {
+    fn default() -> Self {
+        let mut spans = [Span::Multi; 8];
+        spans[TRAIT_IMPORT] = Span::Keep;
+        spans[OTHER] = Span::Keep;
+        PhpdocLineSpan { spans }
+    }
+}
 
 impl Fixer for PhpdocLineSpan {
     fn name(&self) -> &'static str {
@@ -22,6 +64,20 @@ impl Fixer for PhpdocLineSpan {
         s.index().has_kind(Kind::DocComment)
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        for (element, span) in ELEMENTS.iter().zip(&mut f.spans) {
+            if let Some(value) = options.get(element) {
+                *span = match value.as_str() {
+                    Some("single") => Span::Single,
+                    Some("multi") => Span::Multi,
+                    _ => Span::Keep,
+                };
+            }
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut depth = 0;
@@ -30,10 +86,15 @@ impl Fixer for PhpdocLineSpan {
         for i in 0..s.len() {
             let t = s.at(i);
             if t.kind == Kind::DocComment {
-                if function_depths.is_empty()
-                    && documents_element(s, i)
-                    && let Some(v) = expanded(s, i)
-                {
+                let element = element(s, i)
+                    .filter(|_| function_depths.is_empty())
+                    .unwrap_or(OTHER);
+                let v = match self.spans[element] {
+                    Span::Keep => None,
+                    Span::Multi => expanded(s, i),
+                    Span::Single => single_line(&s.at(i).value),
+                };
+                if let Some(v) = v {
                     s.set_value(i, v);
                     changed = true;
                 }
@@ -58,8 +119,9 @@ impl Fixer for PhpdocLineSpan {
     }
 }
 
-/// A class, function, constant, enum case, method or property follows.
-fn documents_element(s: &Stream, i: usize) -> bool {
+/// What follows, as an index of ELEMENTS: a class, function, constant, enum
+/// case, method, property or trait import.
+fn element(s: &Stream, i: usize) -> Option<usize> {
     let mut has_modifier = false;
     let mut j = i;
     while j + 1 < s.len() {
@@ -67,28 +129,45 @@ fn documents_element(s: &Stream, i: usize) -> bool {
         let at = Some(j);
         match s.kind(j) {
             Kind::Whitespace | Kind::Comment | Kind::Ident => {}
-            Kind::AttributeStart => match s.attribute_end(j) {
-                Some(end) => j = end,
-                None => return false,
-            },
-            Kind::Variable => return has_modifier,
+            Kind::AttributeStart => j = s.attribute_end(j)?,
+            Kind::Variable => return has_modifier.then_some(PROPERTY),
             Kind::Punct if s.is_any_punct(at, &[b"?", b"|", b"&", b"\\"]) => {}
             Kind::Keyword => {
-                if s.is_class_like(j)
-                    || s.is_any_keyword(at, &[b"function", b"fn", b"const", b"case", b"var"])
-                {
-                    return true;
+                if s.is_class_like(j) {
+                    return Some(CLASS);
                 }
-                if s.is_keyword(at, b"use") {
-                    return false;
+                if s.is_any_keyword(at, &[b"function", b"fn"]) {
+                    return Some(if has_modifier { METHOD } else { FUNCTION });
+                }
+                for (keyword, element) in [
+                    (&b"var"[..], PROPERTY),
+                    (b"const", CONST),
+                    (b"case", CASE),
+                    (b"use", TRAIT_IMPORT),
+                ] {
+                    if s.is_keyword(at, keyword) {
+                        return Some(element);
+                    }
                 }
                 has_modifier |=
                     s.is_property_modifier(j) || s.is_any_keyword(at, &[b"final", b"abstract"]);
             }
-            _ => return false,
+            _ => return None,
         }
     }
-    false
+    None
+}
+
+/// The doc comment on one line, when only one of its lines has text.
+fn single_line(v: &[u8]) -> Option<Vec<u8>> {
+    let doc = Docblock::parse(v).filter(|doc| !doc.is_single_line())?;
+    let mut texts = doc
+        .lines
+        .iter()
+        .map(|line| crate::text::trim_space(&line.content))
+        .filter(|text| !text.is_empty());
+    let text = texts.next().filter(|_| texts.next().is_none())?;
+    Some([b"/** ", text, b" */"].concat())
 }
 
 fn expanded(s: &Stream, i: usize) -> Option<Vec<u8>> {

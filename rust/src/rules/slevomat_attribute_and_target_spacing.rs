@@ -1,12 +1,18 @@
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::line_end;
 use crate::statements::{breaks_between, line_start, spaces_to_tabs, with_joined_space};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
-/// Puts what an attribute belongs to on the next line.
-pub struct AttributeAndTargetSpacing;
+/// Puts linesCount blank lines between an attribute and what it belongs to,
+/// which with allowOnSameLine can also stay on its line.
+#[derive(Clone, Copy, Default)]
+pub struct AttributeAndTargetSpacing {
+    pub lines_count: usize,
+    pub allow_on_same_line: bool,
+}
 
 impl Fixer for AttributeAndTargetSpacing {
     fn name(&self) -> &'static str {
@@ -19,6 +25,18 @@ impl Fixer for AttributeAndTargetSpacing {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(Value::Number(lines)) = options.get("linesCount") {
+            let lines = lines.parse::<f64>().unwrap_or(0.0);
+            f.lines_count = if lines > 0.0 { lines as usize } else { 0 };
+        }
+        if let Some(allow) = options.get("allowOnSameLine").and_then(Value::as_bool) {
+            f.allow_on_same_line = allow;
+        }
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -39,21 +57,23 @@ impl Fixer for AttributeAndTargetSpacing {
                     continue;
                 };
                 let breaks = breaks_between(s, end, target);
-                let space = match breaks {
+                let indent = match breaks {
+                    0 if self.allow_on_same_line => continue,
                     0 => {
                         let line = line_start(s, target);
                         let len = line.len() - line.trim_ascii_start().len();
-                        [newline, &spaces_to_tabs(&line[..len])].concat()
+                        spaces_to_tabs(&line[..len])
                     }
-                    1 => continue,
+                    _ if breaks == self.lines_count + 1 => continue,
                     // the sniff would delete the comment
-                    _ if s.has_comment(end, target) => continue,
+                    _ if s.has_comment(end + 1, target - 1) => continue,
                     _ => {
                         let v = &s.at(end + 1).value;
                         let line = v.iter().rposition(|&c| c == b'\n').map_or(0, |at| at + 1);
-                        [newline, &v[line..]].concat()
+                        v[line..].to_vec()
                     }
                 };
+                let space = [newline.repeat(self.lines_count + 1), indent].concat();
                 s.insert_at(target, Token::new(Kind::Whitespace, space));
                 if s.kind(end + 1) == Kind::Whitespace {
                     s.remove_at(end + 1);

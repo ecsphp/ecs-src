@@ -1,11 +1,22 @@
 use crate::calls::arguments;
 use crate::doc_lines::{annotations, split_lines, tag_name};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Adds "@param mixed $a" for parameters without a type and annotation.
-pub struct PhpdocAddMissingParamAnnotation;
+/// Adds "@param mixed $a" for parameters without a type and annotation, and
+/// unless only_untyped also "@param int $a" for the typed ones.
+#[derive(Clone, Copy)]
+pub struct PhpdocAddMissingParamAnnotation {
+    pub only_untyped: bool,
+}
+
+impl Default for PhpdocAddMissingParamAnnotation {
+    fn default() -> Self {
+        PhpdocAddMissingParamAnnotation { only_untyped: true }
+    }
+}
 
 impl Fixer for PhpdocAddMissingParamAnnotation {
     fn name(&self) -> &'static str {
@@ -20,13 +31,26 @@ impl Fixer for PhpdocAddMissingParamAnnotation {
         10
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(only_untyped) = options.get("only_untyped").and_then(Value::as_bool) {
+            f.only_untyped = only_untyped;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {
             if s.kind(i) != Kind::DocComment || !s.at(i).has_newline() {
                 continue;
             }
-            let parameters = untyped_parameters(s, i).unwrap_or_default();
+            let parameters = if self.only_untyped {
+                untyped_parameters(s, i)
+            } else {
+                all_parameters(s, i)
+            };
+            let parameters = parameters.unwrap_or_default();
             if parameters.is_empty() {
                 continue;
             }
@@ -41,10 +65,88 @@ impl Fixer for PhpdocAddMissingParamAnnotation {
 
 struct Parameter {
     name: Vec<u8>,
-    is_null_default: bool,
+    annotated_type: Vec<u8>,
 }
 
-fn untyped_parameters(s: &Stream, doc: usize) -> Option<Vec<Parameter>> {
+fn annotated_type(native: &[u8], default: &[u8]) -> Vec<u8> {
+    let native = if native.is_empty() { b"mixed" } else { native };
+    if !native.starts_with(b"?") && default.eq_ignore_ascii_case(b"null") {
+        return [b"null|", native].concat();
+    }
+    native.to_vec()
+}
+
+/// The parameters with their native types as text.
+fn all_parameters(s: &Stream, doc: usize) -> Option<Vec<Parameter>> {
+    let open = parameters_open(s, doc)?;
+    let close = s.match_forward(open)?;
+    let mut parameters = Vec::new();
+    let (mut name, mut native, mut default) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut has_name, mut has_token) = (false, false);
+    let mut depth = 0;
+    let mut k = open + 1;
+    while k <= close {
+        let t = s.at(k);
+        let is_end = k == close || depth == 0 && t.is(Kind::Punct, b",");
+        if is_end {
+            if has_token {
+                parameters.push(Parameter {
+                    name: std::mem::take(&mut name),
+                    annotated_type: annotated_type(&native, &default),
+                });
+            }
+            (native, default) = (Vec::new(), Vec::new());
+            (has_name, has_token) = (false, false);
+            k += 1;
+            continue;
+        }
+        k += 1;
+        if t.kind == Kind::AttributeStart {
+            k = s.attribute_end(k - 1).map_or(k, |end| end + 1);
+            continue;
+        }
+        if t.is_trivia() {
+            continue;
+        }
+        has_token = true;
+        if s.is_any_keyword(
+            Some(k - 1),
+            &[b"public", b"private", b"protected", b"readonly"],
+        ) {
+            continue;
+        }
+        if t.kind == Kind::Punct {
+            match t.value.as_slice() {
+                b"(" | b"[" | b"{" => depth += 1,
+                b")" | b"]" | b"}" => depth -= 1,
+                b"=" if depth == 0 => continue,
+                _ => {}
+            }
+        }
+        if t.kind == Kind::Variable {
+            if depth == 0 {
+                has_name = true;
+                name = t.value.to_vec();
+            } else if has_name {
+                default.extend_from_slice(&t.value);
+            }
+        } else if has_name {
+            default.extend_from_slice(&t.value);
+        } else if t.is(Kind::Punct, b"...") {
+            if native.is_empty() {
+                native = b"array".to_vec();
+            } else {
+                native.extend_from_slice(b"[]");
+            }
+        } else if !t.is(Kind::Punct, b"&") {
+            native.extend_from_slice(&t.value);
+        }
+    }
+    Some(parameters)
+}
+
+/// The "(" of the function that the doc comment is for.
+fn parameters_open(s: &Stream, doc: usize) -> Option<usize> {
     const MODIFIERS: &[&[u8]] = &[
         b"abstract",
         b"final",
@@ -60,7 +162,11 @@ fn untyped_parameters(s: &Stream, doc: usize) -> Option<Vec<Parameter>> {
     if !s.is_keyword(Some(function), b"function") {
         return None;
     }
-    let open = s.next_punct(function, &[b"("])?;
+    s.next_punct(function, &[b"("])
+}
+
+fn untyped_parameters(s: &Stream, doc: usize) -> Option<Vec<Parameter>> {
+    let open = parameters_open(s, doc)?;
     let list = arguments(s, open, s.match_forward(open)?);
     Some(
         list.iter()
@@ -93,7 +199,7 @@ fn untyped_parameter(s: &Stream, start: usize, end: usize) -> Option<Parameter> 
         .collect();
     Some(Parameter {
         name: s.at(i).value.to_vec(),
-        is_null_default: default.eq_ignore_ascii_case(b"=null"),
+        annotated_type: annotated_type(b"", default.strip_prefix(b"=").unwrap_or(&default)),
     })
 }
 
@@ -127,12 +233,15 @@ fn add_params(doc: &[u8], parameters: &[Parameter]) -> Option<Vec<u8>> {
         .iter()
         .filter(|parameter| !documented.contains(&parameter.name))
         .map(|parameter| {
-            let start: &[u8] = if parameter.is_null_default {
-                b"* @param null|mixed "
-            } else {
-                b"* @param mixed "
-            };
-            [&indent, start, &parameter.name, line_end].concat()
+            [
+                &indent,
+                &b"* @param "[..],
+                &parameter.annotated_type,
+                b" ",
+                &parameter.name,
+                line_end,
+            ]
+            .concat()
         })
         .collect();
     if missing.is_empty() {
