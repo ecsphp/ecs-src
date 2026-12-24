@@ -69,7 +69,7 @@ fn including_file() {
 
 #[test]
 fn line_endings() {
-    let f = &LineEndingsSniff;
+    let f = &LineEndingsSniff::default();
     assert_fixes(f, "<?php\r\n$a;\r\n\r\n$b;", "<?php\n$a;\n\n$b;\n");
     assert_keeps(f, "<?php\n$a;\r\n");
 }

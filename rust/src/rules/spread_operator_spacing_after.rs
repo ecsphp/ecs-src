@@ -1,9 +1,15 @@
+use super::space_after_cast_sniff::put_space_after;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
+use crate::sniff_options::{flag, size};
 use crate::stream::Stream;
-use crate::token::Kind;
 
 /// Removes the space after the spread operator: "... $a" to "...$a".
-pub struct SpreadOperatorSpacingAfter;
+#[derive(Clone, Copy, Default)]
+pub struct SpreadOperatorSpacingAfter {
+    pub spacing: usize,
+    pub ignore_newlines: bool,
+}
 
 impl Fixer for SpreadOperatorSpacingAfter {
     fn name(&self) -> &'static str {
@@ -20,18 +26,20 @@ impl Fixer for SpreadOperatorSpacingAfter {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            spacing: size(options, "spacing", self.spacing),
+            ignore_newlines: flag(options, "ignoreNewlines", self.ignore_newlines),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut i = 0;
-        while i + 2 < s.len() {
-            // a comment and the "..." of "foo(... )" stay as they are
-            if s.is_punct(Some(i), b"...")
-                && s.kind(i + 1) == Kind::Whitespace
-                && !s.at(i + 2).is_trivia()
-                && !s.is_punct(Some(i + 2), b")")
-            {
-                s.remove_at(i + 1);
-                changed = true;
+        while i < s.len() {
+            // the "..." of "foo(... )" stays as it is
+            if s.is_punct(Some(i), b"...") && !s.is_punct(s.next_meaningful(i), b")") {
+                changed |= put_space_after(s, i, self.spacing, self.ignore_newlines);
             }
             i += 1;
         }

@@ -86,7 +86,7 @@ fn opening_function_brace() {
 
 #[test]
 fn arbitrary_parentheses_spacing() {
-    let f = &ArbitraryParenthesesSpacingSniff;
+    let f = &ArbitraryParenthesesSpacingSniff::default();
     assert_fixes(f, "<?php $a = ( $b + 1 ) * 2;", "<?php $a = ($b + 1) * 2;");
     assert_keeps(f, "<?php foo( $a );");
 }

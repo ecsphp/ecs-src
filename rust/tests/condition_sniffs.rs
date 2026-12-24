@@ -27,7 +27,7 @@ fn assert_keeps(f: &dyn Fixer, src: &str) {
 
 #[test]
 fn concatenation_spacing() {
-    let f = &ConcatenationSpacing;
+    let f = &ConcatenationSpacing::default();
     assert_fixes(f, "<?php $a . 'b' .\n    $c;", "<?php $a.'b'.$c;");
     assert_fixes(f, "<?php $a = 1 . 2 . 'b';", "<?php $a = (1).(2).'b';");
     assert_fixes(f, "<?php $a // b\n    . 'c';", "<?php $a // b\n.'c';");

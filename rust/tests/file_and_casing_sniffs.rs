@@ -146,7 +146,7 @@ fn long_array_keeps_its_comment() {
 fn one_space_after_cast() {
     assert_eq!(
         fix(
-            &SpaceAfterCastSniff,
+            &SpaceAfterCastSniff::default(),
             "<?php (int)$a; ( int )  $a; (void)\nf(); (int)/* b */$a; if ($a) (bool)$a;"
         ),
         "<?php (int) $a; ( int ) $a; (void) f(); (int)/* b */$a; if ($a) (bool) $a;"

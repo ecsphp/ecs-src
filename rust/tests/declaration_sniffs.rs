@@ -27,7 +27,7 @@ fn assert_keeps(f: &dyn Fixer, src: &str) {
 
 #[test]
 fn one_space_after_not() {
-    let f = &SpaceAfterNot;
+    let f = &SpaceAfterNot::default();
     assert_fixes(
         f,
         "<?php if (!$a && !  $b) {}",
@@ -39,7 +39,7 @@ fn one_space_after_not() {
 
 #[test]
 fn no_space_after_spread() {
-    let f = &SpreadOperatorSpacingAfter;
+    let f = &SpreadOperatorSpacingAfter::default();
     assert_fixes(f, "<?php foo(... $a, ...\n$b);", "<?php foo(...$a, ...$b);");
     assert_keeps(f, "<?php foo(... ); bar(... /* c */ $a);");
 }
