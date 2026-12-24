@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/ecsphp/ecs-src/blink/internal/fixer"
@@ -295,9 +296,9 @@ func insideFunctionBody(s *tokens.Stream, i int) bool {
 			}
 		}
 	}
-	for k := len(scopes) - 1; k >= 0; k-- {
-		if scopes[k] != scopeOther {
-			return scopes[k] == scopeFunction
+	for _, scope := range slices.Backward(scopes) {
+		if scope != scopeOther {
+			return scope == scopeFunction
 		}
 	}
 	return false
