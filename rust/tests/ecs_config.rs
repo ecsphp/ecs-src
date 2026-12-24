@@ -132,3 +132,21 @@ fn four_spaces_two_spaces_or_a_tab_indent() {
         Err(r#"unsupported indent "   "; use four spaces, two spaces or a tab"#.to_string())
     );
 }
+
+#[test]
+fn rules_of_one_priority_run_in_the_order_ecs_lists_them() {
+    let linebreak = r"PhpCsFixer\\Fixer\\Operator\\OperatorLinebreakFixer";
+    let chaining = r"PhpCsFixer\\Fixer\\Whitespace\\MethodChainingIndentationFixer";
+    let list = r"Symplify\\CodingStandard\\Fixer\\ArrayNotation\\ArrayListItemNewlineFixer";
+    let json = format!(
+        r#"{{"rules": [{{"class": "{linebreak}"}}, {{"class": "{chaining}"}}, {{"class": "{list}"}}]}}"#
+    );
+    assert_eq!(
+        names(&json),
+        [
+            list.replace(r"\\", r"\"),
+            linebreak.replace(r"\\", r"\"),
+            chaining.replace(r"\\", r"\"),
+        ]
+    );
+}

@@ -215,7 +215,7 @@ fn write_checkers(out: &mut impl Write, kind: Option<&str>) -> io::Result<()> {
                 writeln!(out, "  - {}", f.name())?;
             }
             writeln!(out, "Deprecated names, run as their successor:")?;
-            for (name, _, _) in config::DEPRECATED {
+            for name in config::deprecated_names() {
                 writeln!(out, "  - {name}")?;
             }
         }

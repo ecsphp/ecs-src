@@ -1133,7 +1133,7 @@ pub use single_line_empty_body::SingleLineEmptyBody;
 pub use single_line_inline_var_doc_block::SingleLineInlineVarDocBlock;
 pub use single_line_throw::SingleLineThrow;
 pub use single_quote::SingleQuote;
-pub use single_space_around_construct::{SingleSpaceAfterConstruct, SingleSpaceAroundConstruct};
+pub use single_space_around_construct::SingleSpaceAroundConstruct;
 pub use single_trait_insert_per_statement::SingleTraitInsertPerStatement;
 pub use slevomat_alphabetically_sorted_by_keys::AlphabeticallySortedByKeys;
 pub use slevomat_alphabetically_sorted_uses::AlphabeticallySortedUses;
@@ -1280,9 +1280,7 @@ pub use static_private_method::StaticPrivateMethod;
 pub use static_this_usage_sniff::StaticThisUsageSniff;
 pub use strict_comparison::StrictComparison;
 pub use strict_param::StrictParam;
-pub use string_implicit_backslashes::{
-    StringImplicitBackslashes, StringImplicitBackslashesNotSingleQuoted,
-};
+pub use string_implicit_backslashes::StringImplicitBackslashes;
 pub use string_length_to_empty::StringLengthToEmpty;
 pub use string_line_ending::StringLineEnding;
 pub use stringable_for_to_string::StringableForToString;
@@ -1804,7 +1802,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SingleLineInlineVarDocBlock),
         Box::new(SingleLineThrow),
         Box::new(SingleQuote::default()),
-        Box::new(SingleSpaceAroundConstruct::default()),
+        Box::new(SingleSpaceAroundConstruct),
         Box::new(SingleTraitInsertPerStatement),
         Box::new(AlphabeticallySortedByKeys),
         Box::new(AlphabeticallySortedUses::default()),

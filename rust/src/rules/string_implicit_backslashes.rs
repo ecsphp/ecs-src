@@ -66,32 +66,6 @@ impl Fixer for StringImplicitBackslashes {
     }
 }
 
-/// StringImplicitBackslashes that leaves single-quoted strings alone, as the
-/// deprecated EscapeImplicitBackslashesFixer configures it.
-pub struct StringImplicitBackslashesNotSingleQuoted;
-
-impl Fixer for StringImplicitBackslashesNotSingleQuoted {
-    fn name(&self) -> &'static str {
-        StringImplicitBackslashes::default().name()
-    }
-
-    fn source_url(&self) -> String {
-        StringImplicitBackslashes::default().source_url()
-    }
-
-    fn priority(&self) -> i32 {
-        StringImplicitBackslashes::default().priority()
-    }
-
-    fn fix(&self, s: &mut Stream) -> bool {
-        let modes = StringImplicitBackslashes {
-            single_quoted: Mode::Ignore,
-            ..Default::default()
-        };
-        fix_strings(s, &modes)
-    }
-}
-
 fn fix_strings(s: &mut Stream, modes: &StringImplicitBackslashes) -> bool {
     let mut changed = false;
     // the literals that are open: interpolated code can hold strings

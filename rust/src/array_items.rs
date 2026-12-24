@@ -30,6 +30,27 @@ pub fn opens_array(s: &Stream, i: usize) -> bool {
 }
 
 pub fn is_destructuring(s: &Stream, i: usize) -> bool {
+    if is_destructuring_target(s, i) {
+        return true;
+    }
+    // "[$a, [$b]] = ...": the nested brackets destructure too
+    let mut depth = 0;
+    for j in (0..i).rev() {
+        if s.is_any_punct(Some(j), &[b")", b"]", b"}"]) {
+            depth += 1;
+        } else if s.is_any_punct(Some(j), &[b"(", b"[", b"{"]) {
+            if depth == 0 {
+                return s.is_punct(Some(j), b"[") && is_destructuring(s, j);
+            }
+            depth -= 1;
+        } else if depth == 0 && s.is_punct(Some(j), b";") {
+            return false;
+        }
+    }
+    false
+}
+
+fn is_destructuring_target(s: &Stream, i: usize) -> bool {
     let after = s
         .match_forward(i)
         .and_then(|close| s.next_non_whitespace(close));
@@ -75,10 +96,6 @@ pub fn top_level(s: &Stream, open: usize, close: usize) -> impl Iterator<Item = 
     })
 }
 
-pub fn has_key(s: &Stream, open: usize, close: usize) -> bool {
-    top_level(s, open, close).any(|i| s.is_punct(Some(i), b"=>"))
-}
-
 fn has_line_break(s: &Stream, i: usize) -> bool {
     i < s.len() && s.kind(i) == Kind::Whitespace && s.at(i).has_newline()
 }
@@ -106,18 +123,6 @@ pub fn set_space_before(s: &mut Stream, i: usize, v: &[u8]) -> bool {
         },
         v,
     )
-}
-
-/// The brackets get a line of their own, when they share it with an item.
-pub fn break_brackets(s: &mut Stream, open: usize, close: usize) -> bool {
-    let mut changed = false;
-    if !has_line_break(s, close - 1) {
-        changed |= set_space_before(s, close, b"\n");
-    }
-    if !has_line_break(s, open + 1) {
-        changed |= set_space_after(s, open, b"\n");
-    }
-    changed
 }
 
 /// Each item gets a line of its own.
@@ -257,4 +262,163 @@ pub fn parameters(s: &Stream, name: usize) -> Option<(usize, usize)> {
 pub fn has_promoted(s: &Stream, open: usize, close: usize) -> bool {
     const MODIFIERS: &[&[u8]] = &[b"public", b"protected", b"private", b"readonly"];
     top_level(s, open, close).any(|i| s.is_any_keyword(Some(i), MODIFIERS))
+}
+
+/// The arrays Symplify's ArrayBlockInfoFinder finds, the last one first: the
+/// "[" or the "(" of "array(", with its end.
+pub fn array_blocks(s: &Stream) -> Vec<(usize, usize)> {
+    (0..s.len())
+        .rev()
+        .filter_map(|i| array_opener_at(s, i))
+        .filter_map(|start| Some((start, s.match_forward(start)?)))
+        .collect()
+}
+
+/// The bracket of the array that opens at i, like ARRAY_OPEN_TOKENS.
+pub fn array_opener_at(s: &Stream, i: usize) -> Option<usize> {
+    if s.is_punct(Some(i), b"[") {
+        return is_array_literal(s, i).then_some(i);
+    }
+    if !s.is_keyword(Some(i), b"array") {
+        return None;
+    }
+    s.next_meaningful(i)
+        .filter(|&open| s.is_punct(Some(open), b"("))
+}
+
+pub fn opens_array_block(s: &Stream, i: usize) -> bool {
+    array_opener_at(s, i).is_some()
+}
+
+/// Like Symplify's ArrayAnalyzer::isIndexedList(): a "=>" outside the arrays and
+/// parentheses in it. The end can be stale, as the analyzer gets it before the
+/// line breaks in nested arrays move it.
+pub fn is_indexed_list(s: &Stream, start: usize, end: usize) -> bool {
+    let mut i = end.min(s.len());
+    while i > start + 1 {
+        i -= 1;
+        i = skip_block_reversed(s, i);
+        if s.is_punct(Some(i), b"=>") {
+            return true;
+        }
+    }
+    false
+}
+
+/// Like Symplify's TokenSkipper::skipBlocksReversed(), "}" is not a block.
+pub fn skip_block_reversed(s: &Stream, i: usize) -> usize {
+    if s.kind(i) == Kind::AttributeEnd {
+        return s.attribute_start_of(i).unwrap_or(i);
+    }
+    let closes = s.is_punct(Some(i), b")")
+        || (s.is_punct(Some(i), b"]")
+            && s.match_backward(i).is_some_and(|o| is_array_literal(s, o)));
+    match closes {
+        true => s.match_backward(i).unwrap_or(i),
+        false => i,
+    }
+}
+
+pub fn has_line_feed(s: &Stream, i: usize) -> bool {
+    s.at(i).value.contains(&b'\n')
+}
+
+/// Like Symplify's TokensNewliner::breakItems(); calls for LineKind::CALLS.
+pub fn newline_items(s: &mut Stream, start: usize, end: usize, calls: bool) -> bool {
+    let level = indent_level(s, start);
+    let indent = s.indent().as_bytes();
+    let current = [b"\n", indent.repeat(level).as_slice()].concat();
+    let item = [b"\n", indent.repeat(level + 1).as_slice()].concat();
+    let mut changed = match calls && breaks_before_array_end(s, start, end) {
+        true => ensure_whitespace(s, end - 1, 0, &current),
+        false => ensure_whitespace(s, end - 1, 1, &current),
+    };
+    let mut i = end;
+    while i > start {
+        i -= 1;
+        i = skip_block_reversed(s, i);
+        if &s.at(i).value[..] != b"," || s.at(i + 1).value.contains(&b'\n') {
+            continue;
+        }
+        if s.tokens().get(i + 2).is_some_and(Token::is_comment) {
+            continue;
+        }
+        changed |= ensure_whitespace(s, i + 1, 0, &item);
+    }
+    let next = start + 1;
+    changed
+        | if s.kind(next) == Kind::Whitespace {
+            ensure_whitespace(s, next, 0, &item)
+        } else if opens_array_token(s, next) && !is_method_call(s, start) {
+            ensure_whitespace(s, next, 1, &item)
+        } else {
+            ensure_whitespace(s, start, 1, &item)
+        }
+}
+
+/// Like LineLengthCloserTransformer::shouldAddNewlineEarlier(), "method([...])".
+/// Its TokenFinder takes the token before end and the one three before it.
+fn breaks_before_array_end(s: &Stream, start: usize, end: usize) -> bool {
+    let closes_array = |i: usize| {
+        s.is_punct(Some(i), b"]") && s.match_backward(i).is_some_and(|o| is_array_literal(s, o))
+    };
+    if is_method_call(s, start) || end < 3 || !closes_array(end - 1) {
+        return false;
+    }
+    let before = end - 3;
+    s.kind(before) != Kind::Whitespace
+        && !closes_array(before)
+        && !(s.is_punct(Some(before), b"[") && is_array_literal(s, before))
+}
+
+fn opens_array_token(s: &Stream, i: usize) -> bool {
+    (s.is_punct(Some(i), b"[") && is_array_literal(s, i))
+        || (s.is_keyword(Some(i), b"array") && s.is_punct(s.next_meaningful(i), b"("))
+}
+
+/// Like Symplify's CallAnalyzer::isMethodCall(): a "->" comes before any single space.
+fn is_method_call(s: &Stream, i: usize) -> bool {
+    (0..i)
+        .rev()
+        .find(|&j| s.is_punct(Some(j), b"->") || s.at(j).is(Kind::Whitespace, b" "))
+        .is_some_and(|j| s.is_punct(Some(j), b"->"))
+}
+
+/// Like Symplify's IndentDetector::detectOnPosition().
+fn indent_level(s: &Stream, start: usize) -> usize {
+    let indent = s.indent().as_bytes();
+    for i in (1..=start).rev() {
+        let v = &s.at(i).value[..];
+        let line_break = v.iter().rposition(|&c| c == b'\n');
+        let only_spaces = v.iter().all(|&c| c == b' ');
+        if (s.kind(i) == Kind::Whitespace && !only_spaces) || line_break.is_some() {
+            return count(&v[line_break.unwrap_or(0)..], indent);
+        }
+    }
+    0
+}
+
+fn count(v: &[u8], needle: &[u8]) -> usize {
+    let mut n = 0;
+    let mut i = 0;
+    while i + needle.len() <= v.len() {
+        if &v[i..i + needle.len()] == needle {
+            n += 1;
+            i += needle.len();
+        } else {
+            i += 1;
+        }
+    }
+    n
+}
+
+/// Like Tokens::ensureWhitespaceAtIndex(), true when the source changed.
+pub fn ensure_whitespace(s: &mut Stream, i: usize, offset: usize, v: &[u8]) -> bool {
+    if s.kind(i) == Kind::Whitespace {
+        let differs = &s.at(i).value[..] != v;
+        s.set_value(i, v);
+        return differs;
+    }
+    s.insert_at(i + offset, Token::new(Kind::Whitespace, v));
+    true
 }

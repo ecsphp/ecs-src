@@ -3,15 +3,16 @@ package rules
 import (
 	"strings"
 
+	"github.com/ecsphp/ecs-src/blink/internal/token"
 	"github.com/ecsphp/ecs-src/blink/internal/tokens"
 )
 
 // Symplify: https://github.com/ecsphp/ecs-src/blob/main/packages/coding-standard/src/Fixer/Spacing/StandaloneLineSymfonyAttributeParamFixer.php
 //
 // StandaloneLineSymfonyAttributeParam puts each argument of an allow-listed
-// Symfony attribute on its own line. #[AsCommand] always breaks; every other
-// listed attribute only when it has 2 or more arguments. The reflow runs on the
-// attribute's source text, which is then re-lexed back into the stream.
+// Symfony attribute on its own line, with Symplify's TokensNewliner.
+// #[AsCommand] always breaks; every other listed attribute only when it has 2
+// or more arguments.
 type StandaloneLineSymfonyAttributeParam struct{}
 
 const alwaysBreakAttributeShortName = "AsCommand"
@@ -46,81 +47,57 @@ func (StandaloneLineSymfonyAttributeParam) SourceURL() string {
 
 func (StandaloneLineSymfonyAttributeParam) Fix(s *tokens.Stream) bool {
 	changed := false
-	for i := 0; i < s.Len(); i++ {
-		if !attributeStartsAt(s, i) {
+	for i := s.Len() - 1; i >= 0; i-- {
+		if s.Kind(i) != token.AttributeStart {
 			continue
 		}
 		end := s.AttributeEnd(i)
-		if end < 0 {
+		open := -1
+		for j := i + 1; j < s.Len(); j++ {
+			if isPunctAt(s, j, "(") {
+				open = j
+				break
+			}
+		}
+		if open < 0 || end < 0 || open > end {
 			continue
 		}
-		base := lineIndentBefore(s, i)
-		if rewriteAttributeText(s, i, end, func(v string) (string, bool) {
-			return reflowSymfonyAttribute(v, base, s.Indent())
-		}) {
+		name := sigPrev(s, open)
+		if name < 0 || s.Kind(name) != token.Ident || !symfonyAttributeShortNames[s.At(name).Value] {
+			continue
+		}
+		closeIdx := s.MatchForward(open)
+		if closeIdx < 0 || sigNext(s, open) == closeIdx {
+			continue
+		}
+		// AsCommand always breaks, the others with 2 or more arguments
+		if s.At(name).Value != alwaysBreakAttributeShortName && symfonyAttributeArgumentCount(s, open, closeIdx) < 2 {
+			continue
+		}
+		if newlineItems(s, open, closeIdx, true) {
 			changed = true
-			i = s.AttributeEnd(i)
 		}
 	}
 	return changed
 }
 
-// reflowSymfonyAttribute rewrites the attribute string so each top-level
-// argument sits on its own line. base is the indentation of the attribute line.
-func reflowSymfonyAttribute(attr, base, indentUnit string) (string, bool) {
-	open := strings.IndexByte(attr, '(')
-	if open < 0 {
-		return attr, false
-	}
-	shortName := attributeShortName(attr, open)
-	if !symfonyAttributeShortNames[shortName] {
-		return attr, false
-	}
-	closeIdx := matchParen(attr, open)
-	if closeIdx < 0 {
-		return attr, false
-	}
-	inner := attr[open+1 : closeIdx]
-	args, trailingComma := splitTopLevelArgs(inner)
-	if len(args) == 0 {
-		return attr, false // empty argument list
-	}
-	if shortName != alwaysBreakAttributeShortName && len(args) < 2 {
-		return attr, false
-	}
-
-	indent := base + indentUnit
-	var b strings.Builder
-	b.WriteString(attr[:open+1])
-	for idx, arg := range args {
-		b.WriteString("\n")
-		b.WriteString(indent)
-		b.WriteString(arg)
-		// the fixer only newlines existing commas; a trailing comma is kept only
-		// when the source had one, never added, to mirror the PHP fixer
-		if idx < len(args)-1 || trailingComma {
-			b.WriteString(",")
+// symfonyAttributeArgumentCount is the fixer's countArguments(): "{" does not
+// nest.
+func symfonyAttributeArgumentCount(s *tokens.Stream, open, closeIdx int) int {
+	count, depth := 1, 0
+	for i := open + 1; i < closeIdx; i++ {
+		switch s.At(i).Value {
+		case "(", "[", "#[":
+			depth++
+		case ")", "]":
+			depth--
+		case ",":
+			if depth == 0 {
+				count++
+			}
 		}
 	}
-	b.WriteString("\n")
-	b.WriteString(base)
-	b.WriteString(attr[closeIdx:])
-	return b.String(), true
-}
-
-// attributeShortName returns the identifier immediately before the "(" at open.
-func attributeShortName(attr string, open int) string {
-	end := open
-	start := end
-	for start > 0 {
-		c := attr[start-1]
-		if c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
-			start--
-			continue
-		}
-		break
-	}
-	return attr[start:end]
+	return count
 }
 
 // matchParen returns the index of the ")" matching the "(" at open, or -1.
