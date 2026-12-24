@@ -1,11 +1,24 @@
 use crate::calls::punct;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpunit::{is_own_call, test_bodies};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
-/// Calls the static methods of a test case with "static::".
-pub struct PhpUnitTestCaseStaticMethodCalls;
+/// Calls the static methods of a test case with "static::", or as call_type
+/// says with "self::" or "$this->".
+#[derive(Clone, Copy, Default)]
+pub struct PhpUnitTestCaseStaticMethodCalls {
+    pub call_type: CallType,
+}
+
+#[derive(Clone, Copy, Default, PartialEq)]
+pub enum CallType {
+    #[default]
+    Static,
+    SelfName,
+    This,
+}
 
 impl Fixer for PhpUnitTestCaseStaticMethodCalls {
     fn name(&self) -> &'static str {
@@ -24,18 +37,33 @@ impl Fixer for PhpUnitTestCaseStaticMethodCalls {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        match options.get("call_type").and_then(Value::as_str) {
+            Some("static") => f.call_type = CallType::Static,
+            Some("self") => f.call_type = CallType::SelfName,
+            Some("this") => f.call_type = CallType::This,
+            _ => {}
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        let call_type = self.call_type;
         let mut changed = false;
         for (open, close) in test_bodies(s) {
             let mut i = open;
             while i < close {
-                let is_nested = s.is_keyword(Some(i), b"class") || is_lambda(s, i);
+                // "$this" does not exist in a static method
+                let is_nested = s.is_keyword(Some(i), b"class")
+                    || is_lambda(s, i)
+                    || call_type == CallType::This && is_static_method(s, i);
                 if is_nested {
                     i = block_end(s, i).unwrap_or(close);
                 } else if s.kind(i) == Kind::Ident
                     && METHODS.binary_search(&&*s.at(i).value).is_ok()
                 {
-                    changed |= make_static(s, i).is_some();
+                    changed |= convert(s, i, call_type).is_some();
                 }
                 i += 1;
             }
@@ -64,7 +92,40 @@ fn block_end(s: &Stream, i: usize) -> Option<usize> {
     Some(end)
 }
 
-fn make_static(s: &mut Stream, i: usize) -> Option<()> {
+fn is_static_method(s: &Stream, i: usize) -> bool {
+    if !s.is_keyword(Some(i), b"function") {
+        return false;
+    }
+    let mut prev = s.prev_non_whitespace(i);
+    while let Some(p) = prev {
+        if s.kind(p) == Kind::AttributeEnd {
+            prev = s
+                .attribute_start_of(p)
+                .and_then(|start| s.prev_non_whitespace(start));
+        } else if s.kind(p) == Kind::Comment {
+            prev = s.prev_non_whitespace(p);
+        } else if s.is_keyword(Some(p), b"static") {
+            return true;
+        } else if s.is_any_keyword(
+            Some(p),
+            &[
+                b"public",
+                b"protected",
+                b"private",
+                b"final",
+                b"abstract",
+                b"readonly",
+            ],
+        ) {
+            prev = s.prev_non_whitespace(p);
+        } else {
+            break;
+        }
+    }
+    false
+}
+
+fn convert(s: &mut Stream, i: usize, call_type: CallType) -> Option<()> {
     let is_callable = {
         let dots = s.next_meaningful(s.next_meaningful(i)?)?;
         s.is_punct(Some(dots), b"...") && s.is_punct(s.next_meaningful(dots), b")")
@@ -74,11 +135,29 @@ fn make_static(s: &mut Stream, i: usize) -> Option<()> {
     }
     let operator = s.prev_meaningful(i)?;
     let object = s.prev_meaningful(operator)?;
-    if s.is_keyword(Some(object), b"static") {
+    let t = s.at(object);
+    let (is_converted, operator_value, reference): (bool, &[u8], Token) = match call_type {
+        CallType::Static => (
+            s.is_keyword(Some(object), b"static"),
+            b"::",
+            Token::new(Kind::Keyword, b"static"),
+        ),
+        CallType::SelfName => (
+            t.kind == Kind::Ident && t.value.eq_ignore_ascii_case(b"self"),
+            b"::",
+            Token::new(Kind::Ident, b"self"),
+        ),
+        CallType::This => (
+            t.kind == Kind::Variable && t.value.eq_ignore_ascii_case(b"$this"),
+            b"->",
+            Token::new(Kind::Variable, b"$this"),
+        ),
+    };
+    if is_converted {
         return None;
     }
-    s.set(operator, punct(b"::"));
-    s.set(object, Token::new(Kind::Keyword, b"static"));
+    s.set(operator, punct(operator_value));
+    s.set(object, reference);
     Some(())
 }
 

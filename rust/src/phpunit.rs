@@ -207,7 +207,7 @@ fn single_line_content(line: &[u8]) -> Vec<u8> {
 }
 
 /// Adds a doc comment before the first meaningful token after place.
-fn create_doc_comment(s: &mut Stream, place: usize, annotation: &[u8]) {
+pub fn create_doc_comment(s: &mut Stream, place: usize, annotation: &[u8]) {
     let Some(next) = s.next_non_whitespace(place) else {
         return;
     };

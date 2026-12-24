@@ -1,16 +1,22 @@
 use std::collections::BTreeMap;
 
 use crate::array_items::opens_array;
-use crate::calls::{relex, space};
+use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::function_body::is_one_column;
 use crate::interpolation::{code_tokens, string_end};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
-/// No space inside the brackets of an array on one line, none before and one
-/// after its commas.
-pub struct SingleLineArrayWhitespace;
+/// spacesAroundBrackets spaces inside the brackets of an array on one line,
+/// none before and one after its commas, and with enableEmptyArrayCheck none
+/// in an empty array.
+#[derive(Clone, Copy, Default)]
+pub struct SingleLineArrayWhitespace {
+    pub spaces_around_brackets: usize,
+    pub enable_empty_array_check: bool,
+}
 
 impl Fixer for SingleLineArrayWhitespace {
     fn name(&self) -> &'static str {
@@ -23,6 +29,22 @@ impl Fixer for SingleLineArrayWhitespace {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(Value::Number(spaces)) = options.get("spacesAroundBrackets") {
+            // as Go's int(float64): toward zero, and no array has a negative width
+            let spaces = spaces.parse::<f64>().unwrap_or(0.0);
+            f.spaces_around_brackets = if spaces > 0.0 { spaces as usize } else { 0 };
+        }
+        if let Some(enable) = options
+            .get("enableEmptyArrayCheck")
+            .and_then(Value::as_bool)
+        {
+            f.enable_empty_array_check = enable;
+        }
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -39,16 +61,23 @@ impl Fixer for SingleLineArrayWhitespace {
                 // with the arrays in it
                 skip_to = close;
             } else if s.next_non_whitespace(open) != Some(close) {
-                space_items(s, open, close, &mut edits);
+                if !space_items(s, open, close, self.spaces_around_brackets, &mut edits) {
+                    return false;
+                }
                 skip_to = open + 1;
+            } else if self.enable_empty_array_check {
+                for j in open + 1..close {
+                    edits.insert(j, Edit::Spaces(0));
+                }
             }
         }
         let changed = !edits.is_empty();
+        let spaces = |n: usize| Token::new(Kind::Whitespace, b" ".repeat(n));
         for (i, edit) in edits.into_iter().rev() {
             match edit {
-                Edit::Remove => s.remove_at(i),
-                Edit::OneSpace => s.set(i, space()),
-                Edit::InsertSpaceAfter => s.insert_at(i + 1, space()),
+                Edit::Spaces(0) => s.remove_at(i),
+                Edit::Spaces(n) => s.set(i, spaces(n)),
+                Edit::InsertSpacesAfter(n) => s.insert_at(i + 1, spaces(n)),
             }
         }
         if changed {
@@ -59,9 +88,8 @@ impl Fixer for SingleLineArrayWhitespace {
 }
 
 enum Edit {
-    Remove,
-    OneSpace,
-    InsertSpaceAfter,
+    Spaces(usize),
+    InsertSpacesAfter(usize),
 }
 
 /// The brackets of the array whose "[" or "array" is at i.
@@ -93,11 +121,30 @@ fn starts_statement(s: &Stream, i: usize) -> bool {
             })
 }
 
-fn space_items(s: &Stream, open: usize, close: usize, edits: &mut BTreeMap<usize, Edit>) {
+/// False when the sniff never settles on the array, so ECS leaves the file as it is.
+fn space_items(
+    s: &Stream,
+    open: usize,
+    close: usize,
+    spaces: usize,
+    edits: &mut BTreeMap<usize, Edit>,
+) -> bool {
     let is_space = |i: usize| s.kind(i) == Kind::Whitespace;
-    for i in [open + 1, close - 1] {
-        if is_space(i) {
-            edits.insert(i, Edit::Remove);
+    // the space wanted after "[" and the one unwanted before "," take turns
+    let first = s.next_non_whitespace(open);
+    if spaces > 0
+        && s.is_punct(first, b",")
+        && first.and_then(|comma| s.next_non_whitespace(comma)) != Some(close)
+    {
+        return false;
+    }
+    for (space, after) in [(open + 1, open), (close - 1, close - 1)] {
+        if !is_space(space) {
+            if spaces > 0 {
+                edits.insert(after, Edit::InsertSpacesAfter(spaces));
+            }
+        } else if s.phpcs_width(space) != spaces {
+            edits.insert(space, Edit::Spaces(spaces));
         }
     }
     let mut j = open;
@@ -116,15 +163,16 @@ fn space_items(s: &Stream, open: usize, close: usize, edits: &mut BTreeMap<usize
             continue;
         }
         if s.next_non_whitespace(j) == Some(close) {
-            return;
+            return true;
         }
         if is_space(j - 1) && !s.is_punct(Some(j - 2), b",") {
-            edits.insert(j - 1, Edit::Remove);
+            edits.insert(j - 1, Edit::Spaces(0));
         }
         if !is_space(j + 1) {
-            edits.insert(j, Edit::InsertSpaceAfter);
+            edits.insert(j, Edit::InsertSpacesAfter(1));
         } else if !is_one_column(s, j + 1) {
-            edits.insert(j + 1, Edit::OneSpace);
+            edits.insert(j + 1, Edit::Spaces(1));
         }
     }
+    true
 }
