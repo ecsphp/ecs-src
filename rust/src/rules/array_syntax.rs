@@ -1,8 +1,14 @@
+use super::no_trailing_comma_in_singleline::is_destructuring;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
+use crate::token::{Kind, Token};
 
-/// Converts "array(1, 2)" to "[1, 2]".
-pub struct ArraySyntax;
+/// Converts "array(1, 2)" to "[1, 2]", or with the long syntax the other way.
+#[derive(Clone, Copy, Default)]
+pub struct ArraySyntax {
+    pub long: bool,
+}
 
 impl Fixer for ArraySyntax {
     fn name(&self) -> &'static str {
@@ -17,9 +23,38 @@ impl Fixer for ArraySyntax {
         37
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(syntax) = options.get("syntax").and_then(Value::as_str) {
+            f.long = syntax == "long";
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.long {
+            return to_long(s);
+        }
         to_brackets(s, b"array")
     }
+}
+
+/// Rewrites every array "[...]" to "array(...)".
+fn to_long(s: &mut Stream) -> bool {
+    let mut changed = false;
+    for i in (0..s.len()).rev() {
+        if !s.is_punct(Some(i), b"[") || s.is_offset_open(i) || is_destructuring(s, i) {
+            continue;
+        }
+        let Some(close) = s.match_forward(i) else {
+            continue;
+        };
+        s.set_value(close, b")");
+        s.set_value(i, b"(");
+        s.insert_at(i, Token::new(Kind::Keyword, b"array"));
+        changed = true;
+    }
+    changed
 }
 
 /// Rewrites every "word(...)" construct to "[...]".
