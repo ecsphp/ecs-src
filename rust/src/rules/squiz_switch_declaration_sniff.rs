@@ -15,9 +15,7 @@ pub struct SquizSwitchDeclarationSniff {
 
 impl Default for SquizSwitchDeclarationSniff {
     fn default() -> Self {
-        Self {
-            indent: INDENT,
-        }
+        Self { indent: INDENT }
     }
 }
 

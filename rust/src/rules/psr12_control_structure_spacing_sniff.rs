@@ -17,9 +17,7 @@ pub struct Psr12ControlStructureSpacingSniff {
 
 impl Default for Psr12ControlStructureSpacingSniff {
     fn default() -> Self {
-        Self {
-            indent: INDENT,
-        }
+        Self { indent: INDENT }
     }
 }
 

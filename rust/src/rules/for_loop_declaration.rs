@@ -1,8 +1,8 @@
 use crate::array_items::set_space_after;
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::json::Value;
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::sniff_options::{flag, size};
 use crate::stream::Stream;
@@ -33,8 +33,16 @@ impl Fixer for ForLoopDeclaration {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         Some(Box::new(Self {
-            required_spaces_after_open: size(options, "requiredSpacesAfterOpen", self.required_spaces_after_open),
-            required_spaces_before_close: size(options, "requiredSpacesBeforeClose", self.required_spaces_before_close),
+            required_spaces_after_open: size(
+                options,
+                "requiredSpacesAfterOpen",
+                self.required_spaces_after_open,
+            ),
+            required_spaces_before_close: size(
+                options,
+                "requiredSpacesBeforeClose",
+                self.required_spaces_before_close,
+            ),
             ignore_newlines: flag(options, "ignoreNewlines", self.ignore_newlines),
         }))
     }
@@ -134,9 +142,8 @@ impl ForLoopDeclaration {
         };
         // PHP_CodeSniffer finds nothing and reads that as the first token
         let after = |from: usize, end: usize| (from..end).find(|&j| !f.is_space(j)).unwrap_or(0);
-        let before = |from: usize, end: usize| {
-            (end..=from).rev().find(|&j| !f.is_space(j)).unwrap_or(0)
-        };
+        let before =
+            |from: usize, end: usize| (end..=from).rev().find(|&j| !f.is_space(j)).unwrap_or(0);
         let pad = |n: usize| b" ".repeat(n);
         let (wanted_after, wanted_before) = (
             self.required_spaces_after_open,
@@ -215,7 +222,9 @@ impl ForLoopDeclaration {
                 return;
             };
             semicolon = found;
-            if f.enclosing_scope(semicolon).is_some_and(|scope| scope > open) {
+            if f.enclosing_scope(semicolon)
+                .is_some_and(|scope| scope > open)
+            {
                 continue;
             }
             count += 1;

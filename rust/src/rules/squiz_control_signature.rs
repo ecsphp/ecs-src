@@ -1,9 +1,9 @@
 use crate::array_items::set_space_after;
 use crate::calls::{punct, relex};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::json::Value;
 use crate::function_body::is_one_column;
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::phpcs::{is_blank, line_end};
 use crate::sniff_options::size;
 use crate::stream::Stream;
@@ -47,7 +47,11 @@ impl Fixer for SquizControlSignature {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         Some(Box::new(Self {
-            required_spaces_before_colon: size(options, "requiredSpacesBeforeColon", self.required_spaces_before_colon),
+            required_spaces_before_colon: size(
+                options,
+                "requiredSpacesBeforeColon",
+                self.required_spaces_before_colon,
+            ),
         }))
     }
 

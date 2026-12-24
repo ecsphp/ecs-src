@@ -17,9 +17,7 @@ pub struct MultiLineConditionSniff {
 
 impl Default for MultiLineConditionSniff {
     fn default() -> Self {
-        Self {
-            indent: INDENT,
-        }
+        Self { indent: INDENT }
     }
 }
 

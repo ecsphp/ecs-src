@@ -2,8 +2,8 @@ use crate::calls::{relex, space};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
-use crate::statements::with_joined_space;
 use crate::sniff_options::size;
+use crate::statements::with_joined_space;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -31,14 +31,26 @@ impl Fixer for ForEachLoopDeclarationSniff {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         Some(Box::new(Self {
-            required_spaces_after_open: size(options, "requiredSpacesAfterOpen", self.required_spaces_after_open),
-            required_spaces_before_close: size(options, "requiredSpacesBeforeClose", self.required_spaces_before_close),
+            required_spaces_after_open: size(
+                options,
+                "requiredSpacesAfterOpen",
+                self.required_spaces_after_open,
+            ),
+            required_spaces_before_close: size(
+                options,
+                "requiredSpacesBeforeClose",
+                self.required_spaces_before_close,
+            ),
         }))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
         if self.required_spaces_after_open > 0 || self.required_spaces_before_close > 0 {
-            return fix_tokens(s, |f, i| f.is_keyword(i, b"foreach"), |f, i| self.process(f, i));
+            return fix_tokens(
+                s,
+                |f, i| f.is_keyword(i, b"foreach"),
+                |f, i| self.process(f, i),
+            );
         }
         with_joined_space(s, |s| {
             if !(0..s.len()).any(|i| s.is_keyword(Some(i), b"foreach")) {

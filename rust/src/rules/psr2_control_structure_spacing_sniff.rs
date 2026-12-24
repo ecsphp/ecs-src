@@ -33,8 +33,16 @@ impl Fixer for Psr2ControlStructureSpacingSniff {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         Some(Box::new(Self {
-            required_spaces_after_open: size(options, "requiredSpacesAfterOpen", self.required_spaces_after_open),
-            required_spaces_before_close: size(options, "requiredSpacesBeforeClose", self.required_spaces_before_close),
+            required_spaces_after_open: size(
+                options,
+                "requiredSpacesAfterOpen",
+                self.required_spaces_after_open,
+            ),
+            required_spaces_before_close: size(
+                options,
+                "requiredSpacesBeforeClose",
+                self.required_spaces_before_close,
+            ),
         }))
     }
 
@@ -43,7 +51,13 @@ impl Fixer for Psr2ControlStructureSpacingSniff {
             for i in 0..f.len() {
                 if let Some((open, close)) = condition(f, i) {
                     let after_open = self.required_spaces_after_open;
-                    space_condition(f, open, close, after_open, self.required_spaces_before_close);
+                    space_condition(
+                        f,
+                        open,
+                        close,
+                        after_open,
+                        self.required_spaces_before_close,
+                    );
                 }
             }
         })

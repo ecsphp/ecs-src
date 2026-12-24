@@ -1,8 +1,8 @@
 //! The checks of function calls that PEAR's and PSR2's sniffs share.
 
+use crate::json::Value;
 use crate::phpcs_file::{DocPart, PhpcsFile, find, ltrim, spaces};
 use crate::phpcs_fixer::PhpcsFixer;
-use crate::json::Value;
 use crate::phpcs_functions::INDENT;
 use crate::sniff_options::{flag, size};
 use crate::token::Kind;

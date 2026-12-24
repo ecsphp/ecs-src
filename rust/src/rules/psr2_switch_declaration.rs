@@ -2,9 +2,9 @@ use super::switch_case_space::case_colon;
 use crate::array_items::set_space_after;
 use crate::calls::{punct, relex};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::json::Value;
 use crate::function_body::{after_last_break, through_first_break};
 use crate::interpolation::{code_tokens, string_end};
+use crate::json::Value;
 use crate::phpcs::{column, expand_tabs, line_end};
 use crate::sniff_options::size;
 use crate::stream::Stream;
@@ -20,9 +20,7 @@ pub struct Psr2SwitchDeclaration {
 
 impl Default for Psr2SwitchDeclaration {
     fn default() -> Self {
-        Self {
-            indent: 4,
-        }
+        Self { indent: 4 }
     }
 }
 
