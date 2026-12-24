@@ -703,7 +703,7 @@ fn does_not_break_code() {
     );
     // blink writes "$a['b';]"
     assert_keeps(
-        &MultilineWhitespaceBeforeSemicolons,
+        &MultilineWhitespaceBeforeSemicolons::default(),
         "<?php\n$a = $a['b'] // c\n;\n",
     );
     // blink writes "@see Foo} and {@see Bar"
@@ -770,14 +770,20 @@ fn matches_blink_on_its_test_sources() {
 #[test]
 fn does_not_break_expressions() {
     // blink writes "\\{$a}", which loses the braces
-    assert_keeps(&StringImplicitBackslashes, r#"<?php echo "\{$a}";"#);
+    assert_keeps(
+        &StringImplicitBackslashes::default(),
+        r#"<?php echo "\{$a}";"#,
+    );
     assert_fixes(
-        &StringImplicitBackslashes,
+        &StringImplicitBackslashes::default(),
         r#"<?php echo "\d{$a}";"#,
         r#"<?php echo "\\d{$a}";"#,
     );
     // blink ends the command at the quote
-    assert_keeps(&StringImplicitBackslashes, r"<?php echo `a \` b`;");
+    assert_keeps(
+        &StringImplicitBackslashes::default(),
+        r"<?php echo `a \` b`;",
+    );
     // blink writes "$a[1_000]"
     assert_keeps(
         &NumericLiteralSeparator::default(),
@@ -1035,12 +1041,12 @@ fn get_class_without_arguments_is_self() {
 #[test]
 fn strict_types_stays_the_first_statement() {
     assert_fixes(
-        &DeclareStrictTypes,
+        &DeclareStrictTypes::default(),
         "#!/usr/bin/env php\n<?php\necho 1;\n",
         "#!/usr/bin/env php\n<?php declare(strict_types=1);\necho 1;\n",
     );
     assert_keeps(
-        &DeclareStrictTypes,
+        &DeclareStrictTypes::default(),
         "#!/usr/bin/env php\n<html><?php\necho 1;\n",
     );
 }

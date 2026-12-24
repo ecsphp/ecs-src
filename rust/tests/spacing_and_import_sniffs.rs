@@ -118,7 +118,7 @@ fn array_access() {
 
 #[test]
 fn backed_enum_type_spacing() {
-    let f = &BackedEnumTypeSpacing;
+    let f = &BackedEnumTypeSpacing::default();
     assert_fixes(f, "<?php enum A :string {}", "<?php enum A: string {}");
     assert_fixes(f, "<?php enum A\n:  int {}", "<?php enum A: int {}");
     assert_keeps(f, "<?php enum A { const B = C ? D : E; }");

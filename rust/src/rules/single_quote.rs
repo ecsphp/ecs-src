@@ -1,9 +1,15 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Token, split_binary_prefix};
 
 /// Converts a double-quoted string to single quotes when neither has to escape.
-pub struct SingleQuote;
+/// With strings_containing_single_quote_chars also a string with single
+/// quotes, which get escaped.
+#[derive(Clone, Copy, Default)]
+pub struct SingleQuote {
+    pub with_single_quotes: bool,
+}
 
 impl Fixer for SingleQuote {
     fn name(&self) -> &'static str {
@@ -18,10 +24,21 @@ impl Fixer for SingleQuote {
         10
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(with) = options
+            .get("strings_containing_single_quote_chars")
+            .and_then(Value::as_bool)
+        {
+            f.with_single_quotes = with;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {
-            if let Some(v) = single_quoted(s.at(i)) {
+            if let Some(v) = single_quoted(s.at(i), self.with_single_quotes) {
                 s.set_value(i, v);
                 changed = true;
             }
@@ -30,20 +47,30 @@ impl Fixer for SingleQuote {
     }
 }
 
-fn single_quoted(t: &Token) -> Option<Vec<u8>> {
+fn single_quoted(t: &Token, with_single_quotes: bool) -> Option<Vec<u8>> {
     if !t.is_literal() {
         return None;
     }
     let (prefix, v) = split_binary_prefix(&t.value);
     let content = v.strip_prefix(b"\"")?.strip_suffix(b"\"")?;
-    if content.contains(&b'\'') || interpolates(content) || has_other_escape(content) {
+    if !with_single_quotes && content.contains(&b'\'')
+        || interpolates(content)
+        || has_other_escape(content)
+    {
         return None;
     }
     let mut out = [prefix, b"'"].concat();
-    for (k, &c) in content.iter().enumerate() {
-        if c != b'\\' || !matches!(content.get(k + 1), Some(b'"' | b'$')) {
-            out.push(c);
+    let mut k = 0;
+    while k < content.len() {
+        match (content[k], content.get(k + 1)) {
+            (b'\\', Some(&c @ (b'"' | b'$'))) => {
+                out.push(c);
+                k += 1;
+            }
+            (b'\'', _) => out.extend(b"\\'"),
+            (c, _) => out.push(c),
         }
+        k += 1;
     }
     out.push(b'\'');
     Some(out)

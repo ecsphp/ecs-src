@@ -84,7 +84,7 @@ fn string_length_to_empty_keeps_the_meaning() {
 
 #[test]
 fn return_assignment_keeps_the_meaning() {
-    let f = ReturnAssignment;
+    let f = ReturnAssignment::default();
     for body in [
         "$a = b() or die(); return $a;",
         "$A = 1; return $a;",

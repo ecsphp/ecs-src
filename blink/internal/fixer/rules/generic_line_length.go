@@ -40,6 +40,9 @@ func (l GenericLineLength) WithConfig(config map[string]any) fixer.Fixer {
 func (GenericLineLength) Fix(*tokens.Stream) bool { return false }
 
 func (l GenericLineLength) Errors(s *tokens.Stream) []fixer.CodingStandardError {
+	if !phpcsHasOpenTag(s, false) {
+		return nil
+	}
 	f := newSlvFile(lexer.Lex(s.Render()))
 	var errs []fixer.CodingStandardError
 	for i := 1; i < len(f.toks); i++ {
