@@ -17,11 +17,11 @@
 #     "paths": ["src", "tests"],          // dirs to check, relative to the clone
 #     "skip":  ["*/node_modules/*"],       // optional ECS skip patterns
 #     "sets":  ["psr12","perCs","common","standaloneLine","cleanCode"],
-#     "max_diff_percent": 2.0              // gate: non-zero exit when exceeded
+#     "max_diff_files": 2                  // gate: non-zero exit when exceeded
 #   }
 #
-# Exit status: 0 when the differing share is within max_diff_percent, 1 when it
-# is exceeded, 2 on a setup error. A $GITHUB_STEP_SUMMARY, when set, receives the
+# Exit status: 0 when at most max_diff_files files differ, 1 when more do,
+# 2 on a setup error. A $GITHUB_STEP_SUMMARY, when set, receives the
 # same categorized report as a collapsible markdown table.
 set -euo pipefail
 
@@ -58,7 +58,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 name=$(jq -r '.name' "$CORPUS")
 repo=$(jq -r '.repo' "$CORPUS")
 ref=$(jq -r '.ref // "HEAD"' "$CORPUS")
-threshold=$(jq -r '.max_diff_percent' "$CORPUS")
+threshold=$(jq -r '.max_diff_files' "$CORPUS")
 mapfile -t paths < <(jq -r '.paths[]' "$CORPUS")
 [ "${#paths[@]}" -gt 0 ] || fail "corpus $name has no paths"
 
@@ -163,7 +163,7 @@ while IFS= read -r f; do
 done < <(cd "$ours" && find "${paths[@]}" -name '*.php' 2>/dev/null | sort)
 
 pct=$(awk "BEGIN{ if ($total>0) printf \"%.2f\", $differ*100/$total; else print \"0.00\" }")
-log "done: $differ of $total files differ (${pct}%, max ${threshold}%)"
+log "done: $differ of $total files differ (${pct}%, max ${threshold} files)"
 
 emit() {
     echo "## blink vs ECS parity: $name @ $rev"
@@ -172,7 +172,7 @@ emit() {
     echo "|---|---|"
     echo "| files | $total |"
     echo "| differing | $differ |"
-    echo "| diff | ${pct}% (max ${threshold}%) |"
+    echo "| diff | ${pct}% (max ${threshold} files) |"
     echo
     echo "### differing files by ECS checker"
     echo
@@ -194,10 +194,10 @@ emit
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && emit >> "$GITHUB_STEP_SUMMARY"
 echo
 echo "report: $report"
-echo "identical=$((total - differ)) differing=$differ of $total (${pct}% diff, max ${threshold}%)"
+echo "identical=$((total - differ)) differing=$differ of $total (${pct}% diff, max ${threshold} files)"
 
-awk "BEGIN{ exit !($differ*100/$total > $threshold) }" && {
-    echo "::error::blink differs from ECS on ${pct}% of $name files ($differ of $total), over ${threshold}%"
+[ "$differ" -gt "$threshold" ] && {
+    echo "::error::$engine differs from ECS on $differ of $total $name files, over ${threshold}"
     exit 1
 }
 exit 0
