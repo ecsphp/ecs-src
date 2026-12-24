@@ -2,9 +2,12 @@ use crate::calls::relex;
 use crate::doc_comments::{doc_before, has_description};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::imports::resolve;
+use crate::json::Value;
 use crate::phpdoc_parser::{DocTag, DocType, TypeKind, tags};
 use crate::signatures::{is_closure, parameters, return_hint};
+use crate::sniff_properties;
 use crate::stream::Stream;
+use crate::with_options::with_options;
 
 /// Removes doc comments of functions that only repeat the native types.
 pub struct UselessFunctionDocComment;
@@ -22,20 +25,43 @@ impl Fixer for UselessFunctionDocComment {
         0
     }
 
+    /// "traversableTypeHints": classes whose doc comment says what they hold,
+    /// like an array.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let names = sniff_properties::strings(options, "traversableTypeHints");
+        let traversable: Vec<Vec<u8>> = names
+            .unwrap_or_default()
+            .into_iter()
+            .map(|name| match name.starts_with('\\') {
+                true => name.into_bytes(),
+                false => format!("\\{name}").into_bytes(),
+            })
+            .collect();
+        with_options(UselessFunctionDocComment, traversable, |traversable, s| {
+            fix_with(traversable, s)
+        })
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        // one more comment before the function can be useless as well
-        while remove_docs(s) {
-            changed = true;
-        }
-        changed
+        fix_with(&[], s)
     }
 }
 
-fn remove_docs(s: &mut Stream) -> bool {
+fn fix_with(traversable: &[Vec<u8>], s: &mut Stream) -> bool {
+    let mut changed = false;
+    // one more comment before the function can be useless as well
+    while remove_docs(s, traversable) {
+        changed = true;
+    }
+    changed
+}
+
+fn remove_docs(s: &mut Stream, traversable: &[Vec<u8>]) -> bool {
     let mut docs: Vec<usize> = (0..s.len())
         .filter(|&i| s.is_keyword(Some(i), b"function") && !is_closure(s, i))
-        .filter_map(|i| doc_before(s, i).filter(|&doc| is_useless(s, i, &s.at(doc).value)))
+        .filter_map(|i| {
+            doc_before(s, i).filter(|&doc| is_useless(s, i, &s.at(doc).value, traversable))
+        })
         .collect();
     docs.dedup();
     for &doc in &docs {
@@ -48,7 +74,10 @@ fn remove_docs(s: &mut Stream) -> bool {
     !docs.is_empty()
 }
 
-fn is_useless(s: &Stream, function: usize, doc: &[u8]) -> bool {
+fn is_useless(s: &Stream, function: usize, doc: &[u8], traversable: &[Vec<u8>]) -> bool {
+    let repeats = |s: &Stream, at: usize, tag: &DocTag, hint: Option<Vec<u8>>| {
+        repeats(s, at, tag, hint, traversable)
+    };
     let inherits = |part: &[u8]| part.eq_ignore_ascii_case(b"{@inheritdoc}");
     if has_description(doc) || doc.windows(13).any(inherits) {
         return false;
@@ -104,7 +133,13 @@ fn is_useless(s: &Stream, function: usize, doc: &[u8]) -> bool {
 }
 
 /// The tag says nothing more than the native type.
-fn repeats(s: &Stream, at: usize, tag: &DocTag, hint: Option<Vec<u8>>) -> bool {
+fn repeats(
+    s: &Stream,
+    at: usize,
+    tag: &DocTag,
+    hint: Option<Vec<u8>>,
+    traversable: &[Vec<u8>],
+) -> bool {
     let Some(hint) = hint.filter(|_| tag.is_valid && !tag.has_description) else {
         return false;
     };
@@ -114,7 +149,9 @@ fn repeats(s: &Stream, at: usize, tag: &DocTag, hint: Option<Vec<u8>>) -> bool {
     let single = hint.strip_prefix(b"?").unwrap_or(&hint);
     let name = t.text.to_ascii_lowercase();
     let is_name = t.kind == TypeKind::Name;
-    if matches!(single, b"array" | b"iterable")
+    let is_traversable = matches!(single, b"array" | b"iterable")
+        || !traversable.is_empty() && traversable.contains(&resolve(s, at, single));
+    if is_traversable
         && !(is_name && matches!(name.as_slice(), b"array" | b"iterable"))
         || has_late_static(t)
     {

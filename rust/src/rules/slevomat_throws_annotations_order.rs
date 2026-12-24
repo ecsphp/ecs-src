@@ -4,9 +4,12 @@ use super::slevomat_long_type_hints::expand_tabs;
 use crate::calls::relex;
 use crate::doc_comments::{doc_before, text_end};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::{line_end, spaces_to_tabs};
 use crate::phpdoc_parser::{DocTag, TypeKind, tags};
+use crate::sniff_properties;
 use crate::stream::Stream;
+use crate::with_options::with_options;
 
 /// Sorts the "@throws" of a function by the name of the exception.
 pub struct ThrowsAnnotationsOrder;
@@ -24,27 +27,39 @@ impl Fixer for ThrowsAnnotationsOrder {
         0
     }
 
+    /// "caseSensitive": upper case names go first.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let case_sensitive = sniff_properties::bool(options, "caseSensitive", false);
+        with_options(ThrowsAnnotationsOrder, case_sensitive, |&case_sensitive, s| {
+            fix_with(case_sensitive, s)
+        })
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut docs: Vec<usize> = (0..s.len())
-            .filter(|&i| s.is_keyword(Some(i), b"function"))
-            .filter_map(|i| doc_before(s, i))
-            .collect();
-        docs.dedup();
-        let mut changed = false;
-        for doc in docs {
-            if let Some(sorted) = sort(&s.at(doc).value, line_end(s)) {
-                s.set_value(doc, sorted);
-                changed = true;
-            }
-        }
-        if changed {
-            relex(s);
-        }
-        changed
+        fix_with(false, s)
     }
 }
 
-fn sort(doc: &[u8], eol: &[u8]) -> Option<Vec<u8>> {
+fn fix_with(case_sensitive: bool, s: &mut Stream) -> bool {
+    let mut docs: Vec<usize> = (0..s.len())
+        .filter(|&i| s.is_keyword(Some(i), b"function"))
+        .filter_map(|i| doc_before(s, i))
+        .collect();
+    docs.dedup();
+    let mut changed = false;
+    for doc in docs {
+        if let Some(sorted) = sort(&s.at(doc).value, line_end(s), case_sensitive) {
+            s.set_value(doc, sorted);
+            changed = true;
+        }
+    }
+    if changed {
+        relex(s);
+    }
+    changed
+}
+
+fn sort(doc: &[u8], eol: &[u8], case_sensitive: bool) -> Option<Vec<u8>> {
     if !doc.windows(7).any(|part| part == b"@throws") {
         return None;
     }
@@ -55,7 +70,7 @@ fn sort(doc: &[u8], eol: &[u8]) -> Option<Vec<u8>> {
     }
     let names: Vec<&[u8]> = throws.iter().map(exception).collect();
     let mut order: Vec<usize> = (0..names.len()).collect();
-    order.sort_by(|&a, &b| compare(names[a], names[b]));
+    order.sort_by(|&a, &b| compare(names[a], names[b], case_sensitive));
     if order.is_sorted() {
         return None;
     }
@@ -112,11 +127,14 @@ fn exception(tag: &DocTag) -> &[u8] {
     }
 }
 
-fn compare(a: &[u8], b: &[u8]) -> Ordering {
+fn compare(a: &[u8], b: &[u8], case_sensitive: bool) -> Ordering {
     let parts = |name: &[u8]| -> Vec<Vec<u8>> {
         let start = name.iter().take_while(|&&c| c == b'\\').count();
         let parts = name[start..].split(|&c| c == b'\\');
-        parts.map(<[u8]>::to_ascii_lowercase).collect()
+        match case_sensitive {
+            true => parts.map(<[u8]>::to_vec).collect(),
+            false => parts.map(<[u8]>::to_ascii_lowercase).collect(),
+        }
     };
     parts(a).cmp(&parts(b))
 }

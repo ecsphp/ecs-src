@@ -678,7 +678,7 @@ while ($a = 1) {}
         (3, "AssignmentInCondition"),
         (4, "AssignmentInCondition"),
     ];
-    assert_finds(SlevomatAssignmentInCondition, src, want);
+    assert_finds(SlevomatAssignmentInCondition::default(), src, want);
 }
 
 #[test]

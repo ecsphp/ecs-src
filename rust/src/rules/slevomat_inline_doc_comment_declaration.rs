@@ -1,7 +1,10 @@
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::sniff_properties;
 use crate::phpdoc_parser::tags;
 use crate::stream::Stream;
 use crate::token::Kind;
+use crate::with_options::with_options;
 
 /// "/* @var $a int */" -> "/** @var int $a */"
 pub struct InlineDocCommentDeclaration;
@@ -19,33 +22,48 @@ impl Fixer for InlineDocCommentDeclaration {
         0
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for i in 0..s.len() {
-            let v = &s.at(i).value;
-            if !matches!(s.kind(i), Kind::Comment | Kind::DocComment)
-                || !v.windows(4).any(|part| part == b"@var")
-                || documents_member(s, i)
-            {
-                continue;
-            }
-            let mut fixed = v.to_vec();
-            if s.kind(i) == Kind::Comment {
-                let Some(opened) = as_doc_comment(v) else {
-                    continue;
-                };
-                fixed = opened;
-            }
-            while let Some(swapped) = with_type_first(&fixed) {
-                fixed = swapped;
-            }
-            if fixed != *v {
-                s.set(i, crate::token::Token::new(Kind::DocComment, fixed));
-                changed = true;
-            }
-        }
-        changed
+    /// "allowDocCommentAboveReturn": a doc comment above a return keeps
+    /// its "@var $a int".
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let above_return = sniff_properties::bool(options, "allowDocCommentAboveReturn", false);
+        with_options(InlineDocCommentDeclaration, above_return, |&above_return, s| {
+            fix_with(above_return, s)
+        })
     }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_with(false, s)
+    }
+}
+
+fn fix_with(above_return: bool, s: &mut Stream) -> bool {
+    let mut changed = false;
+    for i in 0..s.len() {
+        let v = &s.at(i).value;
+        if !matches!(s.kind(i), Kind::Comment | Kind::DocComment)
+            || !v.windows(4).any(|part| part == b"@var")
+            || documents_member(s, i)
+        {
+            continue;
+        }
+        let mut fixed = v.to_vec();
+        if s.kind(i) == Kind::Comment {
+            let Some(opened) = as_doc_comment(v) else {
+                continue;
+            };
+            fixed = opened;
+        }
+        let next = s.next_meaningful(i);
+        let is_kept = above_return && (next.is_none() || s.is_keyword(next, b"return"));
+        while !is_kept && let Some(swapped) = with_type_first(&fixed) {
+            fixed = swapped;
+        }
+        if fixed != *v {
+            s.set(i, crate::token::Token::new(Kind::DocComment, fixed));
+            changed = true;
+        }
+    }
+    changed
 }
 
 /// A constant, a property or a method follows, after its attributes.
