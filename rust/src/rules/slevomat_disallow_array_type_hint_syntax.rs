@@ -1,6 +1,9 @@
 use super::slevomat_long_type_hints::{column, expand_tabs, first_eol};
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::imports::resolve;
+use crate::json::Value;
+use crate::option_values::string_list;
 use crate::phpcs::spaces_to_tabs;
 use crate::phpdoc_parser::{DocTag, DocType, TypeKind, tags};
 use crate::signatures::{is_closure, parameters, return_hint};
@@ -8,7 +11,12 @@ use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Writes array types in doc comments as generics: "Foo[]" -> "array<Foo>".
-pub struct DisallowArrayTypeHintSyntax;
+#[derive(Clone, Default)]
+pub struct DisallowArrayTypeHintSyntax {
+    /// Full class names, with the first "\", that take the place of "array"
+    /// in a union with them: "Foo[]|Collection" -> "Collection<Foo>".
+    pub traversable_type_hints: Vec<Vec<u8>>,
+}
 
 impl Fixer for DisallowArrayTypeHintSyntax {
     fn name(&self) -> &'static str {
@@ -23,6 +31,17 @@ impl Fixer for DisallowArrayTypeHintSyntax {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let hints = string_list(options, "traversableTypeHints").unwrap_or_default();
+        let rooted = |hint: String| match hint.starts_with('\\') {
+            true => hint.into_bytes(),
+            false => format!("\\{hint}").into_bytes(),
+        };
+        Some(Box::new(DisallowArrayTypeHintSyntax {
+            traversable_type_hints: hints.into_iter().map(rooted).collect(),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let eol = first_eol(s);
@@ -34,7 +53,7 @@ impl Fixer for DisallowArrayTypeHintSyntax {
             // PHP_CodeSniffer stops after two changes of one comment
             for _ in 0..2 {
                 let doc = expand_tabs(&s.at(i).value, column, eol);
-                let Some(fixed) = to_generic(s, i, &doc) else {
+                let Some(fixed) = self.to_generic(s, i, &doc) else {
                     break;
                 };
                 s.set_value(i, spaces_to_tabs(&fixed));
@@ -48,23 +67,31 @@ impl Fixer for DisallowArrayTypeHintSyntax {
     }
 }
 
-/// Changes the first array type.
-fn to_generic(s: &Stream, i: usize, doc: &[u8]) -> Option<Vec<u8>> {
-    let tags = tags(doc)?;
-    let tag = tags.iter().find(|tag| tag.array.is_some())?;
-    let (array, union) = tag.array.as_ref()?;
-    let of_union = union.as_ref().and_then(|union| {
-        let list = union.members.iter().find(|t| {
-            t.kind == TypeKind::Name && matches!(t.text.as_slice(), b"array" | b"iterable")
-        })?;
-        (union.members.len() == 2).then_some((union, list.text.clone()))
-    });
-    let (target, name) = of_union.unwrap_or_else(|| {
-        let hint = native_hint(s, i, doc, tag, array);
-        (array, hint.unwrap_or_else(|| b"array".to_vec()))
-    });
-    let types = generic(&name, array);
-    Some([&doc[..target.range.start], &types, &doc[target.range.end..]].concat())
+impl DisallowArrayTypeHintSyntax {
+    /// Changes the first array type.
+    fn to_generic(&self, s: &Stream, i: usize, doc: &[u8]) -> Option<Vec<u8>> {
+        let tags = tags(doc)?;
+        let tag = tags.iter().find(|tag| tag.array.is_some())?;
+        let (array, union) = tag.array.as_ref()?;
+        let of_union = union.as_ref().and_then(|union| {
+            let is_traversable = |name: &[u8]| {
+                matches!(name, b"array" | b"iterable")
+                    || (!self.traversable_type_hints.is_empty()
+                        && self.traversable_type_hints.contains(&resolve(s, i, name)))
+            };
+            let list = union
+                .members
+                .iter()
+                .find(|t| t.kind == TypeKind::Name && is_traversable(&t.text))?;
+            (union.members.len() == 2).then_some((union, list.text.clone()))
+        });
+        let (target, name) = of_union.unwrap_or_else(|| {
+            let hint = native_hint(s, i, doc, tag, array);
+            (array, hint.unwrap_or_else(|| b"array".to_vec()))
+        });
+        let types = generic(&name, array);
+        Some([&doc[..target.range.start], &types, &doc[target.range.end..]].concat())
+    }
 }
 
 fn generic(name: &[u8], array: &DocType) -> Vec<u8> {

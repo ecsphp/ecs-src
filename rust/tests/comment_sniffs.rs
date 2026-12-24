@@ -189,7 +189,7 @@ fn order_of_throws() {
 
 #[test]
 fn array_types() {
-    let f = &DisallowArrayTypeHintSyntax;
+    let f = &DisallowArrayTypeHintSyntax::default();
     let fixes = |from: &str, to: &str, function: &str| {
         let code = |tag: &str| format!("<?php\n/**\n * {tag}\n */\n{function} {{}}");
         assert_fixes(f, &code(from), &code(to));
@@ -239,7 +239,7 @@ fn imports_of_the_same_namespace() {
 
 #[test]
 fn global_constants() {
-    let f = &FullyQualifiedGlobalConstants;
+    let f = &FullyQualifiedGlobalConstants::default();
     assert_fixes(
         f,
         "<?php namespace A; echo PHP_EOL, FOO, \\BAR, B\\C, true, D::E;",

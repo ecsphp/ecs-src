@@ -24,6 +24,7 @@ pub mod json;
 pub mod lexer;
 pub mod lint;
 mod native_constants;
+pub mod option_values;
 pub mod phpcs;
 pub mod phpcs_calls;
 pub mod phpcs_classes;

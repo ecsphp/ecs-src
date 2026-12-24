@@ -1,12 +1,23 @@
 use crate::calls::relex;
 use crate::doc_comments::is_doc;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::{TAB_WIDTH, char_count, column, expand_tabs, is_annotation};
+use crate::phpcs_file::{DocPart, PhpcsFile};
+use crate::phpcs_fixer::fix_file;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Leaves one space of several in a row, but for indentation.
-pub struct DuplicateSpaces;
+/// Leaves one space of several in a row, but for indentation and where an
+/// option ignores them.
+#[derive(Clone, Copy, Default)]
+pub struct DuplicateSpaces {
+    pub ignore_before_assignment: bool,
+    pub ignore_in_annotation: bool,
+    pub ignore_in_comment: bool,
+    pub ignore_in_parameters: bool,
+    pub ignore_in_match: bool,
+}
 
 impl Fixer for DuplicateSpaces {
     fn name(&self) -> &'static str {
@@ -25,7 +36,29 @@ impl Fixer for DuplicateSpaces {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        for (key, field) in [
+            (
+                "ignoreSpacesBeforeAssignment",
+                &mut rule.ignore_before_assignment,
+            ),
+            ("ignoreSpacesInAnnotation", &mut rule.ignore_in_annotation),
+            ("ignoreSpacesInComment", &mut rule.ignore_in_comment),
+            ("ignoreSpacesInParameters", &mut rule.ignore_in_parameters),
+            ("ignoreSpacesInMatch", &mut rule.ignore_in_match),
+        ] {
+            if let Some(v) = options.get(key).and_then(Value::as_bool) {
+                *field = v;
+            }
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.ignores() {
+            return self.fix_with_ignores(s);
+        }
         let mut changed = false;
         for i in 0..s.len() {
             let fixed = match s.kind(i) {
@@ -111,4 +144,123 @@ fn squeeze(v: &[u8], mut column: usize, out: &mut Vec<u8>) {
         column = (column + char_count(&rest[..text])) % (TAB_WIDTH * 1024);
         rest = &rest[text..];
     }
+}
+
+/// Tokens::ASSIGNMENT_TOKENS, with "=>".
+const ASSIGNMENTS: &[&str] = &[
+    "=", "&=", "|=", ".=", "/=", "-=", "**=", "%=", "*=", "+=", "^=", "=>", "<<=", ">>=", "??=",
+];
+
+impl DuplicateSpaces {
+    fn ignores(&self) -> bool {
+        self.ignore_before_assignment
+            || self.ignore_in_annotation
+            || self.ignore_in_comment
+            || self.ignore_in_parameters
+            || self.ignore_in_match
+    }
+
+    /// The sniff as Slevomat runs it, token by token.
+    fn fix_with_ignores(&self, s: &mut Stream) -> bool {
+        fix_file(s, |f| {
+            for i in 0..f.len() {
+                let is_code = f.kind(i) == Kind::Whitespace;
+                let is_doc = matches!(f.doc(i), Some(DocPart::Space | DocPart::Text));
+                if !is_code && !is_doc {
+                    continue;
+                }
+                let content = f.content(i);
+                let is_command = f.doc(i) == Some(DocPart::Text) && is_annotation(content);
+                if f.column(i) == 1 || content == f.eol || is_command {
+                    continue;
+                }
+                let is_ignored = match is_code {
+                    true => self.ignores_code(f, i),
+                    false => self.ignores_doc(f, i),
+                };
+                if is_ignored {
+                    continue;
+                }
+                let fixed = single_spaces(content);
+                if fixed != content {
+                    f.changeset(|| f.replace_tabs(i, &fixed));
+                }
+            }
+        })
+    }
+
+    fn ignores_code(&self, f: &PhpcsFile, i: usize) -> bool {
+        let Some(after) = f.next_non_space(i + 1) else {
+            return false;
+        };
+        let codes = &f.scopes().codes;
+        if self.ignore_before_assignment && ASSIGNMENTS.contains(&codes[after]) {
+            return true;
+        }
+        if self.ignore_in_parameters {
+            let mut variable = Some(after);
+            if f.is_any(after, &[b"&", b"..."]) {
+                variable = f.next_non_space(after + 1);
+            }
+            if let Some(variable) = variable.filter(|&v| f.is_variable(v))
+                && is_parameter(f, variable)
+            {
+                return true;
+            }
+        }
+        self.ignore_in_match && codes[after] == "match_arrow"
+    }
+
+    fn ignores_doc(&self, f: &PhpcsFile, i: usize) -> bool {
+        if self.ignore_in_comment {
+            return true;
+        }
+        let next = (i + 1 < f.len()).then(|| f.doc(i + 1)).flatten();
+        let is_after_star = i > 0 && f.doc(i - 1) == Some(DocPart::Star);
+        if is_after_star && next == Some(DocPart::Text) && !is_annotation(f.content(i + 1)) {
+            return true;
+        }
+        if !self.ignore_in_annotation {
+            return false;
+        }
+        let start = f.prev(i, |j| {
+            matches!(f.doc(j), Some(DocPart::Open | DocPart::Tag))
+        });
+        start.is_some_and(|start| f.doc(start) == Some(DocPart::Tag))
+            && i + 1 < f.len()
+            && next != Some(DocPart::Close)
+    }
+}
+
+/// ParameterHelper::isParameter: the innermost parentheses around the variable
+/// are those of a function, closure or arrow function.
+fn is_parameter(f: &PhpcsFile, variable: usize) -> bool {
+    let scopes = f.scopes();
+    let Some(open) = scopes.paren(variable) else {
+        return false;
+    };
+    let codes = &scopes.codes;
+    match scopes.paren_owner(open) {
+        Some(owner) => matches!(codes[owner], "function" | "fn"),
+        None => {
+            let mut before = f.prev_effective(open);
+            if f.is(before, b"&") {
+                before = before.and_then(|b| f.prev_effective(b));
+            }
+            before.is_some_and(|b| {
+                codes[b] == "fn" && scopes.scopes[b].opener.is_some_and(|opener| opener > open)
+            })
+        }
+    }
+}
+
+/// Each run of spaces as one.
+fn single_spaces(v: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(v.len());
+    for &c in v {
+        if c != b' ' || out.last() != Some(&b' ') {
+            out.push(c);
+        }
+    }
+    out
 }

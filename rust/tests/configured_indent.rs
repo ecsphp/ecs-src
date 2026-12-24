@@ -118,7 +118,7 @@ function a() {
 
 #[test]
 fn line_length_breaks_with_the_indent() {
-    let fixers: [Box<dyn Fixer>; 1] = [Box::new(LineLength)];
+    let fixers: [Box<dyn Fixer>; 1] = [Box::new(LineLength::default())];
     let call = "foo($aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, $bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, $cccccccccccccccccccccccccccccccccccccccc);";
     assert_fixes(
         &fixers,

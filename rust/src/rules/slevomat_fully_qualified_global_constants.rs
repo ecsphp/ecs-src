@@ -2,10 +2,17 @@ use super::native_constant_invocation::is_declared;
 use crate::calls::{is_name, is_namespace_operator, punct, relex};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::imports::Imports;
+use crate::json::Value;
+use crate::option_values::string_list;
 use crate::stream::Stream;
 
-/// Adds a leading "\" to global constants in a namespace.
-pub struct FullyQualifiedGlobalConstants;
+/// Adds a leading "\" to global constants in a namespace: to the included ones
+/// when there are any, and to none of the excluded ones.
+#[derive(Clone, Default)]
+pub struct FullyQualifiedGlobalConstants {
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+}
 
 impl Fixer for FullyQualifiedGlobalConstants {
     fn name(&self) -> &'static str {
@@ -22,6 +29,17 @@ impl Fixer for FullyQualifiedGlobalConstants {
 
     fn is_risky(&self) -> bool {
         true
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = self.clone();
+        if let Some(names) = string_list(options, "include") {
+            rule.include = names;
+        }
+        if let Some(names) = string_list(options, "exclude") {
+            rule.exclude = names;
+        }
+        Some(Box::new(rule))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -61,7 +79,10 @@ impl Fixer for FullyQualifiedGlobalConstants {
                     .iter()
                     .any(|import| import.constant() == Some(name) && import.full_name() != name)
                     || is_declared(s, name);
-                if !is_other {
+                let lists = |names: &[String]| names.iter().any(|n| n.as_bytes() == &name[..]);
+                let is_left_out =
+                    (!self.include.is_empty() && !lists(&self.include)) || lists(&self.exclude);
+                if !is_other && !is_left_out {
                     constants.push(i);
                 }
             }

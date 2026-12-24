@@ -3,11 +3,15 @@ use super::slevomat_require_trailing_comma_in_declaration::parameter_list;
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Adds a comma after the last variable of a multi-line closure "use".
-pub struct RequireTrailingCommaInClosureUse;
+#[derive(Clone, Copy, Default)]
+pub struct RequireTrailingCommaInClosureUse {
+    pub disabled: bool,
+}
 
 impl Fixer for RequireTrailingCommaInClosureUse {
     fn name(&self) -> &'static str {
@@ -22,7 +26,18 @@ impl Fixer for RequireTrailingCommaInClosureUse {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        if let Some(v) = options.get("enable").and_then(Value::as_bool) {
+            rule.disabled = !v;
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.disabled {
+            return false;
+        }
         let mut lists = Vec::new();
         for i in code_tokens(s) {
             if let Some((_, close)) = parameter_list(s, i)
