@@ -440,6 +440,9 @@ var phpcsMagicConstants = phpcsSet("__dir__", "__file__", "__line__", "__class__
 
 func (sc *phpcsScope) isInlineThen(i int) bool {
 	f := sc.f
+	if f.isKeyword(f.prevEffective(i-1), "const") {
+		return false
+	}
 	named := false
 	for j := i + 1; j < len(f.toks); j++ {
 		if f.isEmpty(j) {
@@ -453,10 +456,47 @@ func (sc *phpcsScope) isInlineThen(i int) bool {
 		if !named {
 			return !f.isKeyword(j, "callable")
 		}
-		return f.is(j, "::") || f.is(j, "(") || f.is(j, ":")
+		if f.is(j, "::") || f.is(j, "(") || f.is(j, ":") {
+			return true
+		}
+		return sc.isInlineThenBefore(i)
+	}
+	return true
+}
+
+// isInlineThenBefore settles a "?" followed by a name by what precedes it: a
+// declaration makes it a nullable type, the start of an expression a ternary.
+func (sc *phpcsScope) isInlineThenBefore(i int) bool {
+	f := sc.f
+	previous, lastSeen := -1, -1
+	for j := i - 1; j >= 0; j-- {
+		if f.isKeyword(j, "static") && (f.is(lastSeen, "::") || f.is(lastSeen, "(")) {
+			lastSeen = j
+			continue
+		}
+		if previous < 0 && !f.isEmpty(j) {
+			if f.is(j, ":") || f.is(j, ",") || f.toks[j].kind == token.AttributeEnd {
+				return false
+			}
+			previous = j
+		}
+		t := f.toks[j]
+		if t.kind == token.Keyword && phpcsNullableOwners[strings.ToLower(t.orig)] {
+			return false
+		}
+		if t.kind == token.OpenTag || f.is(j, "=>") || f.is(j, "=") || f.is(j, "{") || f.is(j, ";") {
+			return true
+		}
+		if !f.isEmpty(j) {
+			lastSeen = j
+		}
 	}
 	return false
 }
+
+// phpcsNullableOwners are the keywords a nullable type follows.
+var phpcsNullableOwners = phpcsSet("function", "fn", "public", "protected", "private", "abstract", "static",
+	"final", "var", "readonly")
 
 func (sc *phpcsScope) isInlineElse(i, inlineThen int) bool {
 	f := sc.f
