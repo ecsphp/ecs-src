@@ -38,16 +38,21 @@ impl Fixer for TraitUseOrder {
 
 fn fix_with(case_sensitive: bool, s: &mut Stream) -> bool {
     let mut changed = false;
-    for uses in trait_uses(s).iter().rev() {
-        for &(start, end) in uses {
-            changed |= sort_names(s, start, end, case_sensitive);
-        }
-        changed |= sort_uses(s, uses, case_sensitive);
+    for &(start, end) in trait_uses(s).iter().flatten().rev() {
+        changed |= sort_names(s, start, end, case_sensitive);
     }
     if changed {
+        // the sorted names are the ones to sort the uses by
         relex(s);
     }
-    changed
+    let mut moved = false;
+    for uses in trait_uses(s).iter().rev() {
+        moved |= sort_uses(s, uses, case_sensitive);
+    }
+    if moved {
+        relex(s);
+    }
+    changed || moved
 }
 
 /// The trait uses of each class: the "use", and the ";" or "}" that ends it.
