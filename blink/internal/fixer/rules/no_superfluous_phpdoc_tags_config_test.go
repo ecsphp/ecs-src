@@ -17,14 +17,14 @@ func TestNoSuperfluousPhpdocTagsConfig(t *testing.T) {
 		t.Fatalf("allow_mixed=false: changed=%v got=%q want=%q", changed, got, want)
 	}
 
-	// remove_inheritdoc drops a standalone @inheritDoc line
+	// remove_inheritdoc takes out a standalone @inheritDoc and leaves its line blank
 	inherit := "<?php\nclass A {\n    /**\n     * @inheritDoc\n     */\n    public function f() {}\n}\n"
 	if _, changed := apply(t, NoSuperfluousPhpdocTags{}, inherit); changed {
 		t.Fatal("default must keep @inheritDoc")
 	}
 	rm := NoSuperfluousPhpdocTags{}.WithConfig(map[string]any{"remove_inheritdoc": true})
 	got, changed = apply(t, rm.(fixerRule), inherit)
-	if want := "<?php\nclass A {\n    /**\n     */\n    public function f() {}\n}\n"; !changed || got != want {
+	if want := "<?php\nclass A {\n    /**\n     *\n     */\n    public function f() {}\n}\n"; !changed || got != want {
 		t.Fatalf("remove_inheritdoc: changed=%v got=%q want=%q", changed, got, want)
 	}
 

@@ -467,14 +467,31 @@ pub fn prev_in_statement(
     None
 }
 
-/// The keyword of the "(", also that of an arrow function or anonymous class.
+/// The keyword of the "(", also that of an arrow function, anonymous class or
+/// construct like "isset" and "exit".
 pub fn paren_owner(f: &PhpcsFile, open: usize) -> Option<usize> {
+    const CONSTRUCTS: &[&[u8]] = &[b"fn", b"array", b"list", b"isset", b"empty", b"unset"];
     f.scopes().paren_owner(open).or_else(|| {
         let prev = f.prev_effective(open)?;
         let is_new_class =
             f.is_keyword(prev, b"class") && f.is_keyword(f.prev_effective(prev), b"new");
-        (f.is_keyword(prev, b"fn") || is_new_class).then_some(prev)
+        let is_owner = f.is_any_keyword(prev, CONSTRUCTS) || is_new_class || is_exit(f, prev);
+        is_owner.then_some(prev)
     })
+}
+
+/// The token at i is "exit", "die" or "eval", which the lexer takes for names.
+fn is_exit(f: &PhpcsFile, i: usize) -> bool {
+    let before = f.prev_effective(i);
+    let name = f.orig(i);
+    let exit = name.strip_prefix(b"\\").unwrap_or(name);
+    let is_word = exit.eq_ignore_ascii_case(b"exit")
+        || exit.eq_ignore_ascii_case(b"die")
+        || name.eq_ignore_ascii_case(b"eval");
+    f.kind(i) == Kind::Ident
+        && is_word
+        && !f.is_member_access(before)
+        && !f.is_any_keyword(before, &[b"function", b"const"])
 }
 
 /// The "(" around the token at i, innermost first.
@@ -525,36 +542,6 @@ pub fn pear_name(v: &str) -> String {
     let others = words.filter(|word| !word.is_empty()).map(capitalized);
     let name: Vec<String> = std::iter::once(first).chain(others).collect();
     name.join("_").trim_matches('_').to_string()
-}
-
-/// Calls of these functions, with the name in lower case.
-pub fn global_calls(f: &PhpcsFile, names: &[&str]) -> Vec<(usize, String)> {
-    const KEYWORDS: &[&[u8]] = &[
-        b"function",
-        b"const",
-        b"public",
-        b"private",
-        b"protected",
-        b"as",
-        b"new",
-        b"insteadof",
-        b"implements",
-    ];
-    let mut calls = Vec::new();
-    for i in (0..f.len()).filter(|&i| f.kind(i) == Kind::Ident) {
-        let name = text(f, i).to_ascii_lowercase();
-        let name = name.strip_prefix('\\').unwrap_or(&name);
-        let prev = f.prev_effective(i);
-        if names.contains(&name)
-            && f.is(f.next_effective(i + 1), b"(")
-            && !f.is_member_access(prev)
-            && !f.is_any_keyword(prev, KEYWORDS)
-            && f.attribute_closer(i).is_none()
-        {
-            calls.push((i, name.to_string()));
-        }
-    }
-    calls
 }
 
 /// The name of the file with its extension.

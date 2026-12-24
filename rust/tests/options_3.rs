@@ -854,12 +854,14 @@ class A {
 class A {
     /**
      *
+     *
      * @param mixed $a
      * @return mixed
      */
     public function f($a, int $b /* , $hidden */) {}
 
     /**
+     *
      */
     public function g(): void {}
 }

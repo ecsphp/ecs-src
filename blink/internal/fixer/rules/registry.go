@@ -860,15 +860,44 @@ func CanonicalOrder(fixers []fixer.Fixer) {
 // one: ECS lists its fixers in the order it runs them.
 func PriorityOrder(fixers []fixer.Fixer) {
 	registryOnce.Do(buildRegistry)
-	priority := func(f fixer.Fixer) int {
-		if p, ok := reg.prio[f.Name()]; ok {
-			return p
-		}
-		return fixerPriorityOf(f)
-	}
 	slices.SortStableFunc(fixers, func(a, b fixer.Fixer) int {
-		return cmp.Compare(priority(b), priority(a))
+		return cmp.Compare(priorityByName(b), priorityByName(a))
 	})
+}
+
+// ConfigOrder returns fixers sorted by priority and, within one, by their
+// places in the config: ECS lists its fixers in the order it runs them, a fixer
+// once for each time a set adds it. ids tell the same fixer listed twice; one
+// that would run again right after itself runs once.
+func ConfigOrder(fixers []fixer.Fixer, places, ids []int) []fixer.Fixer {
+	registryOnce.Do(buildRegistry)
+	order := make([]int, len(fixers))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(x, y int) int {
+		if c := cmp.Compare(priorityByName(fixers[y]), priorityByName(fixers[x])); c != 0 {
+			return c
+		}
+		return cmp.Compare(places[x], places[y])
+	})
+	sorted := make([]fixer.Fixer, 0, len(fixers))
+	prev := -1
+	for _, i := range order {
+		if prev >= 0 && ids[prev] == ids[i] {
+			continue
+		}
+		sorted = append(sorted, fixers[i])
+		prev = i
+	}
+	return sorted
+}
+
+func priorityByName(f fixer.Fixer) int {
+	if p, ok := reg.prio[f.Name()]; ok {
+		return p
+	}
+	return fixerPriorityOf(f)
 }
 
 // fixerPriorityOf returns a fixer's PHP-CS-Fixer priority (0 when unknown).

@@ -1,12 +1,17 @@
 use crate::calls::{relex, space};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::{expand_tabs, line_end};
 use crate::statements::{breaks_between, condition, line_start, with_joined_space};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Puts all "&&" and "||" of a condition at the start or all at the end of its lines, as the first one is.
-pub struct BooleanOperatorPlacementSniff;
+#[derive(Clone, Copy, Default)]
+pub struct BooleanOperatorPlacementSniff {
+    /// Where each operator has to be, None for where the first one is.
+    allow_only: Option<Place>,
+}
 
 impl Fixer for BooleanOperatorPlacementSniff {
     fn name(&self) -> &'static str {
@@ -23,6 +28,17 @@ impl Fixer for BooleanOperatorPlacementSniff {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        match options.get("allowOnly").and_then(Value::as_str) {
+            Some("first") => rule.allow_only = Some(Place::First),
+            Some("last") => rule.allow_only = Some(Place::Last),
+            Some(_) => rule.allow_only = None,
+            None => {}
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         with_joined_space(s, |s| {
             let mut changed = false;
@@ -30,7 +46,7 @@ impl Fixer for BooleanOperatorPlacementSniff {
                 if s.is_any_keyword(Some(i), &[b"if", b"while", b"switch", b"elseif", b"match"])
                     && let Some((open, close)) = condition(s, i)
                 {
-                    changed |= place_operators(s, open, close);
+                    changed |= place_operators(s, open, close, self.allow_only);
                 }
             }
             if changed {
@@ -48,7 +64,7 @@ enum Place {
     Middle,
 }
 
-fn place_operators(s: &mut Stream, open: usize, close: usize) -> bool {
+fn place_operators(s: &mut Stream, open: usize, close: usize, allow_only: Option<Place>) -> bool {
     let mut operators = Vec::new();
     for i in open + 1..close {
         if !s.is_any_punct(Some(i), &[b"&&", b"||"]) {
@@ -70,10 +86,11 @@ fn place_operators(s: &mut Stream, open: usize, close: usize) -> bool {
         .iter()
         .map(|o| o.1)
         .filter(|&p| p != Place::Middle);
-    let Some(wanted) = places.next() else {
+    let Some(first) = places.next() else {
         return false;
     };
-    if places.all(|place| place == wanted) {
+    let wanted = allow_only.unwrap_or(first);
+    if first == wanted && places.all(|place| place == wanted) {
         return false;
     }
     // the operator would become a part of the comment

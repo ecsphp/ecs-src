@@ -5,5 +5,5 @@
     "paths": ["app", "plugins"],
     "skip": ["*/node_modules/*", "*/Fixture/*"],
     "sets": ["psr12", "perCs", "common", "standaloneLine", "cleanCode"],
-    "max_diff_files": 1
+    "max_diff_files": 0
 }

@@ -1,6 +1,7 @@
 //! Doctrine annotations in doc comments, a port of PHP-CS-Fixer's
 //! Doctrine\Annotation tokens.
 
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -147,6 +148,16 @@ const IGNORED_TAGS: &[&str] = &[
 /// Runs edit over the annotations of each doc comment of a class or a member.
 pub fn edit_annotations(s: &mut Stream, edit: impl Fn(&mut Vec<Token>)) -> bool {
     edit_annotations_ignoring(s, None, edit)
+}
+
+/// The ignored_tags option, None when it is not given as a list of strings.
+pub fn ignored_tags_option(options: &Value) -> Option<Vec<Vec<u8>>> {
+    let tags = options.get("ignored_tags")?.as_strings()?;
+    Some(
+        tags.into_iter()
+            .map(|tag| tag.as_bytes().to_vec())
+            .collect(),
+    )
 }
 
 /// edit_annotations with the configured tags that are no annotations, in place

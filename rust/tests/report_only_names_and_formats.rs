@@ -59,7 +59,7 @@ $a = 'a' . "b";
 $a = '?' . '>';
 "#;
     let want = &[(2, "Found"), (3, "Found")];
-    assert_finds(UnnecessaryStringConcatSniff, src, want);
+    assert_finds(UnnecessaryStringConcatSniff::default(), src, want);
 }
 
 #[test]
@@ -70,17 +70,21 @@ fn long_lines() {
         "aaa ".repeat(30)
     );
     let want = &[(2, "MaxExceeded"), (4, "MaxExceeded")];
-    assert_finds(LineLengthSniff, &src, want);
+    assert_finds(LineLengthSniff::default(), &src, want);
 }
 
 #[test]
 fn long_lines_need_an_open_tag() {
     let long = "a".repeat(120);
-    assert_finds(LineLengthSniff, &format!("<div>{long}</div>\n"), &[]);
+    assert_finds(
+        LineLengthSniff::default(),
+        &format!("<div>{long}</div>\n"),
+        &[],
+    );
     let echo = format!("<?= $a ?>\n<div>{long}</div>\n");
-    assert_finds(LineLengthSniff, &echo, &[]);
+    assert_finds(LineLengthSniff::default(), &echo, &[]);
     let late = format!("<div>{long}</div>\n<?php $a = 1;\n");
-    assert_finds(LineLengthSniff, &late, &[(1, "MaxExceeded")]);
+    assert_finds(LineLengthSniff::default(), &late, &[(1, "MaxExceeded")]);
 }
 
 #[test]
@@ -189,7 +193,7 @@ function sizeof() {}
         (3, "FoundWithAlternative"),
         (5, "FoundWithAlternative"),
     ];
-    assert_finds(ForbiddenFunctionsSniff, src, want);
+    assert_finds(ForbiddenFunctionsSniff::default(), src, want);
 }
 
 #[test]
@@ -200,7 +204,7 @@ $a->utf8_encode($a);
 \strftime($a);
 ";
     let want = &[(2, "Deprecated"), (4, "Deprecated")];
-    assert_finds(DeprecatedFunctionsSniff, src, want);
+    assert_finds(DeprecatedFunctionsSniff::default(), src, want);
 }
 
 #[test]
@@ -341,7 +345,7 @@ $a
   = 1;
 ";
     let want = &[(2, "EqualSignLine"), (7, "Indent")];
-    assert_finds(MultiLineAssignmentSniff, src, want);
+    assert_finds(MultiLineAssignmentSniff::default(), src, want);
 }
 
 #[test]
@@ -391,7 +395,7 @@ fn deep_names_in_grouped_imports() {
 use A\{B\C, D\E\F, G};
 ";
     let want = &[(2, "TooDeep")];
-    assert_finds(CompoundNamespaceDepthSniff, src, want);
+    assert_finds(CompoundNamespaceDepthSniff::default(), src, want);
 }
 
 #[test]
@@ -809,4 +813,48 @@ fn messages_show_what_to_write() {
     for (found, want) in cases {
         assert_eq!(found, [want]);
     }
+}
+
+#[test]
+fn yoda_conditions_skip_member_constants() {
+    let src = "<?php\nA::NULL === $a;\n$a->null === $b;\n$a?->true === $b;\nnull === $a;\n";
+    assert_finds(DisallowYodaConditionsSniff, src, &[(5, "Found")]);
+}
+
+#[test]
+fn unused_parameters_of_nested_arrow_functions() {
+    let src = r#"<?php
+$a = fn ($b, $c): \Closure => static fn ($d, $e): string => $b.$c.$d.$e;
+$f = fn ($g, $h) => fn ($i): int => $i;
+"#;
+    let want = &[(3, "FoundAfterLastUsed"), (3, "FoundAfterLastUsed")];
+    assert_finds(UnusedFunctionParameterSniff, src, want);
+}
+
+#[test]
+fn commented_out_code_counts_as_the_tokenizer_does() {
+    let src = r#"<?php
+// first get(): queueEmptiedAt === null -> parent::get(), sets queueEmptiedAt
+$a = 1;
+// "Hello" (5 chars) centered in 30-col parent: offset = floor((30-5)/2) = 12
+$a = 2;
+/*
+ * rule: mailbox unknown;
+ * sample:
+ * ????????????????:
+ * xxxxx@yourdomain.com : ????, ?????.
+ */
+$a = 3;
+// $a = $b ? parent: null;
+"#;
+    assert_finds(CommentedOutCodeSniff, src, &[(13, "Found")]);
+}
+
+#[test]
+fn line_length_needs_a_php_open_tag() {
+    let long = "a".repeat(120);
+    let src = format!("<p>{long}</p>\n<?= $a ?>\n");
+    assert_finds(LineLengthSniff::default(), &src, &[]);
+    let src = format!("<p>{long}</p>\n<?php $a;\n");
+    assert_finds(LineLengthSniff::default(), &src, &[(1, "MaxExceeded")]);
 }

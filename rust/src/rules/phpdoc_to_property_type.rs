@@ -2,15 +2,20 @@ use std::collections::BTreeMap;
 
 use crate::class_like::body_open;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpdoc_to_type::{
-    ClassNames, NativeType, Place, annotations_of, insert_all, local_types, native_type,
+    ClassNames, NativeType, Place, TypeOptions, annotations_of, insert_all, local_types,
+    native_type,
 };
 use crate::stream::Stream;
 use crate::symbols::Symbols;
 use crate::token::{Kind, Token};
 
 /// Declares the type of "@var" for a property without one.
-pub struct PhpdocToPropertyType;
+#[derive(Clone, Default)]
+pub struct PhpdocToPropertyType {
+    pub options: TypeOptions,
+}
 
 impl Fixer for PhpdocToPropertyType {
     fn name(&self) -> &'static str {
@@ -29,6 +34,11 @@ impl Fixer for PhpdocToPropertyType {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let options = self.options.with_config(options);
+        Some(Box::new(PhpdocToPropertyType { options }))
+    }
+
     fn is_candidate(&self, s: &Stream) -> bool {
         s.index().has_kind(Kind::DocComment)
     }
@@ -40,7 +50,7 @@ impl Fixer for PhpdocToPropertyType {
         let symbols = Symbols::new(s);
         let mut inserts = BTreeMap::new();
         for scope in &symbols.scopes {
-            let names = ClassNames::new(&symbols, scope);
+            let names = ClassNames::new(&symbols, scope, &self.options);
             let mut excluded = Vec::new();
             for i in scope.start..=scope.end {
                 if s.kind(i) == Kind::DocComment {

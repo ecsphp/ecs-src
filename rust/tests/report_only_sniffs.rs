@@ -337,10 +337,42 @@ fn sniffs_whose_warnings_ecs_drops() {
         Box::new(SideEffectsSniff),
         Box::new(Psr2ElseIfDeclarationSniff),
         Box::new(GlobalFunctionSniff),
-        Box::new(DiscouragedFunctionsSniff),
+        Box::new(DiscouragedFunctionsSniff::default()),
         Box::new(EvalSniff),
         Box::new(NonExecutableCodeSniff),
         Box::new(ClassConstantVisibility::default()),
     ];
     assert!(find_errors(&fixers, src.as_bytes(), Path::new("a.php")).is_empty());
+}
+
+#[test]
+fn inline_if_is_no_nullable_return_type() {
+    let src = r#"<?php
+class A
+{
+    public static function b(): ?static
+    {
+        return $c ? null === $d : $e;
+    }
+}
+$f = function () use ($g): ?static {};
+"#;
+    assert_finds(DisallowInlineIfSniff, src, &[(6, "Found")]);
+}
+
+#[test]
+fn boolean_statement_within_a_construct() {
+    let src = r#"<?php
+exit($a > 0 || $b > 0 ? 1 : 0);
+die($a && $b);
+$c = empty($a && $b);
+$c = array($a && $b);
+$c = isset($a[$b && $c]);
+eval($a && $b);
+unset($a[$b || $c]);
+$c = [$a && $b];
+$c = foo($a && $b);
+"#;
+    let want = &[(9, "Found"), (10, "Found")];
+    assert_finds(DisallowBooleanStatementSniff, src, want);
 }

@@ -1,9 +1,11 @@
 use crate::array_items::set_space_after;
-use crate::calls::{punct, relex, space};
+use crate::calls::{punct, relex};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::is_one_column;
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::phpcs::{is_blank, line_end};
+use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -15,7 +17,18 @@ const WITHOUT_CONDITION: &[&[u8]] = &[b"try", b"finally", b"do", b"else"];
 
 /// One space after a control keyword, after its condition and between a "}" and
 /// "else", "catch", ...; the body starts on the line after the "{".
-pub struct SquizControlSignature;
+#[derive(Clone, Copy)]
+pub struct SquizControlSignature {
+    pub required_spaces_before_colon: usize,
+}
+
+impl Default for SquizControlSignature {
+    fn default() -> Self {
+        Self {
+            required_spaces_before_colon: 1,
+        }
+    }
+}
 
 impl Fixer for SquizControlSignature {
     fn name(&self) -> &'static str {
@@ -32,6 +45,16 @@ impl Fixer for SquizControlSignature {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            required_spaces_before_colon: size(
+                options,
+                "requiredSpacesBeforeColon",
+                self.required_spaces_before_colon,
+            ),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let keywords = code_tokens(s).into_iter().filter(|&i| {
             s.is_any_keyword(Some(i), WITH_CONDITION)
@@ -40,7 +63,7 @@ impl Fixer for SquizControlSignature {
         let mut changed = false;
         // from the end, so that the indexes stay valid
         for i in keywords.collect::<Vec<_>>().into_iter().rev() {
-            changed |= fix_keyword(s, i);
+            changed |= fix_keyword(s, i, self.required_spaces_before_colon);
         }
         if changed {
             relex(s);
@@ -49,7 +72,7 @@ impl Fixer for SquizControlSignature {
     }
 }
 
-fn fix_keyword(s: &mut Stream, i: usize) -> bool {
+fn fix_keyword(s: &mut Stream, i: usize, before_colon: usize) -> bool {
     let Some(next) = s.next_meaningful(i) else {
         return false;
     };
@@ -72,7 +95,12 @@ fn fix_keyword(s: &mut Stream, i: usize) -> bool {
         if let (Some(close), Some(open)) = (close, opener)
             && s.is_any_punct(opener, &[b"{", b":"])
         {
-            let spaced = space_before_opener(s, close, open);
+            let expected = if s.is_punct(opener, b":") {
+                before_colon
+            } else {
+                1
+            };
+            let spaced = space_before_opener(s, close, open, expected);
             changed |= spaced.is_some();
             opener = spaced.or(opener);
         }
@@ -81,7 +109,11 @@ fn fix_keyword(s: &mut Stream, i: usize) -> bool {
     if let Some(open) = opener.filter(|_| is_alternative || s.is_punct(opener, b"{")) {
         changed |= break_after_opener(s, open);
     }
-    changed |= set_space_after(s, i, b" ");
+    if is_alternative && s.is_any_keyword(Some(i), WITHOUT_CONDITION) && before_colon != 1 {
+        changed |= put_spaces_after(s, i, before_colon);
+    } else {
+        changed |= set_space_after(s, i, b" ");
+    }
     let follows_brace = s.is_any_keyword(Some(i), &[b"else", b"elseif", b"catch", b"finally"])
         && !is_alternative
         || s.is_keyword(Some(i), b"while") && s.do_of_while(i).is_some();
@@ -97,8 +129,16 @@ fn fix_keyword(s: &mut Stream, i: usize) -> bool {
 
 /// One space between the ")" and the "{" or ":". The opener moves ahead of a
 /// comment in between. Returns the new index of the opener when it changes.
-fn space_before_opener(s: &mut Stream, close: usize, open: usize) -> Option<usize> {
+fn space_before_opener(
+    s: &mut Stream,
+    close: usize,
+    open: usize,
+    expected: usize,
+) -> Option<usize> {
     if !s.has_comment(close, open) {
+        if expected != 1 {
+            return put_spaces_after(s, close, expected).then_some(close + 1 + expected.min(1));
+        }
         if open == close + 2 && is_one_column(s, close + 1) {
             return None;
         }
@@ -112,8 +152,34 @@ fn space_before_opener(s: &mut Stream, close: usize, open: usize) -> Option<usiz
     }
     let opener = s.at(open).value.to_vec();
     s.remove_at(open);
-    s.insert_slice_at(close + 1, vec![space(), punct(&opener)]);
+    if expected == 0 {
+        s.insert_at(close + 1, punct(&opener));
+        return Some(close + 1);
+    }
+    let padding = Token::new(Kind::Whitespace, b" ".repeat(expected));
+    s.insert_slice_at(close + 1, vec![padding, punct(&opener)]);
     Some(close + 2)
+}
+
+/// Puts so many spaces, other than one, after the token at i.
+fn put_spaces_after(s: &mut Stream, i: usize, expected: usize) -> bool {
+    let has_space = i + 1 < s.len() && s.kind(i + 1) == Kind::Whitespace;
+    if !has_space {
+        if expected > 0 {
+            s.insert_at(i + 1, Token::new(Kind::Whitespace, b" ".repeat(expected)));
+        }
+        return expected > 0;
+    }
+    let value = &s.at(i + 1).value;
+    if !value.contains(&b'\n') && value.len() == expected {
+        return false;
+    }
+    if expected == 0 {
+        s.remove_at(i + 1);
+    } else {
+        s.set_value(i + 1, b" ".repeat(expected));
+    }
+    true
 }
 
 fn break_after_opener(s: &mut Stream, open: usize) -> bool {

@@ -1,4 +1,5 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_calls::trim_arguments;
 use crate::phpcs_classes::{Class, place_closer, space_declaration};
 use crate::phpcs_file::spaces;
@@ -6,11 +7,21 @@ use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::{
     break_after_commas, break_before_closer, has_argument_on_next_line, indent_parameters,
 };
+use crate::sniff_options::size;
 use crate::stream::Stream;
 
 /// Checks the space in the declaration of an anonymous class, with its arguments on
 /// lines of their own once they take several.
-pub struct AnonClassDeclarationSniff;
+#[derive(Clone, Copy)]
+pub struct AnonClassDeclarationSniff {
+    pub indent: usize,
+}
+
+impl Default for AnonClassDeclarationSniff {
+    fn default() -> Self {
+        Self { indent: 4 }
+    }
+}
 
 impl Fixer for AnonClassDeclarationSniff {
     fn name(&self) -> &'static str {
@@ -29,16 +40,23 @@ impl Fixer for AnonClassDeclarationSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
-            for class in (0..f.len()).filter_map(|i| Class::anonymous_at(f, i)) {
+            for mut class in (0..f.len()).filter_map(|i| Class::anonymous_at(f, i)) {
+                class.indent = self.indent;
                 space_declaration(f, &class);
                 place_closer(f, class.open);
                 if let Some((open, close)) = class.arguments {
                     if has_argument_on_next_line(f, class.keyword, open, false) {
                         break_after_commas(f, open, false);
                         break_before_closer(f, close);
-                        indent_parameters(f, class.keyword, (open, close), close);
+                        indent_parameters(f, class.keyword, (open, close), close, self.indent);
                     } else if open + 1 != close {
                         trim_arguments(f, open, close);
                     }

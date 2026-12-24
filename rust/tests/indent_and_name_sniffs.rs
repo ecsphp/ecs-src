@@ -26,7 +26,7 @@ fn assert_keeps(f: impl Fixer + 'static, src: &str) {
 #[test]
 fn scope_indent() {
     assert_fixes(
-        || ScopeIndentSniff,
+        ScopeIndentSniff::default,
         r"<?php
 class A {
   function b($c) {
@@ -83,7 +83,7 @@ XX;
 ",
     );
     assert_fixes(
-        || ScopeIndentSniff,
+        ScopeIndentSniff::default,
         r"<div>
   <?php if ($a): ?>
 <p><?php foreach ($b as $c) {
@@ -156,7 +156,7 @@ class C {
 #[test]
 fn pear_scope_indent() {
     assert_fixes(
-        || PearScopeIndentSniff,
+        PearScopeIndentSniff::default,
         r"<?php
 class A {
   function b($c) {
@@ -213,7 +213,7 @@ XX;
 ",
     );
     assert_fixes(
-        || PearScopeIndentSniff,
+        PearScopeIndentSniff::default,
         r"<div>
   <?php if ($a): ?>
 <p><?php foreach ($b as $c) {

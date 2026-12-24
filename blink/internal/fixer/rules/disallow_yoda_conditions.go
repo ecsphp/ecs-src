@@ -65,6 +65,8 @@ func yodaDisallowed(f *slvFile, i int) bool {
 	prev := max(f.prevEffective(i-1), 0)
 	t := f.toks[prev]
 	switch {
+	case yodaLiteral(t) && yodaMember(f, prev):
+		return false
 	case f.is(prev, ")"), yodaLiteral(t), t.kind == token.Number,
 		t.kind == token.String && !t.interp && !t.heredoc:
 	case f.is(prev, "]") && t.closer >= 0 && f.isShortArrayOpen(t.closer):
@@ -111,6 +113,13 @@ func yodaLiteral(t slvTok) bool {
 		return true
 	}
 	return false
+}
+
+// yodaMember reports a name behind "::", "->" or "?->", where "null" is a
+// T_STRING: Foo::NULL.
+func yodaMember(f *slvFile, i int) bool {
+	p := f.prevEffective(i - 1)
+	return f.is(p, "::") || f.is(p, "->") || f.is(p, "?->")
 }
 
 // yodaName reports Tokens::NAME_TOKENS: a name that is no keyword PHP_CodeSniffer

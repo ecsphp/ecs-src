@@ -1,15 +1,26 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::{
     Function, break_after_commas, has_argument_on_next_line, lay_out_parameters, place_brace,
     space_head,
 };
+use crate::sniff_options::size;
 use crate::stream::Stream;
 
 /// Like PearFunctionDeclarationSniff, and puts each parameter on a line of its own
 /// once they take several.
-pub struct MultiLineFunctionDeclarationSniff;
+#[derive(Clone, Copy)]
+pub struct MultiLineFunctionDeclarationSniff {
+    pub indent: usize,
+}
+
+impl Default for MultiLineFunctionDeclarationSniff {
+    fn default() -> Self {
+        Self { indent: 4 }
+    }
+}
 
 impl Fixer for MultiLineFunctionDeclarationSniff {
     fn name(&self) -> &'static str {
@@ -30,12 +41,18 @@ impl Fixer for MultiLineFunctionDeclarationSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             for function in (0..f.len()).filter_map(|i| Function::at(f, i)) {
                 space_head(f, &function);
                 if spans_lines(f, &function) {
-                    lay_out_parameters(f, &function);
+                    lay_out_parameters(f, &function, self.indent);
                     break_after_commas(f, function.open, true);
                     if let Some((open, _)) = function.capture_parens(f) {
                         break_after_commas(f, open, true);

@@ -1,14 +1,25 @@
 use super::psr2_control_structure_spacing_sniff::condition;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::INDENT;
+use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Lays out the condition of an "if": no space after the "(", each further line
 /// indented and started by its operator, the ")" on a line of its own.
-pub struct MultiLineConditionSniff;
+#[derive(Clone, Copy)]
+pub struct MultiLineConditionSniff {
+    pub indent: usize,
+}
+
+impl Default for MultiLineConditionSniff {
+    fn default() -> Self {
+        Self { indent: INDENT }
+    }
+}
 
 impl Fixer for MultiLineConditionSniff {
     fn name(&self) -> &'static str {
@@ -29,20 +40,26 @@ impl Fixer for MultiLineConditionSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             for i in 0..f.len() {
                 if f.is_any_keyword(i, &[b"if", b"elseif"])
                     && let Some((open, close)) = condition(f, i)
                 {
-                    lay_out(f, i, open, close);
+                    lay_out(f, i, open, close, self.indent);
                 }
             }
         })
     }
 }
 
-fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize) {
+fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize, indent: usize) {
     if f.is_space(open + 1) {
         f.clear(open + 1);
     }
@@ -60,12 +77,12 @@ fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize) {
         }
         if f.line(i) != line {
             line = f.line(i);
-            let is_closer = f.next_non_space(i) == Some(close);
+            let is_closer = f.line(i) == f.line(close) && f.next_non_space(i) == Some(close);
             if f.kind(i) == Kind::Comment {
                 i += 1;
                 continue;
             }
-            indent_line(f, i, if is_closer { base } else { base + INDENT });
+            indent_line(f, i, if is_closer { base } else { base + indent });
             start_with_operator(f, open, i, close);
         }
         if f.kind(i) == Kind::Ident

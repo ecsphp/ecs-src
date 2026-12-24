@@ -150,7 +150,7 @@ fn require_combined_assignment_operator() {
 
 #[test]
 fn psr2_switch_declaration() {
-    let f = &Psr2SwitchDeclaration;
+    let f = &Psr2SwitchDeclaration::default();
     assert_fixes(
         f,
         "<?php\nswitch ($a) {\n    CASE  1 :\n\n        b();\n      break;\n    case 2;\n        c(); break;\n}",
@@ -180,7 +180,7 @@ fn psr2_switch_declaration() {
 
 #[test]
 fn squiz_control_signature() {
-    let f = &SquizControlSignature;
+    let f = &SquizControlSignature::default();
     assert_fixes(
         f,
         "<?php\nif($a){\n    b();\n}\nelseif  ($a)\n{\n    c();\n}else{\n    d();\n}",

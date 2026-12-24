@@ -1,13 +1,24 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, find, ltrim, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::phpcs_functions::INDENT;
 use crate::phpcs_scope::opens_scope;
+use crate::sniff_options::size;
 use crate::stream::Stream;
 
 /// Puts the end of a body on its own line, indented like the line that opens it,
 /// and the end of a "case" one level deeper.
-pub struct PearScopeClosingBraceSniff;
+#[derive(Clone, Copy)]
+pub struct PearScopeClosingBraceSniff {
+    pub indent: usize,
+}
+
+impl Default for PearScopeClosingBraceSniff {
+    fn default() -> Self {
+        Self { indent: INDENT }
+    }
+}
 
 impl Fixer for PearScopeClosingBraceSniff {
     fn name(&self) -> &'static str {
@@ -26,12 +37,22 @@ impl Fixer for PearScopeClosingBraceSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_tokens(s, |f, i| opens_scope(f.scopes().codes[i]), align_end)
+        fix_tokens(
+            s,
+            |f, i| opens_scope(f.scopes().codes[i]),
+            |f, i| align_end(f, i, self.indent),
+        )
     }
 }
 
-fn align_end(f: &PhpcsFixer, i: usize) {
+fn align_end(f: &PhpcsFixer, i: usize, indent: usize) {
     let codes = &f.scopes().codes;
     let scope = f.scopes().scopes[i];
     let (Some(open), Some(close)) = (scope.opener, scope.closer) else {
@@ -50,10 +71,12 @@ fn align_end(f: &PhpcsFixer, i: usize) {
         f.prepend(close, f.eol);
         return;
     }
-    let mut expected = text_column(f, line_start(f, i)).saturating_sub(1);
-    if matches!(codes[i], "case" | "default") {
-        expected += INDENT;
-    }
+    let start_column = text_column(f, line_start(f, i));
+    let expected = if matches!(codes[i], "case" | "default") {
+        (start_column + indent).saturating_sub(1)
+    } else {
+        start_column.saturating_sub(1)
+    };
     let start = line_start(f, close);
     let column = text_column(f, start);
     if column == expected + 1 {
