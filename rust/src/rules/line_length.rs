@@ -1,14 +1,29 @@
 use super::standalone_line_constructor_param::break_parameters;
 use crate::array_items::opens_array;
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
+use crate::json::Value;
+use crate::option_values::{config_bool, config_int};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Breaks arrays, parameters and arguments of lines over 120 characters, one
 /// item per line, and joins the ones that fit in a line.
-pub struct LineLength;
+#[derive(Clone)]
+pub struct LineLength {
+    pub line_length: i64,
+    pub break_long_lines: bool,
+    pub inline_short_lines: bool,
+}
 
-const MAX_LENGTH: usize = 120;
+impl Default for LineLength {
+    fn default() -> Self {
+        LineLength {
+            line_length: 120,
+            break_long_lines: true,
+            inline_short_lines: true,
+        }
+    }
+}
 
 impl Fixer for LineLength {
     fn name(&self) -> &'static str {
@@ -21,6 +36,15 @@ impl Fixer for LineLength {
 
     fn priority(&self) -> i32 {
         5
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let default = LineLength::default();
+        Some(Box::new(LineLength {
+            line_length: config_int(options, "line_length", default.line_length),
+            break_long_lines: config_bool(options, "break_long_lines").unwrap_or(true),
+            inline_short_lines: config_bool(options, "inline_short_lines").unwrap_or(true),
+        }))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -40,7 +64,7 @@ impl Fixer for LineLength {
                 find_block(s, i, broken)
             };
             if let Some((open, close)) = block {
-                changed |= transform(s, open, close);
+                changed |= transform(self, s, open, close);
             }
             if s.len() > len {
                 broken = Some(i);
@@ -122,7 +146,7 @@ fn can_change(s: &Stream, open: usize, close: usize) -> bool {
 
 const MODIFIERS: &[&[u8]] = &[b"public", b"protected", b"private", b"readonly"];
 
-fn transform(s: &mut Stream, open: usize, close: usize) -> bool {
+fn transform(rule: &LineLength, s: &mut Stream, open: usize, close: usize) -> bool {
     // also in an anonymous class between them
     let is_modifier = |t: &Token| {
         t.kind == Kind::Keyword
@@ -133,14 +157,16 @@ fn transform(s: &mut Stream, open: usize, close: usize) -> bool {
     if s.tokens()[open..close].iter().any(is_modifier) {
         return false;
     }
-    if first_line_is_long(s, open) {
-        return break_parameters(s, open, close);
+    if first_line_is_long(s, open, rule.line_length) {
+        return rule.break_long_lines && break_parameters(s, open, close);
     }
-    !joined_line_is_long(s, open, close) && join_lines(s, open, close)
+    !joined_line_is_long(s, open, close, rule.line_length)
+        && rule.inline_short_lines
+        && join_lines(s, open, close)
 }
 
 /// FirstLineLengthResolver: the line of the "(", up to the next line break.
-fn first_line_is_long(s: &Stream, open: usize) -> bool {
+fn first_line_is_long(s: &Stream, open: usize, max: i64) -> bool {
     let is_break = |c: &&u8| **c == b'\n';
     let mut length = 0;
     for i in (0..=open).rev() {
@@ -162,7 +188,7 @@ fn first_line_is_long(s: &Stream, open: usize) -> bool {
     }
     for t in &s.tokens()[open + 1..] {
         let is_use = t.kind == Kind::Keyword && t.value.eq_ignore_ascii_case(b"use");
-        if length > MAX_LENGTH || t.value.starts_with(b"\n") || is_use {
+        if length as i64 > max || t.value.starts_with(b"\n") || is_use {
             break;
         }
         if let Some(br) = t.value.iter().position(|&c| c == b'\n') {
@@ -171,7 +197,7 @@ fn first_line_is_long(s: &Stream, open: usize) -> bool {
         }
         length += t.value.len();
     }
-    length > MAX_LENGTH
+    length as i64 > max
 }
 
 fn starts_line(t: &Token) -> bool {
@@ -179,7 +205,7 @@ fn starts_line(t: &Token) -> bool {
 }
 
 /// LineLengthResolver: the line when the items between the brackets share it.
-fn joined_line_is_long(s: &Stream, open: usize, close: usize) -> bool {
+fn joined_line_is_long(s: &Stream, open: usize, close: usize, max: i64) -> bool {
     let mut length = 0;
     for i in (0..=open).rev() {
         if starts_line(s.at(i)) {
@@ -195,12 +221,12 @@ fn joined_line_is_long(s: &Stream, open: usize, close: usize) -> bool {
         };
     }
     for t in &s.tokens()[close..] {
-        if length > MAX_LENGTH || t.value.starts_with(b"\n") {
+        if length as i64 > max || t.value.starts_with(b"\n") {
             break;
         }
         length += t.value.len();
     }
-    length > MAX_LENGTH
+    length as i64 > max
 }
 
 /// For PHP, the first line break after "<?php" is part of the tag.

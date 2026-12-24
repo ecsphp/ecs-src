@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_fixer::fix_file;
 use crate::phpcs_names::{is_class_keyword, is_property};
 use crate::slevomat_phpdoc::{Annotation, NodeId, ParsedDoc, doc_open_before, is_modifier};
@@ -13,7 +14,10 @@ use super::slevomat_type_hints_shared::{
 
 /// Adds the native property types that the "@var" annotations allow and
 /// removes the "@var" annotations that say no more.
-pub struct PropertyTypeHint;
+#[derive(Default)]
+pub struct PropertyTypeHint {
+    options: Options,
+}
 
 impl Fixer for PropertyTypeHint {
     fn name(&self) -> &'static str {
@@ -33,11 +37,22 @@ impl Fixer for PropertyTypeHint {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(PropertyTypeHint {
+            options: Options::from_config(options),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        let mut options = self.options.clone();
+        if !options.native {
+            (options.mixed, options.union) = (false, false);
+            (options.intersection, options.standalone) = (false, false);
+        }
         fix_file(s, |f| {
             let c = Ctx::new(
                 f,
-                Options::default(),
+                options.clone(),
                 "SlevomatCodingStandard.TypeHints.PropertyTypeHint",
             );
             for i in 0..f.len() {

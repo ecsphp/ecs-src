@@ -1,9 +1,13 @@
 use crate::calls::{punct, relex, space};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::phpcs::line_end;
+use crate::sniff_properties;
 use crate::statements::{braces, condition, identifier_end, with_joined_space};
 use crate::stream::Stream;
 use crate::ternary::ternaries;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 
 /// "if ($a) { return 1; } else { return 2; }" -> "return $a ? 1 : 2;", also
 /// when both set the same variable.
@@ -27,26 +31,38 @@ impl Fixer for RequireTernaryOperator {
         s.index().has_word(b"else")
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        with_joined_space(s, |s| {
-            let mut changed = false;
-            // from the end, so an inner if goes before the one around it
-            for i in (0..s.len()).rev() {
-                if s.is_keyword(Some(i), b"if")
-                    && let Some((end, tokens)) = ternary(s, i)
-                {
-                    s.replace_range(i, end, tokens);
-                    relex(s);
-                    changed = true;
-                }
-            }
-            changed
+    /// "ignoreMultiLine": statements over several lines stay.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let ignore_multi_line = sniff_properties::bool(options, "ignoreMultiLine", false);
+        with_options(RequireTernaryOperator, ignore_multi_line, |&ignore, s| {
+            RequireTernaryOperator.is_candidate(s) && fix_with(ignore, s)
         })
+    }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_with(false, s)
     }
 }
 
+fn fix_with(ignore_multi_line: bool, s: &mut Stream) -> bool {
+    with_joined_space(s, |s| {
+        let mut changed = false;
+        // from the end, so an inner if goes before the one around it
+        for i in (0..s.len()).rev() {
+            if s.is_keyword(Some(i), b"if")
+                && let Some((end, tokens)) = ternary(s, i, ignore_multi_line)
+            {
+                s.replace_range(i, end, tokens);
+                relex(s);
+                changed = true;
+            }
+        }
+        changed
+    })
+}
+
 /// The tokens for the if at i and its else, which ends at the given token.
-fn ternary(s: &Stream, i: usize) -> Option<(usize, Vec<Token>)> {
+fn ternary(s: &Stream, i: usize, ignore_multi_line: bool) -> Option<(usize, Vec<Token>)> {
     let (condition_open, condition_close) = condition(s, i)?;
     let (then_open, then_close) = braces(s, i)?;
     let otherwise = s
@@ -71,6 +87,12 @@ fn ternary(s: &Stream, i: usize) -> Option<(usize, Vec<Token>)> {
 
     let then_start = s.next_meaningful(then_open)?;
     let else_start = s.next_meaningful(else_open)?;
+    if ignore_multi_line
+        && (has_empty_line_break(s, then_start, then_end)
+            || has_empty_line_break(s, else_start, else_end))
+    {
+        return None;
+    }
     let mut out = Vec::new();
     let (then_value, else_value);
     let is_return = |j| s.is_keyword(Some(j), b"return");
@@ -122,6 +144,17 @@ fn only_statement(s: &Stream, open: usize, close: usize) -> Option<usize> {
     };
     (s.next_meaningful(end) == Some(close) && !s.has_comment(open, close) && !has_ternary())
         .then_some(end)
+}
+
+/// PHP_CodeSniffer has a whitespace token that is just a line break between
+/// the tokens: the space starts with one or holds a blank line.
+fn has_empty_line_break(s: &Stream, start: usize, end: usize) -> bool {
+    let eol = line_end(s);
+    (start + 1..end).any(|i| {
+        let v = &s.at(i).value;
+        s.kind(i) == Kind::Whitespace
+            && (v.starts_with(eol) || v.windows(eol.len() * 2).any(|w| w == eol.repeat(2)))
+    })
 }
 
 /// The first token after the "=" of "$a = ...", but not of "$a = &$b".

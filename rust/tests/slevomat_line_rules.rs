@@ -142,7 +142,7 @@ while ($c) {
 #[test]
 fn require_multi_line_call() {
     assert_fixes(
-        || RequireMultiLineCall,
+        RequireMultiLineCall::default,
         r##"<?php
 $result = someFunctionWithAVeryLongName($firstArgumentWithLongName, $secondArgumentWithLongName, $thirdArgumentThatIsAlsoQuiteLong, $fourth);
 foo($a, $b);
@@ -159,7 +159,7 @@ foo($a, $b);
     );
     // the empty line would get an indentation, which changes the text
     assert_keeps(
-        RequireMultiLineCall,
+        RequireMultiLineCall::default(),
         r##"<?php
 foo('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', <<<X
     a
@@ -173,7 +173,7 @@ foo('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 #[test]
 fn require_single_line_call() {
     assert_fixes(
-        || RequireSingleLineCall,
+        RequireSingleLineCall::default,
         r##"<?php
 foo(
     $a,
@@ -197,7 +197,7 @@ $x = bar(
 #[test]
 fn alphabetically_sorted_uses() {
     assert_fixes(
-        || AlphabeticallySortedUses,
+        AlphabeticallySortedUses::default,
         r##"<?php
 namespace A;
 
@@ -220,7 +220,7 @@ use function strlen;
 #[test]
 fn declare_strict_types() {
     assert_fixes(
-        || DeclareStrictTypesSniff,
+        DeclareStrictTypesSniff::default,
         r##"<?php
 namespace A;
 
@@ -236,7 +236,7 @@ foo();
 "##,
     );
     assert_fixes(
-        || DeclareStrictTypesSniff,
+        DeclareStrictTypesSniff::default,
         r##"<?php declare(strict_types=0);
 foo();
 "##,
@@ -249,14 +249,14 @@ foo();
     );
     // PHP wants the declare first, before any byte order mark
     assert_keeps(
-        DeclareStrictTypesSniff,
+        DeclareStrictTypesSniff::default(),
         r##"﻿<?php
 foo();
 "##,
     );
     // PHP wants the declare first, before any HTML
     assert_keeps(
-        DeclareStrictTypesSniff,
+        DeclareStrictTypesSniff::default(),
         r##"<b>
 <?php foo(); ?>
 </b>

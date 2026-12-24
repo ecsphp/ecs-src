@@ -1,5 +1,5 @@
 //! Blank lines around control structures and jumps, like Slevomat's
-//! AbstractControlStructureSpacing with its default counts.
+//! AbstractControlStructureSpacing.
 
 use std::collections::HashMap;
 
@@ -14,8 +14,8 @@ use crate::ternary::ternaries;
 use crate::token::Kind;
 
 /// Blank lines before and after, and at the start and the end of a block.
-const AROUND: usize = 1;
-const AT_EDGE: usize = 0;
+pub const AROUND: i64 = 1;
+pub const AT_EDGE: i64 = 0;
 
 pub struct Lines<'a> {
     pub s: &'a Stream,
@@ -83,7 +83,7 @@ impl Lines<'_> {
     }
 
     /// Like is_colon, but not for the one of a goto label.
-    fn opens_block(&self, i: usize) -> bool {
+    pub fn opens_block(&self, i: usize) -> bool {
         let s = self.s;
         if !self.is_colon(i) {
             return false;
@@ -175,7 +175,49 @@ impl Lines<'_> {
         (own, own.ends_with(self.eol))
     }
 
+    /// The token at i is the first one after the ":" of a case.
+    pub fn is_first_in_case(&self, i: usize) -> bool {
+        let s = self.s;
+        let Some(colon) = s.prev_meaningful(i).filter(|&p| self.opens_block(p)) else {
+            return false;
+        };
+        let line_break = (0..colon).rev().find(|&j| s.at(j).has_newline());
+        let first = match line_break {
+            Some(j) if s.kind(j) != Kind::Whitespace => j,
+            Some(j) => j + 1,
+            None => s.next_non_whitespace(0).unwrap_or(0),
+        };
+        self.is_case(first)
+    }
+
+    /// The statement that ends at end is the last one of a case.
+    pub fn is_last_in_case(&self, end: usize) -> bool {
+        let s = self.s;
+        s.next_meaningful(end)
+            .is_some_and(|next| self.is_case(next) || self.closes_switch(next))
+    }
+
+    /// The statement that ends at end is the last one of a switch.
+    pub fn is_last_in_last_case(&self, end: usize) -> bool {
+        let s = self.s;
+        s.next_meaningful(end)
+            .is_some_and(|next| !self.is_case(next) && self.closes_switch(next))
+    }
+
+    fn closes_switch(&self, i: usize) -> bool {
+        let s = self.s;
+        let open = s.match_backward(i).filter(|_| s.is_punct(Some(i), b"}"));
+        let owner = open.and_then(|open| s.brace_owner(open));
+        s.is_keyword(owner, b"switch")
+    }
+
     pub fn check_before(&mut self, i: usize) {
+        self.check_before_with(i, AROUND, |_| AT_EDGE);
+    }
+
+    /// Wants so many blank lines before the statement at i: around, or at_edge
+    /// at the start of a block.
+    pub fn check_before_with(&mut self, i: usize, around: i64, at_edge: impl Fn(&Self) -> i64) {
         let s = self.s;
         if self.is_case(i) && s.prev_meaningful(i).is_some_and(|p| self.opens_block(p)) {
             return;
@@ -201,8 +243,8 @@ impl Lines<'_> {
             }
         }
         let required = match s.is_punct(Some(first), b"{") || self.opens_block(first) {
-            true => AT_EDGE,
-            false => AROUND,
+            true => at_edge(self),
+            false => around,
         };
         let space = match start > before + 1 {
             true => s.at(before + 1).value.as_slice(),
@@ -215,7 +257,7 @@ impl Lines<'_> {
                 .windows(self.eol.len())
                 .filter(|part| *part == self.eol)
                 .count();
-        if breaks == required + 1 {
+        if breaks as i64 == required + 1 {
             return;
         }
         let mut lines: Vec<&[u8]> = rest.split_inclusive(|&c| c == b'\n').collect();
@@ -226,12 +268,23 @@ impl Lines<'_> {
             .iter()
             .rposition(|line| *line == self.eol)
             .map_or(0, |at| at + 1);
-        let added = self.eol.repeat(required + 1 - usize::from(counts));
+        let added = self.eol.repeat(count(required + 1 - i64::from(counts)));
         let space = [own, &added, &lines[kept..].concat()].concat();
         self.edit(before, space);
     }
 
     pub fn check_after(&mut self, i: usize) {
+        self.check_after_with(i, AROUND, |_, _| AT_EDGE);
+    }
+
+    /// Wants so many blank lines after the statement at i: around, or at_edge,
+    /// which gets the end of the statement, at the end of a block.
+    pub fn check_after_with(
+        &mut self,
+        i: usize,
+        around: i64,
+        at_edge: impl Fn(&Self, usize) -> i64,
+    ) {
         let s = self.s;
         let is_case = self.is_case(i);
         if is_case {
@@ -270,16 +323,19 @@ impl Lines<'_> {
                 _ => {}
             }
         }
-        let required = if ends_block(after) { AT_EDGE } else { AROUND };
-        if breaks_between(s, end, after) == required + 1 {
+        let required = match ends_block(after) {
+            true => at_edge(self, end),
+            false => around,
+        };
+        if breaks_between(s, end, after) as i64 == required + 1 {
             return;
         }
         // Slevomat takes each comment on the line of the statement for one with a line break
         let (own, counts) = self.own_break(left);
-        let added = match left == end {
-            true => required + 1 - usize::from(counts),
+        let added = count(match left == end {
+            true => required + 1 - i64::from(counts),
             false => required,
-        };
+        });
         let space = match after > left + 1 {
             true => s.at(left + 1).value.as_slice(),
             false => b"",
@@ -348,6 +404,10 @@ impl Lines<'_> {
         }
         Some(end)
     }
+}
+
+fn count(lines: i64) -> usize {
+    usize::try_from(lines).unwrap_or(0)
 }
 
 /// The first of the comments that stand line by line up to the one at i.

@@ -89,7 +89,7 @@ fn require_nowdoc_keeps_text_and_odd_labels() {
 
 #[test]
 fn reference_spacing() {
-    let f = &ReferenceSpacing;
+    let f = &ReferenceSpacing::default();
     assert_fixes(
         f,
         "<?php function & a(array & $b) {} $c = & $d; $e = [& $f, 'g' => & A::$h];",
@@ -136,7 +136,7 @@ fn magic_invoke_call_that_would_call_something_else() {
 
 #[test]
 fn require_trailing_comma_in_call() {
-    let f = &RequireTrailingCommaInCall;
+    let f = &RequireTrailingCommaInCall::default();
     assert_fixes(
         f,
         "<?php a(\n    b(\n        1\n    ), // c\n    $d // e\n);",
@@ -151,7 +151,7 @@ fn require_trailing_comma_in_call() {
 
 #[test]
 fn no_trailing_comma_where_php_rejects_it() {
-    let f = &RequireTrailingCommaInCall;
+    let f = &RequireTrailingCommaInCall::default();
     assert_keeps(f, "<?php if ($a) (\n$b\n)->c();");
     assert_keeps(f, "<?php $a = (string) (\n$b\n);");
     assert_keeps(f, "<?php $a = b(\n...\n);");
@@ -161,7 +161,7 @@ fn no_trailing_comma_where_php_rejects_it() {
 
 #[test]
 fn require_trailing_comma_in_declaration() {
-    let f = &RequireTrailingCommaInDeclaration;
+    let f = &RequireTrailingCommaInDeclaration::default();
     assert_fixes(
         f,
         "<?php function a($b,\n$c) {} fn (\n$d\n) => 1; function &e(\n$f\n) {}",
@@ -172,7 +172,7 @@ fn require_trailing_comma_in_declaration() {
 
 #[test]
 fn require_trailing_comma_in_closure_use() {
-    let f = &RequireTrailingCommaInClosureUse;
+    let f = &RequireTrailingCommaInClosureUse::default();
     assert_fixes(
         f,
         "<?php function () use (\n$a\n) {};",
@@ -227,7 +227,7 @@ fn long_type_hints_keeps_key_of_unsealed_shape() {
 
 #[test]
 fn require_non_capturing_catch() {
-    let f = &RequireNonCapturingCatch;
+    let f = &RequireNonCapturingCatch::default();
     assert_fixes(
         f,
         "<?php try {} catch (A | B $e) {} catch (C $e) { echo $e; }",
@@ -245,7 +245,7 @@ fn require_non_capturing_catch() {
 
 #[test]
 fn catch_variable_that_is_read_in_other_ways() {
-    let f = &RequireNonCapturingCatch;
+    let f = &RequireNonCapturingCatch::default();
     assert_keeps(f, "<?php try {} catch (A $e) { return compact('e'); }");
     assert_keeps(f, "<?php try {} catch (A $e) { return `ls $e`; }");
     assert_keeps(

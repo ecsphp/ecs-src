@@ -1,14 +1,20 @@
 use std::cell::Cell;
 
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::lexer::lex;
+use crate::option_values::string_list;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_names::NameKind;
 use crate::slevomat_phpdoc::{Docs, is_doc_open, nodes_by_type};
 use crate::stream::Stream;
 
-/// Writes the class and constant names in annotations fully qualified.
-pub struct FullyQualifiedClassNameInAnnotation;
+/// Writes the class and constant names in annotations fully qualified, but for
+/// the ignored annotations.
+#[derive(Clone, Default)]
+pub struct FullyQualifiedClassNameInAnnotation {
+    pub ignored_annotation_names: Vec<String>,
+}
 
 impl Fixer for FullyQualifiedClassNameInAnnotation {
     fn name(&self) -> &'static str {
@@ -30,6 +36,13 @@ impl Fixer for FullyQualifiedClassNameInAnnotation {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let names = string_list(options, "ignoredAnnotationNames");
+        Some(Box::new(FullyQualifiedClassNameInAnnotation {
+            ignored_annotation_names: names.unwrap_or_default(),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let src = s.render();
         let aborted = Cell::new(false);
@@ -39,7 +52,7 @@ impl Fixer for FullyQualifiedClassNameInAnnotation {
             }
             let d = Docs::new(f);
             for open in 0..f.len() {
-                if is_doc_open(f, open) && !aborted.get() && !process(f, &d, open) {
+                if is_doc_open(f, open) && !aborted.get() && !self.process(f, &d, open) {
                     aborted.set(true);
                 }
             }
@@ -52,61 +65,66 @@ impl Fixer for FullyQualifiedClassNameInAnnotation {
     }
 }
 
-/// Fixes one doc comment; false where Slevomat throws.
-fn process(f: &PhpcsFixer, d: &Docs, open: usize) -> bool {
-    let Some(p) = d.parse(open) else {
-        return true;
-    };
-    let tree = &p.tree;
-    for a in &p.annotations {
-        for n in nodes_by_type(tree, a.node, "IdentifierTypeNode") {
-            let name = &tree.node(n).name;
-            let lower = name.to_ascii_lowercase();
-            if is_simple(&lower)
-                || is_simple_unofficial(&lower)
-                || !is_type_name(name)
-                || d.is_type_defined_in_annotation(open, name)
-            {
+impl FullyQualifiedClassNameInAnnotation {
+    /// Fixes one doc comment; false where Slevomat throws.
+    fn process(&self, f: &PhpcsFixer, d: &Docs, open: usize) -> bool {
+        let Some(p) = d.parse(open) else {
+            return true;
+        };
+        let tree = &p.tree;
+        for a in &p.annotations {
+            if self.ignored_annotation_names.contains(&a.name) {
                 continue;
             }
-            let fq = resolve_class_name(d, name, open);
-            if fq == *name {
-                continue;
+            for n in nodes_by_type(tree, a.node, "IdentifierTypeNode") {
+                let name = &tree.node(n).name;
+                let lower = name.to_ascii_lowercase();
+                if is_simple(&lower)
+                    || is_simple_unofficial(&lower)
+                    || !is_type_name(name)
+                    || d.is_type_defined_in_annotation(open, name)
+                {
+                    continue;
+                }
+                let fq = resolve_class_name(d, name, open);
+                if fq == *name {
+                    continue;
+                }
+                if !d.fix(f, open, n, &fq) {
+                    return false;
+                }
             }
-            if !d.fix(f, open, n, &fq) {
-                return false;
+            for n in nodes_by_type(tree, a.node, "ConstFetchNode") {
+                let node = tree.node(n);
+                let is_class_constant = !node.class_name.is_empty();
+                let name = if is_class_constant {
+                    &node.class_name
+                } else {
+                    &node.name
+                };
+                if name == "self" {
+                    continue;
+                }
+                let fq = if is_class_constant {
+                    resolve_class_name(d, name, open)
+                } else {
+                    d.resolve_constant_name(name, open)
+                };
+                if fq == *name {
+                    continue;
+                }
+                let replacement = if is_class_constant {
+                    format!("{fq}::{}", node.name)
+                } else {
+                    fq
+                };
+                if !d.fix(f, open, n, &replacement) {
+                    return false;
+                }
             }
         }
-        for n in nodes_by_type(tree, a.node, "ConstFetchNode") {
-            let node = tree.node(n);
-            let is_class_constant = !node.class_name.is_empty();
-            let name = if is_class_constant {
-                &node.class_name
-            } else {
-                &node.name
-            };
-            if name == "self" {
-                continue;
-            }
-            let fq = if is_class_constant {
-                resolve_class_name(d, name, open)
-            } else {
-                d.resolve_constant_name(name, open)
-            };
-            if fq == *name {
-                continue;
-            }
-            let replacement = if is_class_constant {
-                format!("{fq}::{}", node.name)
-            } else {
-                fq
-            };
-            if !d.fix(f, open, n, &replacement) {
-                return false;
-            }
-        }
+        true
     }
-    true
 }
 
 /// NamespaceHelper::resolveClassName.
