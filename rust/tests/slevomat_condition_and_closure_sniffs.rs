@@ -123,7 +123,7 @@ fn static_closure() {
 
 #[test]
 fn require_arrow_function() {
-    let f = &RequireArrowFunction;
+    let f = &RequireArrowFunction::default();
     assert_fixes(
         f,
         "<?php a(function ($b) use ($c): int {\n    return $b + $c;\n});",

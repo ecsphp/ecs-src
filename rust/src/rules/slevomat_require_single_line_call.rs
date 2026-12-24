@@ -1,13 +1,28 @@
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::option_values::config_int;
 use crate::phpcs_file::{PhpcsFile, rtrim, trim};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::stream::Stream;
 use crate::token::Kind;
 
-const MAX_LENGTH: usize = 120;
-
 /// Joins the lines of a call with simple arguments that fits on one.
-pub struct RequireSingleLineCall;
+#[derive(Clone, Copy)]
+pub struct RequireSingleLineCall {
+    /// The longest line to make, 0 for any length.
+    pub max_line_length: i64,
+    /// Also joins calls with a closure, an array or a call in their arguments.
+    pub with_complex_parameters: bool,
+}
+
+impl Default for RequireSingleLineCall {
+    fn default() -> Self {
+        RequireSingleLineCall {
+            max_line_length: 120,
+            with_complex_parameters: false,
+        }
+    }
+}
 
 impl Fixer for RequireSingleLineCall {
     fn name(&self) -> &'static str {
@@ -26,44 +41,61 @@ impl Fixer for RequireSingleLineCall {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        if options.get("maxLineLength").is_some() {
+            rule.max_line_length = config_int(options, "maxLineLength", 120);
+        }
+        if let Some(v) = options
+            .get("ignoreWithComplexParameter")
+            .and_then(Value::as_bool)
+        {
+            rule.with_complex_parameters = !v;
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             for i in 0..f.len() {
                 if let Some(open) = call_parenthesis(f, i) {
-                    process(f, i, open);
+                    self.process(f, i, open);
                 }
             }
         })
     }
 }
 
-fn process(f: &PhpcsFixer, name: usize, open: usize) {
-    let Some(closer) = f.partner(open) else {
-        return;
-    };
-    if f.line(open) == f.line(closer) || is_in_call(f, name) {
-        return;
+impl RequireSingleLineCall {
+    fn process(&self, f: &PhpcsFixer, name: usize, open: usize) {
+        let Some(closer) = f.partner(open) else {
+            return;
+        };
+        if f.line(open) == f.line(closer) || is_in_call(f, name) {
+            return;
+        }
+        let is_complex = |i: usize| {
+            f.kind(i) == Kind::Comment
+                || f.toks[i].heredoc
+                || (!self.with_complex_parameters
+                    && (f.is_keyword(i, b"fn")
+                        || (f.is_keyword(i, b"function") && f.is_closure(i))
+                        || f.opens_short_array(i)
+                        || (f.is_name(i) && f.is(f.next_code(i), b"("))))
+        };
+        if f.find(open + 1..closer, is_complex).is_some() || f.has_string_over_lines(open..closer) {
+            return;
+        }
+        let call = arguments_on_one_line(f, open, closer);
+        let length = line_start(f, open).len() + call.len() + line_end(f, closer).len();
+        if self.max_line_length != 0 && length as i64 > self.max_line_length {
+            return;
+        }
+        f.changeset(|| {
+            f.add(open, &call);
+            f.remove(open + 1..closer);
+        });
     }
-    let is_complex = |i: usize| {
-        f.kind(i) == Kind::Comment
-            || f.toks[i].heredoc
-            || f.is_keyword(i, b"fn")
-            || (f.is_keyword(i, b"function") && f.is_closure(i))
-            || f.opens_short_array(i)
-            || (f.is_name(i) && f.is(f.next_code(i), b"("))
-    };
-    if f.find(open + 1..closer, is_complex).is_some() || f.has_string_over_lines(open..closer) {
-        return;
-    }
-    let call = arguments_on_one_line(f, open, closer);
-    let length = line_start(f, open).len() + call.len() + line_end(f, closer).len();
-    if length > MAX_LENGTH {
-        return;
-    }
-    f.changeset(|| {
-        f.add(open, &call);
-        f.remove(open + 1..closer);
-    });
 }
 
 /// The call is an argument of another one.

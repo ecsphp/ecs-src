@@ -2,11 +2,15 @@ use super::slevomat_reference_spacing::opens_parameters;
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::string_end;
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, split_binary_prefix};
 
 /// Removes the variable of a catch that nothing reads: "catch (A $e)" -> "catch (A)".
-pub struct RequireNonCapturingCatch;
+#[derive(Clone, Copy, Default)]
+pub struct RequireNonCapturingCatch {
+    pub disabled: bool,
+}
 
 impl Fixer for RequireNonCapturingCatch {
     fn name(&self) -> &'static str {
@@ -21,7 +25,18 @@ impl Fixer for RequireNonCapturingCatch {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        if let Some(v) = options.get("enable").and_then(Value::as_bool) {
+            rule.disabled = !v;
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.disabled {
+            return false;
+        }
         if !(0..s.len()).any(|i| s.is_keyword(Some(i), b"catch")) {
             return false;
         }
