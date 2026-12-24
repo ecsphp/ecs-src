@@ -854,7 +854,7 @@ $a = 3;
 fn line_length_needs_a_php_open_tag() {
     let long = "a".repeat(120);
     let src = format!("<p>{long}</p>\n<?= $a ?>\n");
-    assert_finds(LineLengthSniff, &src, &[]);
+    assert_finds(LineLengthSniff::default(), &src, &[]);
     let src = format!("<p>{long}</p>\n<?php $a;\n");
-    assert_finds(LineLengthSniff, &src, &[(1, "MaxExceeded")]);
+    assert_finds(LineLengthSniff::default(), &src, &[(1, "MaxExceeded")]);
 }
