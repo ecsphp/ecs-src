@@ -430,12 +430,7 @@ func reflowMultilineArgs(s *tokens.Stream) bool {
 			continue
 		}
 		closeIdx := s.MatchForward(open)
-		if closeIdx < 0 || !argListIsMultiline(s, open, closeIdx) {
-			continue
-		}
-		// like PHP-CS-Fixer, every "(" but one after a keyword, like the one of
-		// "$a.(...)", and not "list("
-		if p := sigPrev(s, open); p < 0 || !isCommaSpacedParen(s, open) || kwIs(s.At(p), "list") {
+		if closeIdx < 0 || !opensBreakableList(s, open) || !isMultilineArgList(s, open, closeIdx) {
 			continue
 		}
 		if sigNext(s, open) == closeIdx {
@@ -446,6 +441,71 @@ func reflowMultilineArgs(s *tokens.Stream) bool {
 		}
 	}
 	return changed
+}
+
+// opensBreakableList reports a "(" PHP-CS-Fixer breaks as an argument list:
+// any one that does not follow a keyword, a grouping one too; the parentheses
+// of list() keep their lines.
+func opensBreakableList(s *tokens.Stream, open int) bool {
+	if isCastParen(s, open) {
+		return false
+	}
+	p := sigPrev(s, open)
+	if p < 0 {
+		return true
+	}
+	switch s.Kind(p) {
+	case token.Keyword:
+		if pp := sigPrev(s, p); isPunctAt(s, pp, "->") || isPunctAt(s, pp, "?->") || isPunctAt(s, pp, "::") {
+			return true
+		}
+		switch strings.ToLower(s.At(p).Value) {
+		case "function", "fn", "class", "use":
+			return true
+		}
+		return false
+	case token.Ident:
+		return !isLanguageConstructBareword(s, p)
+	}
+	return true
+}
+
+// isMultilineArgList is MethodArgumentSpaceFixer::fixFunction()'s check: a
+// line break next to the parentheses, comments aside, or after a comma outside
+// the nested blocks.
+func isMultilineArgList(s *tokens.Stream, open, closeIdx int) bool {
+	breaks := func(i int) bool { return s.Kind(i) == token.Whitespace && hasNewline(s.At(i).Value) }
+	for i := open + 1; i < closeIdx-1; i++ {
+		if !isComment(s.At(i)) {
+			if breaks(i) {
+				return true
+			}
+			break
+		}
+	}
+	for i := closeIdx - 1; i >= open+2; i-- {
+		if !isComment(s.At(i)) {
+			if breaks(i) {
+				return true
+			}
+			break
+		}
+	}
+	for i := closeIdx - 1; i > open; i-- {
+		closesBlock := isPunctAt(s, i, ")") || isPunctAt(s, i, "}")
+		if !closesBlock && isPunctAt(s, i, "]") {
+			o := s.MatchBackward(i)
+			closesBlock = o >= 0 && isSymplifyArrayLiteral(s, o)
+		}
+		if closesBlock {
+			if o := s.MatchBackward(i); o >= 0 {
+				i = o
+			}
+		} else if isPunctAt(s, i, ",") && i+1 < s.Len() && s.Kind(i+1) == token.Whitespace && strings.Contains(s.At(i+1).Value, "\n") {
+			return true
+		}
+	}
+	return false
 }
 
 // collapseAttributeArgs collapses a multiline argument list inside an attribute
@@ -510,7 +570,7 @@ func applyAttributePlacement(s *tokens.Stream, placement string) bool {
 			continue
 		}
 		closeIdx := s.MatchForward(open)
-		if closeIdx < 0 || !isCallOrDeclParen(s, open) || !argListIsMultiline(s, open, closeIdx) {
+		if closeIdx < 0 || !opensBreakableList(s, open) || !isMultilineArgList(s, open, closeIdx) {
 			continue
 		}
 		if placeAttributesInParen(s, open, closeIdx, placement) {

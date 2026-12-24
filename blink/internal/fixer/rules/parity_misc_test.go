@@ -62,7 +62,13 @@ func TestParityWithPhpEcs(t *testing.T) {
 			"no comma after a heredoc",
 			ArrayListItemNewline{},
 			"<?php\n\n$a = ['b' => <<<X\n    c\n    X];\n",
-			"<?php\n\n$a = [\n    'b' => <<<X\n    c\n    X\n];\n",
+			"<?php\n\n$a = ['b' => <<<X\n    c\n    X];\n",
+		},
+		{
+			"the heredoc end has no line feed",
+			ArrayOpenerAndCloserNewline{},
+			"<?php\n\n$a = ['b' => <<<X\n    c\n    X];\n",
+			"<?php\n\n$a = [\n'b' => <<<X\n    c\n    X\n];\n",
 		},
 	}
 	for _, c := range cases {

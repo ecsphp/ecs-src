@@ -326,6 +326,11 @@ func (f SingleSpaceAroundConstruct) fixFollowed(s *tokens.Stream) {
 				continue
 			}
 		}
+		// PHP-CS-Fixer splits the blanks that end a line comment before "?>" off
+		// into the space after it
+		if name == "comment" && cdIsLineComment(s.At(i)) && strings.HasSuffix(s.At(i).Value, " ") {
+			continue
+		}
 		if next.Kind == token.Whitespace && strings.Contains(next.Value, "\n") && ws+1 < s.Len() {
 			nn := s.At(ws + 1)
 			if nn.Kind == token.AttributeStart || nn.Kind == token.DocComment || (isComment(nn) && strings.HasPrefix(nn.Value, "#[")) {

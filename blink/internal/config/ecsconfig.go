@@ -251,9 +251,9 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 		config.PerPathRuleSkips[name] = groups
 	}
 
-	// apply fixers in the same canonical (priority) order as the standalone path,
-	// since the ECS dump lists them in set order, not execution order
-	rules.CanonicalOrder(config.Rules)
+	// by priority; within one, in the order ECS lists them, which is the order
+	// it runs them in
+	rules.PriorityOrder(config.Rules)
 
 	sort.Strings(resolution.Unsupported)
 	sort.Strings(resolution.ConfigIgnored)

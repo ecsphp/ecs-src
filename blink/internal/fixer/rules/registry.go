@@ -736,6 +736,7 @@ type registry struct {
 	builtin []fixer.Fixer          // sorted, without the registered fixers
 	byName  map[string]fixer.Fixer // Name -> fixer
 	pos     map[string]int         // Name -> index in sorted
+	prio    map[string]int         // Name -> priority
 }
 
 var (
@@ -797,10 +798,12 @@ func newRegistry(builtins []fixer.Fixer, registered []registration) registry {
 		sorted: all,
 		byName: make(map[string]fixer.Fixer, len(all)),
 		pos:    make(map[string]int, len(all)),
+		prio:   make(map[string]int, len(all)),
 	}
 	for i, f := range all {
 		r.byName[f.Name()] = f
 		r.pos[f.Name()] = i
+		r.prio[f.Name()] = priorityOf(f)
 		if _, registered := priority[f.Name()]; !registered {
 			r.builtin = append(r.builtin, f)
 		}
@@ -850,6 +853,21 @@ func CanonicalOrder(fixers []fixer.Fixer) {
 	}
 	slices.SortStableFunc(fixers, func(a, b fixer.Fixer) int {
 		return cmp.Compare(pos(a), pos(b))
+	})
+}
+
+// PriorityOrder sorts fixers in place by priority, keeping their order within
+// one: ECS lists its fixers in the order it runs them.
+func PriorityOrder(fixers []fixer.Fixer) {
+	registryOnce.Do(buildRegistry)
+	priority := func(f fixer.Fixer) int {
+		if p, ok := reg.prio[f.Name()]; ok {
+			return p
+		}
+		return fixerPriorityOf(f)
+	}
+	slices.SortStableFunc(fixers, func(a, b fixer.Fixer) int {
+		return cmp.Compare(priority(b), priority(a))
 	})
 }
 

@@ -266,11 +266,9 @@ $a = ['b' => <<<X
         ),
         r#"<?php
 
-$a = [
-    'b' => <<<X
+$a = ['b' => <<<X
     c
-    X
-];
+    X];
 "#
     );
 }
@@ -382,4 +380,28 @@ fn compile_error_file_is_fixed() {
         "<?php\n\n#[A(static function () {})]\nclass B {}\n"
     );
     fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn array_opener_and_closer_newline_breaks_after_heredoc() {
+    assert_eq!(
+        fix(
+            r#"Symplify\CodingStandard\Fixer\ArrayNotation\ArrayOpenerAndCloserNewlineFixer"#,
+            r#"{}"#,
+            r#"<?php
+
+$a = ['b' => <<<X
+    c
+    X];
+"#,
+        ),
+        r#"<?php
+
+$a = [
+'b' => <<<X
+    c
+    X
+];
+"#
+    );
 }

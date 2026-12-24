@@ -559,6 +559,33 @@ func shortOperand(t token.Token) bool {
 	return false
 }
 
+// shortOperandEndsStatement is isOperatorTokenCandidate(): nothing binds
+// weaker than the operator at i up to the end of the statement.
+func shortOperandEndsStatement(s *tokens.Stream, i int) bool {
+	for k := sigNext(s, i); k >= 0; {
+		if s.Kind(k) == token.CloseTag {
+			return true
+		}
+		switch {
+		case isPunctAt(s, k, ";"), isPunctAt(s, k, ")"), isPunctAt(s, k, "]"), isPunctAt(s, k, "}"):
+			return true
+		case isPunctAt(s, k, "?"), isKeywordAt(s, k, "instanceof"):
+			return false
+		case isPunctAt(s, k, "("), isPunctAt(s, k, "["), isPunctAt(s, k, "{"):
+			end := s.MatchForward(k)
+			if end < 0 {
+				return false
+			}
+			k = sigNext(s, end)
+			continue
+		case bosIsBinaryOperator(s, k):
+			return false
+		}
+		k = sigNext(s, k)
+	}
+	return false
+}
+
 func (LongToShorthandOperator) Fix(s *tokens.Stream) bool {
 	changed := false
 	for i := 0; i < s.Len(); i++ {
@@ -593,21 +620,8 @@ func (LongToShorthandOperator) Fix(s *tokens.Stream) bool {
 			continue
 		}
 
-		// Then a single operand and a terminating ';'.
-		operandIdx := sigNext(s, opIdx)
-		if operandIdx < 0 || !shortOperand(s.At(operandIdx)) {
-			continue
-		}
-		// an interpolated string or backtick literal is one operand, up to its Tail
-		if s.At(operandIdx).Part == token.Head {
-			chunks := literalChunks(s, operandIdx)
-			if chunks == nil {
-				continue
-			}
-			operandIdx = chunks[len(chunks)-1]
-		}
-		endIdx := sigNext(s, operandIdx)
-		if endIdx < 0 || s.At(endIdx).Value != ";" {
+		// Then nothing that binds weaker up to the end of the statement.
+		if !shortOperandEndsStatement(s, opIdx) {
 			continue
 		}
 

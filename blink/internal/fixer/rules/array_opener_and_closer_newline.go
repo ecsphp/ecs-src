@@ -1,15 +1,17 @@
 package rules
 
 import (
-	"github.com/ecsphp/ecs-src/blink/internal/token"
+	"cmp"
+	"slices"
+
 	"github.com/ecsphp/ecs-src/blink/internal/tokens"
 )
 
 // Symplify: https://github.com/ecsphp/ecs-src/blob/main/packages/coding-standard/src/Fixer/ArrayNotation/ArrayOpenerAndCloserNewlineFixer.php
 //
-// ArrayOpenerAndCloserNewline puts the "[" and "]" of an associative array (one
-// with a top-level "=>") on their own lines, leaving the items untouched. It
-// skips an array whose first element is itself an array opener.
+// ArrayOpenerAndCloserNewline puts the brackets of an array with keys on their
+// own lines. Like Symplify, the brackets are found once and fixed from the last
+// one, so the end of an array can be stale when its opener is fixed.
 type ArrayOpenerAndCloserNewline struct{}
 
 func (ArrayOpenerAndCloserNewline) Name() string {
@@ -21,42 +23,35 @@ func (ArrayOpenerAndCloserNewline) SourceURL() string {
 }
 
 func (ArrayOpenerAndCloserNewline) Fix(s *tokens.Stream) bool {
+	type border struct {
+		at       int
+		isOpener bool
+		block    arrayBlock
+	}
+	var borders []border
+	for _, b := range arrayBlocks(s) {
+		borders = append(borders, border{b.start, true, b}, border{b.end, false, b})
+	}
+	slices.SortFunc(borders, func(a, b border) int { return cmp.Compare(b.at, a.at) })
 	changed := false
-	// high-to-low so inserts inside inner arrays don't shift outer indices we
-	// have yet to reach
-	for open := s.Len() - 1; open >= 0; open-- {
-		if s.At(open).Kind != token.Punct || s.At(open).Value != "[" {
+	for _, b := range borders {
+		start, end := b.block.start, b.block.end
+		next := sigNext(s, start)
+		if next < 0 || arrayOpenerAt(s, next) >= 0 || isPunctAt(s, next, "]") || isPunctAt(s, next, ")") {
 			continue
 		}
-		if !isArrayLiteralOpen(s, open) {
+		if !isIndexedList(s, start, end) {
 			continue
 		}
-		if isDestructuringAssignOpen(s, open) {
-			continue // destructuring target, not an array literal
+		at, offset := end-1, 1
+		if b.isOpener {
+			at, offset = start+1, 0
 		}
-		closeIdx := s.MatchForward(open)
-		if closeIdx < 0 {
+		// the heredoc end of PHP has no line feed, the one before it is its text's
+		if at >= s.Len() || hasLineFeed(s, at) && (b.isOpener || !s.At(at).EndsHeredoc()) {
 			continue
 		}
-		first := sigNext(s, open)
-		if first < 0 || first == closeIdx {
-			continue // no items
-		}
-		// first element is itself an array opener: leave it
-		if s.At(first).Kind == token.Punct && s.At(first).Value == "[" && isArrayLiteralOpen(s, first) {
-			continue
-		}
-		if !arrayHasTopLevelArrow(s, open, closeIdx) {
-			continue // not associative
-		}
-		// closer before opener, so the opener insert does not shift the closer.
-		// only act when the border is not already on its own line.
-		closerOnOwnLine := closeIdx > 0 && s.At(closeIdx-1).Kind == token.Whitespace && hasNewline(s.At(closeIdx-1).Value)
-		if !closerOnOwnLine && editSlotBefore(s, closeIdx, "\n") {
-			changed = true
-		}
-		openerOnOwnLine := open+1 < s.Len() && s.At(open+1).Kind == token.Whitespace && hasNewline(s.At(open+1).Value)
-		if !openerOnOwnLine && editSlotAfter(s, open, "\n") {
+		if ensureWhitespace(s, at, offset, "\n") {
 			changed = true
 		}
 	}
