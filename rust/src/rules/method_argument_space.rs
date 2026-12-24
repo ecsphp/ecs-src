@@ -115,9 +115,7 @@ fn break_lists(s: &mut Stream) -> bool {
     let mut changed = false;
     let mut open = 0;
     while open < s.len() {
-        let is_list = s.is_punct(Some(open), b"(")
-            && (has_arguments(s, open)
-                || s.is_any_punct(s.prev_meaningful(open), &[b"!", b"&&", b"||"]));
+        let is_list = s.is_punct(Some(open), b"(") && is_fixed_paren(s, open);
         if is_list
             && let Some(close) = s.match_forward(open)
             && s.next_meaningful(open) != Some(close)
@@ -174,6 +172,19 @@ fn has_arguments(s: &Stream, open: usize) -> bool {
         Kind::Punct => s.is_any_punct(Some(p), &[b")", b"]", b"}"]),
         Kind::Keyword => s.is_any_keyword(Some(p), &[b"function", b"fn", b"class", b"use"]),
         _ => false,
+    }
+}
+
+/// PHP-CS-Fixer fixes every "(" that does not follow a keyword, like the one
+/// of "$a.(...)", but for the keywords of functions and classes.
+fn is_fixed_paren(s: &Stream, open: usize) -> bool {
+    let Some(p) = s.prev_meaningful(open) else {
+        return false;
+    };
+    match s.kind(p) {
+        Kind::Keyword => s.is_any_keyword(Some(p), &[b"function", b"fn", b"class", b"use"]),
+        Kind::Ident => !is_construct(s, p),
+        _ => !s.is_cast_paren(open),
     }
 }
 

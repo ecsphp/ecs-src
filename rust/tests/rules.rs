@@ -833,19 +833,22 @@ fn ordered_types_keeps_the_static_modifier() {
 }
 
 #[test]
-fn php_unit_method_casing_keeps_names_in_use() {
+fn php_unit_method_casing_renames_names_in_use() {
     assert_fixes(
         &PhpUnitMethodCasing,
         "<?php\nclass ATest extends TestCase { function test_a_b() {} }\n",
         "<?php\nclass ATest extends TestCase { function testAB() {} }\n",
     );
-    assert_keeps(
+    // like PHP-CS-Fixer, which does not look for the callers
+    assert_fixes(
         &PhpUnitMethodCasing,
         "<?php\nclass ATest extends TestCase { function test_a() {} #[Depends('test_a')] function testB() {} }\n",
+        "<?php\nclass ATest extends TestCase { function testA() {} #[Depends('test_a')] function testB() {} }\n",
     );
-    assert_keeps(
+    assert_fixes(
         &PhpUnitMethodCasing,
         "<?php\nclass ATest extends TestCase { function test_a() { $this->test_a(); } /** @depends test_a */ function testB() {} }\n",
+        "<?php\nclass ATest extends TestCase { function testA() { $this->test_a(); } /** @depends testA */ function testB() {} }\n",
     );
 }
 

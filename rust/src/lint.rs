@@ -50,6 +50,11 @@ pub fn lint_fixed(
     })
 }
 
+/// "php -l" fails on the code.
+pub fn is_broken(php: &Path, code: &[u8]) -> bool {
+    lint(php, code).is_some()
+}
+
 /// The parse error and its line when "php -l" fails; a PHP binary that cannot
 /// run counts as a pass, so it never blocks fixing.
 fn lint(php: &Path, code: &[u8]) -> Option<(String, usize)> {

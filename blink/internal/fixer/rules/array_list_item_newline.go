@@ -60,8 +60,9 @@ func (ArrayListItemNewline) Fix(s *tokens.Stream) bool {
 		// it as indexed for the opener. Decide before reflowing shifts indices.
 		outerOpenerBreaks = append(outerOpenerBreaks, enclosingListsForExpandedAssoc(s, open, closeIdx)...)
 		// a multiline array carries a trailing comma; add it before reflowing so
-		// the last item ends up on its own line with the comma
-		if last := sigPrev(s, closeIdx); last > open && s.At(last).Value != "," {
+		// the last item ends up on its own line with the comma - but not after a
+		// heredoc, like TrailingCommaInMultilineFixer
+		if last := sigPrev(s, closeIdx); last > open && s.At(last).Value != "," && !s.At(last).EndsHeredoc() {
 			s.InsertAt(last+1, token.Token{Kind: token.Punct, Value: ","})
 			closeIdx++
 			changed = true

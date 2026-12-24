@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"strings"
+
 	"github.com/ecsphp/ecs-src/blink/internal/token"
 	"github.com/ecsphp/ecs-src/blink/internal/tokens"
 )
@@ -41,7 +43,7 @@ func (StandaloneLineInMultilineArray) Fix(s *tokens.Stream) bool {
 		if standaloneArrayShouldSkip(s, open, closeIdx) {
 			return changed // upstream fix() returns on the first skipped array
 		}
-		if reflowParen(s, open, closeIdx, false) {
+		if breakArrayItems(s, open, closeIdx) {
 			changed = true
 		}
 	}
@@ -97,4 +99,77 @@ func arrayItemInfo(s *tokens.Stream, open, closeIdx int) (count int, firstIsArra
 		}
 	}
 	return count, firstIsArray
+}
+
+// breakArrayItems ports TokensNewliner::breakItems: the closer, the commas from
+// the last one, then the opener get their line break.
+func breakArrayItems(s *tokens.Stream, open, closeIdx int) bool {
+	base := lineIndentBefore(s, open)
+	item := "\n" + base + s.Indent()
+	changed := ensureSpaceAt(s, closeIdx-1, closeIdx, "\n"+base)
+	for i := closeIdx - 1; i > open; i-- {
+		i = itemsBlockStart(s, i)
+		if isPunctVal(s, i, ",") && !commaEndsItem(s, i) && editSlotAfter(s, i, item) {
+			changed = true
+		}
+	}
+	at := open + 1
+	if isPunctVal(s, open+1, "[") && !isSymplifyMethodCall(s, open) {
+		at = open + 2 // Symplify breaks the line inside the nested array
+	}
+	if ensureSpaceAt(s, open+1, at, item) {
+		changed = true
+	}
+	return changed
+}
+
+// ensureSpaceAt ports Tokens::ensureWhitespaceAtIndex: the whitespace at i
+// becomes v, or v goes in at the given place.
+func ensureSpaceAt(s *tokens.Stream, i, at int, v string) bool {
+	if s.At(i).Kind == token.Whitespace {
+		if s.At(i).Value == v {
+			return false
+		}
+		s.SetValue(i, v)
+		return true
+	}
+	s.InsertAt(at, token.Token{Kind: token.Whitespace, Value: v})
+	return true
+}
+
+// itemsBlockStart ports TokenSkipper::skipBlocksReversed: the start of the
+// attribute, parentheses or brackets that end at i.
+func itemsBlockStart(s *tokens.Stream, i int) int {
+	if start := s.AttributeStartOf(i); start >= 0 {
+		return start
+	}
+	if isPunctVal(s, i, ")") || isPunctVal(s, i, "]") {
+		if start := s.MatchBackward(i); start >= 0 {
+			return start
+		}
+	}
+	return i
+}
+
+// commaEndsItem reports a line break or a comment right after the comma.
+func commaEndsItem(s *tokens.Stream, comma int) bool {
+	if comma+1 < s.Len() && strings.Contains(s.At(comma+1).Value, "\n") {
+		return true
+	}
+	return comma+2 < s.Len() && isComment(s.At(comma+2))
+}
+
+// isSymplifyMethodCall ports CallAnalyzer::isMethodCall: a "->" comes before
+// the bracket, sooner than a single space.
+func isSymplifyMethodCall(s *tokens.Stream, open int) bool {
+	for j := open - 1; j >= 0; j-- {
+		t := s.At(j)
+		if t.Value == "->" {
+			return true
+		}
+		if t.Kind == token.Whitespace && t.Value == " " {
+			return false
+		}
+	}
+	return false
 }

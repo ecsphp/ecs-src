@@ -64,8 +64,17 @@ pub trait Fixer: Send + Sync {
 /// Runs fixers in the given order and returns the names of those that changed
 /// the stream.
 pub fn apply(fixers: &[Box<dyn Fixer>], s: &mut Stream) -> Vec<&'static str> {
+    apply_some(fixers, s, |_| true)
+}
+
+/// Like apply(), with only the fixers that keep accepts.
+pub fn apply_some(
+    fixers: &[Box<dyn Fixer>],
+    s: &mut Stream,
+    keep: fn(&dyn Fixer) -> bool,
+) -> Vec<&'static str> {
     let mut applied = Vec::new();
-    for f in fixers {
+    for f in fixers.iter().filter(|f| keep(f.as_ref())) {
         // a deprecated name configured beside its successor runs as a second
         // instance of the same rule, which is listed once
         if f.is_candidate(s) && f.fix(s) && !applied.contains(&f.name()) {

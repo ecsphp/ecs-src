@@ -41,6 +41,15 @@ func lintFixed(phpBinary, original string, res FileResult) (fixer.CodingStandard
 	}, false
 }
 
+// isBroken reports that "php -l" fails on code.
+func isBroken(phpBinary, code string) bool {
+	if phpBinary == "" {
+		return false
+	}
+	_, _, ok := lint(phpBinary, code)
+	return !ok
+}
+
 // lint runs "php -l" on code and returns the parse error and its line when it
 // fails. A PHP binary that cannot run counts as a pass, so it never blocks fixing.
 func lint(phpBinary, code string) (string, int, bool) {

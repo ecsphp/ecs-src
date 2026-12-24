@@ -52,9 +52,10 @@ impl Fixer for ArrayListItemNewline {
 }
 
 fn expand(s: &mut Stream, open: usize, mut close: usize) -> bool {
+    // like TrailingCommaInMultilineFixer, no comma after a heredoc
     let last = s
         .prev_meaningful(close)
-        .filter(|&last| !s.is_punct(Some(last), b","));
+        .filter(|&last| !s.is_punct(Some(last), b",") && !s.at(last).ends_heredoc());
     if let Some(last) = last {
         s.insert_at(last + 1, Token::new(Kind::Punct, b","));
         close += 1;

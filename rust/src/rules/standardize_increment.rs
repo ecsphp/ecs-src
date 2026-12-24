@@ -45,7 +45,10 @@ fn increment_by_one(s: &Stream, i: usize) -> Option<(usize, usize, usize)> {
         return None;
     }
     let end = s.prev_meaningful(i)?;
-    let start = target_start(s, end).filter(|&start| target_end(s, start) == Some(end))?;
+    let (start, variable) = target_start(s, i)?;
+    if target_end(s, variable) != Some(end) {
+        return None;
+    }
     let one = s
         .next_meaningful(i)
         .filter(|&n| s.at(n).is(Kind::Number, b"1"))?;
@@ -55,30 +58,41 @@ fn increment_by_one(s: &Stream, i: usize) -> Option<(usize, usize, usize)> {
     (ends && !s.has_comment(start, one)).then_some((start, end, one))
 }
 
-/// The variable that the target ending at end starts with, like "$a" of
-/// "$a->b[$c]".
-fn target_start(s: &Stream, end: usize) -> Option<usize> {
-    let mut start = end;
-    let mut k = end + 1;
-    while k > 0 {
-        k -= 1;
-        let t = s.at(k);
-        if t.is_trivia() {
-            continue;
+/// AbstractIncrementOperatorFixer::findStart: where the target before the
+/// operator at i starts, and the variable that starts its chain, like "$a" of
+/// "$a->b[$c]" or of "Foo::$a->b".
+fn target_start(s: &Stream, i: usize) -> Option<(usize, usize)> {
+    let mut index = i;
+    loop {
+        index = s.prev_meaningful(index)?;
+        if s.is_any_punct(Some(index), &[b")", b"]", b"}"]) {
+            index = s.match_backward(index)?;
         }
-        if t.kind == Kind::OpenTag || s.is_keyword(Some(k), b"return") {
+        if s.kind(index) == Kind::Variable {
             break;
         }
-        if t.kind == Kind::Punct {
-            match t.value.as_slice() {
-                b"]" => k = s.match_backward(k)?,
-                b";" | b"{" | b"}" | b"(" | b")" | b"[" | b"," | b":" => break,
-                _ => {}
-            }
-        }
-        start = k;
     }
-    (s.kind(start) == Kind::Variable).then_some(start)
+    let prev = s.prev_meaningful(index)?;
+    if s.at(prev).is(Kind::Variable, b"$") || s.is_any_punct(Some(prev), &[b"->", b"?->"]) {
+        return target_start(s, prev);
+    }
+    if !s.is_punct(Some(prev), b"::") {
+        return Some((index, index));
+    }
+    let class = s.prev_meaningful(prev)?;
+    if s.kind(class) != Kind::Ident && !s.is_keyword(Some(class), b"static") {
+        return target_start(s, prev);
+    }
+    // "static::$a", "Foo\Bar::$a"
+    let mut start = prev;
+    while start > 0
+        && (s.kind(start - 1) == Kind::Ident
+            || s.is_keyword(Some(start - 1), b"static")
+            || s.is_punct(Some(start - 1), b"\\"))
+    {
+        start -= 1;
+    }
+    Some((start, index))
 }
 
 /// The last token of the "->" and "[...]" chain that starts at start.

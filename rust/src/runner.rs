@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
-use crate::fixer::{Fixer, apply};
+use crate::fixer::{Fixer, apply, apply_some};
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::CodingError;
 use crate::stream::Stream;
@@ -124,7 +124,24 @@ fn fix_file(
 ) -> io::Result<FileResult> {
     let src = fs::read(path)?;
     let mut errors = find_errors(fixers, &src, path);
-    let (after, mut applied_rules) = fix_source_of(fixers, &src, path, options.indent);
+    let (mut after, mut applied_rules) = fix_source_of(fixers, &src, path, options.indent);
+    if !applied_rules.is_empty()
+        && options.write
+        && let Some(php) = options.php
+        && lint::is_broken(php, &src)
+        && lint::is_broken(php, &after)
+    {
+        // PHP-CS-Fixer cannot tokenize a file that does not parse, so ECS
+        // applies only the sniffs to it
+        let mut s = Stream::from_source(&src);
+        s.path = Some(path.to_path_buf());
+        s.set_indent(options.indent);
+        applied_rules = apply_some(fixers, &mut s, |f| f.name().ends_with("Sniff"));
+        after = s.render();
+        if after == src {
+            applied_rules.clear();
+        }
+    }
     let mut diff = Vec::new();
     if !applied_rules.is_empty() {
         if options.diffs {

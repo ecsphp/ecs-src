@@ -72,8 +72,14 @@ impl Fixer for ClassAttributesSeparation {
             {
                 continue;
             }
+            // PHP-CS-Fixer takes the first "{" after "class" for the body, which
+            // is in the arguments of "new class(...)" when they have one
+            let owner = s.brace_owner(i).unwrap_or(i);
+            let is_misread = (owner..i).any(|j| s.is_punct(Some(j), b"{"));
             let starts = member_starts(s, i);
-            if let Some(&last) = starts.last() {
+            if let Some(&last) = starts.last()
+                && !is_misread
+            {
                 changed |= self.fix_gap_after_last(s, last);
             }
             // from the end, so that the other starts stay valid
@@ -82,6 +88,8 @@ impl Fixer for ClassAttributesSeparation {
                 changed |= is_fixed;
                 if k > 0 {
                     changed |= self.fix_gap_between(s, starts[k - 1], start);
+                } else if is_misread {
+                    changed |= self.fix_gap_after_misread_open(s, i, start);
                 }
             }
         }
@@ -206,7 +214,7 @@ impl ClassAttributesSeparation {
         let Some(spacing) = self.spacing(kind) else {
             return false;
         };
-        let space = end + 1;
+        let space = with_trailing_comment(s, previous, end) + 1;
         if space >= start || s.kind(space) != Kind::Whitespace || !s.at(space).has_newline() {
             return false;
         }
@@ -224,6 +232,25 @@ impl ClassAttributesSeparation {
             _ => 2,
         };
         set_line_breaks(s, space, line_breaks)
+    }
+
+    /// The first member of a body that PHP-CS-Fixer does not see open gets
+    /// the gap it puts between two members.
+    fn fix_gap_after_misread_open(&self, s: &mut Stream, open: usize, start: usize) -> bool {
+        let Some(spacing) = member_kind(s, start).and_then(|kind| self.spacing(kind)) else {
+            return false;
+        };
+        let line_breaks = match spacing {
+            _ if has_doc_or_attribute_above(s, start) => 2,
+            "one" => 2,
+            "only_if_meta" => 1,
+            _ => return false,
+        };
+        let space = open + 1;
+        space < start
+            && s.kind(space) == Kind::Whitespace
+            && s.at(space).has_newline()
+            && set_line_breaks(s, space, line_breaks)
     }
 
     /// Only comments and attributes are in from..member, without a blank line.
@@ -248,7 +275,7 @@ impl ClassAttributesSeparation {
 
     /// One line break between the last member and the "}".
     fn fix_gap_after_last(&self, s: &mut Stream, start: usize) -> bool {
-        let (Some(mut end), Some(kind)) = (member_end(s, start), member_kind(s, start)) else {
+        let (Some(end), Some(kind)) = (member_end(s, start), member_kind(s, start)) else {
             return false;
         };
         if self.spacing(kind).is_none() {
@@ -263,17 +290,7 @@ impl ClassAttributesSeparation {
         if kind == Member::Method && promotes_property(s, start, end) && !targets_promoted {
             return false;
         }
-        if !s.tokens()[start + 1..end].iter().any(Token::has_newline) {
-            while end + 1 < s.len()
-                && (s.is_inline_space(end + 1)
-                    || (s.kind(end + 1) == Kind::Comment && !s.at(end + 1).has_newline()))
-            {
-                end += 1;
-            }
-            if s.kind(end) == Kind::Whitespace {
-                end -= 1;
-            }
-        }
+        let end = with_trailing_comment(s, start, end);
         let space = end + 1;
         space + 1 < s.len()
             && s.kind(space) == Kind::Whitespace
@@ -281,6 +298,23 @@ impl ClassAttributesSeparation {
             && s.is_punct(Some(space + 1), b"}")
             && set_line_breaks(s, space, 1)
     }
+}
+
+/// A member on one line ends with the comment after it on that line.
+fn with_trailing_comment(s: &Stream, start: usize, mut end: usize) -> usize {
+    if s.tokens()[start + 1..end].iter().any(Token::has_newline) {
+        return end;
+    }
+    while end + 1 < s.len()
+        && (s.is_inline_space(end + 1)
+            || (s.kind(end + 1) == Kind::Comment && !s.at(end + 1).has_newline()))
+    {
+        end += 1;
+    }
+    if s.kind(end) == Kind::Whitespace {
+        end -= 1;
+    }
+    end
 }
 
 fn promotes_property(s: &Stream, start: usize, end: usize) -> bool {
