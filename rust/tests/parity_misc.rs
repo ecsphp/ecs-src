@@ -418,3 +418,24 @@ fn class_attributes_separation_one_token_element() {
         "<?php\n\nclass A\n{\n    private $a;;\n\n    public $b;\n}\n"
     );
 }
+
+#[test]
+fn array_list_item_newline_parentheses_in_string() {
+    // PHP gives the "(" and ")" of the string their own tokens, so they pair
+    let code = r#"<?php
+
+$a = [
+    'accessor' => static function (string $accessor) use ($propertyMetadata, $className, $name): string {
+        $accessor = "$functionName($arguments)";
+    },
+];
+"#;
+    assert_eq!(
+        fix(
+            r#"Symplify\CodingStandard\Fixer\ArrayNotation\ArrayListItemNewlineFixer"#,
+            r#"{}"#,
+            code,
+        ),
+        code
+    );
+}

@@ -70,6 +70,12 @@ func TestParityWithPhpEcs(t *testing.T) {
 			"<?php\n\n$a = ['b' => <<<X\n    c\n    X];\n",
 			"<?php\n\n$a = [\n'b' => <<<X\n    c\n    X\n];\n",
 		},
+		{
+			"the parentheses of a string pair",
+			ArrayListItemNewline{},
+			"<?php\n\n$a = [\n    'accessor' => static function (string $accessor) use ($propertyMetadata, $className, $name): string {\n        $accessor = \"$functionName($arguments)\";\n    },\n];\n",
+			"<?php\n\n$a = [\n    'accessor' => static function (string $accessor) use ($propertyMetadata, $className, $name): string {\n        $accessor = \"$functionName($arguments)\";\n    },\n];\n",
+		},
 	}
 	for _, c := range cases {
 		if got, _ := apply(t, c.rule, c.src); got != c.want {

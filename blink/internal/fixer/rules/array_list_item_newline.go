@@ -35,7 +35,7 @@ func breakAfterArrayCommas(s *tokens.Stream, start, end int) bool {
 	changed := false
 	depth := 0
 	for i := min(end, s.Len()) - 1; i > start; i-- {
-		switch s.At(i).Value {
+		switch phpContent(s.At(i)) {
 		case ")", "]", "}":
 			depth++
 			continue
@@ -65,4 +65,21 @@ func breakAfterArrayCommas(s *tokens.Stream, start, end int) bool {
 		}
 	}
 	return changed
+}
+
+// phpContent is the content PHP gives t: the quotes of a string are tokens of
+// their own.
+func phpContent(t token.Token) string {
+	v := t.Value
+	if t.Kind != token.String || v == "" {
+		return v
+	}
+	quote := func(c byte) bool { return c == '"' || c == '`' }
+	switch {
+	case t.Part == token.Head && quote(v[0]):
+		return v[1:]
+	case t.Part == token.Tail && quote(v[len(v)-1]):
+		return v[:len(v)-1]
+	}
+	return v
 }
