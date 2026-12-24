@@ -167,6 +167,8 @@ var commentedOutCodeContexts = phpcsSet("->", "?->", "function", "class", "inter
 // commentedOutCodeClassify sorts g's tokens the way the sniff counts them.
 func commentedOutCodeClassify(g *slvFile) []commentedOutCodeKind {
 	out := make([]commentedOutCodeKind, 0, len(g.toks))
+	codes := make([]string, len(g.toks))
+	at := make([]int, len(g.toks))
 	lastCode := ""
 	lastIdx := -1
 	nextNonEmpty := func(i int) int { return g.nextEffective(i+1, len(g.toks)) }
@@ -228,7 +230,10 @@ func commentedOutCodeClassify(g *slvFile) []commentedOutCodeKind {
 					}
 				}
 			}
-			if code == "string" {
+			if commentedOutCodeLabels[lower] && commentedOutCodeIsLabel(g, codes, i) {
+				code = "goto_label"
+			}
+			if code == "string" || code == "goto_label" {
 				kind = commentedOutCodeText
 			}
 		case token.Keyword:
@@ -274,6 +279,7 @@ func commentedOutCodeClassify(g *slvFile) []commentedOutCodeKind {
 				kind = commentedOutCodeText
 			}
 		}
+		codes[i], at[i] = code, len(out)
 		if t.kind == token.String && strings.HasPrefix(t.orig, "`") {
 			out = append(out, commentedOutCodeBackticks(t.orig, g.eol)...)
 		} else {
@@ -283,7 +289,50 @@ func commentedOutCodeClassify(g *slvFile) []commentedOutCodeKind {
 			lastCode, lastIdx = code, i
 		}
 	}
+	// true, false and null before one of the contexts are a T_STRING as well
+	for i, code := range codes {
+		if code != "true" && code != "false" && code != "null" {
+			continue
+		}
+		if n := nextNonEmpty(i); n >= 0 && commentedOutCodeContexts[codes[n]] {
+			out[at[i]] = commentedOutCodeText
+		}
+	}
 	return out
+}
+
+// commentedOutCodeLabels are the names PHP lexes as a T_STRING or T_EXIT, which
+// a ":" behind them turns into a T_GOTO_LABEL.
+var commentedOutCodeLabels = phpcsSet("true", "false", "null", "self", "parent", "exit", "die")
+
+// commentedOutCodeIsLabel tells whether the name at i is a goto label: a ":"
+// follows, and reading back, no "::", "case", "enum" or ternary "?" comes
+// before a ";", "{" or the open tag.
+func commentedOutCodeIsLabel(g *slvFile, codes []string, i int) bool {
+	if !g.is(g.nextEffective(i+1, len(g.toks)), ":") || g.is(i-1, "::") {
+		return false
+	}
+	// a named argument
+	if p := g.prevEffective(i - 1); g.is(p, "(") || g.is(p, ",") {
+		return false
+	}
+	sc := &phpcsScope{f: g}
+	for x := i - 1; x > 0; x-- {
+		switch codes[x] {
+		case "::", "case", "enum":
+			return false
+		case "?":
+			if sc.isInlineThen(x) {
+				return false
+			}
+		case ";", "{":
+			return true
+		}
+		if g.toks[x].kind == token.OpenTag {
+			return true
+		}
+	}
+	return true
 }
 
 // commentedOutCodeMagic are the magic constants PHP gives a token of their own.

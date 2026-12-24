@@ -440,6 +440,10 @@ var phpcsMagicConstants = phpcsSet("__dir__", "__file__", "__line__", "__class__
 
 func (sc *phpcsScope) isInlineThen(i int) bool {
 	f := sc.f
+	// the "?" that starts a return type is nullable whatever follows: "): ?static"
+	if colon := f.prevEffective(i - 1); f.is(colon, ":") && f.is(f.prevEffective(colon-1), ")") {
+		return false
+	}
 	named := false
 	for j := i + 1; j < len(f.toks); j++ {
 		if f.isEmpty(j) {
@@ -450,10 +454,47 @@ func (sc *phpcsScope) isInlineThen(i int) bool {
 			named = true
 			continue
 		}
-		if !named {
-			return !f.isKeyword(j, "callable")
+		if !named && !f.isKeyword(j, "callable") {
+			return true
 		}
-		return f.is(j, "::") || f.is(j, "(") || f.is(j, ":")
+		if named && (f.is(j, "::") || f.is(j, "(") || f.is(j, ":")) {
+			return true
+		}
+		return sc.isInlineThenAfter(i)
+	}
+	return false
+}
+
+// phpcsTypeOwners are the keywords before a "?" that make it a nullable type.
+var phpcsTypeOwners = phpcsSet("function", "fn", "abstract", "final", "static", "public", "protected",
+	"private", "var", "readonly")
+
+// isInlineThenAfter decides on a "?" before what may be a type, as the
+// tokenizer does: by what it finds first when reading back from it.
+func (sc *phpcsScope) isInlineThenAfter(i int) bool {
+	f := sc.f
+	first := true
+	after := -1
+	for j := i - 1; j >= 0; j-- {
+		if f.isEmpty(j) {
+			continue
+		}
+		t := f.toks[j]
+		if f.isKeyword(j, "static") && (f.is(after, "::") || f.is(after, "(")) {
+			after = j
+			continue
+		}
+		if first && (f.is(j, ":") || f.is(j, ",") || t.kind == token.AttributeEnd || f.isKeyword(j, "const")) {
+			return false
+		}
+		first = false
+		switch {
+		case t.kind == token.Keyword && phpcsTypeOwners[strings.ToLower(t.orig)]:
+			return false
+		case t.kind == token.OpenTag, f.is(j, "=>"), f.is(j, "="), f.is(j, "{"), f.is(j, ";"):
+			return true
+		}
+		after = j
 	}
 	return false
 }

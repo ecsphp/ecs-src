@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/ecsphp/ecs-src/blink/internal/runner"
 )
@@ -45,7 +46,8 @@ func ReportJSON(w io.Writer, results []runner.FileResult, isFixer bool) int {
 		files.get(path).Errors = append(files.get(path).Errors, jsonError{
 			Line:        e.err.Line,
 			FilePath:    path,
-			Message:     e.err.Message,
+			// ECS encodes with JSON_INVALID_UTF8_IGNORE, which drops the bytes
+			Message:     strings.ToValidUTF8(e.err.Message, ""),
 			SourceClass: e.err.Checker,
 		})
 	}

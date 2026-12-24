@@ -441,11 +441,13 @@ pub fn report_json(w: &mut dyn Write, results: &[FileResult], is_fixer: bool) ->
                     .errors
                     .iter()
                     .map(|e| {
+                        // ECS encodes with JSON_INVALID_UTF8_IGNORE, which drops the bytes
+                        let message = e.message.replace(char::REPLACEMENT_CHARACTER, "");
                         format!(
                             "                {{\n                    \"line\": {},\n                    \"file_path\": {},\n                    \"message\": {},\n                    \"source_class\": {}\n                }}",
                             e.line,
                             json_string(file.path.as_bytes()),
-                            json_string(e.message.as_bytes()),
+                            json_string(message.as_bytes()),
                             json_string(e.checker.as_bytes())
                         )
                     })

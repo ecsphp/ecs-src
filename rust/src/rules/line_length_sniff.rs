@@ -9,6 +9,11 @@ impl ReportOnly for LineLengthSniff {
     const NAME: &'static str = r"PHP_CodeSniffer\Standards\Generic\Sniffs\Files\LineLengthSniff";
 
     fn check(&self, f: &PhpcsFile, report: &mut Report) {
+        // the sniff runs from the first T_OPEN_TAG, which "<?=" is not
+        let is_open_tag = |i: usize| f.kind(i) == Kind::OpenTag && f.orig(i) != b"<?=";
+        if !(0..f.len()).any(is_open_tag) {
+            return;
+        }
         for i in 1..=f.len() {
             if i == f.len() || f.column(i) == 1 {
                 check_line(f, report, i - 1);

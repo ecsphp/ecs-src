@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -41,6 +42,12 @@ func (GenericLineLength) Fix(*tokens.Stream) bool { return false }
 
 func (l GenericLineLength) Errors(s *tokens.Stream) []fixer.CodingStandardError {
 	f := newSlvFile(lexer.Lex(s.Render()))
+	// the sniff runs from the first T_OPEN_TAG, which "<?=" is not
+	if !slices.ContainsFunc(f.toks, func(t slvTok) bool {
+		return t.kind == token.OpenTag && !strings.HasPrefix(t.orig, "<?=")
+	}) {
+		return nil
+	}
 	var errs []fixer.CodingStandardError
 	for i := 1; i < len(f.toks); i++ {
 		if f.toks[i].column == 1 {

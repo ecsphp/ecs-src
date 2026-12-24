@@ -1042,6 +1042,7 @@ func (f *slvFile) arrowEnd(fn int) int {
 		return j
 	}
 	lastEnd := -1
+	nested := -1
 	inTernary := false
 	for j := arrow + 1; j < len(f.toks); j++ {
 		t := f.toks[j]
@@ -1065,6 +1066,17 @@ func (f *slvFile) arrowEnd(fn int) int {
 				return lastNonEmpty(j)
 			}
 			return j
+		}
+		if j == nested && !inTernary {
+			return j
+		}
+		// a nested arrow function is skipped whole, return type included
+		if f.isKeyword(j, "fn") {
+			if end := f.arrowEnd(j); end >= 0 {
+				nested = end
+				j = end - 1
+				continue
+			}
 		}
 		if sc := f.scopeCloser(j); sc >= 0 && !f.isKeyword(j, "fn") {
 			j = sc - 1

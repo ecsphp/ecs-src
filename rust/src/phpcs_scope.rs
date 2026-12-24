@@ -877,6 +877,11 @@ pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
     if !f.is(i, b"?") {
         return false;
     }
+    // the "?" that starts a return type is nullable whatever follows: "): ?static"
+    let colon = f.prev_effective(i).filter(|&colon| f.is(colon, b":"));
+    if colon.is_some_and(|colon| f.is(f.prev_effective(colon), b")")) {
+        return false;
+    }
     // PHP has tokens of their own for these
     let is_magic = |v: &[u8]| {
         matches!(
@@ -906,10 +911,53 @@ pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
             is_named = true;
             continue;
         }
-        if !is_named {
-            return !f.is_keyword(j, b"callable");
+        if !is_named && !f.is_keyword(j, b"callable") {
+            return true;
         }
-        return f.is(j, b"::") || f.is(j, b"(") || f.is(j, b":");
+        if is_named && f.is_any(j, &[b"::", b"(", b":"]) {
+            return true;
+        }
+        return is_inline_then_after(f, i);
+    }
+    false
+}
+
+/// Decides on a "?" before what may be a type, as the tokenizer does: by what
+/// it finds first when reading back from it.
+fn is_inline_then_after(f: &PhpcsFile, i: usize) -> bool {
+    const TYPE_OWNERS: &[&[u8]] = &[
+        b"function",
+        b"fn",
+        b"abstract",
+        b"final",
+        b"static",
+        b"public",
+        b"protected",
+        b"private",
+        b"var",
+        b"readonly",
+    ];
+    let mut is_first = true;
+    let mut after = None;
+    for j in (0..i).rev().filter(|&j| !f.is_empty(j)) {
+        if f.is_keyword(j, b"static") && f.is_any(after, &[b"::", b"("]) {
+            after = Some(j);
+            continue;
+        }
+        let is_type_start = f.is_any(j, &[b":", b","])
+            || f.kind(j) == Kind::AttributeEnd
+            || f.is_keyword(j, b"const");
+        if is_first && is_type_start {
+            return false;
+        }
+        is_first = false;
+        if f.is_any_keyword(j, TYPE_OWNERS) {
+            return false;
+        }
+        if f.kind(j) == Kind::OpenTag || f.is_any(j, &[b"=>", b"=", b"{", b";"]) {
+            return true;
+        }
+        after = Some(j);
     }
     false
 }
