@@ -1,4 +1,6 @@
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::option_values::config_bool;
 use crate::phpcs_file::{DocPart, PhpcsFile};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::slevomat_phpdoc::{Annotation, Docs, TokType, Token, class_pointer, doc_open_before};
@@ -12,7 +14,12 @@ use super::slevomat_type_hints_shared::{
 
 /// Adds the native type of a class constant's literal value and drops the
 /// useless "@var" of class constants.
-pub struct ClassConstantTypeHint;
+#[derive(Clone, Default)]
+pub struct ClassConstantTypeHint {
+    disable_native: bool,
+    /// fixableNativeTypeHint: "yes" when empty, "private" or "no".
+    fixable: String,
+}
 
 impl Fixer for ClassConstantTypeHint {
     fn name(&self) -> &'static str {
@@ -32,6 +39,16 @@ impl Fixer for ClassConstantTypeHint {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = self.clone();
+        rule.disable_native = config_bool(options, "enableNativeTypeHint") == Some(false);
+        let fixable = options.get("fixableNativeTypeHint").and_then(Value::as_str);
+        if let Some(fixable) = fixable.filter(|fixable| !fixable.is_empty()) {
+            rule.fixable = fixable.to_string();
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             let d = Docs::new(f);
@@ -39,7 +56,9 @@ impl Fixer for ClassConstantTypeHint {
                 if !f.is_keyword(c, b"const") || class_pointer(f, c).is_none() {
                     continue;
                 }
-                native_type_hint(f, c);
+                if !self.disable_native {
+                    native_type_hint(f, c, &self.fixable);
+                }
                 useless_annotation(f, &d, c);
             }
         })
@@ -51,7 +70,7 @@ fn constant_name(f: &PhpcsFile, c: usize) -> Option<usize> {
     f.prev_effective(eq)
 }
 
-fn native_type_hint(f: &PhpcsFixer, c: usize) {
+fn native_type_hint(f: &PhpcsFixer, c: usize, fixable: &str) {
     let Some(name) = constant_name(f, c) else {
         return;
     };
@@ -66,7 +85,18 @@ fn native_type_hint(f: &PhpcsFixer, c: usize) {
     let Some(type_hint) = value.and_then(|v| literal_type(f, v)) else {
         return;
     };
+    if fixable == "no" || (fixable == "private" && !is_private(f, c)) {
+        return;
+    }
     f.changeset(|| f.add(c, format!(" {type_hint}").as_bytes()));
+}
+
+fn is_private(f: &PhpcsFile, c: usize) -> bool {
+    let stop = |j: usize| f.is(j, b"{") || f.is(j, b"}") || f.is(j, b";");
+    let found = (0..c)
+        .rev()
+        .find(|&j| f.is_keyword(j, b"private") || stop(j));
+    found.is_some_and(|j| f.is_keyword(j, b"private"))
 }
 
 /// ClassConstantTypeHintSniff::$tokenToTypeHintMapping.

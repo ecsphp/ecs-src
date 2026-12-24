@@ -111,7 +111,7 @@ fn psr12_operator_spacing() {
 
 #[test]
 fn squiz_operator_spacing() {
-    let f = &SquizOperatorSpacingSniff;
+    let f = &SquizOperatorSpacingSniff::default();
     assert_fixes(
         f,
         "<?php $a = $b+$c  *  2;\n$a = $b\n    === $c;",
@@ -138,7 +138,7 @@ fn else_if_declaration() {
 
 #[test]
 fn object_operator_spacing() {
-    let f = &ObjectOperatorSpacingSniff;
+    let f = &ObjectOperatorSpacingSniff::default();
     assert_fixes(f, "<?php $a -> b :: c();", "<?php $a->b::c();");
     assert_fixes(f, "<?php $a\n    ->b()\n    ->c();", "<?php $a->b()->c();");
 }
@@ -234,17 +234,17 @@ fn new_without_parentheses() {
 #[test]
 fn disallow_trailing_commas() {
     assert_fixes(
-        &DisallowTrailingCommaInCall,
+        &DisallowTrailingCommaInCall::default(),
         "<?php foo($a, ); bar(\n    $a,\n);",
         "<?php foo($a); bar(\n    $a\n);",
     );
     assert_fixes(
-        &DisallowTrailingCommaInClosureUse,
+        &DisallowTrailingCommaInClosureUse::default(),
         "<?php $a = function () use ($b, ) {};",
         "<?php $a = function () use ($b) {};",
     );
     assert_fixes(
-        &DisallowTrailingCommaInDeclaration,
+        &DisallowTrailingCommaInDeclaration::default(),
         "<?php function a(\n    $a,\n) {}",
         "<?php function a(\n    $a\n) {}",
     );
@@ -294,7 +294,7 @@ fn empty_lines_around_class_braces() {
 
 #[test]
 fn use_spacing() {
-    let f = &UseSpacing;
+    let f = &UseSpacing::default();
     assert_fixes(
         f,
         "<?php\nnamespace A;\nuse B;\n\nuse C;\nclass D {}\n",
@@ -306,7 +306,7 @@ fn use_spacing() {
 
 #[test]
 fn duplicate_spaces() {
-    let f = &DuplicateSpaces;
+    let f = &DuplicateSpaces::default();
     assert_fixes(
         f,
         "<?php\n    $a  =   1;\n/**\n *   @param  int  $a\n */\n",

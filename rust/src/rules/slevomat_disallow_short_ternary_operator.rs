@@ -1,9 +1,12 @@
 use crate::calls::space;
 use crate::conditions::is_assignment;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::sniff_properties;
 use crate::stream::Stream;
 use crate::ternary::ternaries;
 use crate::token::Kind;
+use crate::with_options::with_options;
 
 /// "$a ?: $b" -> "$a ? $a : $b", when the condition is just a variable.
 pub struct DisallowShortTernaryOperator;
@@ -21,6 +24,14 @@ impl Fixer for DisallowShortTernaryOperator {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    /// "fixable": false leaves the short ternaries, as blink reports none.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let fixable = sniff_properties::bool(options, "fixable", true);
+        with_options(DisallowShortTernaryOperator, fixable, |&fixable, s| {
+            fixable && DisallowShortTernaryOperator.fix(s)
+        })
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

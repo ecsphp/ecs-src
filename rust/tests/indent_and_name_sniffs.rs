@@ -588,7 +588,7 @@ final class F { function b() {} var $a; public private(set) int $z; static funct
 #[test]
 fn fully_qualified_exceptions() {
     assert_fixes(
-        || FullyQualifiedExceptions,
+        FullyQualifiedExceptions::default,
         r"<?php
 namespace A;
 use Foo\BarException;
@@ -615,7 +615,7 @@ function x(): \Exception { return \A\Exception::A; }
 ",
     );
     assert_fixes(
-        || FullyQualifiedExceptions,
+        FullyQualifiedExceptions::default,
         r"<?php
 try { a(); } catch (Exception | Error | Foo\BarException $e) { throw new ErrorException(); }
 function exception() {} exception(); echo FooException, 'X\Exception'; $a = new InvalidArgumentException();
@@ -631,7 +631,7 @@ function exception() {} exception(); echo \FooException, 'X\Exception'; $a = new
 #[test]
 fn fully_qualified_exceptions_in_attributes() {
     assert_keeps(
-        FullyQualifiedExceptions,
+        FullyQualifiedExceptions::default(),
         r"<?php
 #[Foo('X\BarException')]
 function a() {}
@@ -642,7 +642,7 @@ function a() {}
 #[test]
 fn reference_used_names_only() {
     assert_fixes(
-        || ReferenceUsedNamesOnly,
+        ReferenceUsedNamesOnly::default,
         r"<?php
 namespace A\B;
 
@@ -685,7 +685,7 @@ class C extends Parent_ implements Bar, Countable {
 ",
     );
     assert_fixes(
-        || ReferenceUsedNamesOnly,
+        ReferenceUsedNamesOnly::default,
         r"<?php
 declare(strict_types=1);
 
@@ -700,7 +700,7 @@ $a = new Foo(); $b = new Bar(); strlen('a'); $c = new Baz(); $d = Baz::class;
 ",
     );
     assert_fixes(
-        || ReferenceUsedNamesOnly,
+        ReferenceUsedNamesOnly::default,
         r"<?php
 
 /**
@@ -726,7 +726,7 @@ class A extends \B\A {} function zed(C $x) {} \Q\zed();
 #[test]
 fn reference_used_names_only_in_attributes() {
     assert_fixes(
-        || ReferenceUsedNamesOnly,
+        ReferenceUsedNamesOnly::default,
         r"<?php
 #[Foo('\X\Bar')] #[\Baz]
 function a() {}
@@ -741,7 +741,7 @@ function a() {}
 #[test]
 fn unused_uses() {
     assert_fixes(
-        || UnusedUses,
+        UnusedUses::default,
         r"<?php
 namespace A;
 
@@ -777,7 +777,7 @@ class C extends bar { function a() { fA(); ca; echo CB; new Part\X; strict(); } 
 ",
     );
     assert_fixes(
-        || UnusedUses,
+        UnusedUses::default,
         r"<?php
 namespace A { use X\Y; use X\Z; new Y; }
 namespace B { use X\Y; use X\Z; new Z; }
@@ -788,7 +788,7 @@ namespace B { use X\Z; new Z; }
 ",
     );
     assert_fixes(
-        || UnusedUses,
+        UnusedUses::default,
         r##"<?php
 use A\B;
 use C;
@@ -838,7 +838,7 @@ fn psr_autoloading() {
     ];
     for (path, src, want) in cases {
         let path = Path::new("/app").join(path);
-        let fixers: [Box<dyn Fixer>; 1] = [Box::new(PsrAutoloading)];
+        let fixers: [Box<dyn Fixer>; 1] = [Box::new(PsrAutoloading::default())];
         let (fixed, _) = fix_source_of(&fixers, src.as_bytes(), &path, "    ");
         assert_eq!(
             String::from_utf8(fixed).unwrap(),
@@ -847,12 +847,15 @@ fn psr_autoloading() {
             path.display()
         );
     }
-    assert_keeps(PsrAutoloading, "<?php class a {}");
+    assert_keeps(PsrAutoloading::default(), "<?php class a {}");
 }
 
 #[test]
 fn psr_autoloading_after_a_rule_that_lexes_again() {
-    let fixers: [Box<dyn Fixer>; 2] = [Box::new(DisallowTabIndentSniff), Box::new(PsrAutoloading)];
+    let fixers: [Box<dyn Fixer>; 2] = [
+        Box::new(DisallowTabIndentSniff),
+        Box::new(PsrAutoloading::default()),
+    ];
     let src = b"<?php\nclass a {\n\tfunction b() {}\n}\n";
     let (fixed, applied) = fix_source_of(&fixers, src, Path::new("/app/Foo.php"), "    ");
     assert_eq!(applied.len(), 2);

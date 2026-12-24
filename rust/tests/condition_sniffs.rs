@@ -132,7 +132,7 @@ fn require_multi_line_condition() {
 
 #[test]
 fn useless_parentheses() {
-    let f = &UselessParentheses;
+    let f = &UselessParentheses::default();
     for (src, want) in [
         ("$a = ($b);", "$a = $b;"),
         ("return($a);", "return$a;"),

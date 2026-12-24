@@ -1,9 +1,12 @@
 use crate::array_items::opens_array;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::function_body::{after_last_break, line_breaks};
+use crate::json::Value;
 use crate::phpcs::line_end;
+use crate::sniff_properties::int;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 
 /// Puts a blank line before and after a call of a parent method.
 pub struct ParentCallSpacing;
@@ -21,21 +24,61 @@ impl Fixer for ParentCallSpacing {
         0
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for i in (0..s.len()).rev() {
-            if s.kind(i) == Kind::Ident
-                && s.at(i).value.eq_ignore_ascii_case(b"parent")
-                && is_class(s, i)
-                && !is_inside(s, i)
-                && !is_operand(s, i)
-            {
-                changed |= space_after(s, i);
-                changed |= space_before(s, i);
-            }
-        }
-        changed
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let d = LinesCount::default();
+        let lines = LinesCount {
+            before: int(options, "linesCountBefore", d.before),
+            before_first: int(options, "linesCountBeforeFirst", d.before_first),
+            after: int(options, "linesCountAfter", d.after),
+            after_last: int(options, "linesCountAfterLast", d.after_last),
+        };
+        with_options(ParentCallSpacing, lines, fix_with)
     }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_with(&LinesCount::default(), s)
+    }
+}
+
+/// The blank lines around a call: the first one in a block and the last one
+/// have their own.
+struct LinesCount {
+    before: i64,
+    before_first: i64,
+    after: i64,
+    after_last: i64,
+}
+
+impl Default for LinesCount {
+    fn default() -> Self {
+        LinesCount {
+            before: 1,
+            before_first: 0,
+            after: 1,
+            after_last: 0,
+        }
+    }
+}
+
+/// The line breaks that leave so many blank lines.
+fn breaks(blank_lines: i64) -> usize {
+    (blank_lines + 1).max(0) as usize
+}
+
+fn fix_with(lines: &LinesCount, s: &mut Stream) -> bool {
+    let mut changed = false;
+    for i in (0..s.len()).rev() {
+        if s.kind(i) == Kind::Ident
+            && s.at(i).value.eq_ignore_ascii_case(b"parent")
+            && is_class(s, i)
+            && !is_inside(s, i)
+            && !is_operand(s, i)
+        {
+            changed |= space_after(s, i, lines);
+            changed |= space_before(s, i, lines);
+        }
+    }
+    changed
 }
 
 /// The name is the parent class, not a method or the like called "parent".
@@ -103,8 +146,15 @@ fn is_operand(s: &Stream, i: usize) -> bool {
         }
     }
     s.is_any_punct(prev, OPERATORS)
-        || s.is_any_keyword(prev, &[b"and", b"or", b"xor", b"return", b"yield", b"from"])
+        || s.is_any_keyword(prev, &[b"and", b"or", b"xor", b"return"])
+        || prev.is_some_and(|p| is_yield(s, p))
         || prev.is_some_and(|p| s.is_punct(prev, b":") && !ends_label(s, p))
+}
+
+/// A "yield" or a "yield from", which is one token.
+fn is_yield(s: &Stream, i: usize) -> bool {
+    let v = &s.at(i).value;
+    s.kind(i) == Kind::Keyword && v.len() >= 5 && v[..5].eq_ignore_ascii_case(b"yield")
 }
 
 /// The ":" at i is the one of "label:".
@@ -129,7 +179,7 @@ fn lines_between(s: &Stream, a: usize, b: usize) -> usize {
 }
 
 /// Comments right before the call stay with it.
-fn space_before(s: &mut Stream, i: usize) -> bool {
+fn space_before(s: &mut Stream, i: usize, count: &LinesCount) -> bool {
     let mut start = s
         .prev_meaningful(i)
         .filter(|&p| s.is_punct(Some(p), b"@"))
@@ -151,7 +201,11 @@ fn space_before(s: &mut Stream, i: usize) -> bool {
             (before, first) = (prev, prev);
         }
     }
-    let lines = if s.is_punct(Some(first), b"{") { 1 } else { 2 };
+    let lines = breaks(if s.is_punct(Some(first), b"{") {
+        count.before_first
+    } else {
+        count.before
+    });
     let eol = line_end(s);
     let mut value = eol.repeat(lines);
     if before + 1 == start {
@@ -187,7 +241,7 @@ fn comment_start(s: &Stream, i: usize) -> usize {
     start
 }
 
-fn space_after(s: &mut Stream, i: usize) -> bool {
+fn space_after(s: &mut Stream, i: usize, count: &LinesCount) -> bool {
     let Some(mut end) = statement_end(s, i) else {
         return false;
     };
@@ -206,7 +260,11 @@ fn space_after(s: &mut Stream, i: usize) -> bool {
             (end, after) = (after, next);
         }
     }
-    let lines = if is_end(Some(after)) { 1 } else { 2 };
+    let lines = breaks(if is_end(Some(after)) {
+        count.after_last
+    } else {
+        count.after
+    });
     set_lines(s, end, after, lines)
 }
 

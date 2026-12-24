@@ -1,9 +1,14 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
-/// Puts a space after a comma in a short array: "[1,2]" -> "[1, 2]".
-pub struct WhitespaceAfterCommaInArray;
+/// Puts a space after a comma in a short array: "[1,2]" -> "[1, 2]". With
+/// ensure_single_space more spaces or tabs become one space too.
+#[derive(Clone, Copy, Default)]
+pub struct WhitespaceAfterCommaInArray {
+    pub ensure_single_space: bool,
+}
 
 impl Fixer for WhitespaceAfterCommaInArray {
     fn name(&self) -> &'static str {
@@ -16,6 +21,14 @@ impl Fixer for WhitespaceAfterCommaInArray {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("ensure_single_space").and_then(Value::as_bool) {
+            f.ensure_single_space = v;
+        }
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -51,6 +64,22 @@ impl Fixer for WhitespaceAfterCommaInArray {
                 b")" | b"]" | b"}" => {
                     stack.pop();
                 }
+                b"," if self.ensure_single_space
+                    && stack.last().is_some_and(|top| top.is_array)
+                    && i + 1 < s.len()
+                    && s.kind(i + 1) == Kind::Whitespace =>
+                {
+                    let is_comment = |j: usize| {
+                        j < s.len() && matches!(s.kind(j), Kind::Comment | Kind::DocComment)
+                    };
+                    if s.at(i + 1).value != b" "
+                        && is_horizontal(s, i + 1)
+                        && (!is_comment(i + 2) || is_horizontal(s, i + 3))
+                    {
+                        s.set_value(i + 1, b" ");
+                        changed = true;
+                    }
+                }
                 b"," if stack.last().is_some_and(|top| top.is_array)
                     && i + 1 < s.len()
                     && s.kind(i + 1) != Kind::Whitespace
@@ -65,6 +94,14 @@ impl Fixer for WhitespaceAfterCommaInArray {
         }
         changed
     }
+}
+
+/// Spaces and tabs only.
+fn is_horizontal(s: &Stream, i: usize) -> bool {
+    i < s.len()
+        && s.kind(i) == Kind::Whitespace
+        && !s.at(i).value.is_empty()
+        && s.at(i).value.iter().all(|b| matches!(b, b' ' | b'\t'))
 }
 
 /// An unclosed bracket.

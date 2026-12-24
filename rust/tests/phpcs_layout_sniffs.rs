@@ -37,7 +37,7 @@ fn operator_bracket() {
 
 #[test]
 fn fully_qualified_global_functions() {
-    let f = &FullyQualifiedGlobalFunctions;
+    let f = &FullyQualifiedGlobalFunctions::default();
     assert_fixes(
         f,
         "<?php\nnamespace A;\nstrlen($a);\narray_map(trim(...), $b);\n",
@@ -121,7 +121,7 @@ fn function_declaration() {
         "<?php function a(int $b=1, $c) {}",
     );
     assert_fixes(
-        &FunctionSpacingSniff,
+        &FunctionSpacingSniff::default(),
         "<?php\nclass A\n{\n    function a() {}\n    function b() {}\n}\n",
         "<?php\nclass A\n{\n\n\n    function a() {}\n\n\n    function b() {}\n\n\n}\n",
     );
@@ -152,7 +152,7 @@ fn class_declaration() {
 #[test]
 fn member_var_spacing() {
     assert_fixes(
-        &MemberVarSpacingSniff,
+        &MemberVarSpacingSniff::default(),
         "<?php\nclass A\n{\n    public $a;\n    /** @var int */\n\n    public $b;\n}\n",
         "<?php\nclass A\n{\n\n    public $a;\n\n    /** @var int */\n    public $b;\n}\n",
     );
@@ -194,13 +194,13 @@ fn switch_declaration() {
 #[test]
 fn array_indent() {
     assert_fixes(
-        &ArrayIndentSniff,
+        &ArrayIndentSniff::default(),
         "<?php\n$a = [\n  'b' => 1,\n      'c' => [\n    2,\n  ],];\n",
         "<?php\n$a = [\n    'b' => 1,\n    'c' => [\n        2,\n    ],\n];\n",
     );
     // blink leaves the first "]"
     assert_fixes(
-        &ArrayIndentSniff,
+        &ArrayIndentSniff::default(),
         "<?php\n$a = [['b' =>\n  1]];\n",
         "<?php\n$a = [['b' =>\n  1\n]\n];\n",
     );

@@ -1,4 +1,5 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::text::is_space;
 use crate::token::{Kind, Token};
@@ -6,7 +7,11 @@ use crate::token::{Kind, Token};
 use super::phpdoc_to_comment::{documents_code, is_file_header};
 
 /// Turns comments with a tag before documented code into doc comments.
-pub struct CommentToPhpdoc;
+#[derive(Clone, Default)]
+pub struct CommentToPhpdoc {
+    /// Tags in lower case that make no doc comment of their comment.
+    pub ignored_tags: Vec<Vec<u8>>,
+}
 
 impl Fixer for CommentToPhpdoc {
     fn name(&self) -> &'static str {
@@ -23,6 +28,16 @@ impl Fixer for CommentToPhpdoc {
 
     fn is_risky(&self) -> bool {
         true
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(tags) = options.get("ignored_tags") {
+            let tags = tags.as_array().unwrap_or_default().iter();
+            let tags = tags.filter_map(Value::as_str);
+            f.ignored_tags = tags.map(|tag| tag.to_lowercase().into_bytes()).collect();
+        }
+        Some(Box::new(f))
     }
 
     fn is_candidate(&self, s: &Stream) -> bool {
@@ -43,7 +58,11 @@ impl Fixer for CommentToPhpdoc {
             }
             let comments = block(s, i);
             let last = comments.last().copied().unwrap_or(i);
-            let has_tag = comments.iter().any(|&c| !tags(&s.at(c).value).is_empty());
+            let has_tag = comments.iter().any(|&c| {
+                let tags = tags(&s.at(c).value);
+                let first = tags.first().map(|tag| tag.to_ascii_lowercase());
+                first.is_some_and(|tag| !self.ignored_tags.contains(&tag))
+            });
             if let Some(doc) = doc_comment(s, &comments).filter(|_| has_tag) {
                 s.replace_range(i, last, vec![Token::new(Kind::DocComment, doc)]);
                 changed = true;

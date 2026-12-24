@@ -1,8 +1,11 @@
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::sniff_properties;
 use crate::statements::condition;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 
 /// Sorts the types of a catch: "catch (B | A $e)" -> "catch (A | B $e)".
 pub struct CatchExceptionsOrder;
@@ -20,7 +23,18 @@ impl Fixer for CatchExceptionsOrder {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let case_sensitive = sniff_properties::bool(options, "caseSensitive", false);
+        with_options(CatchExceptionsOrder, case_sensitive, |&v, s| fix_with(v, s))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        fix_with(false, s)
+    }
+}
+
+fn fix_with(case_sensitive: bool, s: &mut Stream) -> bool {
+    {
         let mut changed = false;
         for i in (0..s.len()).rev() {
             if !s.is_keyword(Some(i), b"catch") {
@@ -40,10 +54,10 @@ impl Fixer for CatchExceptionsOrder {
                     parts.concat()
                 })
                 .collect();
-            if names.is_sorted_by_key(|name| sort_key(name)) {
+            if names.is_sorted_by_key(|name| sort_key(name, case_sensitive)) {
                 continue;
             }
-            names.sort_by_key(|name| sort_key(name));
+            names.sort_by_key(|name| sort_key(name, case_sensitive));
             for (&(start, end), name) in types.iter().zip(names).rev() {
                 s.replace_range(start, end, vec![Token::new(Kind::Ident, name)]);
             }
@@ -69,10 +83,13 @@ fn caught_types(s: &Stream, open: usize, close: usize) -> Vec<(usize, usize)> {
     types
 }
 
-fn sort_key(name: &[u8]) -> Vec<Vec<u8>> {
+fn sort_key(name: &[u8], case_sensitive: bool) -> Vec<Vec<u8>> {
     name.strip_prefix(b"\\")
         .unwrap_or(name)
         .split(|&c| c == b'\\')
-        .map(<[u8]>::to_ascii_lowercase)
+        .map(|part| match case_sensitive {
+            true => part.to_vec(),
+            false => part.to_ascii_lowercase(),
+        })
         .collect()
 }

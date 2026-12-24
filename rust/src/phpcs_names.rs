@@ -1058,7 +1058,7 @@ impl Imports<'_> {
     }
 }
 
-fn namespace_name(f: &PhpcsFile, at: usize) -> Vec<u8> {
+pub fn namespace_name(f: &PhpcsFile, at: usize) -> Vec<u8> {
     let name = f.next_effective(at + 1).filter(|&name| is_name(f, name));
     name.map_or(Vec::new(), |name| f.content(name).to_vec())
 }

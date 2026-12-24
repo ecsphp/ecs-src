@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_fixer::fix_file;
 use crate::phpcs_names::function_paren;
 use crate::slevomat_phpdoc::doc_open_before;
@@ -12,7 +13,10 @@ use super::slevomat_type_hints_shared::{
 
 /// Adds the native parameter types that the "@param" annotations allow and
 /// removes the "@param" annotations that say no more.
-pub struct ParameterTypeHint;
+#[derive(Default)]
+pub struct ParameterTypeHint {
+    options: Options,
+}
 
 impl Fixer for ParameterTypeHint {
     fn name(&self) -> &'static str {
@@ -32,11 +36,17 @@ impl Fixer for ParameterTypeHint {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(ParameterTypeHint {
+            options: Options::from_config(options),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             let c = Ctx::new(
                 f,
-                Options::default(),
+                self.options.clone(),
                 "SlevomatCodingStandard.TypeHints.ParameterTypeHint",
             );
             for function in 0..f.len() {

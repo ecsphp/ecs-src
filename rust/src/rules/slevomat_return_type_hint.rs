@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_fixer::fix_file;
 use crate::phpcs_names::function_paren;
 use crate::slevomat_phpdoc::{Annotation, NodeId, ParsedDoc, doc_open_before};
@@ -13,7 +14,10 @@ use super::slevomat_type_hints_shared::{
 /// Adds the native return types that the "@return" annotations allow, "void"
 /// to functions that return nothing, and removes the "@return" annotations
 /// that say no more.
-pub struct ReturnTypeHint;
+#[derive(Default)]
+pub struct ReturnTypeHint {
+    options: Options,
+}
 
 impl Fixer for ReturnTypeHint {
     fn name(&self) -> &'static str {
@@ -33,11 +37,17 @@ impl Fixer for ReturnTypeHint {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(ReturnTypeHint {
+            options: Options::from_config(options),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             let c = Ctx::new(
                 f,
-                Options::default(),
+                self.options.clone(),
                 "SlevomatCodingStandard.TypeHints.ReturnTypeHint",
             );
             for function in 0..f.len() {

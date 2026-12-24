@@ -1,6 +1,7 @@
 use std::cell::Cell;
 
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::lexer::lex;
 use crate::phpcs_file::{PhpcsFile, trim};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
@@ -8,7 +9,13 @@ use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Turns an inline "@var" doc comment into an assert() call.
-pub struct RequireExplicitAssertion;
+#[derive(Clone, Copy, Default)]
+pub struct RequireExplicitAssertion {
+    /// Also asserts "int<0, 5>", "positive-int" and the like.
+    pub integer_ranges: bool,
+    /// Also asserts "non-empty-string", "numeric-string" and the like.
+    pub advanced_string_types: bool,
+}
 
 impl Fixer for RequireExplicitAssertion {
     fn name(&self) -> &'static str {
@@ -28,10 +35,24 @@ impl Fixer for RequireExplicitAssertion {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        if let Some(v) = options.get("enableIntegerRanges").and_then(Value::as_bool) {
+            rule.integer_ranges = v;
+        }
+        if let Some(v) = options
+            .get("enableAdvancedStringTypes")
+            .and_then(Value::as_bool)
+        {
+            rule.advanced_string_types = v;
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let src = s.render();
         let crashed = Cell::new(false);
-        let changed = fix_file(s, |f| process(f, &crashed));
+        let changed = fix_file(s, |f| self.process(f, &crashed));
         if crashed.get() {
             if changed {
                 s.replace_range(0, s.len() - 1, lex(&src));
@@ -42,64 +63,66 @@ impl Fixer for RequireExplicitAssertion {
     }
 }
 
-fn process(f: &PhpcsFixer, crashed: &Cell<bool>) {
-    let mut scopes = None;
-    for open in 0..f.len() {
-        if crashed.get() {
-            return;
-        }
-        if !is_doc_open(f, open) {
-            continue;
-        }
-        let close = doc_close(f, open);
-        let Some(code) = first_on_next_line(f, close)
-            .filter(|&code| is_code(f, code))
-            .or_else(|| first_on_previous_line(f, open).filter(|&code| is_code(f, code)))
-        else {
-            continue;
-        };
-        for a in var_annotations(f, open, close).iter().rev() {
-            let Some(typ) = &a.typ else {
-                continue;
-            };
-            if a.variable.is_empty() || !is_valid(typ) {
+impl RequireExplicitAssertion {
+    fn process(&self, f: &PhpcsFixer, crashed: &Cell<bool>) {
+        let mut scopes = None;
+        for open in 0..f.len() {
+            if crashed.get() {
+                return;
+            }
+            if !is_doc_open(f, open) {
                 continue;
             }
-            let Some(assertion) = create_assert(&a.variable, typ) else {
+            let close = doc_close(f, open);
+            let Some(code) = first_on_next_line(f, close)
+                .filter(|&code| is_code(f, code))
+                .or_else(|| first_on_previous_line(f, open).filter(|&code| is_code(f, code)))
+            else {
                 continue;
             };
-            let scopes = scopes.get_or_insert_with(|| f.function_scopes());
-            let (add, indentation) = match target(f, code, &a.variable, open, scopes) {
-                Target::None => continue,
-                // upstream passes null to ScopeHelper::isInSameScope and the
-                // TypeError leaves the whole file unfixed
-                Target::Crash => {
-                    crashed.set(true);
-                    return;
+            for a in var_annotations(f, open, close).iter().rev() {
+                let Some(typ) = &a.typ else {
+                    continue;
+                };
+                if a.variable.is_empty() || !self.is_valid(typ) {
+                    continue;
                 }
-                Target::At(add, indentation) => (add, indentation),
-            };
-            f.changeset(|| {
-                f.remove(a.start..a.end + 1);
-                let useful = (open + 1..close).any(|i| {
-                    let v = f.text(i);
-                    let v = trim(&v);
-                    !v.is_empty() && v != b"*"
-                });
-                let is_eol = |i: usize| f.kind(i) == Kind::Whitespace && f.content(i) == f.eol;
-                let before = (0..open).rev().find(|&i| is_eol(i));
-                let after = (close + 1..f.len()).find(|&i| is_eol(i));
-                if !useful && let Some(after) = after {
-                    f.remove(before.map_or(0, |b| b + 1)..after + 1);
-                }
-                match after {
-                    Some(after) if add < close && after + 1 < f.len() => {
-                        let v = [&indentation, assertion.as_bytes(), f.eol].concat();
-                        f.add_before(after + 1, &v);
+                let Some(assertion) = self.create_assert(&a.variable, typ) else {
+                    continue;
+                };
+                let scopes = scopes.get_or_insert_with(|| f.function_scopes());
+                let (add, indentation) = match target(f, code, &a.variable, open, scopes) {
+                    Target::None => continue,
+                    // upstream passes null to ScopeHelper::isInSameScope and the
+                    // TypeError leaves the whole file unfixed
+                    Target::Crash => {
+                        crashed.set(true);
+                        return;
                     }
-                    _ => f.add(add, &[f.eol, &indentation, assertion.as_bytes()].concat()),
-                }
-            });
+                    Target::At(add, indentation) => (add, indentation),
+                };
+                f.changeset(|| {
+                    f.remove(a.start..a.end + 1);
+                    let useful = (open + 1..close).any(|i| {
+                        let v = f.text(i);
+                        let v = trim(&v);
+                        !v.is_empty() && v != b"*"
+                    });
+                    let is_eol = |i: usize| f.kind(i) == Kind::Whitespace && f.content(i) == f.eol;
+                    let before = (0..open).rev().find(|&i| is_eol(i));
+                    let after = (close + 1..f.len()).find(|&i| is_eol(i));
+                    if !useful && let Some(after) = after {
+                        f.remove(before.map_or(0, |b| b + 1)..after + 1);
+                    }
+                    match after {
+                        Some(after) if add < close && after + 1 < f.len() => {
+                            let v = [&indentation, assertion.as_bytes(), f.eol].concat();
+                            f.add_before(after + 1, &v);
+                        }
+                        _ => f.add(add, &[f.eol, &indentation, assertion.as_bytes()].concat()),
+                    }
+                });
+            }
         }
     }
 }
@@ -295,7 +318,9 @@ enum Type {
     This,
     Union(Vec<Type>),
     Intersection(Vec<Type>),
-    /// What the sniff never asserts, int<min, max> too.
+    /// int<min, max>
+    IntRange(String, String),
+    /// What the sniff never asserts.
     Other,
 }
 
@@ -376,6 +401,20 @@ fn match_variable(s: &[u8]) -> usize {
         }
         i += n;
     }
+}
+
+/// A PHP integer literal with an optional "-".
+fn is_integer(text: &str) -> bool {
+    let text = text.strip_prefix('-').unwrap_or(text).as_bytes();
+    let (digits, accepts): (&[u8], fn(&u8) -> bool) = match text {
+        [b'0', b'b' | b'B', rest @ ..] => (rest, |c| matches!(c, b'0' | b'1')),
+        [b'0', b'o' | b'O', rest @ ..] => (rest, |c| matches!(c, b'0'..=b'7')),
+        [b'0', b'x' | b'X', rest @ ..] => (rest, u8::is_ascii_hexdigit),
+        _ => (text, u8::is_ascii_digit),
+    };
+    digits
+        .split(|&c| c == b'_')
+        .all(|group| !group.is_empty() && group.iter().all(accepts))
 }
 
 /// The integers of a Go regexp all start with an optional "-" and a digit.
@@ -463,7 +502,7 @@ impl Parser<'_> {
             let name = String::from_utf8_lossy(&rest[..identifier]).into_owned();
             self.i += identifier;
             if self.at(b"<") {
-                return self.parse_generic();
+                return self.parse_generic(&name);
             }
             Type::Identifier(name)
         } else if rest.first() == Some(&b'(') {
@@ -488,8 +527,9 @@ impl Parser<'_> {
         Some(t)
     }
 
-    /// A generic, int<min, max> too, as none of them is asserted.
-    fn parse_generic(&mut self) -> Option<Type> {
+    /// int<min, max>; other generics are never asserted.
+    fn parse_generic(&mut self, name: &str) -> Option<Type> {
+        let start = self.i;
         let mut depth = 0;
         let mut end = None;
         for (j, &c) in self.s.iter().enumerate().skip(self.i) {
@@ -505,11 +545,21 @@ impl Parser<'_> {
                 _ => {}
             }
         }
-        self.i = end? + 1;
+        let end = end?;
+        self.i = end + 1;
         if self.at(b"[({:<") {
             return Some(self.skip_other());
         }
-        Some(Type::Other)
+        if name != "int" {
+            return Some(Type::Other);
+        }
+        let inside = String::from_utf8_lossy(&self.s[start + 1..end]).into_owned();
+        let bounds: Vec<&str> = inside.split(',').map(str::trim).collect();
+        let is_bound = |bound: &&str| matches!(*bound, "min" | "max") || is_integer(bound);
+        if bounds.len() != 2 || !bounds.iter().all(is_bound) {
+            return Some(Type::Other);
+        }
+        Some(Type::IntRange(bounds[0].to_string(), bounds[1].to_string()))
     }
 
     /// Consumes a type the sniff never asserts, up to the next space outside brackets.
@@ -529,52 +579,112 @@ impl Parser<'_> {
     }
 }
 
-fn is_valid(t: &Type) -> bool {
-    match t {
-        Type::Union(types) | Type::Intersection(types) => types.iter().all(is_valid_atomic),
-        _ => is_valid_atomic(t),
+impl RequireExplicitAssertion {
+    fn is_valid(&self, t: &Type) -> bool {
+        match t {
+            Type::Union(types) | Type::Intersection(types) => {
+                types.iter().all(|t| self.is_valid_atomic(t))
+            }
+            _ => self.is_valid_atomic(t),
+        }
     }
-}
 
-fn is_valid_atomic(t: &Type) -> bool {
-    matches!(t, Type::This | Type::Identifier(_))
-}
+    fn is_valid_atomic(&self, t: &Type) -> bool {
+        match t {
+            Type::This | Type::Identifier(_) => true,
+            Type::IntRange(..) => self.integer_ranges,
+            _ => false,
+        }
+    }
 
-fn create_assert(variable: &str, t: &Type) -> Option<String> {
-    let (types, operator) = match t {
-        Type::Union(types) => (types, "||"),
-        Type::Intersection(types) => (types, "&&"),
-        _ => {
-            let conditions = create_conditions(variable, t);
-            if conditions.is_empty() {
+    fn create_assert(&self, variable: &str, t: &Type) -> Option<String> {
+        let (types, operator) = match t {
+            Type::Union(types) => (types, "||"),
+            Type::Intersection(types) => (types, "&&"),
+            _ => {
+                let conditions = self.create_conditions(variable, t);
+                if conditions.is_empty() {
+                    return None;
+                }
+                return Some(format!(r"\assert({});", conditions.join(" || ")));
+            }
+        };
+        let mut conditions = Vec::new();
+        for t in types {
+            let inner = self.create_conditions(variable, t);
+            if inner.is_empty() {
                 return None;
             }
-            return Some(format!(r"\assert({});", conditions.join(" || ")));
+            conditions.extend(inner);
         }
-    };
-    let mut conditions = Vec::new();
-    for t in types {
-        let inner = create_conditions(variable, t);
-        if inner.is_empty() {
-            return None;
+        let mut formatted: Vec<String> = Vec::new();
+        for c in conditions {
+            let c = if operator == "||" && c.contains("&&") {
+                format!("({c})")
+            } else {
+                c
+            };
+            if !formatted.contains(&c) {
+                formatted.push(c);
+            }
         }
-        conditions.extend(inner);
+        Some(format!(
+            r"\assert({});",
+            formatted.join(&format!(" {operator} "))
+        ))
     }
-    let mut formatted: Vec<String> = Vec::new();
-    for c in conditions {
-        let c = if operator == "||" && c.contains("&&") {
-            format!("({c})")
-        } else {
-            c
+
+    fn create_conditions(&self, v: &str, t: &Type) -> Vec<String> {
+        let name = match t {
+            Type::This => return vec![format!("{v} instanceof $this")],
+            Type::Identifier(name) => name.as_str(),
+            Type::IntRange(min, max) => {
+                let mut conditions = vec![format!(r"\is_int({v})")];
+                if !matches!(min.as_str(), "min" | "max") {
+                    conditions.push(format!("{v} >= {min}"));
+                }
+                if !matches!(max.as_str(), "min" | "max") {
+                    conditions.push(format!("{v} <= {max}"));
+                }
+                return vec![conditions.join(" && ")];
+            }
+            _ => return Vec::new(),
         };
-        if !formatted.contains(&c) {
-            formatted.push(c);
+        if let Some(conditions) = simple_conditions(v, name) {
+            return conditions;
         }
+        if self.integer_ranges {
+            match name {
+                "positive-int" | "non-negative-int" => {
+                    return vec![format!(r"\is_int({v}) && {v} > 0")];
+                }
+                "negative-int" | "non-positive-int" => {
+                    return vec![format!(r"\is_int({v}) && {v} < 0")];
+                }
+                "literal-int" => return vec![format!(r"\is_int({v})")],
+                _ => {}
+            }
+        }
+        let lower = name.to_ascii_lowercase();
+        let is_class_string = matches!(name, "class-string" | "trait-string" | "enum-string");
+        if self.advanced_string_types && name.ends_with("-string") && !is_class_string {
+            let mut conditions = vec![format!(r"\is_string({v})")];
+            if name == "callable-string" {
+                conditions.push(format!(r"\is_callable({v})"));
+            } else if name == "numeric-string" {
+                conditions.push(format!(r"\is_numeric({v})"));
+            } else if lower.starts_with("non-empty-") {
+                conditions.push(format!("{v} !== ''"));
+            } else if lower.starts_with("non-falsy-") {
+                conditions.push(format!("(bool) {v} === true"));
+            }
+            return vec![conditions.join(" && ")];
+        }
+        if UNOFFICIAL_TYPES.contains(&name) || lower.ends_with("-string") {
+            return Vec::new();
+        }
+        vec![format!("{v} instanceof {name}")]
     }
-    Some(format!(
-        r"\assert({});",
-        formatted.join(&format!(" {operator} "))
-    ))
 }
 
 const SIMPLE_TYPES: &[&str] = &[
@@ -609,34 +719,21 @@ const UNOFFICIAL_TYPES: &[&str] = &[
     "callable-string",
 ];
 
-fn create_conditions(v: &str, t: &Type) -> Vec<String> {
-    let name = match t {
-        Type::This => return vec![format!("{v} instanceof $this")],
-        Type::Identifier(name) => name.as_str(),
-        _ => return Vec::new(),
-    };
-    match name {
-        "self" => return vec![format!("{v} instanceof self")],
-        "static" => return vec![format!("{v} instanceof static")],
-        "true" | "false" | "null" => return vec![format!("{v} === {name}")],
-        "mixed" | "void" | "never" | "never-return" | "never-returns" | "no-return" => {
-            return Vec::new();
-        }
-        "integer" => return vec![format!(r"\is_int({v})")],
-        "boolean" => return vec![format!(r"\is_bool({v})")],
-        _ if SIMPLE_TYPES.contains(&name) => return vec![format!(r"\is_{name}({v})")],
-        "resource" | "object" | "numeric" => return vec![format!(r"\is_{name}({v})")],
-        "scalar" => {
-            return ["int", "float", "bool", "string"]
-                .iter()
-                .map(|t| format!(r"\is_{t}({v})"))
-                .collect();
-        }
-        _ => {}
-    }
-    let lower = name.to_ascii_lowercase();
-    if UNOFFICIAL_TYPES.contains(&name) || lower.ends_with("-string") {
-        return Vec::new();
-    }
-    vec![format!("{v} instanceof {name}")]
+/// The conditions of a type that no option changes, None for other types.
+fn simple_conditions(v: &str, name: &str) -> Option<Vec<String>> {
+    Some(match name {
+        "self" => vec![format!("{v} instanceof self")],
+        "static" => vec![format!("{v} instanceof static")],
+        "true" | "false" | "null" => vec![format!("{v} === {name}")],
+        "mixed" | "void" | "never" | "never-return" | "never-returns" | "no-return" => Vec::new(),
+        "integer" => vec![format!(r"\is_int({v})")],
+        "boolean" => vec![format!(r"\is_bool({v})")],
+        _ if SIMPLE_TYPES.contains(&name) => vec![format!(r"\is_{name}({v})")],
+        "resource" | "object" | "numeric" => vec![format!(r"\is_{name}({v})")],
+        "scalar" => ["int", "float", "bool", "string"]
+            .iter()
+            .map(|t| format!(r"\is_{t}({v})"))
+            .collect(),
+        _ => return None,
+    })
 }
