@@ -1058,7 +1058,7 @@ fn align_multiline_comment_phpdocs_only() {
             r#"{"comment_type": "phpdocs_only"}"#,
             ALIGN_MULTILINE_COMMENT_PHPDOCS_ONLY_INPUT,
         ),
-        r#"<?php
+        "<?php
     /**
      * doc
      * b
@@ -1078,12 +1078,12 @@ $a = 1; /*
  * inline
    */
 	/*
-		* tab
-*
+		* tab\r
+*\r
 		*/
     /* single */
     /** single */
-"#
+"
     );
 }
 
@@ -1095,7 +1095,7 @@ fn align_multiline_comment_phpdocs_like() {
             r#"{"comment_type": "phpdocs_like"}"#,
             ALIGN_MULTILINE_COMMENT_PHPDOCS_ONLY_INPUT,
         ),
-        r#"<?php
+        "<?php
     /**
      * doc
      * b
@@ -1115,12 +1115,12 @@ $a = 1; /*
  * inline
    */
 	/*
-	 * tab
-	 *
+	 * tab\r
+	 *\r
 	 */
     /* single */
     /** single */
-"#
+"
     );
 }
 
@@ -1132,7 +1132,7 @@ fn align_multiline_comment_all_multiline() {
             r#"{"comment_type": "all_multiline"}"#,
             ALIGN_MULTILINE_COMMENT_PHPDOCS_ONLY_INPUT,
         ),
-        r#"<?php
+        "<?php
     /**
      * doc
      * b
@@ -1152,12 +1152,12 @@ $a = 1; /*
  * inline
    */
 	/*
-	 * tab
-	 *
+	 * tab\r
+	 *\r
 	 */
     /* single */
     /** single */
-"#
+"
     );
 }
 
@@ -1169,7 +1169,7 @@ fn align_multiline_comment_unknown() {
             r#"{"comment_type": "all"}"#,
             ALIGN_MULTILINE_COMMENT_PHPDOCS_ONLY_INPUT,
         ),
-        r#"<?php
+        "<?php
     /**
      * doc
      * b
@@ -1189,12 +1189,12 @@ $a = 1; /*
  * inline
    */
 	/*
-		* tab
-*
+		* tab\r
+*\r
 		*/
     /* single */
     /** single */
-"#
+"
     );
 }
 
@@ -1206,7 +1206,7 @@ fn align_multiline_comment_not_a_string() {
             r#"{"comment_type": 1}"#,
             ALIGN_MULTILINE_COMMENT_PHPDOCS_ONLY_INPUT,
         ),
-        r#"<?php
+        "<?php
     /**
      * doc
      * b
@@ -1226,12 +1226,12 @@ $a = 1; /*
  * inline
    */
 	/*
-		* tab
-*
+		* tab\r
+*\r
 		*/
     /* single */
     /** single */
-"#
+"
     );
 }
 
@@ -1294,17 +1294,17 @@ fn phpdoc_add_missing_param_annotation_typed_too() {
             r#"{"only_untyped": false}"#,
             PHPDOC_ADD_MISSING_PARAM_ANNOTATION_TYPED_TOO_INPUT,
         ),
-        r#"<?php
+        "<?php
 /**
  * Foo.
  * @param mixed $a
  * @param int $b
  * @param ?Foo $c
- * @param null|\Foo\Bar|null $d
+ * @param null|\\Foo\\Bar|null $d
  * @param array $e
  * @param string[] $f
  */
-function a($a, int $b, ?Foo $c = null, \Foo\Bar|null $d = NULL, array $e = [1, [2]], string ...$f) {}
+function a($a, int $b, ?Foo $c = null, \\Foo\\Bar|null $d = NULL, array $e = [1, [2]], string ...$f) {}
 
 /**
  * @param int $b
@@ -1360,13 +1360,13 @@ class A
  */
 $x = function (int $a) {};
 
-/**
- * crlf
- * @param int $a
- * @param mixed $b
- */
+/**\r
+ * crlf\r
+ * @param int $a\r
+ * @param mixed $b\r
+ */\r
 function r(int $a, $b) {}
-"#
+"
     );
 }
 
@@ -1378,12 +1378,12 @@ fn phpdoc_add_missing_param_annotation_only_untyped() {
             r#"{"only_untyped": true}"#,
             PHPDOC_ADD_MISSING_PARAM_ANNOTATION_TYPED_TOO_INPUT,
         ),
-        r#"<?php
+        "<?php
 /**
  * Foo.
  * @param mixed $a
  */
-function a($a, int $b, ?Foo $c = null, \Foo\Bar|null $d = NULL, array $e = [1, [2]], string ...$f) {}
+function a($a, int $b, ?Foo $c = null, \\Foo\\Bar|null $d = NULL, array $e = [1, [2]], string ...$f) {}
 
 /**
  * @param int $b
@@ -1429,12 +1429,12 @@ class A
  */
 $x = function (int $a) {};
 
-/**
- * crlf
- * @param mixed $b
- */
+/**\r
+ * crlf\r
+ * @param mixed $b\r
+ */\r
 function r(int $a, $b) {}
-"#
+"
     );
 }
 
@@ -1446,12 +1446,12 @@ fn phpdoc_add_missing_param_annotation_not_a_bool() {
             r#"{"only_untyped": "no"}"#,
             PHPDOC_ADD_MISSING_PARAM_ANNOTATION_TYPED_TOO_INPUT,
         ),
-        r#"<?php
+        "<?php
 /**
  * Foo.
  * @param mixed $a
  */
-function a($a, int $b, ?Foo $c = null, \Foo\Bar|null $d = NULL, array $e = [1, [2]], string ...$f) {}
+function a($a, int $b, ?Foo $c = null, \\Foo\\Bar|null $d = NULL, array $e = [1, [2]], string ...$f) {}
 
 /**
  * @param int $b
@@ -1497,12 +1497,12 @@ class A
  */
 $x = function (int $a) {};
 
-/**
- * crlf
- * @param mixed $b
- */
+/**\r
+ * crlf\r
+ * @param mixed $b\r
+ */\r
 function r(int $a, $b) {}
-"#
+"
     );
 }
 
@@ -1795,7 +1795,7 @@ fn phpdoc_line_span_all_single() {
             r#"{"class": "single", "trait_import": "single", "const": "single", "property": "single", "method": "single", "case": "single", "function": "single", "other": "single"}"#,
             PHPDOC_LINE_SPAN_ALL_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 /** class */
 #[Attr]
 final class A
@@ -1816,7 +1816,7 @@ final class A
     var $b;
 
     /** prop3 */
-    private static \Foo|Bar $c;
+    private static \\Foo|Bar $c;
 
     /** method */
     public function a()
@@ -1882,9 +1882,9 @@ interface I {
     /** @return int */
     public function m();
 }
-/** crlf */
+/** crlf */\r
 trait T {}
-"#
+"
     );
 }
 
@@ -1896,7 +1896,7 @@ fn phpdoc_line_span_all_multi() {
             r#"{"class": "multi", "trait_import": "multi", "const": "multi", "property": "multi", "method": "multi", "case": "multi", "function": "multi", "other": "multi"}"#,
             PHPDOC_LINE_SPAN_ALL_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 /**
  * class
  */
@@ -1931,7 +1931,7 @@ final class A
     /**
      * prop3
      */
-    private static \Foo|Bar $c;
+    private static \\Foo|Bar $c;
 
     /**
      * method
@@ -2037,11 +2037,11 @@ interface I {
      */
     public function m();
 }
-/**
- * crlf
- */
+/**\r
+ * crlf\r
+ */\r
 trait T {}
-"#
+"
     );
 }
 
@@ -2053,7 +2053,7 @@ fn phpdoc_line_span_property_single() {
             r#"{"property": "single"}"#,
             PHPDOC_LINE_SPAN_ALL_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 /**
  * class
  */
@@ -2080,7 +2080,7 @@ final class A
     var $b;
 
     /** prop3 */
-    private static \Foo|Bar $c;
+    private static \\Foo|Bar $c;
 
     /**
      * method
@@ -2174,11 +2174,11 @@ interface I {
      */
     public function m();
 }
-/**
- * crlf
- */
+/**\r
+ * crlf\r
+ */\r
 trait T {}
-"#
+"
     );
 }
 
@@ -2190,7 +2190,7 @@ fn phpdoc_line_span_method_single_const_null() {
             r#"{"method": "single", "const": null}"#,
             PHPDOC_LINE_SPAN_ALL_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 /**
  * class
  */
@@ -2219,7 +2219,7 @@ final class A
     /**
      * prop3
      */
-    private static \Foo|Bar $c;
+    private static \\Foo|Bar $c;
 
     /** method */
     public function a()
@@ -2313,11 +2313,11 @@ interface I {
     /** @return int */
     public function m();
 }
-/**
- * crlf
- */
+/**\r
+ * crlf\r
+ */\r
 trait T {}
-"#
+"
     );
 }
 
@@ -2329,7 +2329,7 @@ fn phpdoc_line_span_other_multi() {
             r#"{"other": "multi"}"#,
             PHPDOC_LINE_SPAN_ALL_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 /**
  * class
  */
@@ -2362,7 +2362,7 @@ final class A
     /**
      * prop3
      */
-    private static \Foo|Bar $c;
+    private static \\Foo|Bar $c;
 
     /**
      * method
@@ -2468,11 +2468,11 @@ interface I {
      */
     public function m();
 }
-/**
- * crlf
- */
+/**\r
+ * crlf\r
+ */\r
 trait T {}
-"#
+"
     );
 }
 
@@ -2484,7 +2484,7 @@ fn phpdoc_line_span_trait_import_and_case() {
             r#"{"trait_import": "multi", "case": "single", "class": "single"}"#,
             PHPDOC_LINE_SPAN_ALL_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 /** class */
 #[Attr]
 final class A
@@ -2517,7 +2517,7 @@ final class A
     /**
      * prop3
      */
-    private static \Foo|Bar $c;
+    private static \\Foo|Bar $c;
 
     /**
      * method
@@ -2609,9 +2609,9 @@ interface I {
      */
     public function m();
 }
-/** crlf */
+/** crlf */\r
 trait T {}
-"#
+"
     );
 }
 
@@ -2623,7 +2623,7 @@ fn phpdoc_line_span_invalid_values() {
             r#"{"class": "one", "method": 1, "property": true, "const": "Multi"}"#,
             PHPDOC_LINE_SPAN_ALL_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 /** class */
 #[Attr]
 final class A
@@ -2644,7 +2644,7 @@ final class A
     var $b;
 
     /** prop3 */
-    private static \Foo|Bar $c;
+    private static \\Foo|Bar $c;
 
     /** method */
     public function a()
@@ -2736,11 +2736,11 @@ interface I {
      */
     public function m();
 }
-/**
- * crlf
- */
+/**\r
+ * crlf\r
+ */\r
 trait T {}
-"#
+"
     );
 }
 
@@ -5323,380 +5323,6 @@ function a() {
     );
 }
 
-const MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT: &str = r#"<?php
-$this->a()
-    ->b()
-    ->c();
-$x = $y
-    ->foo(1, 2)
-    ->bar()   ;
-$z = Foo::make()
-    ->go(); // trailing
-function f() {
-    return $q
-        ->r()
-        ;
-}
-$k = foo()
-    ;
-$m = $n->o()->p();
-if ($a) {
-    $b->c(function () {
-        return 1;
-    })
-        ->d();
-}
-"#;
-
-#[test]
-fn multiline_whitespace_before_semicolons_chained() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
-            r#"{"strategy": "new_line_for_chained_calls"}"#,
-            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT,
-        ),
-        r#"<?php
-$this->a()
-    ->b()
-    ->c()
-;
-$x = $y
-    ->foo(1, 2)
-    ->bar()
-;
-$z = Foo::make()
-    ->go() // trailing
-;
-function f() {
-    return $q
-        ->r()
-    ;
-}
-$k = foo();
-$m = $n->o()->p();
-if ($a) {
-    $b->c(function () {
-        return 1;
-    })
-        ->d();
-}
-"#
-    );
-}
-
-#[test]
-fn multiline_whitespace_before_semicolons_chained_nested() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
-            r#"{"strategy": "new_line_for_chained_calls"}"#,
-            r#"<?php
-if ($a) {
-    $b->c(function () {
-        return 1;
-    })
-        ->d();
-}
-"#,
-        ),
-        r#"<?php
-if ($a) {
-    $b->c(function () {
-        return 1;
-    })
-        ->d()
-    ;
-}
-"#
-    );
-}
-
-const MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_MIXED_INPUT: &str = r#"<?php
-$a = foo() // c
-;
-$b = bar() // d
-;
-$c = 1
-;
-$d = $e?->f()
-  ?->g();
-$h = [1,
- 2];
-$i = A::b()
-	::c()
-	;
-"#;
-
-#[test]
-fn multiline_whitespace_before_semicolons_chained_mixed() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
-            r#"{"strategy": "new_line_for_chained_calls"}"#,
-            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_MIXED_INPUT,
-        ),
-        r#"<?php
-$a = foo(); // c
-$b = bar(); // d
-$c = 1;
-$d = $e?->f()
-  ?->g()
-;
-$h = [1,
- 2];
-$i = A::b()
-	::c()
-	;
-"#
-    );
-}
-
-#[test]
-fn multiline_whitespace_before_semicolons_no_multi_line() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
-            r#"{"strategy": "no_multi_line"}"#,
-            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT,
-        ),
-        r#"<?php
-$this->a()
-    ->b()
-    ->c();
-$x = $y
-    ->foo(1, 2)
-    ->bar()   ;
-$z = Foo::make()
-    ->go(); // trailing
-function f() {
-    return $q
-        ->r();
-}
-$k = foo();
-$m = $n->o()->p();
-if ($a) {
-    $b->c(function () {
-        return 1;
-    })
-        ->d();
-}
-"#
-    );
-}
-
-#[test]
-fn multiline_whitespace_before_semicolons_unknown_strategy() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
-            r#"{"strategy": "other"}"#,
-            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_MIXED_INPUT,
-        ),
-        r#"<?php
-$a = foo(); // c
-$b = bar(); // d
-$c = 1;
-$d = $e?->f()
-  ?->g();
-$h = [1,
- 2];
-$i = A::b()
-	::c()
-	;
-"#
-    );
-}
-
-#[test]
-fn multiline_whitespace_before_semicolons_strategy_not_a_string() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
-            r#"{"strategy": true}"#,
-            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT,
-        ),
-        r#"<?php
-$this->a()
-    ->b()
-    ->c();
-$x = $y
-    ->foo(1, 2)
-    ->bar()   ;
-$z = Foo::make()
-    ->go(); // trailing
-function f() {
-    return $q
-        ->r();
-}
-$k = foo();
-$m = $n->o()->p();
-if ($a) {
-    $b->c(function () {
-        return 1;
-    })
-        ->d();
-}
-"#
-    );
-}
-
-const SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT: &str = r#"<?php
-for ($i=0;$i<1; ) {}
-for ($i = 0; $i < 1; ) {}
-for (;;) {}
-for ( ; ; ) {}
-for ($i = 1;; ++$i) {}
-$a = 1;;
-$b = 1;   $c = 2;
-$d = 1;	$e = 2;
-$f = 1;  // c
-$g = 1;	/* c */
-if (1) { $h = 1;  }
-?>
-<?php echo 1;?>
-<?php echo 2;"#;
-
-#[test]
-fn space_after_semicolon_remove_in_empty_for() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
-            r#"{"remove_in_empty_for_expressions": true}"#,
-            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT,
-        ),
-        r#"<?php
-for ($i=0; $i<1; ) {}
-for ($i = 0; $i < 1;) {}
-for (;;) {}
-for ( ;;) {}
-for ($i = 1;; ++$i) {}
-$a = 1;;
-$b = 1; $c = 2;
-$d = 1; $e = 2;
-$f = 1;  // c
-$g = 1;	/* c */
-if (1) { $h = 1; }
-?>
-<?php echo 1; ?>
-<?php echo 2;"#
-    );
-}
-
-const SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_NESTED_INPUT: &str = r#"<?php
-for ($i = 0; ; ++$i) {}
-for (;
-;
-) {}
-for ($a = function () { $x = 1;$y = 2; };  ;  ) { for(;  ;) { $z;$w; } }
-for /* c */ ($i = 0;   ;) {}
-$a=1;$b=2;
-"#;
-
-#[test]
-fn space_after_semicolon_remove_in_empty_for_nested() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
-            r#"{"remove_in_empty_for_expressions": true}"#,
-            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_NESTED_INPUT,
-        ),
-        r#"<?php
-for ($i = 0;; ++$i) {}
-for (;
-;
-) {}
-for ($a = function () { $x = 1; $y = 2; };;  ) { for(;;) { $z; $w; } }
-for /* c */ ($i = 0;;) {}
-$a=1; $b=2;
-"#
-    );
-}
-
-#[test]
-fn space_after_semicolon_keep_in_empty_for() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
-            r#"{"remove_in_empty_for_expressions": false}"#,
-            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT,
-        ),
-        r#"<?php
-for ($i=0; $i<1; ) {}
-for ($i = 0; $i < 1; ) {}
-for (; ;) {}
-for ( ; ; ) {}
-for ($i = 1; ; ++$i) {}
-$a = 1; ;
-$b = 1; $c = 2;
-$d = 1; $e = 2;
-$f = 1;  // c
-$g = 1;	/* c */
-if (1) { $h = 1; }
-?>
-<?php echo 1; ?>
-<?php echo 2;"#
-    );
-}
-
-#[test]
-fn space_after_semicolon_keep_in_empty_for_nested() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
-            r#"{"remove_in_empty_for_expressions": false}"#,
-            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_NESTED_INPUT,
-        ),
-        r#"<?php
-for ($i = 0; ; ++$i) {}
-for (;
-;
-) {}
-for ($a = function () { $x = 1; $y = 2; }; ;  ) { for(; ;) { $z; $w; } }
-for /* c */ ($i = 0; ;) {}
-$a=1; $b=2;
-"#
-    );
-}
-
-#[test]
-fn space_after_semicolon_option_not_a_bool() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
-            r#"{"remove_in_empty_for_expressions": "yes"}"#,
-            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT,
-        ),
-        r#"<?php
-for ($i=0; $i<1; ) {}
-for ($i = 0; $i < 1; ) {}
-for (; ;) {}
-for ( ; ; ) {}
-for ($i = 1; ; ++$i) {}
-$a = 1; ;
-$b = 1; $c = 2;
-$d = 1; $e = 2;
-$f = 1;  // c
-$g = 1;	/* c */
-if (1) { $h = 1; }
-?>
-<?php echo 1; ?>
-<?php echo 2;"#
-    );
-}
-
-#[test]
-fn space_after_semicolon_for_at_end() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
-            r#"{"remove_in_empty_for_expressions": true}"#,
-            r#"<?php $a=1;$b=2; for"#,
-        ),
-        r#"<?php $a=1; $b=2; for"#
-    );
-}
-
 #[test]
 fn declare_strict_types_remove() {
     assert_eq!(
@@ -6189,346 +5815,6 @@ PHP;
     );
 }
 
-const SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT: &str = r#"<?php
-$a = "it's";
-$b = "plain";
-$c = "say \"hi\" to 'me' for \$5";
-$d = "new\nline 'x'";
-$e = b"bin'ary";
-$f = "a $b 'c'";
-$g = "back\\slash'";
-$h = "''";
-"#;
-
-#[test]
-fn single_quote_strings_containing_single_quote_chars() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer"#,
-            r#"{"strings_containing_single_quote_chars": true}"#,
-            SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT,
-        ),
-        r#"<?php
-$a = 'it\'s';
-$b = 'plain';
-$c = 'say "hi" to \'me\' for $5';
-$d = "new\nline 'x'";
-$e = b'bin\'ary';
-$f = "a $b 'c'";
-$g = 'back\\slash\'';
-$h = '\'\'';
-"#
-    );
-}
-
-#[test]
-fn single_quote_strings_containing_single_quote_chars_off() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer"#,
-            r#"{"strings_containing_single_quote_chars": false}"#,
-            SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT,
-        ),
-        r#"<?php
-$a = "it's";
-$b = 'plain';
-$c = "say \"hi\" to 'me' for \$5";
-$d = "new\nline 'x'";
-$e = b"bin'ary";
-$f = "a $b 'c'";
-$g = "back\\slash'";
-$h = "''";
-"#
-    );
-}
-
-#[test]
-fn single_quote_option_not_a_bool() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer"#,
-            r#"{"strings_containing_single_quote_chars": 1}"#,
-            SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT,
-        ),
-        r#"<?php
-$a = "it's";
-$b = 'plain';
-$c = "say \"hi\" to 'me' for \$5";
-$d = "new\nline 'x'";
-$e = b"bin'ary";
-$f = "a $b 'c'";
-$g = "back\\slash'";
-$h = "''";
-"#
-    );
-}
-
-const STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT: &str = r#"<?php
-$a = 'a\b \\c \' \\\d \\\\e';
-$b = "a\b \\c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
-$c = "x\y $a z\\w {$a}\k\\";
-$d = <<<EOD
-h\i \\j \n \" \\\k $a l\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \a \\b $a \c`;
-$g = b"q\r \\s \z";
-"#;
-
-#[test]
-fn string_implicit_backslashes_single_quoted_escape() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"single_quoted": "escape"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\\b \\c \' \\\\d \\\\e';
-$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
-$c = "x\\y $a z\\w {$a}\\k\\";
-$d = <<<EOD
-h\\i \\j \n \\" \\\\k $a l\\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \\a \\b $a \\c`;
-$g = b"q\r \\s \\z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_single_quoted_ignore() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"single_quoted": "ignore"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \\c \' \\\d \\\\e';
-$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
-$c = "x\\y $a z\\w {$a}\\k\\";
-$d = <<<EOD
-h\\i \\j \n \\" \\\\k $a l\\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \\a \\b $a \\c`;
-$g = b"q\r \\s \\z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_single_quoted_unescape() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"single_quoted": "unescape"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \c \' \\\d \\\e';
-$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
-$c = "x\\y $a z\\w {$a}\\k\\";
-$d = <<<EOD
-h\\i \\j \n \\" \\\\k $a l\\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \\a \\b $a \\c`;
-$g = b"q\r \\s \\z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_double_quoted_unescape() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"double_quoted": "unescape"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \c \' \\\d \\\e';
-$b = "a\b \c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
-$c = "x\y $a z\w {$a}\k\\";
-$d = <<<EOD
-h\\i \\j \n \\" \\\\k $a l\\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \\a \\b $a \\c`;
-$g = b"q\r \s \z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_double_quoted_ignore() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"double_quoted": "ignore"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \c \' \\\d \\\e';
-$b = "a\b \\c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
-$c = "x\y $a z\\w {$a}\k\\";
-$d = <<<EOD
-h\\i \\j \n \\" \\\\k $a l\\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \\a \\b $a \\c`;
-$g = b"q\r \\s \z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_double_quoted_escape() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"double_quoted": "escape"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \c \' \\\d \\\e';
-$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
-$c = "x\\y $a z\\w {$a}\\k\\";
-$d = <<<EOD
-h\\i \\j \n \\" \\\\k $a l\\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \\a \\b $a \\c`;
-$g = b"q\r \\s \\z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_heredoc_unescape() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"heredoc": "unescape"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \c \' \\\d \\\e';
-$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
-$c = "x\\y $a z\\w {$a}\\k\\";
-$d = <<<EOD
-h\i \j \n \" \\\k $a l\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \a \b $a \c`;
-$g = b"q\r \\s \\z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_heredoc_ignore() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"heredoc": "ignore"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \c \' \\\d \\\e';
-$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
-$c = "x\\y $a z\\w {$a}\\k\\";
-$d = <<<EOD
-h\i \\j \n \" \\\k $a l\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \a \\b $a \c`;
-$g = b"q\r \\s \\z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_all_reversed() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"single_quoted": "escape", "double_quoted": "unescape", "heredoc": "unescape"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\\b \\c \' \\\\d \\\\e';
-$b = "a\b \c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
-$c = "x\y $a z\w {$a}\k\\";
-$d = <<<EOD
-h\i \j \n \" \\\k $a l\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \a \b $a \c`;
-$g = b"q\r \s \z";
-"#
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_all_ignore() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"single_quoted": "ignore", "double_quoted": "ignore", "heredoc": "ignore"}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT
-    );
-}
-
-#[test]
-fn string_implicit_backslashes_unknown_and_empty_values() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
-            r#"{"single_quoted": "", "double_quoted": "other", "heredoc": 7}"#,
-            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
-        ),
-        r#"<?php
-$a = 'a\b \c \' \\\d \\\e';
-$b = "a\b \c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
-$c = "x\y $a z\w {$a}\k\\";
-$d = <<<EOD
-h\\i \\j \n \\" \\\\k $a l\\m \\\\n
-EOD;
-$e = <<<'EOD'
-n\o \\p
-EOD;
-$f = `ls \\a \\b $a \\c`;
-$g = b"q\r \s \z";
-"#
-    );
-}
-
 const HEREDOC_INDENTATION_SAME_AS_START_INPUT: &str = r#"<?php
 class A {
     function f() {
@@ -6715,6 +6001,224 @@ if ($a) {
 	x
 		y
 	EOD;
+}
+"#
+    );
+}
+
+const MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT: &str = r#"<?php
+$this->a()
+    ->b()
+    ->c();
+$x = $y
+    ->foo(1, 2)
+    ->bar()   ;
+$z = Foo::make()
+    ->go(); // trailing
+function f() {
+    return $q
+        ->r()
+        ;
+}
+$k = foo()
+    ;
+$m = $n->o()->p();
+if ($a) {
+    $b->c(function () {
+        return 1;
+    })
+        ->d();
+}
+"#;
+
+#[test]
+fn multiline_whitespace_before_semicolons_chained() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
+            r#"{"strategy": "new_line_for_chained_calls"}"#,
+            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT,
+        ),
+        r#"<?php
+$this->a()
+    ->b()
+    ->c()
+;
+$x = $y
+    ->foo(1, 2)
+    ->bar()
+;
+$z = Foo::make()
+    ->go() // trailing
+;
+function f() {
+    return $q
+        ->r()
+    ;
+}
+$k = foo();
+$m = $n->o()->p();
+if ($a) {
+    $b->c(function () {
+        return 1;
+    })
+        ->d();
+}
+"#
+    );
+}
+
+#[test]
+fn multiline_whitespace_before_semicolons_chained_nested() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
+            r#"{"strategy": "new_line_for_chained_calls"}"#,
+            r#"<?php
+if ($a) {
+    $b->c(function () {
+        return 1;
+    })
+        ->d();
+}
+"#,
+        ),
+        r#"<?php
+if ($a) {
+    $b->c(function () {
+        return 1;
+    })
+        ->d()
+    ;
+}
+"#
+    );
+}
+
+const MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_MIXED_INPUT: &str = r#"<?php
+$a = foo() // c
+;
+$b = bar() // d
+;
+$c = 1
+;
+$d = $e?->f()
+  ?->g();
+$h = [1,
+ 2];
+$i = A::b()
+	::c()
+	;
+"#;
+
+#[test]
+fn multiline_whitespace_before_semicolons_chained_mixed() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
+            r#"{"strategy": "new_line_for_chained_calls"}"#,
+            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_MIXED_INPUT,
+        ),
+        r#"<?php
+$a = foo(); // c
+$b = bar(); // d
+$c = 1;
+$d = $e?->f()
+  ?->g()
+;
+$h = [1,
+ 2];
+$i = A::b()
+	::c()
+	;
+"#
+    );
+}
+
+#[test]
+fn multiline_whitespace_before_semicolons_no_multi_line() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
+            r#"{"strategy": "no_multi_line"}"#,
+            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT,
+        ),
+        r#"<?php
+$this->a()
+    ->b()
+    ->c();
+$x = $y
+    ->foo(1, 2)
+    ->bar()   ;
+$z = Foo::make()
+    ->go(); // trailing
+function f() {
+    return $q
+        ->r();
+}
+$k = foo();
+$m = $n->o()->p();
+if ($a) {
+    $b->c(function () {
+        return 1;
+    })
+        ->d();
+}
+"#
+    );
+}
+
+#[test]
+fn multiline_whitespace_before_semicolons_unknown_strategy() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
+            r#"{"strategy": "other"}"#,
+            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_MIXED_INPUT,
+        ),
+        r#"<?php
+$a = foo(); // c
+$b = bar(); // d
+$c = 1;
+$d = $e?->f()
+  ?->g();
+$h = [1,
+ 2];
+$i = A::b()
+	::c()
+	;
+"#
+    );
+}
+
+#[test]
+fn multiline_whitespace_before_semicolons_strategy_not_a_string() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\MultilineWhitespaceBeforeSemicolonsFixer"#,
+            r#"{"strategy": true}"#,
+            MULTILINE_WHITESPACE_BEFORE_SEMICOLONS_CHAINED_INPUT,
+        ),
+        r#"<?php
+$this->a()
+    ->b()
+    ->c();
+$x = $y
+    ->foo(1, 2)
+    ->bar()   ;
+$z = Foo::make()
+    ->go(); // trailing
+function f() {
+    return $q
+        ->r();
+}
+$k = foo();
+$m = $n->o()->p();
+if ($a) {
+    $b->c(function () {
+        return 1;
+    })
+        ->d();
 }
 "#
     );
@@ -7956,6 +7460,1567 @@ $i[
     );
 }
 
+const SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT: &str = r#"<?php
+$a = "it's";
+$b = "plain";
+$c = "say \"hi\" to 'me' for \$5";
+$d = "new\nline 'x'";
+$e = b"bin'ary";
+$f = "a $b 'c'";
+$g = "back\\slash'";
+$h = "''";
+"#;
+
+#[test]
+fn single_quote_strings_containing_single_quote_chars() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer"#,
+            r#"{"strings_containing_single_quote_chars": true}"#,
+            SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT,
+        ),
+        r#"<?php
+$a = 'it\'s';
+$b = 'plain';
+$c = 'say "hi" to \'me\' for $5';
+$d = "new\nline 'x'";
+$e = b'bin\'ary';
+$f = "a $b 'c'";
+$g = 'back\\slash\'';
+$h = '\'\'';
+"#
+    );
+}
+
+#[test]
+fn single_quote_strings_containing_single_quote_chars_off() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer"#,
+            r#"{"strings_containing_single_quote_chars": false}"#,
+            SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT,
+        ),
+        r#"<?php
+$a = "it's";
+$b = 'plain';
+$c = "say \"hi\" to 'me' for \$5";
+$d = "new\nline 'x'";
+$e = b"bin'ary";
+$f = "a $b 'c'";
+$g = "back\\slash'";
+$h = "''";
+"#
+    );
+}
+
+#[test]
+fn single_quote_option_not_a_bool() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer"#,
+            r#"{"strings_containing_single_quote_chars": 1}"#,
+            SINGLE_QUOTE_STRINGS_CONTAINING_SINGLE_QUOTE_CHARS_INPUT,
+        ),
+        r#"<?php
+$a = "it's";
+$b = 'plain';
+$c = "say \"hi\" to 'me' for \$5";
+$d = "new\nline 'x'";
+$e = b"bin'ary";
+$f = "a $b 'c'";
+$g = "back\\slash'";
+$h = "''";
+"#
+    );
+}
+
+const SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT: &str = r#"<?php
+for ($i=0;$i<1; ) {}
+for ($i = 0; $i < 1; ) {}
+for (;;) {}
+for ( ; ; ) {}
+for ($i = 1;; ++$i) {}
+$a = 1;;
+$b = 1;   $c = 2;
+$d = 1;	$e = 2;
+$f = 1;  // c
+$g = 1;	/* c */
+if (1) { $h = 1;  }
+?>
+<?php echo 1;?>
+<?php echo 2;"#;
+
+#[test]
+fn space_after_semicolon_remove_in_empty_for() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
+            r#"{"remove_in_empty_for_expressions": true}"#,
+            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT,
+        ),
+        r#"<?php
+for ($i=0; $i<1; ) {}
+for ($i = 0; $i < 1;) {}
+for (;;) {}
+for ( ;;) {}
+for ($i = 1;; ++$i) {}
+$a = 1;;
+$b = 1; $c = 2;
+$d = 1; $e = 2;
+$f = 1;  // c
+$g = 1;	/* c */
+if (1) { $h = 1; }
+?>
+<?php echo 1; ?>
+<?php echo 2;"#
+    );
+}
+
+const SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_NESTED_INPUT: &str = r#"<?php
+for ($i = 0; ; ++$i) {}
+for (;
+;
+) {}
+for ($a = function () { $x = 1;$y = 2; };  ;  ) { for(;  ;) { $z;$w; } }
+for /* c */ ($i = 0;   ;) {}
+$a=1;$b=2;
+"#;
+
+#[test]
+fn space_after_semicolon_remove_in_empty_for_nested() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
+            r#"{"remove_in_empty_for_expressions": true}"#,
+            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_NESTED_INPUT,
+        ),
+        r#"<?php
+for ($i = 0;; ++$i) {}
+for (;
+;
+) {}
+for ($a = function () { $x = 1; $y = 2; };;  ) { for(;;) { $z; $w; } }
+for /* c */ ($i = 0;;) {}
+$a=1; $b=2;
+"#
+    );
+}
+
+#[test]
+fn space_after_semicolon_keep_in_empty_for() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
+            r#"{"remove_in_empty_for_expressions": false}"#,
+            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT,
+        ),
+        r#"<?php
+for ($i=0; $i<1; ) {}
+for ($i = 0; $i < 1; ) {}
+for (; ;) {}
+for ( ; ; ) {}
+for ($i = 1; ; ++$i) {}
+$a = 1; ;
+$b = 1; $c = 2;
+$d = 1; $e = 2;
+$f = 1;  // c
+$g = 1;	/* c */
+if (1) { $h = 1; }
+?>
+<?php echo 1; ?>
+<?php echo 2;"#
+    );
+}
+
+#[test]
+fn space_after_semicolon_keep_in_empty_for_nested() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
+            r#"{"remove_in_empty_for_expressions": false}"#,
+            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_NESTED_INPUT,
+        ),
+        r#"<?php
+for ($i = 0; ; ++$i) {}
+for (;
+;
+) {}
+for ($a = function () { $x = 1; $y = 2; }; ;  ) { for(; ;) { $z; $w; } }
+for /* c */ ($i = 0; ;) {}
+$a=1; $b=2;
+"#
+    );
+}
+
+#[test]
+fn space_after_semicolon_option_not_a_bool() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
+            r#"{"remove_in_empty_for_expressions": "yes"}"#,
+            SPACE_AFTER_SEMICOLON_REMOVE_IN_EMPTY_FOR_INPUT,
+        ),
+        r#"<?php
+for ($i=0; $i<1; ) {}
+for ($i = 0; $i < 1; ) {}
+for (; ;) {}
+for ( ; ; ) {}
+for ($i = 1; ; ++$i) {}
+$a = 1; ;
+$b = 1; $c = 2;
+$d = 1; $e = 2;
+$f = 1;  // c
+$g = 1;	/* c */
+if (1) { $h = 1; }
+?>
+<?php echo 1; ?>
+<?php echo 2;"#
+    );
+}
+
+#[test]
+fn space_after_semicolon_for_at_end() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\Semicolon\SpaceAfterSemicolonFixer"#,
+            r#"{"remove_in_empty_for_expressions": true}"#,
+            r#"<?php $a=1;$b=2; for"#,
+        ),
+        r#"<?php $a=1; $b=2; for"#
+    );
+}
+
+const STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT: &str = r#"<?php
+$a = 'a\b \\c \' \\\d \\\\e';
+$b = "a\b \\c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
+$c = "x\y $a z\\w {$a}\k\\";
+$d = <<<EOD
+h\i \\j \n \" \\\k $a l\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \a \\b $a \c`;
+$g = b"q\r \\s \z";
+"#;
+
+#[test]
+fn string_implicit_backslashes_single_quoted_escape() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"single_quoted": "escape"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\\b \\c \' \\\\d \\\\e';
+$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
+$c = "x\\y $a z\\w {$a}\\k\\";
+$d = <<<EOD
+h\\i \\j \n \\" \\\\k $a l\\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \\a \\b $a \\c`;
+$g = b"q\r \\s \\z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_single_quoted_ignore() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"single_quoted": "ignore"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \\c \' \\\d \\\\e';
+$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
+$c = "x\\y $a z\\w {$a}\\k\\";
+$d = <<<EOD
+h\\i \\j \n \\" \\\\k $a l\\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \\a \\b $a \\c`;
+$g = b"q\r \\s \\z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_single_quoted_unescape() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"single_quoted": "unescape"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \c \' \\\d \\\e';
+$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
+$c = "x\\y $a z\\w {$a}\\k\\";
+$d = <<<EOD
+h\\i \\j \n \\" \\\\k $a l\\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \\a \\b $a \\c`;
+$g = b"q\r \\s \\z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_double_quoted_unescape() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"double_quoted": "unescape"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \c \' \\\d \\\e';
+$b = "a\b \c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
+$c = "x\y $a z\w {$a}\k\\";
+$d = <<<EOD
+h\\i \\j \n \\" \\\\k $a l\\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \\a \\b $a \\c`;
+$g = b"q\r \s \z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_double_quoted_ignore() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"double_quoted": "ignore"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \c \' \\\d \\\e';
+$b = "a\b \\c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
+$c = "x\y $a z\\w {$a}\k\\";
+$d = <<<EOD
+h\\i \\j \n \\" \\\\k $a l\\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \\a \\b $a \\c`;
+$g = b"q\r \\s \z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_double_quoted_escape() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"double_quoted": "escape"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \c \' \\\d \\\e';
+$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
+$c = "x\\y $a z\\w {$a}\\k\\";
+$d = <<<EOD
+h\\i \\j \n \\" \\\\k $a l\\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \\a \\b $a \\c`;
+$g = b"q\r \\s \\z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_heredoc_unescape() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"heredoc": "unescape"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \c \' \\\d \\\e';
+$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
+$c = "x\\y $a z\\w {$a}\\k\\";
+$d = <<<EOD
+h\i \j \n \" \\\k $a l\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \a \b $a \c`;
+$g = b"q\r \\s \\z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_heredoc_ignore() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"heredoc": "ignore"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \c \' \\\d \\\e';
+$b = "a\\b \\c \n \" \\\\d \\\\e \$ \x4 \\xZ \u{1} \\u1 \\{$a} \\q";
+$c = "x\\y $a z\\w {$a}\\k\\";
+$d = <<<EOD
+h\i \\j \n \" \\\k $a l\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \a \\b $a \c`;
+$g = b"q\r \\s \\z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_all_reversed() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"single_quoted": "escape", "double_quoted": "unescape", "heredoc": "unescape"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\\b \\c \' \\\\d \\\\e';
+$b = "a\b \c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
+$c = "x\y $a z\w {$a}\k\\";
+$d = <<<EOD
+h\i \j \n \" \\\k $a l\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \a \b $a \c`;
+$g = b"q\r \s \z";
+"#
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_all_ignore() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"single_quoted": "ignore", "double_quoted": "ignore", "heredoc": "ignore"}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT
+    );
+}
+
+#[test]
+fn string_implicit_backslashes_unknown_and_empty_values() {
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer"#,
+            r#"{"single_quoted": "", "double_quoted": "other", "heredoc": 7}"#,
+            STRING_IMPLICIT_BACKSLASHES_SINGLE_QUOTED_ESCAPE_INPUT,
+        ),
+        r#"<?php
+$a = 'a\b \c \' \\\d \\\e';
+$b = "a\b \c \n \" \\\d \\\\e \$ \x4 \xZ \u{1} \u1 \\{$a} \q";
+$c = "x\y $a z\w {$a}\k\\";
+$d = <<<EOD
+h\\i \\j \n \\" \\\\k $a l\\m \\\\n
+EOD;
+$e = <<<'EOD'
+n\o \\p
+EOD;
+$f = `ls \\a \\b $a \\c`;
+$g = b"q\r \s \z";
+"#
+    );
+}
+
+const CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT: &str = r#"<?php
+const GLOBAL_ONE = 1;
+use const A\B;
+class Foo
+{
+    const A = 1;
+    public const B = 2;
+    protected const C = 3;
+    private const D = 4;
+    final const E = 5;
+    final public const F = 6;
+    /** doc */
+    const G = 7, H = 8;
+    #[Attr]
+    const I = 9;
+    const int J = 10;
+    FINAL CONST K = 1;
+    function m() { $x = new class { const L = 1; }; return static::A; }
+}
+interface Bar { const M = 1; }
+trait Baz { const N = 1; }
+enum Qux { const O = 1; case P; }
+abstract class Z { // c
+    const Q = 1;const R = 2;
+}
+"#;
+
+#[test]
+fn class_constant_visibility_fixable() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
+            r#"{"fixable": true}"#,
+            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
+        ),
+        r#"<?php
+const GLOBAL_ONE = 1;
+use const A\B;
+class Foo
+{
+    public const A = 1;
+    public const B = 2;
+    protected const C = 3;
+    private const D = 4;
+    final public const E = 5;
+    final public const F = 6;
+    /** doc */
+    public const G = 7, H = 8;
+    #[Attr]
+    public const I = 9;
+    public const int J = 10;
+    FINAL public CONST K = 1;
+    function m() { $x = new class { public const L = 1; }; return static::A; }
+}
+interface Bar { public const M = 1; }
+trait Baz { public const N = 1; }
+enum Qux { public const O = 1; case P; }
+abstract class Z { // c
+    public const Q = 1;public const R = 2;
+}
+"#
+    );
+}
+
+#[test]
+fn class_constant_visibility_not_fixable() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
+            r#"{"fixable": false}"#,
+            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
+        ),
+        CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT
+    );
+}
+
+#[test]
+fn class_constant_visibility_fixable_not_a_bool() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
+            r#"{"fixable": 1}"#,
+            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
+        ),
+        CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT
+    );
+}
+
+#[test]
+fn class_constant_visibility_fixable_string() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
+            r#"{"fixable": "true"}"#,
+            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
+        ),
+        CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT
+    );
+}
+
+const SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT: &str = r#"<?php
+$a = [1,2 , 3];
+$a = [ ];
+$a = [];
+$a = [  1  ];
+$a = [[1], [ 2 ]];
+$a = array(1, [2]);
+$a = array( );
+$a = array(   1,2   );
+$a = [1, 2, ];
+$a = [	1	];
+$a = [/* c */ 1 /* d */];
+$a = [
+  1, [2], [ ]];
+[$a, , $b] = $x; [ ,] = $y;
+$q = [1,2 ]; $r = [ 'a' => [ ], 'b' => "x{$y[ 1 ]}" ]; foo([1,2],[3]);
+$s = $t[ 1 ] + $u[2]; $v = [ $t[ 1 ],  fn($a,$b) => [$a,$b]];
+"#;
+
+#[test]
+fn single_line_array_whitespace_one_space() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"spacesAroundBrackets": 1}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
+        ),
+        r#"<?php
+$a = [ 1, 2, 3 ];
+$a = [ ];
+$a = [];
+$a = [ 1 ];
+$a = [ [ 1 ], [ 2 ] ];
+$a = array( 1, [ 2 ] );
+$a = array( );
+$a = array( 1, 2 );
+$a = [ 1, 2, ];
+$a = [ 1 ];
+$a = [ /* c */ 1 /* d */ ];
+$a = [
+  1, [2], [ ]];
+[ $a, , $b ] = $x; [ , ] = $y;
+$q = [ 1, 2 ]; $r = [ 'a' => [ ], 'b' => "x{$y[ 1 ]}" ]; foo([ 1, 2 ],[ 3 ]);
+$s = $t[ 1 ] + $u[2]; $v = [ $t[ 1 ], fn($a,$b) => [ $a, $b ] ];
+"#
+    );
+}
+
+#[test]
+fn single_line_array_whitespace_two_spaces_empty_check() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"spacesAroundBrackets": 2, "enableEmptyArrayCheck": true}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
+        ),
+        r#"<?php
+$a = [  1, 2, 3  ];
+$a = [];
+$a = [];
+$a = [  1  ];
+$a = [  [  1  ], [  2  ]  ];
+$a = array(  1, [  2  ]  );
+$a = array();
+$a = array(  1, 2  );
+$a = [  1, 2,  ];
+$a = [	1  ];
+$a = [  /* c */ 1 /* d */  ];
+$a = [
+  1, [2], [ ]];
+[  $a, , $b  ] = $x; [  ,  ] = $y;
+$q = [  1, 2  ]; $r = [  'a' => [], 'b' => "x{$y[ 1 ]}"  ]; foo([  1, 2  ],[  3  ]);
+$s = $t[ 1 ] + $u[2]; $v = [  $t[ 1 ], fn($a,$b) => [  $a, $b  ]  ];
+"#
+    );
+}
+
+#[test]
+fn single_line_array_whitespace_empty_check() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"enableEmptyArrayCheck": true}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
+        ),
+        r#"<?php
+$a = [1, 2, 3];
+$a = [];
+$a = [];
+$a = [1];
+$a = [[1], [2]];
+$a = array(1, [2]);
+$a = array();
+$a = array(1, 2);
+$a = [1, 2,];
+$a = [1];
+$a = [/* c */ 1 /* d */];
+$a = [
+  1, [2], [ ]];
+[$a, , $b] = $x; [,] = $y;
+$q = [1, 2]; $r = ['a' => [], 'b' => "x{$y[ 1 ]}"]; foo([1, 2],[3]);
+$s = $t[ 1 ] + $u[2]; $v = [$t[ 1 ], fn($a,$b) => [$a, $b]];
+"#
+    );
+}
+
+#[test]
+fn single_line_array_whitespace_no_empty_check() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"enableEmptyArrayCheck": false, "spacesAroundBrackets": 0}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
+        ),
+        r#"<?php
+$a = [1, 2, 3];
+$a = [ ];
+$a = [];
+$a = [1];
+$a = [[1], [2]];
+$a = array(1, [2]);
+$a = array( );
+$a = array(1, 2);
+$a = [1, 2,];
+$a = [1];
+$a = [/* c */ 1 /* d */];
+$a = [
+  1, [2], [ ]];
+[$a, , $b] = $x; [,] = $y;
+$q = [1, 2]; $r = ['a' => [ ], 'b' => "x{$y[ 1 ]}"]; foo([1, 2],[3]);
+$s = $t[ 1 ] + $u[2]; $v = [$t[ 1 ], fn($a,$b) => [$a, $b]];
+"#
+    );
+}
+
+#[test]
+fn single_line_array_whitespace_float_spaces() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"spacesAroundBrackets": 1.9}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
+        ),
+        r#"<?php
+$a = [ 1, 2, 3 ];
+$a = [ ];
+$a = [];
+$a = [ 1 ];
+$a = [ [ 1 ], [ 2 ] ];
+$a = array( 1, [ 2 ] );
+$a = array( );
+$a = array( 1, 2 );
+$a = [ 1, 2, ];
+$a = [ 1 ];
+$a = [ /* c */ 1 /* d */ ];
+$a = [
+  1, [2], [ ]];
+[ $a, , $b ] = $x; [ , ] = $y;
+$q = [ 1, 2 ]; $r = [ 'a' => [ ], 'b' => "x{$y[ 1 ]}" ]; foo([ 1, 2 ],[ 3 ]);
+$s = $t[ 1 ] + $u[2]; $v = [ $t[ 1 ], fn($a,$b) => [ $a, $b ] ];
+"#
+    );
+}
+
+#[test]
+fn single_line_array_whitespace_string_spaces() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"spacesAroundBrackets": "1", "enableEmptyArrayCheck": "1"}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
+        ),
+        r#"<?php
+$a = [1, 2, 3];
+$a = [ ];
+$a = [];
+$a = [1];
+$a = [[1], [2]];
+$a = array(1, [2]);
+$a = array( );
+$a = array(1, 2);
+$a = [1, 2,];
+$a = [1];
+$a = [/* c */ 1 /* d */];
+$a = [
+  1, [2], [ ]];
+[$a, , $b] = $x; [,] = $y;
+$q = [1, 2]; $r = ['a' => [ ], 'b' => "x{$y[ 1 ]}"]; foo([1, 2],[3]);
+$s = $t[ 1 ] + $u[2]; $v = [$t[ 1 ], fn($a,$b) => [$a, $b]];
+"#
+    );
+}
+
+#[test]
+fn single_line_array_whitespace_never_settles() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"spacesAroundBrackets": 1}"#,
+            r#"<?php
+$q = [1,2];
+[, $b] = $x;
+"#,
+        ),
+        r#"<?php
+$q = [1,2];
+[, $b] = $x;
+"#
+    );
+}
+
+const SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT: &str = r#"<?php
+$q = [1,2];
+[ , $b] = $x;
+"#;
+
+#[test]
+fn single_line_array_whitespace_never_settles_spaced() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"spacesAroundBrackets": 3}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT,
+        ),
+        SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT
+    );
+}
+
+#[test]
+fn single_line_array_whitespace_skipped_item_default() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
+            r#"{"enableEmptyArrayCheck": true}"#,
+            SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT,
+        ),
+        r#"<?php
+$q = [1, 2];
+[, $b] = $x;
+"#
+    );
+}
+
+const TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT: &str = r#"<?php
+$a = [
+    1,
+    2
+];
+$b = [
+    <<<EOT
+    text
+    EOT
+];
+$c = array(
+    'x' => <<<'NOW'
+text
+NOW
+);
+$d = [
+    <<<EOT
+    a $x b
+    EOT . 'x'
+];
+$e = [
+    foo(<<<EOT
+    a
+    EOT)
+];
+$f = [
+    <<<EOT
+    a {$x}
+    EOT // c
+];
+$g = [
+    b<<<"EOT"
+    a {$x}
+    EOT
+];
+$h = [1, <<<EOT
+    a
+    EOT
+];
+"#;
+
+#[test]
+fn trailing_array_comma_not_after_heredoc() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
+            r#"{"enableAfterHeredoc": false}"#,
+            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
+        ),
+        r#"<?php
+$a = [
+    1,
+    2,
+];
+$b = [
+    <<<EOT
+    text
+    EOT
+];
+$c = array(
+    'x' => <<<'NOW'
+text
+NOW
+);
+$d = [
+    <<<EOT
+    a $x b
+    EOT . 'x',
+];
+$e = [
+    foo(<<<EOT
+    a
+    EOT),
+];
+$f = [
+    <<<EOT
+    a {$x}
+    EOT // c
+];
+$g = [
+    b<<<"EOT"
+    a {$x}
+    EOT
+];
+$h = [1, <<<EOT
+    a
+    EOT
+];
+"#
+    );
+}
+
+#[test]
+fn trailing_array_comma_after_heredoc() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
+            r#"{"enableAfterHeredoc": true}"#,
+            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
+        ),
+        r#"<?php
+$a = [
+    1,
+    2,
+];
+$b = [
+    <<<EOT
+    text
+    EOT,
+];
+$c = array(
+    'x' => <<<'NOW'
+text
+NOW,
+);
+$d = [
+    <<<EOT
+    a $x b
+    EOT . 'x',
+];
+$e = [
+    foo(<<<EOT
+    a
+    EOT),
+];
+$f = [
+    <<<EOT
+    a {$x}
+    EOT, // c
+];
+$g = [
+    b<<<"EOT"
+    a {$x}
+    EOT,
+];
+$h = [1, <<<EOT
+    a
+    EOT,
+];
+"#
+    );
+}
+
+#[test]
+fn trailing_array_comma_after_heredoc_null() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
+            r#"{"enableAfterHeredoc": null}"#,
+            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
+        ),
+        r#"<?php
+$a = [
+    1,
+    2,
+];
+$b = [
+    <<<EOT
+    text
+    EOT,
+];
+$c = array(
+    'x' => <<<'NOW'
+text
+NOW,
+);
+$d = [
+    <<<EOT
+    a $x b
+    EOT . 'x',
+];
+$e = [
+    foo(<<<EOT
+    a
+    EOT),
+];
+$f = [
+    <<<EOT
+    a {$x}
+    EOT, // c
+];
+$g = [
+    b<<<"EOT"
+    a {$x}
+    EOT,
+];
+$h = [1, <<<EOT
+    a
+    EOT,
+];
+"#
+    );
+}
+
+#[test]
+fn trailing_array_comma_after_heredoc_not_a_bool() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
+            r#"{"enableAfterHeredoc": 0}"#,
+            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
+        ),
+        r#"<?php
+$a = [
+    1,
+    2,
+];
+$b = [
+    <<<EOT
+    text
+    EOT,
+];
+$c = array(
+    'x' => <<<'NOW'
+text
+NOW,
+);
+$d = [
+    <<<EOT
+    a $x b
+    EOT . 'x',
+];
+$e = [
+    foo(<<<EOT
+    a
+    EOT),
+];
+$f = [
+    <<<EOT
+    a {$x}
+    EOT, // c
+];
+$g = [
+    b<<<"EOT"
+    a {$x}
+    EOT,
+];
+$h = [1, <<<EOT
+    a
+    EOT,
+];
+"#
+    );
+}
+
+const ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT: &str = r#"<?php
+#[A] class S {}
+#[B]
+class T {}
+#[C]
+
+class U {}
+#[D]
+
+
+    class V {}
+class W {
+    #[E] public $a;
+    #[F]
+    public $b;
+    #[G]
+
+    #[H] public function m(#[I] $p, #[J]
+        $q) {}
+	#[N]	public $f;
+    #[O]
+
+
+    public $g;
+    #[Q] #[R]
+    /** doc */
+    public $h;
+    #[S]
+    #[T] /** doc */ public $i;
+}
+$f = #[P] fn () => 1;
+"#;
+
+#[test]
+fn attribute_and_target_spacing_one_line() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
+            r#"{"linesCount": 1}"#,
+            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
+        ),
+        r#"<?php
+#[A]
+
+class S {}
+#[B]
+
+class T {}
+#[C]
+
+class U {}
+#[D]
+
+    class V {}
+class W {
+    #[E]
+
+	public $a;
+    #[F]
+
+    public $b;
+    #[G]
+
+    #[H]
+
+	public function m(#[I]
+
+	$p, #[J]
+
+        $q) {}
+	#[N]
+
+	public $f;
+    #[O]
+
+    public $g;
+    #[Q] #[R]
+
+    /** doc */
+    public $h;
+    #[S]
+    #[T]
+
+	/** doc */ public $i;
+}
+$f = #[P]
+
+fn () => 1;
+"#
+    );
+}
+
+#[test]
+fn attribute_and_target_spacing_two_lines_same_line_allowed() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
+            r#"{"linesCount": 2, "allowOnSameLine": true}"#,
+            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
+        ),
+        r#"<?php
+#[A] class S {}
+#[B]
+
+
+class T {}
+#[C]
+
+
+class U {}
+#[D]
+
+
+    class V {}
+class W {
+    #[E] public $a;
+    #[F]
+
+
+    public $b;
+    #[G]
+
+    #[H] public function m(#[I] $p, #[J]
+
+
+        $q) {}
+	#[N]	public $f;
+    #[O]
+
+
+    public $g;
+    #[Q] #[R]
+
+
+    /** doc */
+    public $h;
+    #[S]
+    #[T] /** doc */ public $i;
+}
+$f = #[P] fn () => 1;
+"#
+    );
+}
+
+#[test]
+fn attribute_and_target_spacing_same_line_allowed() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
+            r#"{"allowOnSameLine": true}"#,
+            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
+        ),
+        r#"<?php
+#[A] class S {}
+#[B]
+class T {}
+#[C]
+class U {}
+#[D]
+    class V {}
+class W {
+    #[E] public $a;
+    #[F]
+    public $b;
+    #[G]
+
+    #[H] public function m(#[I] $p, #[J]
+        $q) {}
+	#[N]	public $f;
+    #[O]
+    public $g;
+    #[Q] #[R]
+    /** doc */
+    public $h;
+    #[S]
+    #[T] /** doc */ public $i;
+}
+$f = #[P] fn () => 1;
+"#
+    );
+}
+
+#[test]
+fn attribute_and_target_spacing_same_line_not_allowed() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
+            r#"{"allowOnSameLine": false, "linesCount": 0}"#,
+            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
+        ),
+        r#"<?php
+#[A]
+class S {}
+#[B]
+class T {}
+#[C]
+class U {}
+#[D]
+    class V {}
+class W {
+    #[E]
+	public $a;
+    #[F]
+    public $b;
+    #[G]
+
+    #[H]
+	public function m(#[I]
+	$p, #[J]
+        $q) {}
+	#[N]
+	public $f;
+    #[O]
+    public $g;
+    #[Q] #[R]
+    /** doc */
+    public $h;
+    #[S]
+    #[T]
+	/** doc */ public $i;
+}
+$f = #[P]
+fn () => 1;
+"#
+    );
+}
+
+#[test]
+fn attribute_and_target_spacing_odd_values() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
+            r#"{"allowOnSameLine": "yes", "linesCount": "2"}"#,
+            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
+        ),
+        r#"<?php
+#[A]
+class S {}
+#[B]
+class T {}
+#[C]
+class U {}
+#[D]
+    class V {}
+class W {
+    #[E]
+	public $a;
+    #[F]
+    public $b;
+    #[G]
+
+    #[H]
+	public function m(#[I]
+	$p, #[J]
+        $q) {}
+	#[N]
+	public $f;
+    #[O]
+    public $g;
+    #[Q] #[R]
+    /** doc */
+    public $h;
+    #[S]
+    #[T]
+	/** doc */ public $i;
+}
+$f = #[P]
+fn () => 1;
+"#
+    );
+}
+
+#[test]
+fn attribute_and_target_spacing_float_lines() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
+            r#"{"linesCount": 1.5}"#,
+            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
+        ),
+        r#"<?php
+#[A]
+
+class S {}
+#[B]
+
+class T {}
+#[C]
+
+class U {}
+#[D]
+
+    class V {}
+class W {
+    #[E]
+
+	public $a;
+    #[F]
+
+    public $b;
+    #[G]
+
+    #[H]
+
+	public function m(#[I]
+
+	$p, #[J]
+
+        $q) {}
+	#[N]
+
+	public $f;
+    #[O]
+
+    public $g;
+    #[Q] #[R]
+
+    /** doc */
+    public $h;
+    #[S]
+    #[T]
+
+	/** doc */ public $i;
+}
+$f = #[P]
+
+fn () => 1;
+"#
+    );
+}
+
+const BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT: &str = r#"<?php
+enum A: string {}
+enum B :string {}
+enum C   :   int {}
+enum D:int {}
+enum E	:	string implements I {}
+enum G
+    :
+    string {}
+enum H { case X; }
+enum K :  \Foo {}
+class L { function m(): int { return $a ? 1 : 2; } }
+"#;
+
+#[test]
+fn backed_enum_type_spacing_before_type_one() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
+            r#"{"spacesCountBeforeType": 1}"#,
+            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
+        ),
+        r#"<?php
+enum A: string {}
+enum B: string {}
+enum C: int {}
+enum D: int {}
+enum E: string implements I {}
+enum G: string {}
+enum H { case X; }
+enum K: \Foo {}
+class L { function m(): int { return $a ? 1 : 2; } }
+"#
+    );
+}
+
+#[test]
+fn backed_enum_type_spacing_colon_one_type_none() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
+            r#"{"spacesCountBeforeColon": 1, "spacesCountBeforeType": 0}"#,
+            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
+        ),
+        r#"<?php
+enum A :string {}
+enum B :string {}
+enum C :int {}
+enum D :int {}
+enum E :string implements I {}
+enum G :string {}
+enum H { case X; }
+enum K :\Foo {}
+class L { function m(): int { return $a ? 1 : 2; } }
+"#
+    );
+}
+
+#[test]
+fn backed_enum_type_spacing_colon_two_type_three() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
+            r#"{"spacesCountBeforeColon": 2, "spacesCountBeforeType": 3}"#,
+            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
+        ),
+        r#"<?php
+enum A  :   string {}
+enum B  :   string {}
+enum C  :   int {}
+enum D  :   int {}
+enum E	:	string implements I {}
+enum G  :   string {}
+enum H { case X; }
+enum K  :   \Foo {}
+class L { function m(): int { return $a ? 1 : 2; } }
+"#
+    );
+}
+
+#[test]
+fn backed_enum_type_spacing_colon_only() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
+            r#"{"spacesCountBeforeColon": 1}"#,
+            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
+        ),
+        r#"<?php
+enum A : string {}
+enum B : string {}
+enum C : int {}
+enum D : int {}
+enum E : string implements I {}
+enum G : string {}
+enum H { case X; }
+enum K : \Foo {}
+class L { function m(): int { return $a ? 1 : 2; } }
+"#
+    );
+}
+
+#[test]
+fn backed_enum_type_spacing_float() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
+            r#"{"spacesCountBeforeColon": 1.2, "spacesCountBeforeType": 2.9}"#,
+            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
+        ),
+        r#"<?php
+enum A :  string {}
+enum B :  string {}
+enum C :  int {}
+enum D :  int {}
+enum E :  string implements I {}
+enum G :  string {}
+enum H { case X; }
+enum K :  \Foo {}
+class L { function m(): int { return $a ? 1 : 2; } }
+"#
+    );
+}
+
+#[test]
+fn backed_enum_type_spacing_strings() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
+            r#"{"spacesCountBeforeColon": "1", "spacesCountBeforeType": "2"}"#,
+            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
+        ),
+        r#"<?php
+enum A: string {}
+enum B: string {}
+enum C: int {}
+enum D: int {}
+enum E: string implements I {}
+enum G: string {}
+enum H { case X; }
+enum K: \Foo {}
+class L { function m(): int { return $a ? 1 : 2; } }
+"#
+    );
+}
+
 const SPACES_INSIDE_PARENTHESES_SINGLE_INPUT: &str = r#"<?php
 if ($a) { foo( $b ); }
 function bar(  $x,$y  ) {}
@@ -9063,1071 +10128,6 @@ $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
 abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
-    );
-}
-
-const CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT: &str = r#"<?php
-const GLOBAL_ONE = 1;
-use const A\B;
-class Foo
-{
-    const A = 1;
-    public const B = 2;
-    protected const C = 3;
-    private const D = 4;
-    final const E = 5;
-    final public const F = 6;
-    /** doc */
-    const G = 7, H = 8;
-    #[Attr]
-    const I = 9;
-    const int J = 10;
-    FINAL CONST K = 1;
-    function m() { $x = new class { const L = 1; }; return static::A; }
-}
-interface Bar { const M = 1; }
-trait Baz { const N = 1; }
-enum Qux { const O = 1; case P; }
-abstract class Z { // c
-    const Q = 1;const R = 2;
-}
-"#;
-
-#[test]
-fn class_constant_visibility_fixable() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
-            r#"{"fixable": true}"#,
-            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
-        ),
-        r#"<?php
-const GLOBAL_ONE = 1;
-use const A\B;
-class Foo
-{
-    public const A = 1;
-    public const B = 2;
-    protected const C = 3;
-    private const D = 4;
-    final public const E = 5;
-    final public const F = 6;
-    /** doc */
-    public const G = 7, H = 8;
-    #[Attr]
-    public const I = 9;
-    public const int J = 10;
-    FINAL public CONST K = 1;
-    function m() { $x = new class { public const L = 1; }; return static::A; }
-}
-interface Bar { public const M = 1; }
-trait Baz { public const N = 1; }
-enum Qux { public const O = 1; case P; }
-abstract class Z { // c
-    public const Q = 1;public const R = 2;
-}
-"#
-    );
-}
-
-#[test]
-fn class_constant_visibility_not_fixable() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
-            r#"{"fixable": false}"#,
-            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
-        ),
-        CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT
-    );
-}
-
-#[test]
-fn class_constant_visibility_fixable_not_a_bool() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
-            r#"{"fixable": 1}"#,
-            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
-        ),
-        CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT
-    );
-}
-
-#[test]
-fn class_constant_visibility_fixable_string() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\ClassConstantVisibilitySniff"#,
-            r#"{"fixable": "true"}"#,
-            CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT,
-        ),
-        CLASS_CONSTANT_VISIBILITY_FIXABLE_INPUT
-    );
-}
-
-const SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT: &str = r#"<?php
-$a = [1,2 , 3];
-$a = [ ];
-$a = [];
-$a = [  1  ];
-$a = [[1], [ 2 ]];
-$a = array(1, [2]);
-$a = array( );
-$a = array(   1,2   );
-$a = [1, 2, ];
-$a = [	1	];
-$a = [/* c */ 1 /* d */];
-$a = [
-  1, [2], [ ]];
-[$a, , $b] = $x; [ ,] = $y;
-$q = [1,2 ]; $r = [ 'a' => [ ], 'b' => "x{$y[ 1 ]}" ]; foo([1,2],[3]);
-$s = $t[ 1 ] + $u[2]; $v = [ $t[ 1 ],  fn($a,$b) => [$a,$b]];
-"#;
-
-#[test]
-fn single_line_array_whitespace_one_space() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"spacesAroundBrackets": 1}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
-        ),
-        r#"<?php
-$a = [ 1, 2, 3 ];
-$a = [ ];
-$a = [];
-$a = [ 1 ];
-$a = [ [ 1 ], [ 2 ] ];
-$a = array( 1, [ 2 ] );
-$a = array( );
-$a = array( 1, 2 );
-$a = [ 1, 2, ];
-$a = [ 1 ];
-$a = [ /* c */ 1 /* d */ ];
-$a = [
-  1, [2], [ ]];
-[ $a, , $b ] = $x; [ , ] = $y;
-$q = [ 1, 2 ]; $r = [ 'a' => [ ], 'b' => "x{$y[ 1 ]}" ]; foo([ 1, 2 ],[ 3 ]);
-$s = $t[ 1 ] + $u[2]; $v = [ $t[ 1 ], fn($a,$b) => [ $a, $b ] ];
-"#
-    );
-}
-
-#[test]
-fn single_line_array_whitespace_two_spaces_empty_check() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"spacesAroundBrackets": 2, "enableEmptyArrayCheck": true}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
-        ),
-        r#"<?php
-$a = [  1, 2, 3  ];
-$a = [];
-$a = [];
-$a = [  1  ];
-$a = [  [  1  ], [  2  ]  ];
-$a = array(  1, [  2  ]  );
-$a = array();
-$a = array(  1, 2  );
-$a = [  1, 2,  ];
-$a = [	1  ];
-$a = [  /* c */ 1 /* d */  ];
-$a = [
-  1, [2], [ ]];
-[  $a, , $b  ] = $x; [  ,  ] = $y;
-$q = [  1, 2  ]; $r = [  'a' => [], 'b' => "x{$y[ 1 ]}"  ]; foo([  1, 2  ],[  3  ]);
-$s = $t[ 1 ] + $u[2]; $v = [  $t[ 1 ], fn($a,$b) => [  $a, $b  ]  ];
-"#
-    );
-}
-
-#[test]
-fn single_line_array_whitespace_empty_check() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"enableEmptyArrayCheck": true}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
-        ),
-        r#"<?php
-$a = [1, 2, 3];
-$a = [];
-$a = [];
-$a = [1];
-$a = [[1], [2]];
-$a = array(1, [2]);
-$a = array();
-$a = array(1, 2);
-$a = [1, 2,];
-$a = [1];
-$a = [/* c */ 1 /* d */];
-$a = [
-  1, [2], [ ]];
-[$a, , $b] = $x; [,] = $y;
-$q = [1, 2]; $r = ['a' => [], 'b' => "x{$y[ 1 ]}"]; foo([1, 2],[3]);
-$s = $t[ 1 ] + $u[2]; $v = [$t[ 1 ], fn($a,$b) => [$a, $b]];
-"#
-    );
-}
-
-#[test]
-fn single_line_array_whitespace_no_empty_check() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"enableEmptyArrayCheck": false, "spacesAroundBrackets": 0}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
-        ),
-        r#"<?php
-$a = [1, 2, 3];
-$a = [ ];
-$a = [];
-$a = [1];
-$a = [[1], [2]];
-$a = array(1, [2]);
-$a = array( );
-$a = array(1, 2);
-$a = [1, 2,];
-$a = [1];
-$a = [/* c */ 1 /* d */];
-$a = [
-  1, [2], [ ]];
-[$a, , $b] = $x; [,] = $y;
-$q = [1, 2]; $r = ['a' => [ ], 'b' => "x{$y[ 1 ]}"]; foo([1, 2],[3]);
-$s = $t[ 1 ] + $u[2]; $v = [$t[ 1 ], fn($a,$b) => [$a, $b]];
-"#
-    );
-}
-
-#[test]
-fn single_line_array_whitespace_float_spaces() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"spacesAroundBrackets": 1.9}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
-        ),
-        r#"<?php
-$a = [ 1, 2, 3 ];
-$a = [ ];
-$a = [];
-$a = [ 1 ];
-$a = [ [ 1 ], [ 2 ] ];
-$a = array( 1, [ 2 ] );
-$a = array( );
-$a = array( 1, 2 );
-$a = [ 1, 2, ];
-$a = [ 1 ];
-$a = [ /* c */ 1 /* d */ ];
-$a = [
-  1, [2], [ ]];
-[ $a, , $b ] = $x; [ , ] = $y;
-$q = [ 1, 2 ]; $r = [ 'a' => [ ], 'b' => "x{$y[ 1 ]}" ]; foo([ 1, 2 ],[ 3 ]);
-$s = $t[ 1 ] + $u[2]; $v = [ $t[ 1 ], fn($a,$b) => [ $a, $b ] ];
-"#
-    );
-}
-
-#[test]
-fn single_line_array_whitespace_string_spaces() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"spacesAroundBrackets": "1", "enableEmptyArrayCheck": "1"}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_ONE_SPACE_INPUT,
-        ),
-        r#"<?php
-$a = [1, 2, 3];
-$a = [ ];
-$a = [];
-$a = [1];
-$a = [[1], [2]];
-$a = array(1, [2]);
-$a = array( );
-$a = array(1, 2);
-$a = [1, 2,];
-$a = [1];
-$a = [/* c */ 1 /* d */];
-$a = [
-  1, [2], [ ]];
-[$a, , $b] = $x; [,] = $y;
-$q = [1, 2]; $r = ['a' => [ ], 'b' => "x{$y[ 1 ]}"]; foo([1, 2],[3]);
-$s = $t[ 1 ] + $u[2]; $v = [$t[ 1 ], fn($a,$b) => [$a, $b]];
-"#
-    );
-}
-
-#[test]
-fn single_line_array_whitespace_never_settles() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"spacesAroundBrackets": 1}"#,
-            r#"<?php
-$q = [1,2];
-[, $b] = $x;
-"#,
-        ),
-        r#"<?php
-$q = [1,2];
-[, $b] = $x;
-"#
-    );
-}
-
-const SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT: &str = r#"<?php
-$q = [1,2];
-[ , $b] = $x;
-"#;
-
-#[test]
-fn single_line_array_whitespace_never_settles_spaced() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"spacesAroundBrackets": 3}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT,
-        ),
-        SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT
-    );
-}
-
-#[test]
-fn single_line_array_whitespace_skipped_item_default() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\SingleLineArrayWhitespaceSniff"#,
-            r#"{"enableEmptyArrayCheck": true}"#,
-            SINGLE_LINE_ARRAY_WHITESPACE_NEVER_SETTLES_SPACED_INPUT,
-        ),
-        r#"<?php
-$q = [1, 2];
-[, $b] = $x;
-"#
-    );
-}
-
-const TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT: &str = r#"<?php
-$a = [
-    1,
-    2
-];
-$b = [
-    <<<EOT
-    text
-    EOT
-];
-$c = array(
-    'x' => <<<'NOW'
-text
-NOW
-);
-$d = [
-    <<<EOT
-    a $x b
-    EOT . 'x'
-];
-$e = [
-    foo(<<<EOT
-    a
-    EOT)
-];
-$f = [
-    <<<EOT
-    a {$x}
-    EOT // c
-];
-$g = [
-    b<<<"EOT"
-    a {$x}
-    EOT
-];
-$h = [1, <<<EOT
-    a
-    EOT
-];
-"#;
-
-#[test]
-fn trailing_array_comma_not_after_heredoc() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
-            r#"{"enableAfterHeredoc": false}"#,
-            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
-        ),
-        r#"<?php
-$a = [
-    1,
-    2,
-];
-$b = [
-    <<<EOT
-    text
-    EOT
-];
-$c = array(
-    'x' => <<<'NOW'
-text
-NOW
-);
-$d = [
-    <<<EOT
-    a $x b
-    EOT . 'x',
-];
-$e = [
-    foo(<<<EOT
-    a
-    EOT),
-];
-$f = [
-    <<<EOT
-    a {$x}
-    EOT // c
-];
-$g = [
-    b<<<"EOT"
-    a {$x}
-    EOT
-];
-$h = [1, <<<EOT
-    a
-    EOT
-];
-"#
-    );
-}
-
-#[test]
-fn trailing_array_comma_after_heredoc() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
-            r#"{"enableAfterHeredoc": true}"#,
-            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
-        ),
-        r#"<?php
-$a = [
-    1,
-    2,
-];
-$b = [
-    <<<EOT
-    text
-    EOT,
-];
-$c = array(
-    'x' => <<<'NOW'
-text
-NOW,
-);
-$d = [
-    <<<EOT
-    a $x b
-    EOT . 'x',
-];
-$e = [
-    foo(<<<EOT
-    a
-    EOT),
-];
-$f = [
-    <<<EOT
-    a {$x}
-    EOT, // c
-];
-$g = [
-    b<<<"EOT"
-    a {$x}
-    EOT,
-];
-$h = [1, <<<EOT
-    a
-    EOT,
-];
-"#
-    );
-}
-
-#[test]
-fn trailing_array_comma_after_heredoc_null() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
-            r#"{"enableAfterHeredoc": null}"#,
-            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
-        ),
-        r#"<?php
-$a = [
-    1,
-    2,
-];
-$b = [
-    <<<EOT
-    text
-    EOT,
-];
-$c = array(
-    'x' => <<<'NOW'
-text
-NOW,
-);
-$d = [
-    <<<EOT
-    a $x b
-    EOT . 'x',
-];
-$e = [
-    foo(<<<EOT
-    a
-    EOT),
-];
-$f = [
-    <<<EOT
-    a {$x}
-    EOT, // c
-];
-$g = [
-    b<<<"EOT"
-    a {$x}
-    EOT,
-];
-$h = [1, <<<EOT
-    a
-    EOT,
-];
-"#
-    );
-}
-
-#[test]
-fn trailing_array_comma_after_heredoc_not_a_bool() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Arrays\TrailingArrayCommaSniff"#,
-            r#"{"enableAfterHeredoc": 0}"#,
-            TRAILING_ARRAY_COMMA_NOT_AFTER_HEREDOC_INPUT,
-        ),
-        r#"<?php
-$a = [
-    1,
-    2,
-];
-$b = [
-    <<<EOT
-    text
-    EOT,
-];
-$c = array(
-    'x' => <<<'NOW'
-text
-NOW,
-);
-$d = [
-    <<<EOT
-    a $x b
-    EOT . 'x',
-];
-$e = [
-    foo(<<<EOT
-    a
-    EOT),
-];
-$f = [
-    <<<EOT
-    a {$x}
-    EOT, // c
-];
-$g = [
-    b<<<"EOT"
-    a {$x}
-    EOT,
-];
-$h = [1, <<<EOT
-    a
-    EOT,
-];
-"#
-    );
-}
-
-const ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT: &str = r#"<?php
-#[A] class S {}
-#[B]
-class T {}
-#[C]
-
-class U {}
-#[D]
-
-
-    class V {}
-class W {
-    #[E] public $a;
-    #[F]
-    public $b;
-    #[G]
-
-    #[H] public function m(#[I] $p, #[J]
-        $q) {}
-	#[N]	public $f;
-    #[O]
-
-
-    public $g;
-    #[Q] #[R]
-    /** doc */
-    public $h;
-    #[S]
-    #[T] /** doc */ public $i;
-}
-$f = #[P] fn () => 1;
-"#;
-
-#[test]
-fn attribute_and_target_spacing_one_line() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
-            r#"{"linesCount": 1}"#,
-            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
-        ),
-        r#"<?php
-#[A]
-
-class S {}
-#[B]
-
-class T {}
-#[C]
-
-class U {}
-#[D]
-
-    class V {}
-class W {
-    #[E]
-
-	public $a;
-    #[F]
-
-    public $b;
-    #[G]
-
-    #[H]
-
-	public function m(#[I]
-
-	$p, #[J]
-
-        $q) {}
-	#[N]
-
-	public $f;
-    #[O]
-
-    public $g;
-    #[Q] #[R]
-
-    /** doc */
-    public $h;
-    #[S]
-    #[T]
-
-	/** doc */ public $i;
-}
-$f = #[P]
-
-fn () => 1;
-"#
-    );
-}
-
-#[test]
-fn attribute_and_target_spacing_two_lines_same_line_allowed() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
-            r#"{"linesCount": 2, "allowOnSameLine": true}"#,
-            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
-        ),
-        r#"<?php
-#[A] class S {}
-#[B]
-
-
-class T {}
-#[C]
-
-
-class U {}
-#[D]
-
-
-    class V {}
-class W {
-    #[E] public $a;
-    #[F]
-
-
-    public $b;
-    #[G]
-
-    #[H] public function m(#[I] $p, #[J]
-
-
-        $q) {}
-	#[N]	public $f;
-    #[O]
-
-
-    public $g;
-    #[Q] #[R]
-
-
-    /** doc */
-    public $h;
-    #[S]
-    #[T] /** doc */ public $i;
-}
-$f = #[P] fn () => 1;
-"#
-    );
-}
-
-#[test]
-fn attribute_and_target_spacing_same_line_allowed() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
-            r#"{"allowOnSameLine": true}"#,
-            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
-        ),
-        r#"<?php
-#[A] class S {}
-#[B]
-class T {}
-#[C]
-class U {}
-#[D]
-    class V {}
-class W {
-    #[E] public $a;
-    #[F]
-    public $b;
-    #[G]
-
-    #[H] public function m(#[I] $p, #[J]
-        $q) {}
-	#[N]	public $f;
-    #[O]
-    public $g;
-    #[Q] #[R]
-    /** doc */
-    public $h;
-    #[S]
-    #[T] /** doc */ public $i;
-}
-$f = #[P] fn () => 1;
-"#
-    );
-}
-
-#[test]
-fn attribute_and_target_spacing_same_line_not_allowed() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
-            r#"{"allowOnSameLine": false, "linesCount": 0}"#,
-            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
-        ),
-        r#"<?php
-#[A]
-class S {}
-#[B]
-class T {}
-#[C]
-class U {}
-#[D]
-    class V {}
-class W {
-    #[E]
-	public $a;
-    #[F]
-    public $b;
-    #[G]
-
-    #[H]
-	public function m(#[I]
-	$p, #[J]
-        $q) {}
-	#[N]
-	public $f;
-    #[O]
-    public $g;
-    #[Q] #[R]
-    /** doc */
-    public $h;
-    #[S]
-    #[T]
-	/** doc */ public $i;
-}
-$f = #[P]
-fn () => 1;
-"#
-    );
-}
-
-#[test]
-fn attribute_and_target_spacing_odd_values() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
-            r#"{"allowOnSameLine": "yes", "linesCount": "2"}"#,
-            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
-        ),
-        r#"<?php
-#[A]
-class S {}
-#[B]
-class T {}
-#[C]
-class U {}
-#[D]
-    class V {}
-class W {
-    #[E]
-	public $a;
-    #[F]
-    public $b;
-    #[G]
-
-    #[H]
-	public function m(#[I]
-	$p, #[J]
-        $q) {}
-	#[N]
-	public $f;
-    #[O]
-    public $g;
-    #[Q] #[R]
-    /** doc */
-    public $h;
-    #[S]
-    #[T]
-	/** doc */ public $i;
-}
-$f = #[P]
-fn () => 1;
-"#
-    );
-}
-
-#[test]
-fn attribute_and_target_spacing_float_lines() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff"#,
-            r#"{"linesCount": 1.5}"#,
-            ATTRIBUTE_AND_TARGET_SPACING_ONE_LINE_INPUT,
-        ),
-        r#"<?php
-#[A]
-
-class S {}
-#[B]
-
-class T {}
-#[C]
-
-class U {}
-#[D]
-
-    class V {}
-class W {
-    #[E]
-
-	public $a;
-    #[F]
-
-    public $b;
-    #[G]
-
-    #[H]
-
-	public function m(#[I]
-
-	$p, #[J]
-
-        $q) {}
-	#[N]
-
-	public $f;
-    #[O]
-
-    public $g;
-    #[Q] #[R]
-
-    /** doc */
-    public $h;
-    #[S]
-    #[T]
-
-	/** doc */ public $i;
-}
-$f = #[P]
-
-fn () => 1;
-"#
-    );
-}
-
-const BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT: &str = r#"<?php
-enum A: string {}
-enum B :string {}
-enum C   :   int {}
-enum D:int {}
-enum E	:	string implements I {}
-enum G
-    :
-    string {}
-enum H { case X; }
-enum K :  \Foo {}
-class L { function m(): int { return $a ? 1 : 2; } }
-"#;
-
-#[test]
-fn backed_enum_type_spacing_before_type_one() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
-            r#"{"spacesCountBeforeType": 1}"#,
-            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
-        ),
-        r#"<?php
-enum A: string {}
-enum B: string {}
-enum C: int {}
-enum D: int {}
-enum E: string implements I {}
-enum G: string {}
-enum H { case X; }
-enum K: \Foo {}
-class L { function m(): int { return $a ? 1 : 2; } }
-"#
-    );
-}
-
-#[test]
-fn backed_enum_type_spacing_colon_one_type_none() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
-            r#"{"spacesCountBeforeColon": 1, "spacesCountBeforeType": 0}"#,
-            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
-        ),
-        r#"<?php
-enum A :string {}
-enum B :string {}
-enum C :int {}
-enum D :int {}
-enum E :string implements I {}
-enum G :string {}
-enum H { case X; }
-enum K :\Foo {}
-class L { function m(): int { return $a ? 1 : 2; } }
-"#
-    );
-}
-
-#[test]
-fn backed_enum_type_spacing_colon_two_type_three() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
-            r#"{"spacesCountBeforeColon": 2, "spacesCountBeforeType": 3}"#,
-            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
-        ),
-        r#"<?php
-enum A  :   string {}
-enum B  :   string {}
-enum C  :   int {}
-enum D  :   int {}
-enum E	:	string implements I {}
-enum G  :   string {}
-enum H { case X; }
-enum K  :   \Foo {}
-class L { function m(): int { return $a ? 1 : 2; } }
-"#
-    );
-}
-
-#[test]
-fn backed_enum_type_spacing_colon_only() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
-            r#"{"spacesCountBeforeColon": 1}"#,
-            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
-        ),
-        r#"<?php
-enum A : string {}
-enum B : string {}
-enum C : int {}
-enum D : int {}
-enum E : string implements I {}
-enum G : string {}
-enum H { case X; }
-enum K : \Foo {}
-class L { function m(): int { return $a ? 1 : 2; } }
-"#
-    );
-}
-
-#[test]
-fn backed_enum_type_spacing_float() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
-            r#"{"spacesCountBeforeColon": 1.2, "spacesCountBeforeType": 2.9}"#,
-            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
-        ),
-        r#"<?php
-enum A :  string {}
-enum B :  string {}
-enum C :  int {}
-enum D :  int {}
-enum E :  string implements I {}
-enum G :  string {}
-enum H { case X; }
-enum K :  \Foo {}
-class L { function m(): int { return $a ? 1 : 2; } }
-"#
-    );
-}
-
-#[test]
-fn backed_enum_type_spacing_strings() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Classes\BackedEnumTypeSpacingSniff"#,
-            r#"{"spacesCountBeforeColon": "1", "spacesCountBeforeType": "2"}"#,
-            BACKED_ENUM_TYPE_SPACING_BEFORE_TYPE_ONE_INPUT,
-        ),
-        r#"<?php
-enum A: string {}
-enum B: string {}
-enum C: int {}
-enum D: int {}
-enum E: string implements I {}
-enum G: string {}
-enum H { case X; }
-enum K: \Foo {}
-class L { function m(): int { return $a ? 1 : 2; } }
 "#
     );
 }
