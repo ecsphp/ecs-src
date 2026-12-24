@@ -80,14 +80,15 @@ impl Fixer for PhpdocLineSpan {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut depth = 0;
-        let mut awaits_body = false;
-        let mut function_depths = Vec::new();
+        let mut awaits: Option<Scope> = None;
+        // the scope each open brace starts; a class nested in a function documents its members again
+        let mut scopes: Vec<Option<Scope>> = Vec::new();
         for i in 0..s.len() {
             let t = s.at(i);
             if t.kind == Kind::DocComment {
+                let in_function = scopes.iter().rev().flatten().next() == Some(&Scope::Function);
                 let element = element(s, i)
-                    .filter(|_| function_depths.is_empty())
+                    .filter(|_| !in_function || documents_declaration(s, i))
                     .unwrap_or(OTHER);
                 let v = match self.spans[element] {
                     Span::Keep => None,
@@ -99,24 +100,52 @@ impl Fixer for PhpdocLineSpan {
                     changed = true;
                 }
             } else if s.is_keyword(Some(i), b"function") {
-                awaits_body = true;
+                awaits = Some(Scope::Function);
+            } else if s.is_class_like(i) && !s.is_punct(s.prev_meaningful(i), b"::") {
+                awaits = Some(Scope::Class);
             } else if s.is_punct(Some(i), b";") {
-                awaits_body = false;
+                awaits = None;
             } else if s.is_punct(Some(i), b"{") {
-                depth += 1;
-                if awaits_body {
-                    function_depths.push(depth);
-                    awaits_body = false;
-                }
+                scopes.push(awaits.take());
             } else if s.is_punct(Some(i), b"}") {
-                if function_depths.last() == Some(&depth) {
-                    function_depths.pop();
-                }
-                depth -= 1;
+                scopes.pop();
             }
         }
         changed
     }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Scope {
+    Function,
+    Class,
+}
+
+/// A class or named function follows, which PHP-CS-Fixer also finds in a
+/// function body.
+fn documents_declaration(s: &Stream, i: usize) -> bool {
+    let mut j = i;
+    while j + 1 < s.len() {
+        j += 1;
+        match s.kind(j) {
+            Kind::Whitespace | Kind::Comment => {}
+            Kind::AttributeStart => match s.attribute_end(j) {
+                Some(end) => j = end,
+                None => return false,
+            },
+            _ if s.is_any_keyword(Some(j), &[b"final", b"abstract", b"readonly"]) => {}
+            _ if s.is_class_like(j) => return true,
+            _ if s.is_keyword(Some(j), b"function") => {
+                let mut name = s.next_meaningful(j);
+                if s.is_punct(name, b"&") {
+                    name = name.and_then(|amp| s.next_meaningful(amp));
+                }
+                return name.is_some_and(|name| s.kind(name) == Kind::Ident);
+            }
+            _ => return false,
+        }
+    }
+    false
 }
 
 /// What follows, as an index of ELEMENTS: a class, function, constant, enum

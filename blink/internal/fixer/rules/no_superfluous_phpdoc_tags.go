@@ -265,20 +265,18 @@ func scanClassSymbol(s *tokens.Stream, kw int) (string, int) {
 // tag or the comment end after it (blank lines aside), so an @inheritDoc mixed
 // with a real description is left in place.
 func nspRemoveInheritDoc(d *docblock) bool {
-	kept := d.inner[:0:0]
-	removed := false
+	var drops []int
 	for i, l := range d.inner {
 		if nspInheritDocRe.MatchString(strings.TrimSpace(l.content)) &&
 			nspInheritDocBounded(d.inner, i, -1) && nspInheritDocBounded(d.inner, i, 1) {
-			removed = true
-			continue
+			drops = append(drops, i)
 		}
-		kept = append(kept, l)
 	}
-	if removed {
-		d.inner = kept
+	// PHP-CS-Fixer takes the tag out and leaves its line blank
+	for _, i := range drops {
+		d.inner[i].content = ""
 	}
-	return removed
+	return len(drops) > 0
 }
 
 // nspInheritDocBounded reports whether the inner line before (step -1) or after
@@ -289,7 +287,11 @@ func nspInheritDocBounded(inner []docLine, idx, step int) bool {
 		if content == "" {
 			continue
 		}
-		return strings.Contains(content, "@")
+		// PHP-CS-Fixer wants a tag before it, and a tag that starts the line after it
+		if step < 0 {
+			return strings.Contains(content[:len(content)-1], "@")
+		}
+		return strings.HasPrefix(content, "@")
 	}
 	return true
 }
@@ -313,7 +315,7 @@ func signatureAfter(s *tokens.Stream, doc int) (funcSig, bool) {
 	for j < s.Len() {
 		t := s.At(j)
 		switch t.Kind {
-		case token.Whitespace, token.Comment:
+		case token.Whitespace, token.Comment, token.DocComment:
 			j++
 			continue
 		case token.AttributeStart:
@@ -548,11 +550,21 @@ func isParamModifier(v string) bool {
 // filterSuperfluous drops @param/@return lines made redundant by sig. Reports
 // whether anything was removed.
 func (f NoSuperfluousPhpdocTags) filterSuperfluous(d *docblock, sig funcSig, ctx typeContext) bool {
+	unused := make([]bool, len(d.inner))
+	for _, a := range f.unusedParams(d, sig) {
+		for i := a.start; i <= a.end; i++ {
+			unused[i] = true
+		}
+	}
 	kept := make([]docLine, 0, len(d.inner))
 	removed := false
 	for idx := 0; idx < len(d.inner); idx++ {
 		l := d.inner[idx]
 		content := strings.TrimLeft(l.content, " ")
+		if unused[idx] {
+			removed = true
+			continue
+		}
 		if drop, ok := f.superfluousTag(content, sig, ctx); ok && drop && !hasContinuation(d, idx) {
 			removed = true
 			continue
@@ -563,6 +575,70 @@ func (f NoSuperfluousPhpdocTags) filterSuperfluous(d *docblock, sig funcSig, ctx
 		d.inner = kept
 	}
 	return removed
+}
+
+// unusedParams returns the @param annotations whose variable the signature
+// lacks; PHP-CS-Fixer drops them with their description.
+func (f NoSuperfluousPhpdocTags) unusedParams(d *docblock, sig funcSig) []docAnnotation {
+	if !f.unusedParamsSuperfluous || sig.hasVar || d.single {
+		return nil
+	}
+	var unused []docAnnotation
+	for _, a := range innerAnnotations(d) {
+		name, ok := nspParamVariable(d.inner[a.start].prefix + d.inner[a.start].content)
+		if !ok {
+			continue
+		}
+		if _, known := sig.params[name]; known || (f.allowHiddenParams && sig.hidden[name]) {
+			continue
+		}
+		unused = append(unused, a)
+	}
+	return unused
+}
+
+// nspParamVariable is Annotation::getVariableName of a @param line, without "$".
+func nspParamVariable(line string) (string, bool) {
+	if docTagName(line) != "param" {
+		return "", false
+	}
+	at := strings.IndexByte(line, '@')
+	i := at + len("@param")
+	if i >= len(line) || !isDocSpace(line[i]) {
+		return "", false
+	}
+	if _, end, ok := docTypesRange(line, "param"); ok {
+		i = end
+	}
+	skip := func() {
+		for i < len(line) && isDocSpace(line[i]) {
+			i++
+		}
+	}
+	skip()
+	if i < len(line) && line[i] == '&' {
+		i++
+		skip()
+	}
+	if strings.HasPrefix(line[i:], "...") {
+		i += 3
+		skip()
+	}
+	if i >= len(line) || line[i] != '$' {
+		return "", false
+	}
+	j := i + 1
+	for j < len(line) && isIdentByte(line[j]) {
+		j++
+	}
+	if j == i+1 {
+		return "", false
+	}
+	return line[i+1 : j], true
+}
+
+func isDocSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
 }
 
 // hasContinuation reports whether the tag line at idx is followed by a

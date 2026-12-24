@@ -36,7 +36,11 @@ impl Fixer for RemoveUselessDefaultComment {
             if v.is_empty() {
                 s.remove_at(i);
             } else if v != s.at(i).value {
-                s.set_value(i, v);
+                // the Symplify fixer writes back any comment it edits as T_DOC_COMMENT
+                let mut t = s.at(i).clone();
+                t.kind = Kind::DocComment;
+                t.value = v.into();
+                s.set(i, t);
             } else {
                 continue;
             }

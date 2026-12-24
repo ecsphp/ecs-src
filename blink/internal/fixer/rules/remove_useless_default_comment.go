@@ -56,7 +56,11 @@ func (RemoveUselessDefaultComment) Fix(s *tokens.Stream) bool {
 			i--
 			changed = true
 		} else if cleaned != original {
-			s.SetValue(i, cleaned)
+			// the Symplify fixer writes back any comment it edits as T_DOC_COMMENT
+			t := s.At(i)
+			t.Kind = token.DocComment
+			t.Value = cleaned
+			s.Set(i, t)
 			changed = true
 		}
 	}
