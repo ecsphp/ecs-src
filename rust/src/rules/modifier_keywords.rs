@@ -36,7 +36,7 @@ impl Fixer for ModifierKeywords {
 }
 
 /// enabled: whether constants, properties and methods are fixed.
-fn fix_with(&[constants, properties, methods]: &[bool; 3], s: &mut Stream) -> bool {
+pub(super) fn fix_with(&[constants, properties, methods]: &[bool; 3], s: &mut Stream) -> bool {
     let mut changed = false;
     for member in members(s).into_iter().rev() {
         let enabled = match member.kind {

@@ -23,7 +23,9 @@ impl Fixer for NoTrailingCommaInSingleline {
     /// "elements": the lists to fix, of "arguments", "array",
     /// "array_destructuring" and "group_import".
     fn with_config(&self, config: &Value) -> Option<Box<dyn Fixer>> {
-        let elements = config.get("elements").and_then(Value::as_strings)?;
+        let Some(elements) = config.get("elements").and_then(Value::as_strings) else {
+            return Some(Box::new(NoTrailingCommaInSingleline));
+        };
         let known = ["arguments", "array", "array_destructuring", "group_import"];
         let elements = known.into_iter().filter(|k| elements.contains(k)).collect();
         Some(Box::new(NoTrailingCommaInSinglelineElements(elements)))
@@ -179,7 +181,7 @@ impl NoTrailingCommaInSinglelineElements {
 }
 
 /// What the bracket at open opens, as TrailingCommaInMultilineFixer tells them apart.
-fn category(s: &Stream, open: usize) -> &'static str {
+pub(super) fn category(s: &Stream, open: usize) -> &'static str {
     if s.at(open).value == b"[" {
         return if s.is_offset_open(open) {
             ""
@@ -250,7 +252,7 @@ fn is_member_named_match(s: &Stream, i: usize) -> bool {
 }
 
 /// The "[" at open is a target of a destructuring assignment.
-fn is_destructuring(s: &Stream, open: usize) -> bool {
+pub(super) fn is_destructuring(s: &Stream, open: usize) -> bool {
     if s.is_punct(
         s.match_forward(open)
             .and_then(|close| s.next_meaningful(close)),

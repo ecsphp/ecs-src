@@ -1,9 +1,14 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Sorts attributes by name, in each "#[...]" and then the groups themselves.
-pub struct OrderedAttributes;
+/// The custom order needs resolved names, so like blink it sorts nothing.
+#[derive(Clone, Copy, Default)]
+pub struct OrderedAttributes {
+    pub custom: bool,
+}
 
 impl Fixer for OrderedAttributes {
     fn name(&self) -> &'static str {
@@ -18,7 +23,17 @@ impl Fixer for OrderedAttributes {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let algorithm = options.get("sort_algorithm").and_then(Value::as_str);
+        Some(Box::new(OrderedAttributes {
+            custom: self.custom || algorithm == Some("custom"),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.custom {
+            return false;
+        }
         let mut changed = false;
         let mut i = 0;
         while i < s.len() {
