@@ -4,5 +4,5 @@
     "paths": ["src", "tests"],
     "skip": ["*/node_modules/*", "*/Fixture/*"],
     "sets": ["psr12", "perCs", "common", "standaloneLine", "cleanCode"],
-    "max_diff_files": 2
+    "max_diff_files": 0
 }
