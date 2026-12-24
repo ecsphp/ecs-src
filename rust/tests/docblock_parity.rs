@@ -353,9 +353,18 @@ fn a_fixer_runs_each_time_the_config_lists_it() {
     assert_eq!(
         fix(
             &[
-                (r"Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer", r#"{}"#),
-                (r"Symplify\CodingStandard\Fixer\Commenting\SingleLineInlineVarDocBlockFixer", r#"{}"#),
-                (r"Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer", r#"{}"#)
+                (
+                    r"Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer",
+                    r#"{}"#
+                ),
+                (
+                    r"Symplify\CodingStandard\Fixer\Commenting\SingleLineInlineVarDocBlockFixer",
+                    r#"{}"#
+                ),
+                (
+                    r"Symplify\CodingStandard\Fixer\Commenting\AddMissingVarNameFixer",
+                    r#"{}"#
+                )
             ],
             r#"<?php
 
