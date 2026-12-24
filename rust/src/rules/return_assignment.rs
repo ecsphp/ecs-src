@@ -1,11 +1,17 @@
 use crate::calls::{block_end, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Returns a value instead of a variable that only holds it:
 /// "$a = 1; return $a;" -> "return 1;". Leaves values that end with "}" alone.
-pub struct ReturnAssignment;
+/// With skip_named_var_tags an assignment under a "@var" that names a
+/// variable stays.
+#[derive(Clone, Copy, Default)]
+pub struct ReturnAssignment {
+    pub skip_named_var_tags: bool,
+}
 
 impl Fixer for ReturnAssignment {
     fn name(&self) -> &'static str {
@@ -36,6 +42,14 @@ impl Fixer for ReturnAssignment {
         false
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("skip_named_var_tags").and_then(Value::as_bool) {
+            f.skip_named_var_tags = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut i = 0;
@@ -48,7 +62,7 @@ impl Fixer for ReturnAssignment {
                 continue;
             };
             loop {
-                let added = fix_function(s, i, open, close);
+                let added = fix_function(s, i, open, close, self.skip_named_var_tags);
                 if added == 0 {
                     break;
                 }
@@ -69,7 +83,13 @@ fn body(s: &Stream, i: usize) -> Option<(usize, usize)> {
 }
 
 /// Fixes the function and the ones in it. Returns how many tokens it added.
-fn fix_function(s: &mut Stream, function: usize, open: usize, mut close: usize) -> usize {
+fn fix_function(
+    s: &mut Stream,
+    function: usize,
+    open: usize,
+    mut close: usize,
+    skip_named_var_tags: bool,
+) -> usize {
     let mut added = 0;
     let mut returns = Vec::new();
     let mut is_risky = (function..open).any(|i| s.is_punct(Some(i), b"&"));
@@ -80,7 +100,7 @@ fn fix_function(s: &mut Stream, function: usize, open: usize, mut close: usize) 
             let Some((nested_open, nested_close)) = body(s, i) else {
                 continue;
             };
-            let nested = fix_function(s, i, nested_open, nested_close);
+            let nested = fix_function(s, i, nested_open, nested_close, skip_named_var_tags);
             i = nested_close + nested;
             close += nested;
             added += nested;
@@ -92,7 +112,7 @@ fn fix_function(s: &mut Stream, function: usize, open: usize, mut close: usize) 
     }
     if !is_risky {
         for &i in returns.iter().rev() {
-            added += fix_return(s, i, open, close).unwrap_or(0);
+            added += fix_return(s, i, open, close, skip_named_var_tags).unwrap_or(0);
         }
     }
     added
@@ -136,7 +156,13 @@ fn can_change_variables(s: &Stream, i: usize) -> bool {
     }
 }
 
-fn fix_return(s: &mut Stream, keyword: usize, open: usize, close: usize) -> Option<usize> {
+fn fix_return(
+    s: &mut Stream,
+    keyword: usize,
+    open: usize,
+    close: usize,
+    skip_named_var_tags: bool,
+) -> Option<usize> {
     let variable = s
         .next_meaningful(keyword)
         .filter(|&i| s.kind(i) == Kind::Variable)?;
@@ -163,11 +189,34 @@ fn fix_return(s: &mut Stream, keyword: usize, open: usize, close: usize) -> Opti
     let before = s.prev_meaningful(assigned);
     if !s.is_any_punct(before, &[b";", b"{", b"}"])
         || has_weak_operator(s, equal, semicolon)
+        || (skip_named_var_tags && has_named_var_tag(s, assigned, open))
         || is_used_after_try(s, variable, open, close)
     {
         return None;
     }
     Some(replace(s, assigned, equal, keyword, end))
+}
+
+/// The last doc comment of the function before the assignment has a "@var",
+/// "@psalm-var" or "@phpstan-var" that names a variable.
+fn has_named_var_tag(s: &Stream, assigned: usize, open: usize) -> bool {
+    let Some(doc) = (open + 1..assigned)
+        .rev()
+        .find(|&i| s.kind(i) == Kind::DocComment)
+    else {
+        return false;
+    };
+    let is_word = |c: Option<&u8>| c.is_some_and(|&c| c == b'_' || c.is_ascii_alphanumeric());
+    s.at(doc).value.split(|&c| c == b'@').skip(1).any(|tag| {
+        let name = tag.strip_prefix(b"psalm-").unwrap_or(tag);
+        let name = name.strip_prefix(b"phpstan-").unwrap_or(name);
+        name.strip_prefix(b"var")
+            .filter(|rest| !is_word(rest.first()))
+            .is_some_and(|rest| {
+                rest.windows(2)
+                    .any(|pair| pair[0] == b'$' && (pair[1] == b'_' || pair[1].is_ascii_alphabetic()))
+            })
+    })
 }
 
 /// "$a = $b or $c" assigns $b only.
