@@ -677,6 +677,11 @@ pub fn members(v: &[u8]) -> (Vec<&[u8]>, Option<u8>) {
 /// TypeExpression::sortTypes: sorts the members of every union and
 /// intersection, inner ones first.
 pub fn sort_types(v: &[u8], compare: fn(&[u8], &[u8]) -> Ordering) -> Option<Vec<u8>> {
+    sort_types_by(v, &compare)
+}
+
+/// sort_types with a comparison that reads options.
+pub fn sort_types_by(v: &[u8], compare: &dyn Fn(&[u8], &[u8]) -> Ordering) -> Option<Vec<u8>> {
     let Some((spans, _)) = parse_all(v)?.composite() else {
         let inners = parse_type(v, 0)?.inner_spans()?;
         return sort_spans(v, &inners, compare);
@@ -692,12 +697,16 @@ pub fn sort_types(v: &[u8], compare: fn(&[u8], &[u8]) -> Ordering) -> Option<Vec
     Some(sorted.join(&glue))
 }
 
-fn sort_spans(v: &[u8], spans: &[Span], compare: fn(&[u8], &[u8]) -> Ordering) -> Option<Vec<u8>> {
+fn sort_spans(
+    v: &[u8],
+    spans: &[Span],
+    compare: &dyn Fn(&[u8], &[u8]) -> Ordering,
+) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(v.len());
     let mut last = 0;
     for &(start, end) in spans {
         out.extend_from_slice(&v[last..start]);
-        out.extend(sort_types(&v[start..end], compare)?);
+        out.extend(sort_types_by(&v[start..end], compare)?);
         last = end;
     }
     out.extend_from_slice(&v[last..]);

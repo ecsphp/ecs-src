@@ -29,7 +29,9 @@ impl Fixer for NoExtraBlankLines {
     /// "attribute", "curly_brace_block", "parenthesis_brace_block" and
     /// "square_brace_block".
     fn with_config(&self, config: &Value) -> Option<Box<dyn Fixer>> {
-        let tokens = config.get("tokens").and_then(Value::as_strings)?;
+        let Some(tokens) = config.get("tokens").and_then(Value::as_strings) else {
+            return Some(Box::new(NoExtraBlankLines));
+        };
         let tokens: Vec<String> = tokens.into_iter().map(str::to_owned).collect();
         with_options(NoExtraBlankLines, tokens, |tokens, s| {
             fix_with(&|name| tokens.iter().any(|t| t == name), s)

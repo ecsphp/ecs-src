@@ -75,7 +75,7 @@ fn function_call_argument_spacing() {
 
 #[test]
 fn single_line_array_whitespace() {
-    let f = &SingleLineArrayWhitespace;
+    let f = &SingleLineArrayWhitespace::default();
     assert_fixes(
         f,
         "<?php $a = [ 1 ,2,  array( 3,4 ) , b(5 ,6) ];",

@@ -111,7 +111,7 @@ fn psr12_operator_spacing() {
 
 #[test]
 fn squiz_operator_spacing() {
-    let f = &SquizOperatorSpacingSniff;
+    let f = &SquizOperatorSpacingSniff::default();
     assert_fixes(
         f,
         "<?php $a = $b+$c  *  2;\n$a = $b\n    === $c;",
@@ -138,7 +138,7 @@ fn else_if_declaration() {
 
 #[test]
 fn object_operator_spacing() {
-    let f = &ObjectOperatorSpacingSniff;
+    let f = &ObjectOperatorSpacingSniff::default();
     assert_fixes(f, "<?php $a -> b :: c();", "<?php $a->b::c();");
     assert_fixes(f, "<?php $a\n    ->b()\n    ->c();", "<?php $a->b()->c();");
 }

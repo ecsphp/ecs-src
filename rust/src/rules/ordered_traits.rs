@@ -1,9 +1,13 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Sorts traits by name.
-pub struct OrderedTraits;
+#[derive(Clone, Copy, Default)]
+pub struct OrderedTraits {
+    pub case_sensitive: bool,
+}
 
 impl Fixer for OrderedTraits {
     fn name(&self) -> &'static str {
@@ -22,10 +26,18 @@ impl Fixer for OrderedTraits {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("case_sensitive").and_then(Value::as_bool) {
+            f.case_sensitive = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for group in trait_groups(s).iter().rev() {
-            changed |= sort_group(s, group);
+            changed |= sort_group(s, group, self.case_sensitive);
         }
         changed
     }
@@ -73,17 +85,17 @@ fn trait_use_end(s: &Stream, i: usize) -> Option<usize> {
     Some(end)
 }
 
-fn sort_group(s: &mut Stream, group: &[(usize, usize)]) -> bool {
+fn sort_group(s: &mut Stream, group: &[(usize, usize)], case_sensitive: bool) -> bool {
     let (Some(&(first, _)), Some(&(_, last))) = (group.first(), group.last()) else {
         return false;
     };
     let mut statements: Vec<Vec<Token>> = group
         .iter()
-        .map(|&(start, end)| sort_names(&s.tokens()[start..=end]))
+        .map(|&(start, end)| sort_names(&s.tokens()[start..=end], case_sensitive))
         .collect();
     statements.sort_by_cached_key(|statement| {
         let end = statement.iter().position(ends_names);
-        sort_key(&statement[..end.unwrap_or(statement.len())])
+        sort_key(&statement[..end.unwrap_or(statement.len())], case_sensitive)
     });
     let mut sorted = Vec::new();
     for (k, statement) in statements.into_iter().enumerate() {
@@ -103,17 +115,24 @@ fn ends_names(t: &Token) -> bool {
     t.is(Kind::Punct, b";") || t.is(Kind::Punct, b"{")
 }
 
-/// The names in lower case, without the "\" at the start.
-fn sort_key(tokens: &[Token]) -> Vec<u8> {
+/// The names, in lower case unless the case counts, without the "\" at the start.
+fn sort_key(tokens: &[Token], case_sensitive: bool) -> Vec<u8> {
     let names = tokens.iter().filter(|t| is_name(t));
     names
-        .flat_map(|t| t.value.to_ascii_lowercase())
+        .flat_map(|t| t.value.iter().copied())
+        .map(|c| {
+            if case_sensitive {
+                c
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
         .skip_while(|&c| c == b'\\')
         .collect()
 }
 
 /// Sorts the names in one "use A, B;". The space after a name moves with it.
-fn sort_names(statement: &[Token]) -> Vec<Token> {
+fn sort_names(statement: &[Token], case_sensitive: bool) -> Vec<Token> {
     let mut names = Vec::new();
     let mut start = None;
     for (i, t) in statement.iter().enumerate() {
@@ -130,7 +149,7 @@ fn sort_names(statement: &[Token]) -> Vec<Token> {
         .iter()
         .map(|&(from, to)| &statement[from..to])
         .collect();
-    sorted.sort_by_cached_key(|name| sort_key(name));
+    sorted.sort_by_cached_key(|name| sort_key(name, case_sensitive));
     let mut out = Vec::with_capacity(statement.len());
     let mut kept_from = 0;
     for (&(from, to), name) in names.iter().zip(sorted) {

@@ -212,7 +212,7 @@ fn reference_throwable_only() {
 
 #[test]
 fn attribute_and_target_spacing() {
-    let f = &AttributeAndTargetSpacing;
+    let f = &AttributeAndTargetSpacing::default();
     assert_fixes(f, "<?php\n#[A] class B {}", "<?php\n#[A]\nclass B {}");
     assert_fixes(f, "<?php\n#[A]\n\n\nclass B {}", "<?php\n#[A]\nclass B {}");
     assert_keeps(f, "<?php\n#[A] #[B]\nclass C {}");

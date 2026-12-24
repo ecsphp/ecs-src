@@ -74,6 +74,20 @@ fn long_lines() {
 }
 
 #[test]
+fn long_lines_need_an_open_tag() {
+    let long = "a".repeat(120);
+    assert_finds(
+        LineLengthSniff::default(),
+        &format!("<div>{long}</div>\n"),
+        &[],
+    );
+    let echo = format!("<?= $a ?>\n<div>{long}</div>\n");
+    assert_finds(LineLengthSniff::default(), &echo, &[]);
+    let late = format!("<div>{long}</div>\n<?php $a = 1;\n");
+    assert_finds(LineLengthSniff::default(), &late, &[(1, "MaxExceeded")]);
+}
+
+#[test]
 fn merge_conflicts() {
     let src = r"<?php
 /*

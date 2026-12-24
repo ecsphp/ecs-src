@@ -121,7 +121,7 @@ fn function_declaration() {
         "<?php function a(int $b=1, $c) {}",
     );
     assert_fixes(
-        &FunctionSpacingSniff,
+        &FunctionSpacingSniff::default(),
         "<?php\nclass A\n{\n    function a() {}\n    function b() {}\n}\n",
         "<?php\nclass A\n{\n\n\n    function a() {}\n\n\n    function b() {}\n\n\n}\n",
     );
@@ -152,7 +152,7 @@ fn class_declaration() {
 #[test]
 fn member_var_spacing() {
     assert_fixes(
-        &MemberVarSpacingSniff,
+        &MemberVarSpacingSniff::default(),
         "<?php\nclass A\n{\n    public $a;\n    /** @var int */\n\n    public $b;\n}\n",
         "<?php\nclass A\n{\n\n    public $a;\n\n    /** @var int */\n    public $b;\n}\n",
     );

@@ -2,11 +2,24 @@ use super::slevomat_require_trailing_comma_in_call::{add_commas, spans_lines};
 use crate::array_items::opens_array;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Adds a comma after the last item of an array whose closing bracket has its own line.
-pub struct TrailingArrayComma;
+/// Adds a comma after the last item of an array whose closing bracket has its
+/// own line; not after a heredoc when enableAfterHeredoc is off.
+#[derive(Clone, Copy)]
+pub struct TrailingArrayComma {
+    pub enable_after_heredoc: bool,
+}
+
+impl Default for TrailingArrayComma {
+    fn default() -> Self {
+        TrailingArrayComma {
+            enable_after_heredoc: true,
+        }
+    }
+}
 
 impl Fixer for TrailingArrayComma {
     fn name(&self) -> &'static str {
@@ -19,6 +32,14 @@ impl Fixer for TrailingArrayComma {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(enable) = options.get("enableAfterHeredoc").and_then(Value::as_bool) {
+            f.enable_after_heredoc = enable;
+        }
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -37,6 +58,7 @@ impl Fixer for TrailingArrayComma {
                 && last > open
                 && !s.is_punct(Some(last), b",")
                 && spans_lines(s, last + 1, close)
+                && (self.enable_after_heredoc || !s.at(last).ends_heredoc())
             {
                 ends.push(last);
             }

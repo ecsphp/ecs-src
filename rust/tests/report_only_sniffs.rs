@@ -101,6 +101,30 @@ fn disallow_inline_if() {
 }
 
 #[test]
+fn inline_if_before_a_name() {
+    let src = r#"<?php
+class A
+{
+    const ?B C = null;
+    public ?B $d;
+    public static ?B $e;
+    function f(?B $g, #[H] ?B $i): ?B
+    {
+        $j = fn (?B $k): ?B => $k;
+        $l = $g ? B . 'm' : $g;
+        return $l.($g ? DIRECTORY_SEPARATOR.$l : $l);
+    }
+    function n($o)
+    {
+        return static::p($o ? B.$o : $o);
+    }
+}
+"#;
+    let want = &[(10, "Found"), (11, "Found"), (15, "Found")];
+    assert_finds(DisallowInlineIfSniff, src, want);
+}
+
+#[test]
 fn method_scope() {
     let src = "<?php\nclass A {\n    static function b() {}\n    final public static function c() {}\n}\nfunction d() {}\n";
     let want = "Visibility must be declared on method \"b\"";
@@ -316,7 +340,7 @@ fn sniffs_whose_warnings_ecs_drops() {
         Box::new(DiscouragedFunctionsSniff::default()),
         Box::new(EvalSniff),
         Box::new(NonExecutableCodeSniff),
-        Box::new(ClassConstantVisibility),
+        Box::new(ClassConstantVisibility::default()),
     ];
     assert!(find_errors(&fixers, src.as_bytes(), Path::new("a.php")).is_empty());
 }
