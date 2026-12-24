@@ -442,7 +442,7 @@ pub fn report_json(w: &mut dyn Write, results: &[FileResult], is_fixer: bool) ->
                     .iter()
                     .map(|e| {
                         // ECS encodes with JSON_INVALID_UTF8_IGNORE, which drops the bytes
-                        let message = e.message.replace(char::REPLACEMENT_CHARACTER, "");
+                        let message = without_invalid_utf8(&e.message);
                         format!(
                             "                {{\n                    \"line\": {},\n                    \"file_path\": {},\n                    \"message\": {},\n                    \"source_class\": {}\n                }}",
                             e.line,
@@ -492,6 +492,12 @@ pub fn report_json(w: &mut dyn Write, results: &[FileResult], is_fixer: bool) ->
     } else {
         1
     }
+}
+
+/// The message as ECS encodes it, with JSON_INVALID_UTF8_IGNORE: without the
+/// bytes that are no UTF-8, which are replacement characters by now.
+fn without_invalid_utf8(message: &str) -> String {
+    message.replace(char::REPLACEMENT_CHARACTER, "")
 }
 
 /// A JSON string as Go's encoder writes it without HTML escaping: invalid UTF-8
@@ -733,6 +739,12 @@ mod tests {
     fn wordwrap_breaks_at_spaces() {
         assert_eq!(php_wordwrap("aaa bbb ccc", 5), "aaa\nbbb\nccc");
         assert_eq!(php_wordwrap("aaaaaaa bb", 5), "aaaaaaa\nbb");
+    }
+
+    #[test]
+    fn error_messages_drop_invalid_utf8() {
+        let message = String::from_utf8_lossy(b"Class name \"\xa9\" is wrong").into_owned();
+        assert_eq!(without_invalid_utf8(&message), "Class name \"\" is wrong");
     }
 
     #[test]

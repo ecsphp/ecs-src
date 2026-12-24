@@ -344,3 +344,18 @@ fn sniffs_whose_warnings_ecs_drops() {
     ];
     assert!(find_errors(&fixers, src.as_bytes(), Path::new("a.php")).is_empty());
 }
+
+#[test]
+fn inline_if_is_no_nullable_return_type() {
+    let src = r#"<?php
+class A
+{
+    public static function b(): ?static
+    {
+        return $c ? null === $d : $e;
+    }
+}
+$f = function () use ($g): ?static {};
+"#;
+    assert_finds(DisallowInlineIfSniff, src, &[(6, "Found")]);
+}
