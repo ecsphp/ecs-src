@@ -359,3 +359,20 @@ $f = function () use ($g): ?static {};
 "#;
     assert_finds(DisallowInlineIfSniff, src, &[(6, "Found")]);
 }
+
+#[test]
+fn boolean_statement_within_a_construct() {
+    let src = r#"<?php
+exit($a > 0 || $b > 0 ? 1 : 0);
+die($a && $b);
+$c = empty($a && $b);
+$c = array($a && $b);
+$c = isset($a[$b && $c]);
+eval($a && $b);
+unset($a[$b || $c]);
+$c = [$a && $b];
+$c = foo($a && $b);
+"#;
+    let want = &[(9, "Found"), (10, "Found")];
+    assert_finds(DisallowBooleanStatementSniff, src, want);
+}

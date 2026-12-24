@@ -76,3 +76,12 @@ func TestGenericLineLengthEchoTagOnly(t *testing.T) {
 	assertReportedLines(t, sniff, long+"<?= $a ?>\n")
 	assertReportedLines(t, sniff, long+"<?php $a;\n", 1)
 }
+
+// TestDisallowBooleanStatementWithinConstruct: the parentheses of exit, eval
+// and the like have an owner, as those of a condition do.
+func TestDisallowBooleanStatementWithinConstruct(t *testing.T) {
+	t.Parallel()
+	src := "<?php\nexit($a > 0 || $b > 0 ? 1 : 0);\ndie($a && $b);\n$c = empty($a && $b);\n$c = array($a && $b);\n" +
+		"$c = isset($a[$b && $c]);\neval($a && $b);\nunset($a[$b || $c]);\n$c = [$a && $b];\n$c = foo($a && $b);\n"
+	assertReportedLines(t, DisallowBooleanStatement{}, src, 9, 10)
+}
