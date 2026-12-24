@@ -236,7 +236,7 @@ fn escape_implicit_backslashes(options: &Value) -> Box<dyn Fixer> {
         };
         Value::String(mode.to_string())
     };
-    let successor = rules::StringImplicitBackslashes;
+    let successor = rules::StringImplicitBackslashes::default();
     let options = object(vec![
         ("single_quoted", mode("single_quoted", false)),
         ("double_quoted", mode("double_quoted", true)),

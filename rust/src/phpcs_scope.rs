@@ -892,6 +892,9 @@ pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
                 | b"__property__"
         )
     };
+    if f.is_keyword(f.prev_effective(i), b"const") {
+        return false;
+    }
     let mut is_named = false;
     for j in i + 1..f.len() {
         if f.is_empty(j) {
@@ -909,7 +912,50 @@ pub fn is_inline_then(f: &PhpcsFile, i: usize) -> bool {
         if !is_named {
             return !f.is_keyword(j, b"callable");
         }
-        return f.is(j, b"::") || f.is(j, b"(") || f.is(j, b":");
+        return f.is(j, b"::") || f.is(j, b"(") || f.is(j, b":") || is_inline_then_before(f, i);
+    }
+    true
+}
+
+/// Settles a "?" followed by a name by what precedes it: a declaration makes
+/// it a nullable type, the start of an expression a ternary.
+fn is_inline_then_before(f: &PhpcsFile, i: usize) -> bool {
+    let mut previous = None;
+    let mut last_seen = None;
+    for j in (0..i).rev() {
+        if f.is_keyword(j, b"static") && f.is_any(last_seen, &[b"::", b"("]) {
+            last_seen = Some(j);
+            continue;
+        }
+        if previous.is_none() && !f.is_empty(j) {
+            if f.is(j, b":") || f.is(j, b",") || f.kind(j) == Kind::AttributeEnd {
+                return false;
+            }
+            previous = Some(j);
+        }
+        if f.is_any_keyword(
+            j,
+            &[
+                b"function",
+                b"fn",
+                b"public",
+                b"protected",
+                b"private",
+                b"abstract",
+                b"static",
+                b"final",
+                b"var",
+                b"readonly",
+            ],
+        ) {
+            return false;
+        }
+        if f.kind(j) == Kind::OpenTag || f.is_any(j, &[b"=>", b"=", b"{", b";"]) {
+            return true;
+        }
+        if !f.is_empty(j) {
+            last_seen = Some(j);
+        }
     }
     false
 }

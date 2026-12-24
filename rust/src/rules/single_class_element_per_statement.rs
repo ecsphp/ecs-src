@@ -1,11 +1,25 @@
 use super::no_multiple_statements_per_line::line_indent;
 use super::single_import_per_statement::trim;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Splits a list of properties or constants: "public $a, $b;" -> "public $a; public $b;", one per line.
-pub struct SingleClassElementPerStatement;
+#[derive(Clone, Copy)]
+pub struct SingleClassElementPerStatement {
+    pub constants: bool,
+    pub properties: bool,
+}
+
+impl Default for SingleClassElementPerStatement {
+    fn default() -> Self {
+        SingleClassElementPerStatement {
+            constants: true,
+            properties: true,
+        }
+    }
+}
 
 impl Fixer for SingleClassElementPerStatement {
     fn name(&self) -> &'static str {
@@ -20,6 +34,20 @@ impl Fixer for SingleClassElementPerStatement {
         56
     }
 
+    /// "elements": the members to split, of "const" and "property".
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(elements) = options.get("elements") {
+            let has = |kind: &str| {
+                let list = elements.as_array();
+                list.is_none_or(|list| list.iter().any(|e| e.as_str() == Some(kind)))
+            };
+            f.constants = has("const");
+            f.properties = has("property");
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0.. {
@@ -30,7 +58,7 @@ impl Fixer for SingleClassElementPerStatement {
                 && s.brace_owner(i).is_some_and(|owner| s.is_class_like(owner));
             if is_body {
                 for member in member_starts(s, i).into_iter().rev() {
-                    changed |= split(s, member);
+                    changed |= self.split(s, member);
                 }
             }
         }
@@ -59,63 +87,72 @@ fn member_starts(s: &Stream, open: usize) -> Vec<usize> {
     starts
 }
 
-fn split(s: &mut Stream, member: usize) -> bool {
-    let mut keyword = member;
-    while s.is_property_modifier(keyword)
-        || s.is_any_keyword(Some(keyword), &[b"abstract", b"final"])
-    {
-        let Some(next) = s.next_non_whitespace(keyword) else {
+impl SingleClassElementPerStatement {
+    fn split(&self, s: &mut Stream, member: usize) -> bool {
+        let mut keyword = member;
+        while s.is_property_modifier(keyword)
+            || s.is_any_keyword(Some(keyword), &[b"abstract", b"final"])
+        {
+            let Some(next) = s.next_non_whitespace(keyword) else {
+                return false;
+            };
+            keyword = next;
+        }
+        let is_const = s.is_keyword(Some(keyword), b"const");
+        if s.kind(keyword) == Kind::Keyword && !is_const {
             return false;
-        };
-        keyword = next;
-    }
-    let is_const = s.is_keyword(Some(keyword), b"const");
-    if s.kind(keyword) == Kind::Keyword && !is_const {
-        return false;
-    }
-    // the commas and the end of the list, outside of brackets
-    let mut ends = Vec::new();
-    let mut first = None;
-    let mut k = member;
-    loop {
-        if first.is_none() {
-            if is_const && s.is_punct(Some(k), b"=") {
-                first = s.prev_meaningful(k);
-            } else if !is_const && s.kind(k) == Kind::Variable {
-                first = Some(k);
+        }
+        if !(if is_const {
+            self.constants
+        } else {
+            self.properties
+        }) {
+            return false;
+        }
+        // the commas and the end of the list, outside of brackets
+        let mut ends = Vec::new();
+        let mut first = None;
+        let mut k = member;
+        loop {
+            if first.is_none() {
+                if is_const && s.is_punct(Some(k), b"=") {
+                    first = s.prev_meaningful(k);
+                } else if !is_const && s.kind(k) == Kind::Variable {
+                    first = Some(k);
+                }
+            }
+            if s.is_punct(Some(k), b";") {
+                ends.push(k);
+                break;
+            }
+            if first.is_some() && s.is_punct(Some(k), b",") {
+                ends.push(k);
+            }
+            // "}" ends the class, "{" opens the hooks of a property
+            if s.is_any_punct(Some(k), &[b"}", b"{"]) {
+                return false;
+            }
+            k = s.match_forward(k).unwrap_or(k) + 1;
+            if k >= s.len() {
+                return false;
             }
         }
-        if s.is_punct(Some(k), b";") {
-            ends.push(k);
-            break;
-        }
-        if first.is_some() && s.is_punct(Some(k), b",") {
-            ends.push(k);
-        }
-        // "}" ends the class, "{" opens the hooks of a property
-        if s.is_any_punct(Some(k), &[b"}", b"{"]) {
+        let Some(first) = first.filter(|_| ends.len() > 1) else {
             return false;
+        };
+        let line_break = [b"\n", line_indent(s, member)].concat();
+        let mut out = Vec::new();
+        let mut start = first;
+        for end in ends {
+            if start != first {
+                out.push(Token::new(Kind::Whitespace, line_break.clone()));
+            }
+            out.extend_from_slice(&s.tokens()[member..first]);
+            out.extend_from_slice(trim(&s.tokens()[start..end]));
+            out.push(Token::new(Kind::Punct, b";"));
+            start = end + 1;
         }
-        k = s.match_forward(k).unwrap_or(k) + 1;
-        if k >= s.len() {
-            return false;
-        }
+        s.replace_range(member, k, out);
+        true
     }
-    let Some(first) = first.filter(|_| ends.len() > 1) else {
-        return false;
-    };
-    let line_break = [b"\n", line_indent(s, member)].concat();
-    let mut out = Vec::new();
-    let mut start = first;
-    for end in ends {
-        if start != first {
-            out.push(Token::new(Kind::Whitespace, line_break.clone()));
-        }
-        out.extend_from_slice(&s.tokens()[member..first]);
-        out.extend_from_slice(trim(&s.tokens()[start..end]));
-        out.push(Token::new(Kind::Punct, b";"));
-        start = end + 1;
-    }
-    s.replace_range(member, k, out);
-    true
 }

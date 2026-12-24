@@ -1,8 +1,10 @@
 use super::binary_operator_spaces::is_binary_operator;
+use super::no_superfluous_elseif::is_exit;
 use super::no_whitespace_before_comma_in_array::{is_construct, opens_instantiation};
-use super::unary_operator_spaces::is_successor;
+use super::unary_operator_spaces::{is_predecessor, is_successor};
 use crate::calls::{block_end, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -18,8 +20,14 @@ const KEYWORDS: &[&[u8]] = &[
 ];
 
 /// Drops the parentheses around the whole operand of break, clone, continue,
-/// echo, print, return, case and yield: "return ($a);" -> "return $a;".
-pub struct NoUnneededControlParentheses;
+/// echo, print, return, case and yield: "return ($a);" -> "return $a;". With
+/// statements, the parentheses of the configured ones, like "others" for
+/// "foo(($a))" and "($a) + 1".
+#[derive(Clone, Default)]
+pub struct NoUnneededControlParentheses {
+    /// None for the default statements.
+    pub statements: Option<Vec<String>>,
+}
 
 impl Fixer for NoUnneededControlParentheses {
     fn name(&self) -> &'static str {
@@ -34,7 +42,19 @@ impl Fixer for NoUnneededControlParentheses {
         30
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(statements) = options.get("statements").and_then(Value::as_array) {
+            let statements = statements.iter().filter_map(Value::as_str);
+            f.statements = Some(statements.map(str::to_string).collect());
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if let Some(statements) = &self.statements {
+            return fix_statements(s, statements);
+        }
         let mut changed = false;
         let mut i = 1;
         while i < s.len() {
@@ -52,6 +72,326 @@ impl Fixer for NoUnneededControlParentheses {
         }
         changed
     }
+}
+
+/// NoUnneededControlParenthesesFixer::applyFix for the configured statements:
+/// every pair of parentheses is a candidate.
+fn fix_statements(s: &mut Stream, statements: &[String]) -> bool {
+    let mut changed = false;
+    let mut open = 0;
+    while open < s.len() {
+        if s.is_punct(Some(open), b"(")
+            && cast_end(s, open).is_none()
+            && fix_any_pair(s, open, statements)
+        {
+            // looks again at what took the place of the "("
+            changed = true;
+        } else {
+            open += 1;
+        }
+    }
+    changed
+}
+
+fn fix_any_pair(s: &mut Stream, open: usize, statements: &[String]) -> bool {
+    let Some(close) = s.match_forward(open) else {
+        return false;
+    };
+    let (Some(before), Some(after)) = (prev_token(s, open), next_token(s, close)) else {
+        return false;
+    };
+    let statement = if next_token(s, open) == Some(close) {
+        if !is_exit(s, before) {
+            return false;
+        }
+        "others"
+    } else if is_known_negative(s, before) {
+        return false;
+    } else if is_useless_wrapped(s, before, after) {
+        statement_of(s, before)
+    } else if s.is_keyword(Some(before), b"clone") {
+        if !wraps_clone_argument(s, before, open, close, after) {
+            return false;
+        }
+        "clone"
+    } else if let Some(instance_of) = only_instanceof(s, open, close) {
+        if !wraps_instanceof(s, instance_of, before, open, close, after) {
+            return false;
+        }
+        if s.is_punct(Some(before), b"!") {
+            "negative_instanceof"
+        } else {
+            "others"
+        }
+    } else if wraps_part_of_operation(s, before, open, close, after) {
+        statement_of(s, before)
+    } else {
+        return false;
+    };
+    if !statements.iter().any(|configured| configured == statement) {
+        return false;
+    }
+    let is_label = s.is_punct(Some(after), b":") && s.is_keyword(Some(before), b"case");
+    let space_after = !is_access(s, after)
+        && !s.is_punct(Some(after), b",")
+        && !ends_statement(s, after)
+        && !closes_block(s, after)
+        && !is_label;
+    let space_before = !is_pre_unary(s, before)
+        && !is_plain_brace_close(s, before)
+        && !is_exit(s, before)
+        && (s.kind(before) != Kind::OpenTag || s.at(before).value == b"<?=")
+        && !opens_block(s, before);
+    remove_parenthesis(s, close, space_after);
+    remove_parenthesis(s, open, space_before);
+    true
+}
+
+/// The statement of the configuration that the token before a pair stands for.
+fn statement_of(s: &Stream, before: usize) -> &'static str {
+    if s.kind(before) != Kind::Keyword {
+        return "others";
+    }
+    match s.at(before).value.to_ascii_lowercase().as_slice() {
+        b"break" => "break",
+        b"continue" => "continue",
+        b"return" => "return",
+        b"yield" => "yield",
+        b"case" => "switch_case",
+        b"echo" | b"print" => "echo_print",
+        // "yield from" is one token
+        word if word.starts_with(b"yield") => "yield_from",
+        _ => "others",
+    }
+}
+
+/// The ")" of the cast whose "(" is at open: one token in PHP, with spaces or
+/// tabs inside at most.
+fn cast_end(s: &Stream, open: usize) -> Option<usize> {
+    let is_padding = |j: usize| {
+        j < s.len()
+            && s.kind(j) == Kind::Whitespace
+            && s.at(j).value.iter().all(|c| matches!(c, b' ' | b'\t'))
+    };
+    let mut j = open + 1;
+    j += usize::from(is_padding(j));
+    if !s.is_punct(Some(open), b"(") || j >= s.len() || !s.at(j).names_cast_type() {
+        return None;
+    }
+    j += 1;
+    j += usize::from(is_padding(j));
+    (j < s.len() && s.is_punct(Some(j), b")")).then_some(j)
+}
+
+/// The meaningful token before i; a cast is its "(".
+fn prev_token(s: &Stream, i: usize) -> Option<usize> {
+    let p = s.prev_meaningful(i)?;
+    let cast = s
+        .match_backward(p)
+        .filter(|&open| s.is_punct(Some(p), b")") && cast_end(s, open) == Some(p));
+    Some(cast.unwrap_or(p))
+}
+
+/// The meaningful token after i, past the whole cast when i opens one.
+fn next_token(s: &Stream, i: usize) -> Option<usize> {
+    s.next_meaningful(cast_end(s, i).unwrap_or(i))
+}
+
+/// A "(" after the token at i opens a call, a declaration or the parentheses
+/// of a construct.
+fn is_known_negative(s: &Stream, i: usize) -> bool {
+    let t = s.at(i);
+    match t.kind {
+        Kind::Ident => true,
+        Kind::Variable => t.value != b"$",
+        Kind::Keyword => matches!(
+            t.value.to_ascii_lowercase().as_slice(),
+            b"array"
+                | b"catch"
+                | b"class"
+                | b"declare"
+                | b"elseif"
+                | b"empty"
+                | b"fn"
+                | b"for"
+                | b"foreach"
+                | b"function"
+                | b"if"
+                | b"include"
+                | b"include_once"
+                | b"isset"
+                | b"list"
+                | b"match"
+                | b"require"
+                | b"require_once"
+                | b"static"
+                | b"switch"
+                | b"unset"
+                | b"use"
+                | b"while"
+        ),
+        Kind::Punct if t.value == b"&" => {
+            s.is_any_keyword(s.prev_meaningful(i), &[b"function", b"fn"])
+        }
+        // the end of "${...}"
+        Kind::Punct if t.value == b"}" => s.match_backward(i).is_some_and(|open| {
+            !s.is_any_punct(open.checked_sub(1), &[b"->", b"?->"])
+                && s.prev_meaningful(open)
+                    .is_some_and(|p| s.at(p).is(Kind::Variable, b"$"))
+        }),
+        _ => false,
+    }
+}
+
+fn is_useless_wrapped(s: &Stream, before: usize, after: usize) -> bool {
+    is_single_statement(s, before, after)
+        || wraps_fn_body(s, before, after)
+        || is_for_element(s, before, after)
+        || wraps_construct_argument(s, before, after)
+        || encloses_element(s, before, after)
+}
+
+/// A statement start or keyword before the pair and its end after it, or a
+/// case and its ":" or ";".
+fn is_single_statement(s: &Stream, before: usize, after: usize) -> bool {
+    if s.is_keyword(Some(before), b"case") {
+        return s.is_any_punct(Some(after), &[b":", b";"]);
+    }
+    ends_statement(s, after) && starts_statement(s, before)
+}
+
+fn is_simple_assignment(s: &Stream, before: usize, after: usize) -> bool {
+    s.is_punct(Some(before), b"=") && ends_statement(s, after)
+}
+
+fn wraps_fn_body(s: &Stream, before: usize, after: usize) -> bool {
+    is_fn_arrow(s, before) && (ends_statement(s, after) || s.is_punct(Some(after), b","))
+}
+
+/// print, yield, yield from, require and include (X), bounded like an element.
+fn wraps_construct_argument(s: &Stream, before: usize, after: usize) -> bool {
+    const CONSTRUCTS: &[&[u8]] = &[
+        b"print",
+        b"require",
+        b"require_once",
+        b"include",
+        b"include_once",
+    ];
+    let is_yield = s
+        .at(before)
+        .value
+        .to_ascii_lowercase()
+        .starts_with(b"yield");
+    let is_construct =
+        s.kind(before) == Kind::Keyword && (is_yield || s.is_any_keyword(Some(before), CONSTRUCTS));
+    is_construct && prev_token(s, before).is_some_and(|before| encloses_element(s, before, after))
+}
+
+fn wraps_clone_argument(s: &Stream, clone: usize, open: usize, close: usize, after: usize) -> bool {
+    let Some(before) = prev_token(s, clone) else {
+        return false;
+    };
+    let is_whole = if s.is_punct(Some(before), b"?") {
+        s.is_punct(Some(after), b":") || wraps_variable(s, open, close)
+    } else {
+        is_simple_assignment(s, before, after)
+            || is_single_statement(s, before, after)
+            || wraps_fn_body(s, before, after)
+            || is_for_element(s, before, after)
+            || encloses_element(s, before, after)
+    };
+    // a leading new belongs to the operand
+    let first = next_token(s, open).filter(|&first| s.is_keyword(Some(first), b"new"));
+    is_whole && !has_operation(s, first.unwrap_or(open), close)
+}
+
+/// The only instanceof between open and close, nested ones included.
+fn only_instanceof(s: &Stream, open: usize, close: usize) -> Option<usize> {
+    let mut found = (open..close).filter(|&i| s.is_keyword(Some(i), b"instanceof"));
+    found.next().filter(|_| found.next().is_none())
+}
+
+fn wraps_instanceof(
+    s: &Stream,
+    instance_of: usize,
+    before: usize,
+    open: usize,
+    close: usize,
+    after: usize,
+) -> bool {
+    if has_operation(s, open, instance_of) || has_operation(s, instance_of, close) {
+        return false;
+    }
+    let before = if s.is_punct(Some(before), b"!") {
+        prev_token(s, before)
+    } else {
+        Some(before)
+    };
+    before.is_some_and(|before| {
+        is_simple_assignment(s, before, after)
+            || is_single_statement(s, before, after)
+            || wraps_fn_body(s, before, after)
+            || is_for_element(s, before, after)
+            || encloses_element(s, before, after)
+    })
+}
+
+/// An operand without operation, past its unary operators and access chain,
+/// between two operators or an operator and a block, comma or statement edge.
+fn wraps_part_of_operation(
+    s: &Stream,
+    before: usize,
+    open: usize,
+    close: usize,
+    after: usize,
+) -> bool {
+    if has_operation(s, open, close) {
+        return false;
+    }
+    let (mut before, mut after) = (Some(before), Some(after));
+    let mut moved = false;
+    if before.is_some_and(|before| is_pre_unary(s, before)) {
+        while let Some(i) = before.filter(|&i| is_pre_unary(s, i)) {
+            before = prev_token(s, i);
+        }
+        moved = true;
+    }
+    if let Some(access) = after.filter(|&after| is_access(s, after)) {
+        after = after_access(s, access);
+        moved = true;
+        if let Some(successor) = after.filter(|&after| is_successor(s, after)) {
+            after = next_token(s, successor);
+        }
+    }
+    let (Some(before), Some(after)) = (before, after) else {
+        return false;
+    };
+    if moved {
+        if is_known_negative(s, before) {
+            return false;
+        }
+        if is_useless_wrapped(s, before, after) {
+            return true;
+        }
+    }
+    let (follows_operator, precedes_operator) =
+        (is_binary_operator(s, before), is_binary_operator(s, after));
+    let opens = s.is_punct(Some(before), b",") || opens_block(s, before);
+    let closes = s.is_punct(Some(after), b",") || closes_block(s, after);
+    let starts = starts_statement(s, before) || s.is_keyword(Some(before), b"case");
+    (follows_operator && (precedes_operator || closes || ends_statement(s, after)))
+        || ((opens || starts) && precedes_operator)
+}
+
+/// A unary operator before its operand, or a cast.
+fn is_pre_unary(s: &Stream, i: usize) -> bool {
+    (s.kind(i) == Kind::Punct && is_predecessor(s, i)) || cast_end(s, i).is_some()
+}
+
+fn is_plain_brace_close(s: &Stream, i: usize) -> bool {
+    s.is_punct(Some(i), b"}")
+        && s.match_backward(i)
+            .is_some_and(|open| !is_dynamic_brace(s, open) && !is_name_brace(s, open))
 }
 
 fn fix_pair(s: &mut Stream, keyword: usize, open: usize) -> bool {

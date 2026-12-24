@@ -5,7 +5,29 @@ use crate::token::{Kind, Part, Token, split_binary_prefix};
 
 /// Escapes backslashes that start no escape sequence in double-quoted strings
 /// and heredocs, and unescapes them in single-quoted strings.
-pub struct StringImplicitBackslashes;
+#[derive(Clone, Copy)]
+pub struct StringImplicitBackslashes {
+    pub single_quoted: Mode,
+    pub double_quoted: Mode,
+    pub heredoc: Mode,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Escape,
+    Unescape,
+    Ignore,
+}
+
+impl Default for StringImplicitBackslashes {
+    fn default() -> Self {
+        StringImplicitBackslashes {
+            single_quoted: Mode::Unescape,
+            double_quoted: Mode::Escape,
+            heredoc: Mode::Escape,
+        }
+    }
+}
 
 impl Fixer for StringImplicitBackslashes {
     fn name(&self) -> &'static str {
@@ -24,62 +46,19 @@ impl Fixer for StringImplicitBackslashes {
         s.index().has_kind(Kind::String)
     }
 
-    /// "single_quoted", "double_quoted" and "heredoc": "escape", "unescape"
-    /// or "ignore" the backslashes there.
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        // blink unescapes on any other word
         let mode = |key: &str, default: Mode| match options.get(key).and_then(Value::as_str) {
+            None | Some("") => default,
             Some("escape") => Mode::Escape,
-            Some("unescape") => Mode::Unescape,
             Some("ignore") => Mode::Ignore,
-            _ => default,
+            Some(_) => Mode::Unescape,
         };
-        Some(Box::new(StringImplicitBackslashesModes {
-            single_quoted: mode("single_quoted", DEFAULTS.single_quoted),
-            double_quoted: mode("double_quoted", DEFAULTS.double_quoted),
-            heredoc: mode("heredoc", DEFAULTS.heredoc),
-        }))
-    }
-
-    fn fix(&self, s: &mut Stream) -> bool {
-        fix_strings(s, &DEFAULTS)
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
-    Escape,
-    Unescape,
-    Ignore,
-}
-
-/// StringImplicitBackslashes with the modes of its options.
-struct StringImplicitBackslashesModes {
-    single_quoted: Mode,
-    double_quoted: Mode,
-    heredoc: Mode,
-}
-
-const DEFAULTS: StringImplicitBackslashesModes = StringImplicitBackslashesModes {
-    single_quoted: Mode::Unescape,
-    double_quoted: Mode::Escape,
-    heredoc: Mode::Escape,
-};
-
-impl Fixer for StringImplicitBackslashesModes {
-    fn name(&self) -> &'static str {
-        StringImplicitBackslashes.name()
-    }
-
-    fn source_url(&self) -> String {
-        StringImplicitBackslashes.source_url()
-    }
-
-    fn priority(&self) -> i32 {
-        StringImplicitBackslashes.priority()
-    }
-
-    fn is_candidate(&self, s: &Stream) -> bool {
-        StringImplicitBackslashes.is_candidate(s)
+        f.single_quoted = mode("single_quoted", f.single_quoted);
+        f.double_quoted = mode("double_quoted", f.double_quoted);
+        f.heredoc = mode("heredoc", f.heredoc);
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -87,7 +66,7 @@ impl Fixer for StringImplicitBackslashesModes {
     }
 }
 
-fn fix_strings(s: &mut Stream, modes: &StringImplicitBackslashesModes) -> bool {
+fn fix_strings(s: &mut Stream, modes: &StringImplicitBackslashes) -> bool {
     let mut changed = false;
     // the literals that are open: interpolated code can hold strings
     let mut open = Vec::new();
@@ -170,14 +149,14 @@ fn fix_backslashes(t: &Token, syntax: Syntax, escape: bool) -> Vec<u8> {
         i += count;
         out.resize(out.len() + count, b'\\');
         let is_escaped = count % 2 == 0;
-        if starts_sequence(&v[i..end], syntax) {
-            continue;
-        }
         // "\{$a}" is a backslash, a "{" and a variable, but "\\{$a}" is not
         let opens_code = t.part != Part::Whole && &v[i..end] == b"{" && !t.closes_string();
+        if starts_sequence(&v[i..end], syntax) || opens_code {
+            continue;
+        }
         if !escape && is_escaped {
             out.pop();
-        } else if escape && !is_escaped && !opens_code {
+        } else if escape && !is_escaped {
             out.push(b'\\');
         }
     }

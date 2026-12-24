@@ -1,9 +1,16 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Turns docblocks that document nothing into normal comments.
-pub struct PhpdocToComment;
+/// A docblock with one of the ignored tags (lower case) stays, and with
+/// allow_before_return_statement one before a return.
+#[derive(Clone, Default)]
+pub struct PhpdocToComment {
+    pub ignored_tags: Vec<Vec<u8>>,
+    pub allow_before_return_statement: bool,
+}
 
 impl Fixer for PhpdocToComment {
     fn name(&self) -> &'static str {
@@ -18,10 +25,30 @@ impl Fixer for PhpdocToComment {
         25
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(tags) = options.get("ignored_tags").and_then(Value::as_array) {
+            f.ignored_tags = tags
+                .iter()
+                .filter_map(|tag| Some(tag.as_str()?.as_bytes().to_ascii_lowercase()))
+                .collect();
+        }
+        let allow = options.get("allow_before_return_statement");
+        if let Some(v) = allow.and_then(Value::as_bool) {
+            f.allow_before_return_statement = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {
-            if s.kind(i) != Kind::DocComment || is_file_header(s, i) || documents_code(s, i) {
+            if s.kind(i) != Kind::DocComment || is_file_header(s, i) {
+                continue;
+            }
+            let before_return =
+                self.allow_before_return_statement && s.is_keyword(documented(s, i), b"return");
+            if before_return || documents_code(s, i) || self.has_ignored_tag(&s.at(i).value) {
                 continue;
             }
             let v = &s.at(i).value;
@@ -31,6 +58,31 @@ impl Fixer for PhpdocToComment {
             changed = true;
         }
         changed
+    }
+}
+
+impl PhpdocToComment {
+    /// A tag is "@" and name characters up to the last word boundary.
+    fn has_ignored_tag(&self, doc: &[u8]) -> bool {
+        if self.ignored_tags.is_empty() {
+            return false;
+        }
+        let is_word = |c: Option<&u8>| c.is_some_and(|&c| c == b'_' || c.is_ascii_alphanumeric());
+        let in_name = |c: &u8| is_word(Some(c)) || matches!(c, b'\\' | b'-');
+        doc.iter()
+            .enumerate()
+            .filter(|&(_, &c)| c == b'@')
+            .any(|(at, _)| {
+                let name = &doc[at + 1..];
+                let run = name.iter().take_while(|c| in_name(c)).count();
+                let end = (1..=run)
+                    .rev()
+                    .find(|&end| is_word(name.get(end - 1)) != is_word(name.get(end)));
+                end.is_some_and(|end| {
+                    let tag = name[..end].to_ascii_lowercase();
+                    self.ignored_tags.contains(&tag)
+                })
+            })
     }
 }
 
