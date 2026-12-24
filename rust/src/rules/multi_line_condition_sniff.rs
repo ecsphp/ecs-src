@@ -77,7 +77,7 @@ fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize, indent: us
         }
         if f.line(i) != line {
             line = f.line(i);
-            let is_closer = f.next_non_space(i) == Some(close);
+            let is_closer = f.line(i) == f.line(close) && f.next_non_space(i) == Some(close);
             if f.kind(i) == Kind::Comment {
                 i += 1;
                 continue;
