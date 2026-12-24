@@ -1,11 +1,16 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Part};
 
 use super::multiline_string_to_heredoc::chunks;
 
-/// Indents a heredoc one level deeper than the line it starts on.
-pub struct HeredocIndentation;
+/// Indents a heredoc one level deeper than the line it starts on, or with
+/// indentation "same_as_start" like that line.
+#[derive(Clone, Copy, Default)]
+pub struct HeredocIndentation {
+    pub same_as_start: bool,
+}
 
 impl Fixer for HeredocIndentation {
     fn name(&self) -> &'static str {
@@ -24,6 +29,14 @@ impl Fixer for HeredocIndentation {
         s.index().has_kind(Kind::String)
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(indentation) = options.get("indentation").and_then(Value::as_str) {
+            f.same_as_start = indentation == "same_as_start";
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in (0..s.len())
@@ -35,18 +48,21 @@ impl Fixer for HeredocIndentation {
                 Part::Whole => Some(vec![i]),
                 _ => chunks(s, i),
             };
-            changed |= chunks.is_some_and(|chunks| indent(s, &chunks));
+            changed |= chunks.is_some_and(|chunks| indent(s, &chunks, self.same_as_start));
         }
         changed
     }
 }
 
 /// Indents the heredoc in the chunks, which has code between them.
-fn indent(s: &mut Stream, chunks: &[usize]) -> bool {
+fn indent(s: &mut Stream, chunks: &[usize], same_as_start: bool) -> bool {
     let (Some(&first), Some(&last)) = (chunks.first(), chunks.last()) else {
         return false;
     };
-    let new = [&s.detect_indent(first), s.indent().as_bytes()].concat();
+    let mut new = s.detect_indent(first);
+    if !same_as_start {
+        new.extend_from_slice(s.indent().as_bytes());
+    }
     // PHP rejects a mix of tabs and spaces
     if new.contains(&b'\t') && new.contains(&b' ') {
         return false;

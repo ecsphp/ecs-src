@@ -36,7 +36,7 @@ fn assert_keeps_class(f: &dyn Fixer, members: &str) {
 #[test]
 fn heredoc_indentation_does_not_mix_tabs_and_spaces() {
     assert_keeps(
-        &HeredocIndentation,
+        &HeredocIndentation::default(),
         "<?php\nif ($a) {\n\t$a = <<<A\n\tb\n\tA;\n}\n",
     );
 }
@@ -44,7 +44,7 @@ fn heredoc_indentation_does_not_mix_tabs_and_spaces() {
 #[test]
 fn heredoc_indentation_only_indents_after_line_breaks() {
     assert_fixes(
-        &HeredocIndentation,
+        &HeredocIndentation::default(),
         "<?php\n$a = <<<A\na\x0cb\u{2028}c\r\nd\n\n{$a}\nA;\n",
         "<?php\n$a = <<<A\n    a\x0cb\u{2028}c\r\n    d\n\n    {$a}\n    A;\n",
     );
@@ -66,7 +66,10 @@ fn phpdoc_summary_keeps_windows_line_breaks() {
 
 #[test]
 fn phpdoc_tag_no_named_arguments_skips_anonymous_classes() {
-    assert_keeps(&PhpdocTagNoNamedArguments, "<?php\n$a = new class {};\n");
+    assert_keeps(
+        &PhpdocTagNoNamedArguments::default(),
+        "<?php\n$a = new class {};\n",
+    );
 }
 
 #[test]
@@ -110,7 +113,7 @@ fn test_annotation_keeps_methods_it_can_not_rename() {
         "/** @testWith [1] */\nfunction foo() {}",
     ] {
         let mut s = Stream::from_source(test_class(members).as_bytes());
-        PhpUnitTestAnnotation.fix(&mut s);
+        PhpUnitTestAnnotation::default().fix(&mut s);
         let got = String::from_utf8(s.render()).unwrap();
         assert!(got.contains("function foo()"), "{got}");
     }
@@ -119,7 +122,7 @@ fn test_annotation_keeps_methods_it_can_not_rename() {
 #[test]
 fn test_annotation_updates_depends_of_renamed_methods_only() {
     assert_fixes_class(
-        &PhpUnitTestAnnotation,
+        &PhpUnitTestAnnotation::default(),
         "/** @test */\nfunction a() {}\nfunction b() {}\n/**\n * @depends a\n * @depends b\n * @depends Foo::c\n */\nfunction testD() {}",
         "/** */\nfunction testA() {}\nfunction b() {}\n/**\n * @depends testA\n * @depends b\n * @depends Foo::c\n */\nfunction testD() {}",
     );

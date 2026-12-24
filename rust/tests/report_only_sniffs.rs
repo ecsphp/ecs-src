@@ -340,7 +340,7 @@ fn sniffs_whose_warnings_ecs_drops() {
         Box::new(DiscouragedFunctionsSniff),
         Box::new(EvalSniff),
         Box::new(NonExecutableCodeSniff),
-        Box::new(ClassConstantVisibility),
+        Box::new(ClassConstantVisibility::default()),
     ];
     assert!(find_errors(&fixers, src.as_bytes(), Path::new("a.php")).is_empty());
 }
