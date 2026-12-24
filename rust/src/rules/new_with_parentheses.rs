@@ -45,7 +45,7 @@ impl Fixer for NewWithParentheses {
             if !s.is_keyword(Some(i), b"new") {
                 continue;
             }
-            let class = s.next_non_whitespace(i);
+            let class = after_attributes(s, s.next_non_whitespace(i));
             let anonymous = s.is_keyword(class, b"class");
             if anonymous && self.skip_anonymous_class {
                 changed |= class.is_some_and(|class| remove_empty_parentheses(s, class));
@@ -55,9 +55,7 @@ impl Fixer for NewWithParentheses {
                 continue;
             }
             if s.is_keyword(Some(i), b"new")
-                && let Some(end) = s
-                    .next_non_whitespace(i)
-                    .and_then(|class| class_end(s, class))
+                && let Some(end) = class.and_then(|class| class_end(s, class))
                 && !s.is_punct(s.next_non_whitespace(end - 1), b"(")
             {
                 s.insert_slice_at(
@@ -69,6 +67,19 @@ impl Fixer for NewWithParentheses {
         }
         changed
     }
+}
+
+/// The token after the attributes of "new #[A] class", from i. None when an
+/// attribute has arguments: PHP-CS-Fixer stops at their "(" and leaves it.
+fn after_attributes(s: &Stream, mut i: Option<usize>) -> Option<usize> {
+    while let Some(start) = i.filter(|&k| s.kind(k) == Kind::AttributeStart) {
+        let end = s.attribute_end(start)?;
+        if s.next_punct(start, &[b"(", b","]).is_some_and(|k| k < end) {
+            return None;
+        }
+        i = s.next_non_whitespace(end);
+    }
+    i
 }
 
 /// Index after the class reference at i; None for "new (expr)".

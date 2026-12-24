@@ -1,4 +1,4 @@
-use crate::array_items::{line_indent, set_space_after, set_space_before, top_level};
+use crate::array_items::newline_items;
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -45,42 +45,47 @@ impl Fixer for StandaloneLineSymfonyAttributeParam {
             if s.kind(i) != Kind::AttributeStart {
                 continue;
             }
-            let open = s
+            let Some(open) = s
                 .next_punct(i, &[b"("])
-                .filter(|&open| s.attribute_end(i).is_some_and(|end| open < end));
-            if let Some(open) = open
-                && ATTRIBUTES.contains(&s.at(open - 1).value.as_slice())
-                && let Some(close) = s.match_forward(open)
-            {
-                changed |= break_arguments(s, i, open, close);
+                .filter(|&open| s.attribute_end(i).is_some_and(|end| open < end))
+            else {
+                continue;
+            };
+            let Some(name) = s
+                .prev_meaningful(open)
+                .filter(|&name| s.kind(name) == Kind::Ident)
+                .map(|name| s.at(name).value.clone())
+                .filter(|name| ATTRIBUTES.contains(&&name[..]))
+            else {
+                continue;
+            };
+            let Some(close) = s.match_forward(open) else {
+                continue;
+            };
+            if s.next_meaningful(open) == Some(close) {
+                continue;
             }
+            // AsCommand always breaks, the others with 2 or more arguments
+            if &name[..] != b"AsCommand" && argument_count(s, open, close) < 2 {
+                continue;
+            }
+            changed |= newline_items(s, open, close, true);
         }
         changed
     }
 }
 
-fn break_arguments(s: &mut Stream, attribute: usize, open: usize, close: usize) -> bool {
-    let commas: Vec<usize> = top_level(s, open, close)
-        .filter(|&i| s.is_punct(Some(i), b","))
-        .collect();
-    let is_last = |i: usize| s.next_non_whitespace(i) == Some(close);
-    let has_many = commas.first().is_some_and(|&comma| !is_last(comma));
-    if is_last(open) || !has_many && s.at(open - 1).value != b"AsCommand" {
-        return false;
-    }
-    let trailing = commas.last().copied().filter(|&comma| is_last(comma));
-    let end = [b"\n", line_indent(s, attribute).as_slice()].concat();
-    let item = [end.as_slice(), s.indent().as_bytes()].concat();
-    let mut changed = set_space_before(s, close, &end);
-    for comma in commas.into_iter().rev() {
-        if Some(comma) != trailing {
-            changed |= set_space_after(s, comma, &item);
-        }
-        // the line break after a line comment ends it
-        if s.kind(comma - 1) == Kind::Whitespace && !s.at(comma - 2).is_line_comment() {
-            s.remove_at(comma - 1);
-            changed = true;
+/// Like the fixer's countArguments(): "{" does not nest.
+fn argument_count(s: &Stream, open: usize, close: usize) -> usize {
+    let mut count = 1;
+    let mut depth = 0;
+    for i in open + 1..close {
+        match &s.at(i).value[..] {
+            b"(" | b"[" | b"#[" => depth += 1,
+            b")" | b"]" => depth -= 1,
+            b"," if depth == 0 => count += 1,
+            _ => {}
         }
     }
-    changed | set_space_after(s, open, &item)
+    count
 }

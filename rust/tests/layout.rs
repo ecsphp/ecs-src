@@ -55,7 +55,8 @@ fn symfony_attribute_with_brackets_in_strings_and_comments() {
             f,
             "<?php #[Route('/a', /* b, c */ name: 'b' // d\n, methods: [])] class A {}"
         ),
-        "<?php #[Route(\n    '/a',\n    /* b, c */ name: 'b' // d\n,\n    methods: []\n)] class A {}"
+        // like Symplify, a comma before a comment keeps its line
+        "<?php #[Route(\n    '/a', /* b, c */ name: 'b' // d\n,\n    methods: []\n)] class A {}"
     );
 }
 

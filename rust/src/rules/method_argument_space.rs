@@ -1,5 +1,7 @@
 use super::no_whitespace_before_comma_in_array::{Square, is_dynamic_brace, square_kinds};
-use crate::array_items::{break_arguments, ends_line, line_indent, set_space_after, top_level};
+use crate::array_items::{
+    break_arguments, ends_line, is_array_literal, line_indent, set_space_after, top_level,
+};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::lexer::lex;
@@ -115,13 +117,11 @@ fn break_lists(s: &mut Stream) -> bool {
     let mut changed = false;
     let mut open = 0;
     while open < s.len() {
-        let is_list = s.is_punct(Some(open), b"(")
-            && (has_arguments(s, open)
-                || s.is_any_punct(s.prev_meaningful(open), &[b"!", b"&&", b"||"]));
+        let is_list = s.is_punct(Some(open), b"(") && opens_breakable_list(s, open);
         if is_list
             && let Some(close) = s.match_forward(open)
             && s.next_meaningful(open) != Some(close)
-            && spans_lines(s, open, close)
+            && is_multiline(s, open, close)
             && !starts_in_string(s, open)
         {
             changed |= break_arguments(s, open, close);
@@ -141,9 +141,9 @@ fn place_attributes(s: &mut Stream, placement: AttributePlacement) -> bool {
     let mut open = 0;
     while open < s.len() {
         if s.is_punct(Some(open), b"(")
-            && has_arguments(s, open)
+            && opens_breakable_list(s, open)
             && let Some(close) = s.match_forward(open)
-            && spans_lines(s, open, close)
+            && is_multiline(s, open, close)
         {
             let attributes: Vec<usize> = top_level(s, open, close)
                 .filter(|&i| s.kind(i) == Kind::AttributeStart)
@@ -164,6 +164,25 @@ fn place_attributes(s: &mut Stream, placement: AttributePlacement) -> bool {
 }
 
 /// The "(" at open has the arguments or parameters of a function or class.
+/// Like PHP-CS-Fixer, any "(" that does not follow a keyword, a grouping one
+/// too; the parentheses of list() keep their lines.
+fn opens_breakable_list(s: &Stream, open: usize) -> bool {
+    if s.is_cast_paren(open) {
+        return false;
+    }
+    let Some(p) = s.prev_meaningful(open) else {
+        return true;
+    };
+    match s.kind(p) {
+        Kind::Keyword => {
+            s.is_member_name(p)
+                || s.is_any_keyword(Some(p), &[b"function", b"fn", b"class", b"use"])
+        }
+        Kind::Ident => !is_construct(s, p),
+        _ => true,
+    }
+}
+
 fn has_arguments(s: &Stream, open: usize) -> bool {
     let Some(p) = s.prev_meaningful(open) else {
         return false;
@@ -182,6 +201,34 @@ fn is_construct(s: &Stream, i: usize) -> bool {
     let name = s.at(i).value.to_ascii_lowercase();
     matches!(name.as_slice(), b"eval" | b"exit" | b"die")
         && !s.is_any_punct(s.prev_meaningful(i), &[b"->", b"?->", b"::"])
+}
+
+/// Like MethodArgumentSpaceFixer::fixFunction(): a line break next to the
+/// parentheses, comments aside, or after a comma outside the nested blocks.
+fn is_multiline(s: &Stream, open: usize, close: usize) -> bool {
+    let breaks = |i: usize| s.kind(i) == Kind::Whitespace && s.at(i).has_newline();
+    let first = (open + 1..close.saturating_sub(1)).find(|&i| !s.at(i).is_comment());
+    let last = (open + 2..close).rev().find(|&i| !s.at(i).is_comment());
+    if first.is_some_and(breaks) || last.is_some_and(breaks) {
+        return true;
+    }
+    let mut i = close;
+    while i > open + 1 {
+        i -= 1;
+        let closes_block = s.is_any_punct(Some(i), &[b")", b"}"])
+            || (s.is_punct(Some(i), b"]")
+                && s.match_backward(i).is_some_and(|o| is_array_literal(s, o)));
+        if closes_block {
+            i = s.match_backward(i).unwrap_or(i);
+        } else if s.is_punct(Some(i), b",")
+            && i + 1 < s.len()
+            && s.at(i + 1).value.contains(&b'\n')
+            && s.kind(i + 1) == Kind::Whitespace
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// A line break is next to the parentheses, after a comma or in an attribute.

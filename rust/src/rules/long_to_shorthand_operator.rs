@@ -1,6 +1,7 @@
+use super::binary_operator_spaces::is_binary_operator;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::{Kind, Part};
+use crate::token::Kind;
 
 /// Uses the short assignment: "$a = $a + 1;" -> "$a += 1;".
 pub struct LongToShorthandOperator;
@@ -59,19 +60,33 @@ fn repeated_operator(s: &Stream, i: usize) -> Option<usize> {
         return None;
     }
     let operator = s.next_meaningful(source_end)?;
-    let mut operand = s.next_meaningful(operator)?;
-    if matches!(s.at(operand).part, Part::Head) {
-        operand = string_end(s, operand)?;
-    }
-    let is_operand = matches!(
-        s.kind(operand),
-        Kind::Variable | Kind::Number | Kind::String | Kind::Ident
-    );
     let is_short = s.is_any_punct(Some(operator), OPERATORS)
-        && is_operand
-        && s.is_punct(s.next_meaningful(operand), b";")
+        && ends_statement(s, operator)
         && !s.has_comment(i, operator);
     is_short.then_some(operator)
+}
+
+/// Like LongToShorthandOperatorFixer::isOperatorTokenCandidate(): nothing
+/// binds weaker than the operator at i up to the end of the statement.
+fn ends_statement(s: &Stream, i: usize) -> bool {
+    let mut next = s.next_meaningful(i);
+    while let Some(k) = next {
+        if s.kind(k) == Kind::CloseTag || s.is_any_punct(Some(k), &[b";", b")", b"]", b"}"]) {
+            return true;
+        }
+        if s.is_punct(Some(k), b"?") || s.is_keyword(Some(k), b"instanceof") {
+            return false;
+        }
+        if s.is_any_punct(Some(k), &[b"(", b"[", b"{"]) {
+            next = s.match_forward(k).and_then(|end| s.next_meaningful(end));
+            continue;
+        }
+        if is_binary_operator(s, k) {
+            return false;
+        }
+        next = s.next_meaningful(k);
+    }
+    false
 }
 
 /// The variable that starts the assigned "$a->b['c']" ending at end.
@@ -116,17 +131,4 @@ fn chain_end(s: &Stream, start: usize) -> Option<usize> {
         }
     }
     Some(end)
-}
-
-/// The end of the string with variables that starts at start.
-fn string_end(s: &Stream, start: usize) -> Option<usize> {
-    let mut depth = 0;
-    (start..s.len()).find(|&i| {
-        match s.at(i).part {
-            Part::Head => depth += 1,
-            Part::Tail => depth -= 1,
-            _ => {}
-        }
-        depth == 0
-    })
 }
