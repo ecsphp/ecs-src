@@ -37,7 +37,7 @@ return [
 
 #[test]
 fn statement_and_array_indentation_with_a_tab() {
-    let fixers: [Box<dyn Fixer>; 2] = [Box::new(StatementIndentation), Box::new(ArrayIndentation)];
+    let fixers: [Box<dyn Fixer>; 2] = [Box::new(StatementIndentation::default()), Box::new(ArrayIndentation)];
     assert_fixes(
         &fixers,
         "\t",
@@ -61,7 +61,7 @@ class A
 
 #[test]
 fn statement_and_array_indentation_with_two_spaces() {
-    let fixers: [Box<dyn Fixer>; 2] = [Box::new(StatementIndentation), Box::new(ArrayIndentation)];
+    let fixers: [Box<dyn Fixer>; 2] = [Box::new(StatementIndentation::default()), Box::new(ArrayIndentation)];
     assert_fixes(
         &fixers,
         "  ",

@@ -1,11 +1,16 @@
 use super::operator_linebreak::opens_alternative_block;
 use crate::array_items::opens_array;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Indents each line by the blocks it is in.
-pub struct StatementIndentation;
+/// Indents each line by the blocks it is in. With stick_comment the comment
+/// before "} else" keeps the indent of the "}".
+#[derive(Clone, Copy, Default)]
+pub struct StatementIndentation {
+    pub stick_comment: bool,
+}
 
 impl Fixer for StatementIndentation {
     fn name(&self) -> &'static str {
@@ -20,11 +25,21 @@ impl Fixer for StatementIndentation {
         -3
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        let key = "stick_comment_to_next_continuous_control_statement";
+        if let Some(stick) = options.get(key).and_then(Value::as_bool) {
+            f.stick_comment = stick;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         if s.is_empty() {
             return false;
         }
         let mut walk = Walk::new(s);
+        walk.stick_comment = self.stick_comment;
         let mut changed = false;
         for i in 0..s.len() {
             match walk.step(s, i) {
@@ -86,6 +101,7 @@ struct Walk {
     /// of the last line that starts in a block, before and after
     previous_initial: Vec<u8>,
     previous_new: Vec<u8>,
+    stick_comment: bool,
 }
 
 impl Walk {
@@ -100,6 +116,7 @@ impl Walk {
             last_indent: indent_of(&s.at(0).value).to_vec(),
             previous_initial: Vec::new(),
             previous_new: Vec::new(),
+            stick_comment: false,
         };
         walk.push(ScopeKind::Block, end, false);
         walk
@@ -327,7 +344,10 @@ impl Walk {
         } else {
             self.previous_initial = indent_of(old).to_vec();
             let mut indent = scope.initial_indent.clone();
-            if scope.is_indented && has_line_before_end(s, i, scope) {
+            if scope.is_indented
+                && has_line_before_end(s, i, scope)
+                && !(self.stick_comment && comment_sticks_to_alternative(s, i))
+            {
                 indent.extend_from_slice(s.indent().as_bytes());
             }
             let new = replace_block_indent(old, &indent);
@@ -349,6 +369,17 @@ impl Walk {
         }
         changed
     }
+}
+
+/// The line after the line break at i is a comment before "} else" or "} elseif".
+fn comment_sticks_to_alternative(s: &Stream, i: usize) -> bool {
+    let Some(comment) = s.next_non_whitespace(i).filter(|&c| s.kind(c) == Kind::Comment) else {
+        return false;
+    };
+    let close = s.next_meaningful(comment);
+    s.is_punct(close, b"}")
+        && !s.is_punct(s.prev_meaningful(comment), b"{")
+        && s.is_any_keyword(close.and_then(|c| s.next_meaningful(c)), &[b"else", b"elseif"])
 }
 
 /// The line after the line break at i has something of the scope, not only its end.
