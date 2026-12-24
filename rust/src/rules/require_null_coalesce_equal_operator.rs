@@ -2,8 +2,14 @@ use super::require_null_coalesce_operator::{chain_start, end_of, significant};
 use crate::calls::{block_end, punct, relex};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::code_tokens;
+use crate::json::Value;
+use crate::phpcs_file::{PhpcsFile, trim};
+use crate::phpcs_fixer::{PhpcsFixer, fix_file};
+use crate::phpcs_sniff::ScopeMap;
+use crate::sniff_properties;
 use crate::stream::Stream;
 use crate::token::Kind;
+use crate::with_options::with_options;
 
 /// Shortens "$a = $a ?? $b" to "$a ??= $b".
 pub struct RequireNullCoalesceEqualOperator;
@@ -23,14 +29,159 @@ impl Fixer for RequireNullCoalesceEqualOperator {
         0
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        while code_tokens(s).into_iter().any(|i| shorten(s, i)) {
-            relex(s);
-            changed = true;
-        }
-        changed
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let enabled = sniff_properties::bool(options, "enable", true);
+        let check_if_conditions = sniff_properties::bool(options, "checkIfConditions", false);
+        with_options(
+            RequireNullCoalesceEqualOperator,
+            (enabled, check_if_conditions),
+            |&(enabled, check_if_conditions), s| {
+                if !enabled {
+                    return false;
+                }
+                let mut changed = false;
+                // an assignment in a shortened if can be shortened in turn
+                while fix_assignments(s) | (check_if_conditions && fix_ifs(s)) {
+                    changed = true;
+                }
+                changed
+            },
+        )
     }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_assignments(s)
+    }
+}
+
+fn fix_assignments(s: &mut Stream) -> bool {
+    let mut changed = false;
+    while code_tokens(s).into_iter().any(|i| shorten(s, i)) {
+        relex(s);
+        changed = true;
+    }
+    changed
+}
+
+/// "if ($a === null) { $a = $b; }" -> "$a ??= $b;"
+fn fix_ifs(s: &mut Stream) -> bool {
+    fix_file(s, |f| {
+        let map = ScopeMap::new(f);
+        for i in 0..f.len() {
+            if f.is(i, b"=") {
+                shorten_if(f, &map, i);
+            }
+        }
+    })
+}
+
+fn shorten_if(f: &PhpcsFixer, map: &ScopeMap, equal: usize) -> Option<()> {
+    let keyword = *f.scopes().conditions(equal).last()?;
+    if map.code[keyword] != "if" {
+        return None;
+    }
+    let (opener, closer) = (map.opener[keyword]?, map.closer[keyword]?);
+    if let Some(next) = f.next_code(closer)
+        && matches!(map.code[next], "elseif" | "else")
+    {
+        return None;
+    }
+    let open = f.next_code(keyword).filter(|&open| f.is(open, b"("))?;
+    let close = f.partner(open)?;
+    let tested_start = f.next_code(open)?;
+    let tested_end = identifier_end(f, tested_start)?;
+    let identical = f.next_code(tested_end).filter(|&i| f.is(i, b"==="))?;
+    let null = f.next_code(identical).filter(|&i| is_null(f, i))?;
+    if f.next_code(null) != Some(close) {
+        return None;
+    }
+    let assigned_start = f.next_code(opener)?;
+    let assigned_end = identifier_end(f, assigned_start)?;
+    if f.next_code(assigned_end) != Some(equal) {
+        return None;
+    }
+    let variable = identifier(f, tested_start, tested_end);
+    if variable != identifier(f, assigned_start, assigned_end) {
+        return None;
+    }
+    let semicolon = f.find(equal + 1..f.len(), |i| f.is(i, b";"))?;
+    if f.next_code(semicolon) != Some(closer) {
+        return None;
+    }
+    let value_start = f.next_code(equal)?;
+    let value = map.without_indent(f, value_start..semicolon + 1, &f.indentation(keyword));
+    let code = [variable.as_slice(), b" ??= ", trim(&value)].concat();
+    f.changeset(|| f.change_range(keyword..closer + 1, &code));
+    Some(())
+}
+
+fn is_null(f: &PhpcsFile, i: usize) -> bool {
+    f.kind(i) == Kind::Ident && f.orig(i).eq_ignore_ascii_case(b"null") && !f.is_name(i)
+}
+
+/// IdentificatorHelper::getContent
+fn identifier(f: &PhpcsFile, start: usize, end: usize) -> Vec<u8> {
+    let code = (start..=end).filter(|&i| !f.is_empty(i));
+    code.flat_map(|i| f.content(i).iter().copied()).collect()
+}
+
+fn is_dollar(f: &PhpcsFile, i: usize) -> bool {
+    f.kind(i) == Kind::Variable && f.orig(i) == b"$"
+}
+
+fn opens_offset(f: &PhpcsFile, i: Option<usize>) -> bool {
+    i.is_some_and(|i| f.is(i, b"[") && !f.opens_short_array(i))
+}
+
+/// IdentificatorHelper::findEndPointer
+fn identifier_end(f: &PhpcsFile, mut start: usize) -> Option<usize> {
+    if f.is_name(start) {
+        while f.is_name(start + 1) {
+            start += 1;
+        }
+    } else if is_dollar(f, start) {
+        start = f.next_code(start)?;
+    }
+    let next = f.next_code(start);
+    if (f.is_class_keyword(start) || f.is_name(start)) && f.is(next, b"::") {
+        return end_after_operator(f, next?);
+    }
+    if !f.is_variable(start) {
+        return None;
+    }
+    if f.is_member_operator(next) {
+        return end_after_operator(f, next?);
+    }
+    if opens_offset(f, next) {
+        return end_after_part(f, start);
+    }
+    Some(start)
+}
+
+fn end_after_operator(f: &PhpcsFile, operator: usize) -> Option<usize> {
+    let mut next = f.next_code(operator)?;
+    if is_dollar(f, next) {
+        next = f.next_code(next)?;
+    }
+    if f.is(next, b"{")
+        && let Some(closer) = f.partner(next)
+    {
+        return end_after_part(f, closer);
+    }
+    end_after_part(f, next)
+}
+
+fn end_after_part(f: &PhpcsFile, part: usize) -> Option<usize> {
+    let next = f.next_code(part);
+    if f.is_member_operator(next) {
+        return end_after_operator(f, next?);
+    }
+    if opens_offset(f, next)
+        && let Some(closer) = next.and_then(|next| f.partner(next))
+    {
+        return end_after_part(f, closer);
+    }
+    Some(part)
 }
 
 const OPERATORS: &[&[u8]] = &[

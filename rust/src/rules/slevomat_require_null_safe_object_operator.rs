@@ -1,9 +1,12 @@
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::sniff_properties;
 use crate::statements::spaces_to_tabs;
 use crate::stream::Stream;
 use crate::ternary::ternaries;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 
 /// "$a !== null ? $a->b : null" -> "$a?->b", and "$a !== null && $a->b !== null" -> "$a?->b !== null".
 pub struct RequireNullSafeObjectOperator;
@@ -25,6 +28,13 @@ impl Fixer for RequireNullSafeObjectOperator {
 
     fn is_risky(&self) -> bool {
         true
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let enabled = sniff_properties::bool(options, "enable", true);
+        with_options(RequireNullSafeObjectOperator, enabled, |&enabled, s| {
+            enabled && RequireNullSafeObjectOperator.fix(s)
+        })
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
