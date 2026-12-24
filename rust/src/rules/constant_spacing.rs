@@ -38,7 +38,7 @@ pub(super) fn space_statements(s: &mut Stream, kind: StatementKind) -> bool {
             if skipped == Some(statement.key) {
                 continue;
             }
-            spaces.extend(space_after(s, &body, statement, eol));
+            spaces.extend(space_after(s, &body, statement, eol).into_iter().flatten());
             if kind == StatementKind::Property {
                 skipped = next_outside(s, &body, statement);
             }
@@ -53,13 +53,13 @@ pub(super) fn space_statements(s: &mut Stream, kind: StatementKind) -> bool {
     !spaces.is_empty()
 }
 
-/// The whitespace behind the statement and its new value, None to leave it.
+/// The tokens behind the statement and their new values, None to leave them.
 fn space_after(
     s: &Stream,
     body: &[ClassStatement],
     statement: &ClassStatement,
     eol: &[u8],
-) -> Option<(usize, Vec<u8>)> {
+) -> Option<Vec<(usize, Vec<u8>)>> {
     let i = (statement.end..s.len()).find(|&i| s.at(i).has_newline())?;
     if s.kind(i) != Kind::Whitespace {
         return None;
@@ -73,17 +73,31 @@ fn space_after(
         return None;
     }
     let next = (from..=member.key).find(|&j| starts_member(s, j))?;
-    if next != i + 1 || !is_spaced(s, next, member, statement.kind) {
+    if !is_spaced(s, next, member, statement.kind) {
         return None;
     }
 
-    let blank_lines = space.iter().filter(|&&c| c == b'\n').count() - 1;
+    let newlines = |j: usize| s.at(j).value.iter().filter(|&&c| c == b'\n').count();
+    let blank_lines = (i..next).map(newlines).sum::<usize>() - 1;
     let is_documented = s.at(next).is_comment() || s.kind(next) == Kind::AttributeStart;
     if blank_lines > 1 {
-        let last = space.iter().rposition(|&c| c == b'\n')? + 1;
-        Some((i, [&space[..line_end], eol, &space[last..]].concat()))
+        // Slevomat removes all between the line ends, comments too
+        let last = (i..next).rfind(|&j| s.at(j).has_newline())?;
+        let mut spaces = vec![(i, [&space[..line_end], eol].concat())];
+        spaces.extend((i + 1..last).map(|j| (j, Vec::new())));
+        let value = &s.at(last).value;
+        let indent = value[value.iter().rposition(|&c| c == b'\n')? + 1..].to_vec();
+        if last == i {
+            spaces[0].1.extend(indent);
+        } else {
+            spaces.push((last, indent));
+        }
+        Some(spaces)
     } else if blank_lines == 0 && is_documented {
-        Some((i, [&space[..line_end], eol, &space[line_end..]].concat()))
+        Some(vec![(
+            i,
+            [&space[..line_end], eol, &space[line_end..]].concat(),
+        )])
     } else {
         None
     }

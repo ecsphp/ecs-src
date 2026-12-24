@@ -335,3 +335,15 @@ fn unparseable_file_is_left_unchanged() {
     assert_eq!(fs::read_to_string(&path).unwrap(), code);
     fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn constant_spacing_removes_comment_lines_between_line_ends() {
+    assert_eq!(
+        fix(
+            r#"SlevomatCodingStandard\Sniffs\Classes\ConstantSpacingSniff"#,
+            r#"{}"#,
+            "<?php\n\nclass A\n{\n    public const A = 1;  \n// a\n\n    public const B = 2;\n}\n",
+        ),
+        "<?php\n\nclass A\n{\n    public const A = 1;  \n\n    public const B = 2;\n}\n"
+    );
+}
