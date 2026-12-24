@@ -1,9 +1,22 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Replaces alternative syntax with braces: "if (x): ... endif;" -> "if (x) { ... }".
-pub struct NoAlternativeSyntax;
+#[derive(Clone, Copy)]
+pub struct NoAlternativeSyntax {
+    /// Also in files with inline HTML.
+    pub fix_non_monolithic_code: bool,
+}
+
+impl Default for NoAlternativeSyntax {
+    fn default() -> Self {
+        NoAlternativeSyntax {
+            fix_non_monolithic_code: true,
+        }
+    }
+}
 
 impl Fixer for NoAlternativeSyntax {
     fn name(&self) -> &'static str {
@@ -18,7 +31,18 @@ impl Fixer for NoAlternativeSyntax {
         42
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("fix_non_monolithic_code").and_then(Value::as_bool) {
+            f.fix_non_monolithic_code = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if !self.fix_non_monolithic_code && !is_monolithic(s) {
+            return false;
+        }
         let mut changed = false;
         for i in (0..s.len()).rev() {
             if s.kind(i) != Kind::Keyword {
@@ -35,6 +59,19 @@ impl Fixer for NoAlternativeSyntax {
         }
         changed
     }
+}
+
+/// One open tag and no inline HTML but a shebang line. The line break right
+/// after "?>" belongs to the close tag.
+fn is_monolithic(s: &Stream) -> bool {
+    let is_html = |&i: &usize| {
+        let is_break = matches!(s.at(i).value.as_slice(), b"\n" | b"\r\n" | b"\r");
+        s.kind(i) == Kind::InlineHtml && !(i > 0 && s.kind(i - 1) == Kind::CloseTag && is_break)
+    };
+    let opens = (0..s.len()).filter(|&i| s.kind(i) == Kind::OpenTag).count();
+    let html = (0..s.len()).filter(is_html).count();
+    let is_shebang = s.kind(0) == Kind::InlineHtml && s.at(0).value.starts_with(b"#!");
+    opens == 1 && (html == 0 || (html == 1 && is_shebang))
 }
 
 fn space() -> Token {

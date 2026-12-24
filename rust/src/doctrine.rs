@@ -146,6 +146,16 @@ const IGNORED_TAGS: &[&str] = &[
 
 /// Runs edit over the annotations of each doc comment of a class or a member.
 pub fn edit_annotations(s: &mut Stream, edit: impl Fn(&mut Vec<Token>)) -> bool {
+    edit_annotations_ignoring(s, None, edit)
+}
+
+/// edit_annotations with the configured tags that are no annotations, in place
+/// of the default ones.
+pub fn edit_annotations_ignoring(
+    s: &mut Stream,
+    ignored_tags: Option<&[Vec<u8>]>,
+    edit: impl Fn(&mut Vec<Token>),
+) -> bool {
     let mut changed = false;
     for i in 0..s.len() {
         if s.kind(i) != Kind::DocComment {
@@ -153,7 +163,7 @@ pub fn edit_annotations(s: &mut Stream, edit: impl Fn(&mut Vec<Token>)) -> bool 
         }
         // the edits only touch annotations, so a comment without one stays as
         // is, and the owner check, which scans back to the class, is skipped
-        let Some(mut tokens) = parse(&s.at(i).value) else {
+        let Some(mut tokens) = parse(&s.at(i).value, ignored_tags) else {
             continue;
         };
         if !tokens.iter().any(|t| t.kind == Type::At) || !documents_class_or_member(s, i) {
@@ -268,7 +278,11 @@ fn string_len(v: &[u8]) -> Option<usize> {
 }
 
 /// None when a string does not end, which Doctrine would change.
-fn parse(v: &[u8]) -> Option<Vec<Token>> {
+fn parse(v: &[u8], ignored_tags: Option<&[Vec<u8>]>) -> Option<Vec<Token>> {
+    let is_ignored = |name: &[u8]| match ignored_tags {
+        Some(tags) => tags.iter().any(|t| t == name),
+        None => IGNORED_TAGS.iter().any(|t| t.as_bytes() == name),
+    };
     let mut tokens = Vec::new();
     let mut text_start = 0;
     let mut i = 0;
@@ -287,7 +301,7 @@ fn parse(v: &[u8]) -> Option<Vec<Token>> {
                 0 => kind == Type::At,
                 1 => {
                     let name = &v[token.1..token.2];
-                    kind == Type::Identifier && !IGNORED_TAGS.iter().any(|t| t.as_bytes() == name)
+                    kind == Type::Identifier && !is_ignored(name)
                 }
                 _ => depth > 0 || matches!(kind, Type::None | Type::OpenParen),
             };

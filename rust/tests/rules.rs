@@ -691,7 +691,7 @@ const BROKEN_BY_BLINK: &[&[u8]] = &[
 #[test]
 fn does_not_break_code() {
     // blink removes the "?>"
-    assert_keeps(&EmptyLoopCondition, "<?php\ndo {\n} while (true) ?>\n");
+    assert_keeps(&EmptyLoopCondition::default(), "<?php\ndo {\n} while (true) ?>\n");
     // blink joins the "$" and the new "{$a}" to a variable variable
     assert_fixes(
         &SimpleToComplexStringVariable,
@@ -847,7 +847,7 @@ fn php_unit_method_casing_keeps_names_in_use() {
 fn doctrine_annotations_keep_text_after_an_open_string() {
     // blink adds a quote
     let src = "<?php\n/** @A(x=\"a\\\"b=c\", y=1) */\nclass C {}\n";
-    assert_keeps(&DoctrineAnnotationArrayAssignment, src);
+    assert_keeps(&DoctrineAnnotationArrayAssignment::default(), src);
     assert_keeps(&DoctrineAnnotationBraces, src);
     assert_keeps(&DoctrineAnnotationIndentation, src);
     assert_keeps(&DoctrineAnnotationSpaces, src);
