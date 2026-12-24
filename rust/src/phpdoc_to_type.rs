@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::doc_lines::{annotations, split_lines};
 use crate::doc_types::{is_class_name, tag_of, types_range};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::symbols::{Scope, Symbols};
 use crate::text::{is_hspace, is_pcre_space, skip_chars, trim_space};
@@ -126,18 +127,58 @@ pub fn function_doc(s: &Stream, i: usize) -> Option<usize> {
         .filter(|&j| s.kind(j) == Kind::DocComment)
 }
 
-/// The names of classes in one namespace.
+/// The options of the PhpdocTo*Type fixers.
+#[derive(Clone)]
+pub struct TypeOptions {
+    pub scalar_types: bool,
+    pub union_types: bool,
+    /// Types to declare as another one
+    pub types_map: Vec<(Vec<u8>, Vec<u8>)>,
+}
+
+impl Default for TypeOptions {
+    fn default() -> Self {
+        TypeOptions {
+            scalar_types: true,
+            union_types: true,
+            types_map: Vec::new(),
+        }
+    }
+}
+
+impl TypeOptions {
+    pub fn with_config(&self, options: &Value) -> Self {
+        let mut o = self.clone();
+        if let Some(v) = options.get("scalar_types").and_then(Value::as_bool) {
+            o.scalar_types = v;
+        }
+        if let Some(v) = options.get("union_types").and_then(Value::as_bool) {
+            o.union_types = v;
+        }
+        if let Some(Value::Object(entries)) = options.get("types_map") {
+            let strings = entries
+                .iter()
+                .filter_map(|(from, to)| Some((from.as_bytes().to_vec(), to.as_str()?.into())));
+            o.types_map = strings.collect();
+        }
+        o
+    }
+}
+
+/// The names of classes in one namespace, and how to declare them.
 pub struct ClassNames {
     namespace: Vec<u8>,
     imports: Vec<(Vec<u8>, Vec<u8>)>,
+    options: TypeOptions,
 }
 
 impl ClassNames {
-    pub fn new(symbols: &Symbols, scope: &Scope) -> Self {
+    pub fn new(symbols: &Symbols, scope: &Scope, options: &TypeOptions) -> Self {
         let imports = symbols.class_imports(scope).into_iter();
         ClassNames {
             namespace: scope.name.clone(),
             imports: imports.map(|import| (import.short, import.full)).collect(),
+            options: options.clone(),
         }
     }
 
@@ -182,7 +223,21 @@ fn single_type(types: &[u8], place: Place, names: &ClassNames) -> Option<NativeT
     if name == b"static" && place != Place::Return {
         name = b"self".to_vec();
     }
-    (!place.skips(&name) && is_class_name(&name)).then_some(NativeType { name, is_nullable })
+    if place.skips(&name) {
+        return None;
+    }
+    let options = &names.options;
+    // the last entry of a key given twice counts, as in a PHP array
+    if let Some((_, to)) = options.types_map.iter().rfind(|(from, _)| *from == name) {
+        name = to.clone();
+    }
+    let is_scalar = matches!(name.as_slice(), b"bool" | b"float" | b"int" | b"string");
+    let is_declared = if is_scalar {
+        options.scalar_types
+    } else {
+        is_class_name(&name)
+    };
+    is_declared.then_some(NativeType { name, is_nullable })
 }
 
 /// TypeExpression::getCommonType
@@ -269,7 +324,7 @@ fn is_builtin(ty: &[u8]) -> bool {
 /// getUnionTypes
 fn union_type(types: &[u8], place: Place, names: &ClassNames) -> Option<NativeType> {
     let (members, glue) = members(types);
-    if glue != Some(b'|') {
+    if glue != Some(b'|') || !names.options.union_types {
         return None;
     }
     let mut is_nullable = allows_null(&members);

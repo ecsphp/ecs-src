@@ -1,12 +1,17 @@
 use std::collections::BTreeMap;
 
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::symbols::Symbols;
 use crate::token::{Kind, Token};
 
 /// Groups imports of the same namespace: "use Foo\{A, B as C};".
-pub struct GroupImport;
+#[derive(Clone, Default)]
+pub struct GroupImport {
+    /// "classy", "functions" and "constants"; None for all of them
+    pub group_types: Option<Vec<String>>,
+}
 
 impl Fixer for GroupImport {
     fn name(&self) -> &'static str {
@@ -19,6 +24,16 @@ impl Fixer for GroupImport {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(types) = options.get("group_types") {
+            let types = types.as_array().unwrap_or_default();
+            let types = types.iter().filter_map(Value::as_str);
+            f.group_types = Some(types.map(str::to_string).collect());
+        }
+        Some(Box::new(f))
     }
 
     fn is_candidate(&self, s: &Stream) -> bool {
@@ -34,8 +49,15 @@ impl Fixer for GroupImport {
                 .filter(|&i| symbols.is_import(i))
                 .filter_map(|i| import_at(s, i))
                 .collect();
-            for kind in [&b""[..], b"function", b"const"] {
-                group(&imports, kind, &mut edits);
+            for (kind, group_type) in [
+                (&b""[..], "classy"),
+                (b"function", "functions"),
+                (b"const", "constants"),
+            ] {
+                let is_grouped = |types: &Vec<String>| types.iter().any(|t| t == group_type);
+                if self.group_types.as_ref().is_none_or(is_grouped) {
+                    group(&imports, kind, &mut edits);
+                }
             }
         }
         let changed = !edits.is_empty();

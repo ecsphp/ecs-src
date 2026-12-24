@@ -1,10 +1,22 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpunit::{is_own_call, test_bodies};
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Uses an assertion per constant: "assertSame(true, $a)" -> "assertTrue($a)".
-pub struct PhpUnitConstruct;
+#[derive(Clone, Default)]
+pub struct PhpUnitConstruct {
+    /// The assertions to replace, None for all four
+    pub assertions: Option<Vec<String>>,
+}
+
+const ASSERTIONS: [&str; 4] = [
+    "assertEquals",
+    "assertNotEquals",
+    "assertNotSame",
+    "assertSame",
+];
 
 impl Fixer for PhpUnitConstruct {
     fn name(&self) -> &'static str {
@@ -23,17 +35,25 @@ impl Fixer for PhpUnitConstruct {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(assertions) = options.get("assertions").and_then(Value::as_strings) {
+            f.assertions = Some(assertions.into_iter().map(str::to_string).collect());
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        let assertions: Vec<&str> = match &self.assertions {
+            Some(assertions) => assertions.iter().map(String::as_str).collect(),
+            None => ASSERTIONS.to_vec(),
+        };
         let mut changed = false;
         for (open, close) in test_bodies(s) {
-            for (method, is_negated) in [
-                (&b"assertEquals"[..], false),
-                (b"assertNotEquals", true),
-                (b"assertNotSame", true),
-                (b"assertSame", false),
-            ] {
+            for method in &assertions {
+                let is_negated = !matches!(*method, "assertSame" | "assertEquals");
                 let calls: Vec<usize> = (open..close)
-                    .filter(|&i| s.at(i).is(Kind::Ident, method))
+                    .filter(|&i| s.at(i).is(Kind::Ident, method.as_bytes()))
                     .filter(|&i| s.is_punct(s.next_meaningful(i), b"("))
                     .collect();
                 for i in calls {

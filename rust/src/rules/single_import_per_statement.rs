@@ -1,10 +1,22 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Splits a list or group import, one per line: "use A\{B, C};" -> "use A\B;"
-/// and "use A\C;".
-pub struct SingleImportPerStatement;
+/// and "use A\C;". Without group_to_single_imports the groups stay.
+#[derive(Clone, Copy)]
+pub struct SingleImportPerStatement {
+    pub group_to_single_imports: bool,
+}
+
+impl Default for SingleImportPerStatement {
+    fn default() -> Self {
+        SingleImportPerStatement {
+            group_to_single_imports: true,
+        }
+    }
+}
 
 impl Fixer for SingleImportPerStatement {
     fn name(&self) -> &'static str {
@@ -19,6 +31,15 @@ impl Fixer for SingleImportPerStatement {
         1
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        let option = options.get("group_to_single_imports");
+        if let Some(v) = option.and_then(Value::as_bool) {
+            f.group_to_single_imports = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0.. {
@@ -26,7 +47,7 @@ impl Fixer for SingleImportPerStatement {
                 break;
             }
             if s.is_keyword(Some(i), b"use") && !s.in_class_like_body(i) {
-                changed |= split_list(s, i) || split_group(s, i);
+                changed |= split_list(s, i) || (self.group_to_single_imports && split_group(s, i));
             }
         }
         changed

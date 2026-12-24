@@ -1,10 +1,24 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpunit::{Provider, providers, test_bodies};
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Names data providers after their test: "testFoo" -> "provideFooCases".
-pub struct PhpUnitDataProviderName;
+#[derive(Clone)]
+pub struct PhpUnitDataProviderName {
+    pub prefix: String,
+    pub suffix: String,
+}
+
+impl Default for PhpUnitDataProviderName {
+    fn default() -> Self {
+        PhpUnitDataProviderName {
+            prefix: "provide".to_string(),
+            suffix: "Cases".to_string(),
+        }
+    }
+}
 
 impl Fixer for PhpUnitDataProviderName {
     fn name(&self) -> &'static str {
@@ -23,61 +37,83 @@ impl Fixer for PhpUnitDataProviderName {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        if let Some(prefix) = options.get("prefix").and_then(Value::as_str) {
+            f.prefix = prefix.to_string();
+        }
+        if let Some(suffix) = options.get("suffix").and_then(Value::as_str) {
+            f.suffix = suffix.to_string();
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for (open, close) in test_bodies(s) {
-            changed |= rename_providers(s, open, close);
+            changed |= self.rename_providers(s, open, close);
         }
         changed
     }
 }
 
-fn rename_providers(s: &mut Stream, open: usize, close: usize) -> bool {
-    let providers = providers(s, open, close);
-    let tests: Vec<Vec<usize>> = providers
-        .iter()
-        .map(|provider| {
-            let mut tests: Vec<usize> = provider
-                .usages
-                .iter()
-                .filter_map(|&usage| (usage..close).find(|&i| s.is_keyword(Some(i), b"function")))
-                .collect();
-            tests.dedup();
-            tests
-        })
-        .collect();
-    let mut changed = false;
-    for (provider, own_tests) in providers.iter().zip(&tests) {
-        // only a provider with one test, that has no other provider
-        let &[test] = &own_tests[..] else {
-            continue;
-        };
-        if tests.iter().filter(|tests| tests.contains(&test)).count() > 1 {
-            continue;
+impl PhpUnitDataProviderName {
+    fn rename_providers(&self, s: &mut Stream, open: usize, close: usize) -> bool {
+        let providers = providers(s, open, close);
+        let tests: Vec<Vec<usize>> = providers
+            .iter()
+            .map(|provider| {
+                let mut tests: Vec<usize> = provider
+                    .usages
+                    .iter()
+                    .filter_map(|&usage| {
+                        (usage..close).find(|&i| s.is_keyword(Some(i), b"function"))
+                    })
+                    .collect();
+                tests.dedup();
+                tests
+            })
+            .collect();
+        let mut changed = false;
+        for (provider, own_tests) in providers.iter().zip(&tests) {
+            // only a provider with one test, that has no other provider
+            let &[test] = &own_tests[..] else {
+                continue;
+            };
+            if tests.iter().filter(|tests| tests.contains(&test)).count() > 1 {
+                continue;
+            }
+            let Some(new) = self
+                .new_name(s, test)
+                .filter(|new| !has_method(s, open, close, new))
+            else {
+                continue;
+            };
+            rename(s, provider, &new);
+            changed = true;
         }
-        let Some(new) = new_name(s, test).filter(|new| !has_method(s, open, close, new)) else {
-            continue;
-        };
-        rename(s, provider, &new);
-        changed = true;
+        changed
     }
-    changed
-}
 
-fn new_name(s: &Stream, test: usize) -> Option<Vec<u8>> {
-    let name = s
-        .next_meaningful(test)
-        .filter(|&name| s.kind(name) == Kind::Ident)?;
-    let mut name = s.at(name).value.as_slice();
-    if name.len() >= 4 && name[..4].eq_ignore_ascii_case(b"test") {
-        let underscores = name[4..].iter().take_while(|&&c| c == b'_').count();
-        name = &name[4 + underscores..];
+    fn new_name(&self, s: &Stream, test: usize) -> Option<Vec<u8>> {
+        let name = s
+            .next_meaningful(test)
+            .filter(|&name| s.kind(name) == Kind::Ident)?;
+        let mut name = s.at(name).value.as_slice();
+        if name.len() >= 4 && name[..4].eq_ignore_ascii_case(b"test") {
+            let underscores = name[4..].iter().take_while(|&&c| c == b'_').count();
+            name = &name[4 + underscores..];
+        }
+        let mut name = name.to_vec();
+        if let Some(first) = name.first_mut() {
+            if self.prefix.is_empty() {
+                first.make_ascii_lowercase();
+            } else if !self.prefix.ends_with('_') {
+                first.make_ascii_uppercase();
+            }
+        }
+        Some([self.prefix.as_bytes(), &name[..], self.suffix.as_bytes()].concat())
     }
-    let mut name = name.to_vec();
-    if let Some(first) = name.first_mut() {
-        first.make_ascii_uppercase();
-    }
-    Some([b"provide", &name[..], b"Cases"].concat())
 }
 
 fn has_method(s: &Stream, open: usize, close: usize, name: &[u8]) -> bool {

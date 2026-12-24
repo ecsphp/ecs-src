@@ -1,11 +1,16 @@
 use crate::class_elements::{Element, ElementKind, elements, reorder};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpunit::{ProviderName, provider_names, test_classes};
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Puts each data provider after the test that uses it.
-pub struct PhpUnitDataProviderMethodOrder;
+/// Puts each data provider after the test that uses it, or with the placement
+/// "before" in front of it.
+#[derive(Clone, Copy, Default)]
+pub struct PhpUnitDataProviderMethodOrder {
+    pub before: bool,
+}
 
 impl Fixer for PhpUnitDataProviderMethodOrder {
     fn name(&self) -> &'static str {
@@ -20,12 +25,20 @@ impl Fixer for PhpUnitDataProviderMethodOrder {
         64
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(placement) = options.get("placement").and_then(Value::as_str) {
+            f.before = placement == "before";
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for class in test_classes(s).into_iter().rev() {
             if let Some(open) = s.next_punct(class, &[b"{"]) {
                 let elements = elements(s, open);
-                let sorted = with_providers_after_tests(s, open, &elements);
+                let sorted = with_providers_after_tests(s, open, &elements, self.before);
                 changed |= reorder(s, open, &elements, &sorted);
             }
         }
@@ -42,7 +55,12 @@ struct Usage {
     provider: usize,
 }
 
-fn with_providers_after_tests(s: &Stream, open: usize, elements: &[Element]) -> Vec<Element> {
+fn with_providers_after_tests(
+    s: &Stream,
+    open: usize,
+    elements: &[Element],
+    before: bool,
+) -> Vec<Element> {
     let mut sorted = elements.to_vec();
     let Some(last) = elements.last() else {
         return sorted;
@@ -54,6 +72,11 @@ fn with_providers_after_tests(s: &Stream, open: usize, elements: &[Element]) -> 
         let test = s.at(usage.test).value.as_slice();
         let provider = s.at(usage.provider).value.as_slice();
         if placed.contains(&provider) {
+            continue;
+        }
+        if before {
+            placed.push(provider);
+            move_before(&mut sorted, test, provider);
             continue;
         }
         // a second provider of the test goes after the first one
@@ -85,6 +108,23 @@ fn move_after(elements: &mut Vec<Element>, anchor: &[u8], name: &[u8]) -> bool {
     let element = elements.remove(from);
     elements.insert(if from < to { to } else { to + 1 }, element);
     true
+}
+
+/// Moves the method called name in front of the method called anchor.
+fn move_before(elements: &mut Vec<Element>, anchor: &[u8], name: &[u8]) {
+    let find = |name: &[u8]| {
+        elements
+            .iter()
+            .rposition(|e| e.kind == ElementKind::Method && e.name == name)
+    };
+    let (Some(to), Some(from)) = (find(anchor), find(name)) else {
+        return;
+    };
+    if from + 1 == to || from == to {
+        return;
+    }
+    let element = elements.remove(from);
+    elements.insert(if from < to { to - 1 } else { to }, element);
 }
 
 /// The usages in the class body open..end, in the order of the tests.

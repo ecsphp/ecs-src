@@ -1,9 +1,15 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Joins two strings with the same quotes: "'a' . 'b'" -> "'ab'".
-pub struct NoUselessConcatOperator;
+/// Joins two strings with the same quotes: "'a' . 'b'" -> "'ab'". With
+/// juggle_simple_strings a simple string in single quotes joins one in double
+/// quotes.
+#[derive(Clone, Copy, Default)]
+pub struct NoUselessConcatOperator {
+    pub juggle_simple_strings: bool,
+}
 
 impl Fixer for NoUselessConcatOperator {
     fn name(&self) -> &'static str {
@@ -18,12 +24,23 @@ impl Fixer for NoUselessConcatOperator {
         5
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options
+            .get("juggle_simple_strings")
+            .and_then(Value::as_bool)
+        {
+            f.juggle_simple_strings = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut i = 0;
         while i < s.len() {
             // the joined string can go on with another one
-            match joined(s, i) {
+            match joined(s, i, self.juggle_simple_strings) {
                 Some((end, value)) => {
                     s.set_value(i, value);
                     s.replace_range(i + 1, end, Vec::new());
@@ -37,17 +54,30 @@ impl Fixer for NoUselessConcatOperator {
 }
 
 /// The last token of both strings at i, and the one string for them.
-fn joined(s: &Stream, i: usize) -> Option<(usize, Vec<u8>)> {
+fn joined(s: &Stream, i: usize, juggle: bool) -> Option<(usize, Vec<u8>)> {
     let quote = quote(s, i)?;
     let dot = s
         .next_non_whitespace(i)
         .filter(|&dot| s.is_punct(Some(dot), b"."))?;
     let next = s.next_non_whitespace(dot)?;
-    if self::quote(s, next) != Some(quote) || s.tokens()[i..next].iter().any(is_line_break) {
+    let next_quote = self::quote(s, next);
+    if next_quote.is_none() || s.tokens()[i..next].iter().any(is_line_break) {
         return None;
     }
     let left = &s.at(i).value[..s.at(i).value.len() - 1];
     let right = &s.at(next).value[1..];
+    if next_quote != Some(quote) {
+        let single = if quote == b'\'' {
+            &left[1..]
+        } else {
+            &right[..right.len() - 1]
+        };
+        let is_simple = !single
+            .iter()
+            .any(|c| matches!(c, b'$' | b'"' | b'\'' | b'\\'));
+        let juggled = [b"\"", &left[1..], &right[..right.len() - 1], b"\""].concat();
+        return (juggle && is_simple).then_some((next, juggled));
+    }
     if quote == b'"' && joins_escape(left, right) {
         return None;
     }

@@ -1,6 +1,7 @@
 use crate::doc_lines::{annotations, split_lines, tag_name};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::imports::{Import, Imports};
+use crate::json::Value;
 use crate::lexer::lex;
 use crate::phpunit::{doc_comment_place, test_classes};
 use crate::stream::Stream;
@@ -8,8 +9,12 @@ use crate::tagged_comments::find;
 use crate::text::is_space;
 use crate::token::{Kind, Token};
 
-/// Replaces PHPUnit annotations with attributes.
-pub struct PhpUnitAttributes;
+/// Replaces PHPUnit annotations with attributes, or with keep_annotations
+/// adds the attributes to them.
+#[derive(Clone, Copy, Default)]
+pub struct PhpUnitAttributes {
+    pub keep_annotations: bool,
+}
 
 impl Fixer for PhpUnitAttributes {
     fn name(&self) -> &'static str {
@@ -22,6 +27,14 @@ impl Fixer for PhpUnitAttributes {
 
     fn priority(&self) -> i32 {
         8
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(v) = options.get("keep_annotations").and_then(Value::as_bool) {
+            f.keep_annotations = v;
+        }
+        Some(Box::new(f))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -41,7 +54,7 @@ impl Fixer for PhpUnitAttributes {
             let doc = doc_comment_place(s, class).filter(|&i| s.kind(i) == Kind::DocComment);
             for i in (doc.unwrap_or(class)..close).rev() {
                 if s.kind(i) == Kind::DocComment {
-                    changed |= convert(s, i, &imports);
+                    changed |= convert(s, i, &imports, self.keep_annotations);
                 }
             }
         }
@@ -50,7 +63,7 @@ impl Fixer for PhpUnitAttributes {
 }
 
 /// Converts the annotations in the doc comment.
-fn convert(s: &mut Stream, doc: usize, imports: &[Import]) -> bool {
+fn convert(s: &mut Stream, doc: usize, imports: &[Import], keep_annotations: bool) -> bool {
     let Some(is_class) = documents_class(s, doc) else {
         return false;
     };
@@ -61,6 +74,7 @@ fn convert(s: &mut Stream, doc: usize, imports: &[Import]) -> bool {
     // whether a tag had an attribute before
     let mut seen: Vec<(Vec<u8>, bool)> = Vec::new();
     let mut changed = false;
+    let mut inserted = false;
     for annotation in annotations(&lines).into_iter().rev() {
         let annotated = &mut lines[annotation.start..=annotation.end];
         let tag = tag_name(annotated);
@@ -83,6 +97,10 @@ fn convert(s: &mut Stream, doc: usize, imports: &[Import]) -> bool {
         };
         if !has_attribute {
             insert(s, doc, &attributes);
+            inserted = true;
+        }
+        if keep_annotations {
+            continue;
         }
         for line in annotated {
             *line = without_text(line);
@@ -95,7 +113,7 @@ fn convert(s: &mut Stream, doc: usize, imports: &[Import]) -> bool {
     } else if changed {
         s.set_value(doc, text);
     }
-    changed
+    changed || inserted
 }
 
 /// Whether the doc comment is of a class; None when it is not of a method either.
