@@ -195,14 +195,15 @@ fn break_after_brace(f: &PhpcsFixer, open: usize, allows_close_tag: bool) {
 }
 
 /// Indents the parameters on lines of their own and puts ") {" on one line.
-pub fn lay_out_parameters(f: &PhpcsFixer, function: &Function) {
+pub fn lay_out_parameters(f: &PhpcsFixer, function: &Function, indent: usize) {
     let captures = function.capture_parens(f);
     break_before_closer(f, function.close);
     if let Some((_, close)) = captures {
         break_before_closer(f, close);
     }
     let close = captures.map_or(function.close, |(_, close)| close);
-    indent_parameters(f, function.keyword, (function.open, function.close), close);
+    let parens = (function.open, function.close);
+    indent_parameters(f, function.keyword, parens, close, indent);
 
     let Some(open) = function.body else {
         return;
@@ -248,6 +249,7 @@ pub fn indent_parameters(
     keyword: usize,
     (open, close): (usize, usize),
     last: usize,
+    indent: usize,
 ) {
     let start = f.first_on_line(keyword);
     let base = if f.is_space(start) {
@@ -261,8 +263,7 @@ pub fn indent_parameters(
         if f.line(i) != line {
             line = f.line(i);
             let is_closer = i == close || (f.is_space(i) && (i + 1 == last || i + 1 == close));
-            let indent = if is_closer { base } else { base + INDENT };
-            indent_line(f, i, indent);
+            indent_line(f, i, if is_closer { base } else { base + indent });
         }
         let end = if f.is(i, b"(") && !f.is_keyword(f.prev_effective(i), b"use")
             || f.kind(i) == Kind::AttributeStart

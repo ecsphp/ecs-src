@@ -1,20 +1,21 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
-use crate::option_values::config_int;
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::phpcs_functions::INDENT;
+use crate::sniff_options::size;
 use crate::stream::Stream;
 
 /// Indents the items of an array over several lines one level deeper than its first
 /// line, with the closing bracket below that one.
+#[derive(Clone, Copy)]
 pub struct ArrayIndentSniff {
     pub indent: usize,
 }
 
 impl Default for ArrayIndentSniff {
     fn default() -> Self {
-        ArrayIndentSniff { indent: INDENT }
+        Self { indent: INDENT }
     }
 }
 
@@ -36,9 +37,8 @@ impl Fixer for ArrayIndentSniff {
     }
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
-        let indent = config_int(options, "indent", self.indent as i64);
-        Some(Box::new(ArrayIndentSniff {
-            indent: indent.max(0) as usize,
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
         }))
     }
 

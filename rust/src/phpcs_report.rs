@@ -544,36 +544,6 @@ pub fn pear_name(v: &str) -> String {
     name.join("_").trim_matches('_').to_string()
 }
 
-/// Calls of these functions, with the name in lower case.
-pub fn global_calls(f: &PhpcsFile, names: &[&str]) -> Vec<(usize, String)> {
-    const KEYWORDS: &[&[u8]] = &[
-        b"function",
-        b"const",
-        b"public",
-        b"private",
-        b"protected",
-        b"as",
-        b"new",
-        b"insteadof",
-        b"implements",
-    ];
-    let mut calls = Vec::new();
-    for i in (0..f.len()).filter(|&i| f.kind(i) == Kind::Ident) {
-        let name = text(f, i).to_ascii_lowercase();
-        let name = name.strip_prefix('\\').unwrap_or(&name);
-        let prev = f.prev_effective(i);
-        if names.contains(&name)
-            && f.is(f.next_effective(i + 1), b"(")
-            && !f.is_member_access(prev)
-            && !f.is_any_keyword(prev, KEYWORDS)
-            && f.attribute_closer(i).is_none()
-        {
-            calls.push((i, name.to_string()));
-        }
-    }
-    calls
-}
-
 /// The name of the file with its extension.
 pub fn file_name(path: &Path) -> String {
     let name = path.file_name().unwrap_or_default();

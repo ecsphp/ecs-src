@@ -1,12 +1,28 @@
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::{is_annotation, line_end};
+use crate::sniff_options::int;
 use crate::statements::{braces, breaks_between, condition};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Adds a comment like "//end if" after a control structure of 20 lines or more.
-pub struct LongConditionClosingCommentSniff;
+#[derive(Clone)]
+pub struct LongConditionClosingCommentSniff {
+    pub line_limit: i64,
+    /// The comment, with "%s" for the keyword.
+    pub comment_format: String,
+}
+
+impl Default for LongConditionClosingCommentSniff {
+    fn default() -> Self {
+        Self {
+            line_limit: 20,
+            comment_format: "//end %s".to_string(),
+        }
+    }
+}
 
 impl Fixer for LongConditionClosingCommentSniff {
     fn name(&self) -> &'static str {
@@ -27,12 +43,23 @@ impl Fixer for LongConditionClosingCommentSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = self.clone();
+        rule.line_limit = int(options, "lineLimit", rule.line_limit);
+        if let Some(format) = options.get("commentFormat").and_then(Value::as_str) {
+            rule.comment_format = format.to_string();
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let eol = line_end(s);
         let mut changed = false;
         // a comment of one structure can end the line of another
         for _ in 0..50 {
-            let mut edits: Vec<Edit> = (0..s.len()).filter_map(|i| comment_edit(s, i)).collect();
+            let mut edits: Vec<Edit> = (0..s.len())
+                .filter_map(|i| self.comment_edit(s, i))
+                .collect();
             if edits.is_empty() {
                 break;
             }
@@ -46,8 +73,6 @@ impl Fixer for LongConditionClosingCommentSniff {
         changed
     }
 }
-
-const LINE_LIMIT: usize = 20;
 
 struct Edit {
     /// The comment to replace, or the token that the new one follows.
@@ -73,34 +98,37 @@ impl Edit {
     }
 }
 
-fn comment_edit(s: &Stream, i: usize) -> Option<Edit> {
-    let (open, close) = body(s, i)?;
-    let end = last_end(s, i, close)?;
-    let mut at = end;
-    if s.is_keyword(Some(i), b"match") {
-        let next = s.next_non_whitespace(end);
-        at = next
-            .filter(|_| s.is_any_punct(next, &[b";", b","]))
-            .unwrap_or(end);
-    }
-    let comment = [b"//end ", &s.at(i).value[..]].concat();
-    let is_comment = |&j: &usize| s.kind(j) == Kind::Comment && !is_annotation(&s.at(j).value);
-    let found = (at..s.len())
-        .take_while(|&j| !s.at(j).has_newline() || is_comment(&j))
-        .find(is_comment);
-    if let Some(found) = found {
-        let is_same = s.at(found).value.trim_ascii() == comment;
-        return (!is_same).then_some(Edit {
-            at: found,
-            is_new: false,
+impl LongConditionClosingCommentSniff {
+    fn comment_edit(&self, s: &Stream, i: usize) -> Option<Edit> {
+        let (open, close) = body(s, i)?;
+        let end = last_end(s, i, close)?;
+        let mut at = end;
+        if s.is_keyword(Some(i), b"match") {
+            let next = s.next_non_whitespace(end);
+            at = next
+                .filter(|_| s.is_any_punct(next, &[b";", b","]))
+                .unwrap_or(end);
+        }
+        let keyword = String::from_utf8_lossy(&s.at(i).value);
+        let comment = self.comment_format.replacen("%s", &keyword, 1).into_bytes();
+        let is_comment = |&j: &usize| s.kind(j) == Kind::Comment && !is_annotation(&s.at(j).value);
+        let found = (at..s.len())
+            .take_while(|&j| !s.at(j).has_newline() || is_comment(&j))
+            .find(is_comment);
+        if let Some(found) = found {
+            let is_same = s.at(found).value.trim_ascii() == comment;
+            return (!is_same).then_some(Edit {
+                at: found,
+                is_new: false,
+                comment,
+            });
+        }
+        (breaks_between(s, open, end) as i64 >= self.line_limit).then_some(Edit {
+            at,
+            is_new: true,
             comment,
-        });
+        })
     }
-    (breaks_between(s, open, end) >= LINE_LIMIT).then_some(Edit {
-        at,
-        is_new: true,
-        comment,
-    })
 }
 
 /// The braces of the control structure at i.

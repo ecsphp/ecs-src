@@ -337,7 +337,7 @@ fn sniffs_whose_warnings_ecs_drops() {
         Box::new(SideEffectsSniff),
         Box::new(Psr2ElseIfDeclarationSniff),
         Box::new(GlobalFunctionSniff),
-        Box::new(DiscouragedFunctionsSniff),
+        Box::new(DiscouragedFunctionsSniff::default()),
         Box::new(EvalSniff),
         Box::new(NonExecutableCodeSniff),
         Box::new(ClassConstantVisibility::default()),

@@ -80,7 +80,7 @@ fn scope_keyword_spacing() {
 
 #[test]
 fn boolean_operator_placement() {
-    let f = &BooleanOperatorPlacementSniff;
+    let f = &BooleanOperatorPlacementSniff::default();
     assert_fixes(
         f,
         "<?php\nif (\n    $a\n    && $b ||\n    $c && $d\n) {}",

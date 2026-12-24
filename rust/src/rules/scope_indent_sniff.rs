@@ -1,17 +1,88 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
+use crate::phpcs::TAB_WIDTH;
 use crate::phpcs_file::{DocPart, PhpcsFile, ltrim, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_report::{parens, prev_in_statement};
 use crate::phpcs_scope::{Code, Condition, LevelMap, PhpcsScopes, Scope, opens_scope};
+use crate::sniff_options::{flag, int};
 use crate::stream::Stream;
 use crate::token::Kind;
 
-const INDENT: isize = 4;
-
 /// Indents each line by at least 4 spaces per scope.
-pub struct ScopeIndentSniff;
+#[derive(Clone, Copy)]
+pub struct ScopeIndentSniff {
+    pub options: ScopeIndent,
+}
+
+impl Default for ScopeIndentSniff {
+    fn default() -> Self {
+        Self {
+            options: ScopeIndent::new(true),
+        }
+    }
+}
+
+/// The options of the ScopeIndent sniffs.
+#[derive(Clone, Copy)]
+pub struct ScopeIndent {
+    pub indent: isize,
+    /// A line has to have the indentation of its scope, and no more.
+    pub exact: bool,
+    pub tab_indent: bool,
+    indents_switch: bool,
+}
+
+impl ScopeIndent {
+    pub(super) fn new(indents_switch: bool) -> Self {
+        Self {
+            indent: 4,
+            exact: false,
+            tab_indent: false,
+            indents_switch,
+        }
+    }
+
+    pub(super) fn with_config(mut self, options: &Value) -> Self {
+        self.indent = int(options, "indent", self.indent as i64) as isize;
+        self.exact = flag(options, "exact", self.exact);
+        self.tab_indent = flag(options, "tabIndent", self.tab_indent);
+        self
+    }
+
+    fn round_up(&self, v: isize) -> isize {
+        if self.indent == 0 {
+            return v;
+        }
+        (v + self.indent - 1).div_euclid(self.indent) * self.indent
+    }
+
+    fn round_down(&self, v: isize) -> isize {
+        if self.indent == 0 {
+            return v;
+        }
+        v.div_euclid(self.indent) * self.indent
+    }
+
+    /// The indentation of a line of a doc comment.
+    fn doc_padding(&self, length: isize) -> Vec<u8> {
+        let length = length.max(0) as usize;
+        if !self.tab_indent {
+            return spaces(length);
+        }
+        let tabs = length / TAB_WIDTH;
+        [b"\t".repeat(tabs), spaces(length - tabs * TAB_WIDTH)].concat()
+    }
+
+    fn padding(&self, length: isize) -> Vec<u8> {
+        if self.tab_indent && (length.max(0) as usize) < TAB_WIDTH {
+            return Vec::new();
+        }
+        self.doc_padding(length)
+    }
+}
 
 impl Fixer for ScopeIndentSniff {
     fn name(&self) -> &'static str {
@@ -30,16 +101,22 @@ impl Fixer for ScopeIndentSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            options: self.options.with_config(options),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        indent(s, true)
+        indent(s, &self.options)
     }
 }
 
-pub(super) fn indent(s: &mut Stream, indents_switch: bool) -> bool {
+pub(super) fn indent(s: &mut Stream, options: &ScopeIndent) -> bool {
     fix_file(s, |f| {
         let codes: Vec<Code> = (0..f.len()).map(|i| code(f, i)).collect();
         if let Some(start) = codes.iter().position(|&code| code == "open_tag") {
-            Indenter::new(f, codes, start, indents_switch).run(start);
+            Indenter::new(f, codes, start, *options).run(start);
         }
     })
 }
@@ -100,7 +177,7 @@ struct Indenter<'a> {
     f: &'a PhpcsFixer,
     codes: Vec<Code>,
     map: LevelMap,
-    indents_switch: bool,
+    options: ScopeIndent,
     /// The indentation of the current scope.
     current: isize,
     /// By how much the sniff moved a token.
@@ -116,16 +193,12 @@ struct Indenter<'a> {
     last_close_tag: Option<usize>,
 }
 
-fn round_up(v: isize) -> isize {
-    (v + INDENT - 1).div_euclid(INDENT) * INDENT
-}
-
 fn leading_space(v: &[u8]) -> isize {
     (v.len() - ltrim(v).len()) as isize
 }
 
 impl<'a> Indenter<'a> {
-    fn new(f: &'a PhpcsFixer, codes: Vec<Code>, start: usize, indents_switch: bool) -> Self {
+    fn new(f: &'a PhpcsFixer, codes: Vec<Code>, start: usize, options: ScopeIndent) -> Self {
         let line = f.first_on_line(start);
         let html = (line..=start).find(|&i| codes[i] == "inline_html");
         let first = f.content(html.unwrap_or(0));
@@ -138,7 +211,7 @@ impl<'a> Indenter<'a> {
             f,
             codes,
             map: PhpcsScopes::level_map(f),
-            indents_switch,
+            options,
             current,
             moved: HashMap::new(),
             indents: HashMap::new(),
@@ -216,7 +289,7 @@ impl<'a> Indenter<'a> {
     fn holds_indented_code(&self, keyword: usize) -> bool {
         let code = self.codes[keyword];
         (matches!(code, "closure" | "anonymous_class") || opens_scope(code))
-            && (code != "switch" || self.indents_switch)
+            && (code != "switch" || self.options.indents_switch)
     }
 
     fn note_bracket(&mut self, close: usize) {
@@ -238,6 +311,7 @@ impl<'a> Indenter<'a> {
         {
             self.note_bracket(close);
         }
+        check.is_exact = self.options.exact && i >= self.last_bracket_end;
         if f.column(i) == 1 {
             if !ltrim(f.content(i)).is_empty() {
                 check.token = Some(i);
@@ -254,7 +328,7 @@ impl<'a> Indenter<'a> {
         if self.codes[first] == "close_short_array" {
             self.close_array(first, &mut check);
         }
-        if let Some(token) = check.token {
+        if let Some(token) = check.token.filter(|_| !check.is_exact) {
             self.follow_moved_condition(token, &check);
         }
         if self.ends_scope(first, check.token.is_some()) {
@@ -326,7 +400,7 @@ impl<'a> Indenter<'a> {
                 first = self.first_text(condition);
                 self.current = self.column(first);
                 if self.codes[condition] != "closure" {
-                    self.current = round_up(self.current);
+                    self.current = self.options.round_up(self.current);
                 }
                 self.indents.insert(first, self.current);
             }
@@ -416,11 +490,11 @@ impl<'a> Indenter<'a> {
                 && self.map.levels[last] == self.map.levels[token]
                 && self.scope(last).closer == scope.closer
             {
-                self.current -= INDENT;
+                self.current -= self.options.indent;
                 self.indents.insert(last, self.current);
             }
             if code == "closure" && check.found > self.current {
-                check.expected = Some(round_up(check.found));
+                check.expected = Some(self.options.round_up(check.found));
                 check.is_exact = false;
             }
         }
@@ -432,7 +506,7 @@ impl<'a> Indenter<'a> {
                 let column = f.column(token) as isize - 1;
                 check.expected = Some(self.indent_in_html(token).unwrap_or(column));
             }
-            "close_tag" => check.expected = Some(round_up(self.current)),
+            "close_tag" => check.expected = Some(self.options.round_up(self.current)),
             "->" | "?->" => check.is_exact = false,
             _ => {}
         }
@@ -475,11 +549,11 @@ impl<'a> Indenter<'a> {
 
     fn indent(&self, i: usize, length: isize, change: isize) {
         let f = self.f;
-        let padding = |v: isize| spaces(v.max(0) as usize);
+        let padding = self.options.padding(length);
         if f.column(i) == 1 {
-            f.replace(i, [&padding(length), ltrim(f.content(i))].concat());
+            f.replace(i, [&padding[..], ltrim(f.content(i))].concat());
         } else {
-            f.replace(i - 1, padding(length));
+            f.replace(i - 1, padding);
         }
         if self.codes[i] != "doc_open" {
             return;
@@ -487,7 +561,7 @@ impl<'a> Indenter<'a> {
         for line in self.rest_of_doc(i).filter(|&j| f.column(j) == 1) {
             let is_space = f.doc(line) == Some(DocPart::Space);
             let found = if is_space { f.length(line) as isize } else { 0 };
-            f.replace(line, padding(found + change));
+            f.replace(line, self.options.doc_padding(found + change));
         }
     }
 
@@ -526,7 +600,7 @@ impl<'a> Indenter<'a> {
                     leading_space(f.content(self.first_text(i)))
                 };
                 self.last_open_tag = i;
-                self.current = round_up(column + self.moved(i));
+                self.current = self.options.round_up(column + self.moved(i));
                 self.indents.insert(i, self.current);
                 return Some(i);
             }
@@ -538,7 +612,7 @@ impl<'a> Indenter<'a> {
                 } else if let Some(last) = self.last_close_tag {
                     column = f.column(last) as isize - 1;
                 }
-                self.current = round_up(column + self.moved(i));
+                self.current = self.options.round_up(column + self.moved(i));
                 self.indents.insert(i, self.current);
                 return Some(i);
             }
@@ -550,7 +624,9 @@ impl<'a> Indenter<'a> {
                     return Some(close);
                 }
                 let first = self.first_line_of_string(self.first_text(i));
-                self.current = (self.column(first) + INDENT).div_euclid(INDENT) * INDENT;
+                self.current = self
+                    .options
+                    .round_down(self.column(first) + self.options.indent);
                 self.open_scope(close, i);
                 self.indents.insert(open, self.current);
                 return Some(open);
@@ -566,7 +642,7 @@ impl<'a> Indenter<'a> {
                 return Some(close);
             }
             if self.holds_indented_code(condition) {
-                self.current += INDENT;
+                self.current += self.options.indent;
                 self.indents.insert(i, self.current);
                 self.open_scope(close, condition);
                 return Some(i);
@@ -611,13 +687,13 @@ impl<'a> Indenter<'a> {
         }
         self.current = f.column(first) as isize - 1;
         if condition > 0 {
-            self.current += INDENT;
+            self.current += self.options.indent;
         }
         let is_inner = |opener: Option<usize>| opener.is_none_or(|opener| opener < first);
         if self.closes_scope(first) && (condition == 0 || is_inner(self.scope(condition).opener)) {
             self.current = self.indents.get(&first).copied().unwrap_or(0);
         }
-        self.current = round_up(self.current);
+        self.current = self.options.round_up(self.current);
         self.indents.insert(first, self.current);
     }
 }

@@ -1,10 +1,16 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs::cast_close;
+use crate::json::Value;
+use crate::phpcs::{cast_close, width};
+use crate::sniff_options::{flag, size};
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 
 /// Removes the whitespace inside of parentheses that only group.
-pub struct ArbitraryParenthesesSpacingSniff;
+#[derive(Clone, Copy, Default)]
+pub struct ArbitraryParenthesesSpacingSniff {
+    pub spacing: usize,
+    pub ignore_newlines: bool,
+}
 
 impl Fixer for ArbitraryParenthesesSpacingSniff {
     fn name(&self) -> &'static str {
@@ -19,6 +25,13 @@ impl Fixer for ArbitraryParenthesesSpacingSniff {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            spacing: size(options, "spacing", self.spacing),
+            ignore_newlines: flag(options, "ignoreNewlines", self.ignore_newlines),
+        }))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -36,14 +49,46 @@ impl Fixer for ArbitraryParenthesesSpacingSniff {
             if s.next_non_whitespace(open) == Some(close) {
                 continue;
             }
-            for i in [close - 1, open + 1] {
-                if s.is_phpcs_space(i) {
-                    s.drop_phpcs_space(i);
-                    changed = true;
-                }
-            }
+            // the closer first, so the index of the opener stays
+            changed |= self.fix_inside(s, close - 1, close);
+            changed |= self.fix_inside(s, open + 1, open);
         }
         changed
+    }
+}
+
+impl ArbitraryParenthesesSpacingSniff {
+    /// Fixes the space at i, inside the parenthesis at paren.
+    fn fix_inside(&self, s: &mut Stream, i: usize, paren: usize) -> bool {
+        let expected = b" ".repeat(self.spacing);
+        if !s.is_phpcs_space(i) {
+            if self.spacing == 0 {
+                return false;
+            }
+            s.insert_at(i.max(paren), Token::new(Kind::Whitespace, &expected));
+            return true;
+        }
+        let keep = s.comment_newline(i);
+        let has_newline = s.at(i).value[keep..]
+            .iter()
+            .any(|&c| c == b'\r' || c == b'\n');
+        if has_newline {
+            if self.ignore_newlines {
+                return false;
+            }
+        } else if width(s, i) == self.spacing {
+            return false;
+        }
+        if self.spacing == 0 {
+            s.drop_phpcs_space(i);
+            return true;
+        }
+        let value = [&s.at(i).value[..keep], &expected[..]].concat();
+        if value == s.at(i).value {
+            return false;
+        }
+        s.set_value(i, value);
+        true
     }
 }
 

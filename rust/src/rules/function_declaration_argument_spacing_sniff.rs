@@ -1,13 +1,20 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs_file::PhpcsFile;
+use crate::json::Value;
+use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::Function;
+use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// One space after a type, a modifier and a comma in a list of parameters, none
 /// around "=" and inside of the parentheses.
-pub struct FunctionDeclarationArgumentSpacingSniff;
+#[derive(Clone, Copy, Default)]
+pub struct FunctionDeclarationArgumentSpacingSniff {
+    pub equals_spacing: usize,
+    pub required_spaces_after_open: usize,
+    pub required_spaces_before_close: usize,
+}
 
 impl Fixer for FunctionDeclarationArgumentSpacingSniff {
     fn name(&self) -> &'static str {
@@ -28,6 +35,22 @@ impl Fixer for FunctionDeclarationArgumentSpacingSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            equals_spacing: size(options, "equalsSpacing", self.equals_spacing),
+            required_spaces_after_open: size(
+                options,
+                "requiredSpacesAfterOpen",
+                self.required_spaces_after_open,
+            ),
+            required_spaces_before_close: size(
+                options,
+                "requiredSpacesBeforeClose",
+                self.required_spaces_before_close,
+            ),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             for i in 0..f.len() {
@@ -35,12 +58,12 @@ impl Fixer for FunctionDeclarationArgumentSpacingSniff {
                     continue;
                 }
                 if let Some(function) = Function::at(f, i) {
-                    space_parameters(f, function.open);
+                    space_parameters(f, function.open, self);
                     if let Some((open, _)) = function.capture_parens(f) {
-                        space_parameters(f, open);
+                        space_parameters(f, open, self);
                     }
                 } else if let Some(open) = arrow_function_parens(f, i) {
-                    space_parameters(f, open);
+                    space_parameters(f, open, self);
                 }
             }
         })
@@ -71,7 +94,7 @@ fn arrow_function_parens(f: &PhpcsFile, i: usize) -> Option<usize> {
     f.closer(open).filter(|_| f.is(open, b"(")).map(|_| open)
 }
 
-fn space_parameters(f: &PhpcsFixer, open: usize) {
+fn space_parameters(f: &PhpcsFixer, open: usize, rule: &FunctionDeclarationArgumentSpacingSniff) {
     let Some(close) = f.closer(open) else {
         return;
     };
@@ -84,7 +107,7 @@ fn space_parameters(f: &PhpcsFixer, open: usize) {
         return;
     }
     for (n, parameter) in parameters.iter().enumerate() {
-        space_parameter(f, parameter);
+        space_parameter(f, parameter, rule.equals_spacing);
         if n > 0
             && let Some(comma) = parameters[n - 1].comma
         {
@@ -94,9 +117,21 @@ fn space_parameters(f: &PhpcsFixer, open: usize) {
     if spans_lines {
         return;
     }
-    for i in [close - 1, open + 1] {
-        if f.is_space(i) && f.length(i) != 0 {
-            f.clear(i);
+    let found = |i: usize| if f.is_space(i) { f.length(i) } else { 0 };
+    let wanted = rule.required_spaces_before_close;
+    if found(close - 1) != wanted {
+        if found(close - 1) == 0 {
+            f.prepend(close, &spaces(wanted));
+        } else {
+            f.replace(close - 1, spaces(wanted));
+        }
+    }
+    let wanted = rule.required_spaces_after_open;
+    if found(open + 1) != wanted {
+        if found(open + 1) == 0 {
+            f.append(open, &spaces(wanted));
+        } else {
+            f.replace(open + 1, spaces(wanted));
         }
     }
 }
@@ -107,7 +142,7 @@ fn clear_space_after(f: &PhpcsFixer, i: usize) {
     }
 }
 
-fn space_parameter(f: &PhpcsFixer, parameter: &Parameter) {
+fn space_parameter(f: &PhpcsFixer, parameter: &Parameter, equals_spacing: usize) {
     for prefix in parameter.prefixes.into_iter().flatten() {
         if f.is_space(prefix + 1) {
             f.changeset(|| clear_space_after(f, prefix));
@@ -115,8 +150,22 @@ fn space_parameter(f: &PhpcsFixer, parameter: &Parameter) {
     }
     if let Some((equals, value)) = parameter.default {
         for (from, to) in [(parameter.variable, equals), (equals, value)] {
-            if from + 1 < to && (from + 1..to).all(|i| f.is_space(i)) {
-                f.changeset(|| clear_space_after(f, from));
+            let found = if f.is_space(from + 1) {
+                f.length(from + 1)
+            } else {
+                0
+            };
+            let is_fine = f.line(from) == f.line(to) && found == equals_spacing;
+            if from + 1 == to && equals_spacing == 0 || is_fine {
+                continue;
+            }
+            if (from + 1..to).all(|i| f.is_space(i)) {
+                f.changeset(|| {
+                    if equals_spacing > 0 {
+                        f.append(from, &spaces(equals_spacing));
+                    }
+                    clear_space_after(f, from);
+                });
             }
         }
     }

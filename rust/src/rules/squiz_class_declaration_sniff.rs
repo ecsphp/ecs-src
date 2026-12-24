@@ -1,13 +1,24 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_classes::{Class, place_brace, space_declaration};
 use crate::phpcs_file::DocPart;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
+use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Like Psr2ClassDeclarationSniff, but the class and its closing brace start in
 /// column 1, with one blank line after it.
-pub struct SquizClassDeclarationSniff;
+#[derive(Clone, Copy)]
+pub struct SquizClassDeclarationSniff {
+    pub indent: usize,
+}
+
+impl Default for SquizClassDeclarationSniff {
+    fn default() -> Self {
+        Self { indent: 4 }
+    }
+}
 
 impl Fixer for SquizClassDeclarationSniff {
     fn name(&self) -> &'static str {
@@ -26,9 +37,16 @@ impl Fixer for SquizClassDeclarationSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            indent: size(options, "indent", self.indent),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
-            for class in (0..f.len()).filter_map(|i| Class::named_at(f, i)) {
+            for mut class in (0..f.len()).filter_map(|i| Class::named_at(f, i)) {
+                class.indent = self.indent;
                 place_brace(f, &class);
                 space_declaration(f, &class);
                 clear_indent(f, class.keyword);
