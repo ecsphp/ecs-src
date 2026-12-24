@@ -347,3 +347,39 @@ fn constant_spacing_removes_comment_lines_between_line_ends() {
         "<?php\n\nclass A\n{\n    public const A = 1;  \n\n    public const B = 2;\n}\n"
     );
 }
+
+#[test]
+fn compile_error_file_is_fixed() {
+    let Some(php) = resolve_php_binary() else {
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("ecs-rust-compile-error-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("closure.php");
+    // a closure in an attribute fails to compile before PHP 8.5, but parses
+    fs::write(
+        &path,
+        "<?php\n\n#[A(static function () {})]\nclass B {}\n\n\n",
+    )
+    .unwrap();
+    let json = r#"{"rules": [{"class": "PhpCsFixer\\Fixer\\Whitespace\\SingleBlankLineAtEofFixer", "config": {}}]}"#;
+    let config = read(json).unwrap();
+    let options = RunOptions {
+        write: true,
+        diffs: false,
+        indent: "    ",
+        php: Some(&php),
+    };
+    run(
+        &config.fixers,
+        std::slice::from_ref(&path),
+        &options,
+        &|| {},
+    )
+    .unwrap();
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        "<?php\n\n#[A(static function () {})]\nclass B {}\n"
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}

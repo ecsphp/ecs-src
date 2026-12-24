@@ -92,6 +92,25 @@ func TestRunFixSkipsUnparseableResult(t *testing.T) {
 	}
 }
 
+// A file that parses but does not compile, like a closure in an attribute
+// before PHP 8.5, is fixed as usual.
+func TestRunFixFixesCompileErrorOriginal(t *testing.T) {
+	php := requirePHP(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "sample.php")
+	writeFile(t, path, "<?php\n\n#[A(static function () {})]\nclass B {}\n\n$a = 2;\n")
+
+	cfg := config.Configure().WithPaths(dir).WithRules(breakingFixer{})
+	cfg.PHPBinary = php
+
+	if _, err := Run(context.Background(), cfg, true, nil); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "<?php\n\n#[A(static function () {})]\nclass B {}\n\n$a = 3;\n" {
+		t.Fatalf("compile error file must be fixed, got %q", b)
+	}
+}
+
 // PHP-CS-Fixer cannot tokenize a file that does not parse, so like ECS only
 // the sniffs fix it, and no error is reported.
 func TestRunFixLeavesUnparseableOriginal(t *testing.T) {

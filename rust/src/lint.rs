@@ -50,9 +50,10 @@ pub fn lint_fixed(
     })
 }
 
-/// "php -l" fails on the code.
+/// "php -l" finds a parse error in the code, which PHP-CS-Fixer cannot tokenize;
+/// a compile error like a closure in a constant expression does not count.
 pub fn is_broken(php: &Path, code: &[u8]) -> bool {
-    lint(php, code).is_some()
+    lint(php, code).is_some_and(|(_, line)| line > 0)
 }
 
 /// The parse error and its line when "php -l" fails; a PHP binary that cannot
