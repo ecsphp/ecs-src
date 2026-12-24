@@ -151,15 +151,20 @@ pub fn edit_annotations(s: &mut Stream, edit: impl Fn(&mut Vec<Token>)) -> bool 
 }
 
 /// The ignored_tags option, None when it is not given as a list of strings.
-pub fn ignored_tags_option(options: &Value) -> Option<Vec<String>> {
+pub fn ignored_tags_option(options: &Value) -> Option<Vec<Vec<u8>>> {
     let tags = options.get("ignored_tags")?.as_strings()?;
-    Some(tags.into_iter().map(str::to_string).collect())
+    Some(
+        tags.into_iter()
+            .map(|tag| tag.as_bytes().to_vec())
+            .collect(),
+    )
 }
 
-/// edit_annotations with the ignored_tags option, None for the default tags.
+/// edit_annotations with the configured tags that are no annotations, in place
+/// of the default ones.
 pub fn edit_annotations_ignoring(
     s: &mut Stream,
-    ignored_tags: Option<&[String]>,
+    ignored_tags: Option<&[Vec<u8>]>,
     edit: impl Fn(&mut Vec<Token>),
 ) -> bool {
     let mut changed = false;
@@ -284,9 +289,9 @@ fn string_len(v: &[u8]) -> Option<usize> {
 }
 
 /// None when a string does not end, which Doctrine would change.
-fn parse(v: &[u8], ignored_tags: Option<&[String]>) -> Option<Vec<Token>> {
+fn parse(v: &[u8], ignored_tags: Option<&[Vec<u8>]>) -> Option<Vec<Token>> {
     let is_ignored = |name: &[u8]| match ignored_tags {
-        Some(tags) => tags.iter().any(|t| t.as_bytes() == name),
+        Some(tags) => tags.iter().any(|t| t == name),
         None => IGNORED_TAGS.iter().any(|t| t.as_bytes() == name),
     };
     let mut tokens = Vec::new();

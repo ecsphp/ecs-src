@@ -10,7 +10,7 @@ use crate::stream::Stream;
 #[derive(Clone, Default)]
 pub struct DoctrineAnnotationBraces {
     pub with_braces: bool,
-    pub ignored_tags: Option<Vec<String>>,
+    pub ignored_tags: Option<Vec<Vec<u8>>>,
 }
 
 impl Fixer for DoctrineAnnotationBraces {

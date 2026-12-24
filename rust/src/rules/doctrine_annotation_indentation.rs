@@ -9,7 +9,7 @@ use crate::stream::Stream;
 #[derive(Clone, Default)]
 pub struct DoctrineAnnotationIndentation {
     pub indent_mixed_lines: bool,
-    pub ignored_tags: Option<Vec<String>>,
+    pub ignored_tags: Option<Vec<Vec<u8>>>,
 }
 
 impl Fixer for DoctrineAnnotationIndentation {

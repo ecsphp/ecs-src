@@ -1,10 +1,33 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Part, Token, split_binary_prefix};
 
 /// Escapes backslashes that start no escape sequence in double-quoted strings
 /// and heredocs, and unescapes them in single-quoted strings.
-pub struct StringImplicitBackslashes;
+#[derive(Clone, Copy)]
+pub struct StringImplicitBackslashes {
+    pub single_quoted: Mode,
+    pub double_quoted: Mode,
+    pub heredoc: Mode,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Escape,
+    Unescape,
+    Ignore,
+}
+
+impl Default for StringImplicitBackslashes {
+    fn default() -> Self {
+        StringImplicitBackslashes {
+            single_quoted: Mode::Unescape,
+            double_quoted: Mode::Escape,
+            heredoc: Mode::Escape,
+        }
+    }
+}
 
 impl Fixer for StringImplicitBackslashes {
     fn name(&self) -> &'static str {
@@ -23,8 +46,23 @@ impl Fixer for StringImplicitBackslashes {
         s.index().has_kind(Kind::String)
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        // blink unescapes on any other word
+        let mode = |key: &str, default: Mode| match options.get(key).and_then(Value::as_str) {
+            None | Some("") => default,
+            Some("escape") => Mode::Escape,
+            Some("ignore") => Mode::Ignore,
+            Some(_) => Mode::Unescape,
+        };
+        f.single_quoted = mode("single_quoted", f.single_quoted);
+        f.double_quoted = mode("double_quoted", f.double_quoted);
+        f.heredoc = mode("heredoc", f.heredoc);
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_strings(s, true)
+        fix_strings(s, self)
     }
 }
 
@@ -34,23 +72,27 @@ pub struct StringImplicitBackslashesNotSingleQuoted;
 
 impl Fixer for StringImplicitBackslashesNotSingleQuoted {
     fn name(&self) -> &'static str {
-        StringImplicitBackslashes.name()
+        StringImplicitBackslashes::default().name()
     }
 
     fn source_url(&self) -> String {
-        StringImplicitBackslashes.source_url()
+        StringImplicitBackslashes::default().source_url()
     }
 
     fn priority(&self) -> i32 {
-        StringImplicitBackslashes.priority()
+        StringImplicitBackslashes::default().priority()
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_strings(s, false)
+        let modes = StringImplicitBackslashes {
+            single_quoted: Mode::Ignore,
+            ..Default::default()
+        };
+        fix_strings(s, &modes)
     }
 }
 
-fn fix_strings(s: &mut Stream, single_quoted: bool) -> bool {
+fn fix_strings(s: &mut Stream, modes: &StringImplicitBackslashes) -> bool {
     let mut changed = false;
     // the literals that are open: interpolated code can hold strings
     let mut open = Vec::new();
@@ -66,12 +108,16 @@ fn fix_strings(s: &mut Stream, single_quoted: bool) -> bool {
         if t.closes_string() {
             open.pop();
         }
-        let is_ignored =
-            syntax == Syntax::Other || (syntax == Syntax::SingleQuoted && !single_quoted);
-        if !t.value.contains(&b'\\') || is_ignored {
+        let mode = match syntax {
+            Syntax::SingleQuoted => modes.single_quoted,
+            Syntax::DoubleQuoted => modes.double_quoted,
+            Syntax::Heredoc | Syntax::Shell => modes.heredoc,
+            Syntax::Other => Mode::Ignore,
+        };
+        if !t.value.contains(&b'\\') || mode == Mode::Ignore {
             continue;
         }
-        let v = fix_backslashes(t, syntax);
+        let v = fix_backslashes(t, syntax, mode == Mode::Escape);
         if v != t.value {
             s.set_value(i, v);
             changed = true;
@@ -108,7 +154,7 @@ fn syntax(t: &Token) -> Syntax {
     }
 }
 
-fn fix_backslashes(t: &Token, syntax: Syntax) -> Vec<u8> {
+fn fix_backslashes(t: &Token, syntax: Syntax, escape: bool) -> Vec<u8> {
     let v = &t.value;
     // the closing marker of a heredoc is no text
     let is_break = |c: &u8| matches!(c, b'\r' | b'\n');
@@ -129,14 +175,14 @@ fn fix_backslashes(t: &Token, syntax: Syntax) -> Vec<u8> {
         i += count;
         out.resize(out.len() + count, b'\\');
         let is_escaped = count % 2 == 0;
-        if starts_sequence(&v[i..end], syntax) {
-            continue;
-        }
         // "\{$a}" is a backslash, a "{" and a variable, but "\\{$a}" is not
         let opens_code = t.part != Part::Whole && &v[i..end] == b"{" && !t.closes_string();
-        if syntax == Syntax::SingleQuoted && is_escaped {
+        if starts_sequence(&v[i..end], syntax) || opens_code {
+            continue;
+        }
+        if !escape && is_escaped {
             out.pop();
-        } else if syntax != Syntax::SingleQuoted && !is_escaped && !opens_code {
+        } else if escape && !is_escaped {
             out.push(b'\\');
         }
     }

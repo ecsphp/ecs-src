@@ -691,7 +691,10 @@ const BROKEN_BY_BLINK: &[&[u8]] = &[
 #[test]
 fn does_not_break_code() {
     // blink removes the "?>"
-    assert_keeps(&EmptyLoopCondition, "<?php\ndo {\n} while (true) ?>\n");
+    assert_keeps(
+        &EmptyLoopCondition::default(),
+        "<?php\ndo {\n} while (true) ?>\n",
+    );
     // blink joins the "$" and the new "{$a}" to a variable variable
     assert_fixes(
         &SimpleToComplexStringVariable,
@@ -700,7 +703,7 @@ fn does_not_break_code() {
     );
     // blink writes "$a['b';]"
     assert_keeps(
-        &MultilineWhitespaceBeforeSemicolons,
+        &MultilineWhitespaceBeforeSemicolons::default(),
         "<?php\n$a = $a['b'] // c\n;\n",
     );
     // blink writes "@see Foo} and {@see Bar"
@@ -767,16 +770,25 @@ fn matches_blink_on_its_test_sources() {
 #[test]
 fn does_not_break_expressions() {
     // blink writes "\\{$a}", which loses the braces
-    assert_keeps(&StringImplicitBackslashes, r#"<?php echo "\{$a}";"#);
+    assert_keeps(
+        &StringImplicitBackslashes::default(),
+        r#"<?php echo "\{$a}";"#,
+    );
     assert_fixes(
-        &StringImplicitBackslashes,
+        &StringImplicitBackslashes::default(),
         r#"<?php echo "\d{$a}";"#,
         r#"<?php echo "\\d{$a}";"#,
     );
     // blink ends the command at the quote
-    assert_keeps(&StringImplicitBackslashes, r"<?php echo `a \` b`;");
+    assert_keeps(
+        &StringImplicitBackslashes::default(),
+        r"<?php echo `a \` b`;",
+    );
     // blink writes "$a[1_000]"
-    assert_keeps(&NumericLiteralSeparator, r#"<?php echo "$a[1000]";"#);
+    assert_keeps(
+        &NumericLiteralSeparator::default(),
+        r#"<?php echo "$a[1000]";"#,
+    );
     // a hook must return a value
     assert_keeps(
         &SimplifiedNullReturn,
@@ -847,7 +859,7 @@ fn php_unit_method_casing_keeps_names_in_use() {
 fn doctrine_annotations_keep_text_after_an_open_string() {
     // blink adds a quote
     let src = "<?php\n/** @A(x=\"a\\\"b=c\", y=1) */\nclass C {}\n";
-    assert_keeps(&DoctrineAnnotationArrayAssignment, src);
+    assert_keeps(&DoctrineAnnotationArrayAssignment::default(), src);
     assert_keeps(&DoctrineAnnotationBraces::default(), src);
     assert_keeps(&DoctrineAnnotationIndentation::default(), src);
     assert_keeps(&DoctrineAnnotationSpaces::default(), src);
@@ -997,7 +1009,7 @@ fn strings_keep_their_characters() {
         "<?php $a = 'a\nb';",
     );
     assert_fixes(
-        &NonPrintableCharacter,
+        &NonPrintableCharacter::default(),
         "<?php $a = '\\\\a\\'\"$b\u{a0}';",
         "<?php $a = \"\\\\a'\\\"\\$b\\u{a0}\";",
     );
@@ -1029,12 +1041,12 @@ fn get_class_without_arguments_is_self() {
 #[test]
 fn strict_types_stays_the_first_statement() {
     assert_fixes(
-        &DeclareStrictTypes,
+        &DeclareStrictTypes::default(),
         "#!/usr/bin/env php\n<?php\necho 1;\n",
         "#!/usr/bin/env php\n<?php declare(strict_types=1);\necho 1;\n",
     );
     assert_keeps(
-        &DeclareStrictTypes,
+        &DeclareStrictTypes::default(),
         "#!/usr/bin/env php\n<html><?php\necho 1;\n",
     );
 }

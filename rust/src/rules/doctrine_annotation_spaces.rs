@@ -10,7 +10,7 @@ use crate::stream::Stream;
 /// it and None to keep it.
 #[derive(Clone)]
 pub struct DoctrineAnnotationSpaces {
-    pub ignored_tags: Option<Vec<String>>,
+    pub ignored_tags: Option<Vec<Vec<u8>>>,
     pub around_parentheses: bool,
     pub around_commas: bool,
     pub before_argument_assignments: Option<bool>,

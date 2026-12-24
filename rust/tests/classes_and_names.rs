@@ -47,7 +47,7 @@ fn functions_of_the_file_keep_the_slash() {
 
 #[test]
 fn constants_of_the_file_keep_their_meaning() {
-    let f = &NativeConstantInvocation;
+    let f = &NativeConstantInvocation::default();
     assert_fixes(
         f,
         "<?php namespace A; echo PHP_EOL, \\FOO, Foo\\BAR;",
@@ -133,7 +133,7 @@ fn php4_constructors() {
 
 #[test]
 fn no_break_comments() {
-    let f = &NoBreakComment;
+    let f = &NoBreakComment::default();
     assert_fixes(
         f,
         "<?php\nswitch ($a) {\n    case 1:\n        foo();\n\n    case 2:\n        // no break\n        return;\n    case 3: exit;\n    default:\n}\n",
