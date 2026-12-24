@@ -1,12 +1,18 @@
 use std::ops::Range;
 
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpdoc_parser::tag_names;
+use crate::slevomat_phpdoc::{Docs, doc_closer, is_doc_open};
+use crate::sniff_properties;
 use crate::stream::Stream;
 use crate::symbols::Symbols;
 use crate::token::Kind;
+use crate::with_options::with_options;
 
 use super::slevomat_long_type_hints::rewrite_docs;
+use super::slevomat_type_hints_shared::annotation_pointers;
 
 const STANDARD: &[&str] = &[
     "api",
@@ -141,6 +147,23 @@ impl Fixer for AnnotationName {
         0
     }
 
+    /// "annotations": the names to fix the case of, in place of the known ones.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let Some(names) = sniff_properties::strings(options, "annotations") else {
+            return Some(Box::new(AnnotationName));
+        };
+        with_options(AnnotationName, configured_names(&names), |names, s| {
+            fix_file(s, |f| {
+                let d = Docs::new(f);
+                for open in 0..f.len() {
+                    if is_doc_open(f, open) {
+                        fix_names(names, f, &d, open);
+                    }
+                }
+            })
+        })
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         let mut imports = None;
@@ -224,4 +247,63 @@ fn correct(name: &[u8]) -> Option<Vec<u8>> {
     let known = find(STATIC_ANALYSIS, &name[dash + 1..])
         .filter(|known| is_tool && !known.starts_with(b"psalm"))?;
     Some([b"@", prefix.as_slice(), known].concat())
+}
+
+/// The names with their "@", each once: of names that differ in case only,
+/// the last is the right one and stands where the first was.
+fn configured_names(annotations: &[String]) -> Vec<Vec<u8>> {
+    let mut names: Vec<Vec<u8>> = Vec::new();
+    for name in annotations {
+        let name = format!("@{}", name.trim_start_matches('@')).into_bytes();
+        match names.iter_mut().find(|n| n.eq_ignore_ascii_case(&name)) {
+            Some(known) => *known = name,
+            None => names.push(name),
+        }
+    }
+    names
+}
+
+/// Fixes the case of the configured names in the doc comment, as Slevomat
+/// does it: annotation by annotation, then the "{@name}" in the text.
+fn fix_names(names: &[Vec<u8>], f: &PhpcsFixer, d: &Docs, open: usize) {
+    let correct = |name: &[u8]| names.iter().find(|n| n.eq_ignore_ascii_case(name));
+    if let Some(p) = d.parse(open) {
+        for a in &p.annotations {
+            let name = a.name.as_bytes();
+            let Some(want) = correct(name).filter(|want| want.as_slice() != name) else {
+                continue;
+            };
+            let (start, _) = annotation_pointers(f, &p, a.node);
+            let bare = &name[name.iter().take_while(|&&c| c == b'@').count()..];
+            let resolved = d.imports().resolve_class_name(start, bare);
+            let slashes = resolved.iter().take_while(|&&c| c == b'\\').count();
+            if &resolved[slashes..] != bare {
+                // the name of an imported class
+                continue;
+            }
+            f.changeset(|| f.replace(start, want.as_slice()));
+        }
+    }
+    let closer = doc_closer(f, open);
+    let content = f.content_of(open..closer + 1);
+    let mut i = 0;
+    while i < content.len() {
+        let rest = &content[i + 1..];
+        let found = names.iter().find(|name| {
+            content[i] == b'{'
+                && rest.len() > name.len()
+                && rest[..name.len()].eq_ignore_ascii_case(name)
+                && rest[name.len()] == b'}'
+        });
+        let Some(want) = found else {
+            i += 1;
+            continue;
+        };
+        let (start, end) = (i + 1, i + 1 + want.len());
+        if content[start..end] != **want {
+            let fixed = [&content[..start], want, &content[end..]].concat();
+            f.changeset(|| f.change(open, closer, &fixed));
+        }
+        i = end + 1;
+    }
 }

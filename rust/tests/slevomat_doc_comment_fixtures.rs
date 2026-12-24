@@ -7,44 +7,46 @@ use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::*;
 use ecs_rust::stream::Stream;
 
-const CASES: &[(&dyn Fixer, &str)] = &[
-    (
-        &FullyQualifiedClassNameInAnnotation,
-        "Namespaces/fullyQualifiedClassNameInAnnotationNoErrors",
-    ),
-    (
-        &FullyQualifiedClassNameInAnnotation,
-        "Namespaces/fullyQualifiedClassNameInAnnotationErrors",
-    ),
-    (
-        &DocCommentSpacing,
-        "Commenting/docCommentSpacingEmptyDocComment",
-    ),
-    (
-        &DocCommentSpacing,
-        "Commenting/docCommentSpacingInvalidDocComment",
-    ),
-    (
-        &DocCommentSpacing,
-        "Commenting/docCommentSpacingInlineDocComment",
-    ),
-    (
-        &DocCommentSpacing,
-        "Commenting/docCommentSpacingDocCommentAtTheBeginningOfFile",
-    ),
-    (
-        &DocCommentSpacing,
-        "Commenting/docCommentSpacingOneLineDocComment",
-    ),
-    (
-        &DocCommentSpacing,
-        "Commenting/docCommentSpacingDefaultSettingsNoErrors",
-    ),
-    (
-        &DocCommentSpacing,
-        "Commenting/docCommentSpacingDefaultSettingsErrors",
-    ),
-];
+fn cases() -> Vec<(Box<dyn Fixer>, &'static str)> {
+    vec![
+        (
+            Box::new(FullyQualifiedClassNameInAnnotation::default()),
+            "Namespaces/fullyQualifiedClassNameInAnnotationNoErrors",
+        ),
+        (
+            Box::new(FullyQualifiedClassNameInAnnotation::default()),
+            "Namespaces/fullyQualifiedClassNameInAnnotationErrors",
+        ),
+        (
+            Box::new(DocCommentSpacing),
+            "Commenting/docCommentSpacingEmptyDocComment",
+        ),
+        (
+            Box::new(DocCommentSpacing),
+            "Commenting/docCommentSpacingInvalidDocComment",
+        ),
+        (
+            Box::new(DocCommentSpacing),
+            "Commenting/docCommentSpacingInlineDocComment",
+        ),
+        (
+            Box::new(DocCommentSpacing),
+            "Commenting/docCommentSpacingDocCommentAtTheBeginningOfFile",
+        ),
+        (
+            Box::new(DocCommentSpacing),
+            "Commenting/docCommentSpacingOneLineDocComment",
+        ),
+        (
+            Box::new(DocCommentSpacing),
+            "Commenting/docCommentSpacingDefaultSettingsNoErrors",
+        ),
+        (
+            Box::new(DocCommentSpacing),
+            "Commenting/docCommentSpacingDefaultSettingsErrors",
+        ),
+    ]
+}
 
 fn fix(f: &dyn Fixer, src: &[u8]) -> (String, bool) {
     let mut s = Stream::from_source(src);
@@ -57,12 +59,12 @@ fn fix(f: &dyn Fixer, src: &[u8]) -> (String, bool) {
 fn fixes_like_ecs() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../blink/internal/fixer/rules/testdata/slevomat");
-    for (f, file) in CASES {
+    for (f, file) in cases() {
         let src = std::fs::read(dir.join(format!("{file}.php"))).unwrap();
         // there is none when nothing changes
         let want = std::fs::read(dir.join(format!("{file}.fixed.php")));
         let want = String::from_utf8(want.unwrap_or_else(|_| src.clone())).unwrap();
-        let (got, changed) = fix(*f, &src);
+        let (got, changed) = fix(f.as_ref(), &src);
         assert_eq!(got, want, "{file}");
         assert_eq!(changed, src != want.as_bytes(), "{file}");
     }

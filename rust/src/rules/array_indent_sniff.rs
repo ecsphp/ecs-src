@@ -1,4 +1,6 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
+use crate::option_values::config_int;
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::phpcs_functions::INDENT;
@@ -6,7 +8,15 @@ use crate::stream::Stream;
 
 /// Indents the items of an array over several lines one level deeper than its first
 /// line, with the closing bracket below that one.
-pub struct ArrayIndentSniff;
+pub struct ArrayIndentSniff {
+    pub indent: usize,
+}
+
+impl Default for ArrayIndentSniff {
+    fn default() -> Self {
+        ArrayIndentSniff { indent: INDENT }
+    }
+}
 
 impl Fixer for ArrayIndentSniff {
     fn name(&self) -> &'static str {
@@ -25,8 +35,15 @@ impl Fixer for ArrayIndentSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let indent = config_int(options, "indent", self.indent as i64);
+        Some(Box::new(ArrayIndentSniff {
+            indent: indent.max(0) as usize,
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_tokens(s, spans_lines, indent_array)
+        fix_tokens(s, spans_lines, |f, i| indent_array(f, i, self.indent))
     }
 }
 
@@ -35,7 +52,7 @@ fn spans_lines(f: &PhpcsFile, i: usize) -> bool {
     brackets.is_some_and(|(open, close)| f.line(open) != f.line(close))
 }
 
-fn indent_array(f: &PhpcsFixer, i: usize) {
+fn indent_array(f: &PhpcsFixer, i: usize, indent: usize) {
     let Some((open, close)) = f.array_brackets(i) else {
         return;
     };
@@ -53,7 +70,7 @@ fn indent_array(f: &PhpcsFixer, i: usize) {
     for item in items(f, open, close) {
         let prev = f.prev_effective(item).unwrap_or(0);
         if f.line(prev) != f.line(item) {
-            indent_line(f, f.first_text_on_line(item), base + INDENT);
+            indent_line(f, f.first_text_on_line(item), base + indent);
         }
     }
     let last = f.prev_non_space(close).unwrap_or(open);

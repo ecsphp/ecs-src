@@ -1,9 +1,12 @@
 use crate::calls::{punct, relex, space};
 use crate::conditions::{is_boolean, is_boolean_literal, negate};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
+use crate::sniff_properties;
 use crate::statements::{braces, condition, spaces_to_tabs};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 
 /// "if ($a > 1) { return true; } return false;" -> "return $a > 1;".
 pub struct UselessIfConditionWithReturn;
@@ -27,25 +30,38 @@ impl Fixer for UselessIfConditionWithReturn {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let key = "assumeAllConditionExpressionsAreAlreadyBoolean";
+        let assume_boolean = sniff_properties::bool(options, key, false);
+        with_options(UselessIfConditionWithReturn, assume_boolean, |&v, s| {
+            fix_with(v, s)
+        })
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for i in (0..s.len()).rev() {
-            if s.is_keyword(Some(i), b"if")
-                && let Some((end, tokens)) = only_return(s, i)
-            {
-                s.replace_range(i, end, tokens);
-                changed = true;
-            }
-        }
-        if changed {
-            relex(s);
-        }
-        changed
+        fix_with(false, s)
     }
 }
 
+/// With assume_boolean every condition is taken for a boolean.
+fn fix_with(assume_boolean: bool, s: &mut Stream) -> bool {
+    let mut changed = false;
+    for i in (0..s.len()).rev() {
+        if s.is_keyword(Some(i), b"if")
+            && let Some((end, tokens)) = only_return(s, i, assume_boolean)
+        {
+            s.replace_range(i, end, tokens);
+            changed = true;
+        }
+    }
+    if changed {
+        relex(s);
+    }
+    changed
+}
+
 /// The tokens for the if at i and what it ends with.
-fn only_return(s: &Stream, i: usize) -> Option<(usize, Vec<Token>)> {
+fn only_return(s: &Stream, i: usize, assume_boolean: bool) -> Option<(usize, Vec<Token>)> {
     let (open, close) = condition(s, i)?;
     let (then_open, then_close) = braces(s, i)?;
     let (then_value, then_end) = returned_boolean(s, then_open)?;
@@ -71,7 +87,7 @@ fn only_return(s: &Stream, i: usize) -> Option<(usize, Vec<Token>)> {
     if s.next_meaningful(then_end) != Some(then_close)
         || is_true(then_value) == is_true(value)
         || s.has_comment(i, end)
-        || !is_boolean(s, open + 1, close - 1)
+        || !(assume_boolean || is_boolean(s, open + 1, close - 1))
     {
         return None;
     }

@@ -1,13 +1,16 @@
 use crate::calls::{punct, relex, space};
 use crate::class_like::{MemberKind, body_members, body_open};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::line_end;
+use crate::sniff_properties;
 use crate::statements::{
     breaks_between, condition, line_breaks, semicolon, spaces_to_tabs, with_joined_space,
 };
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 use crate::type_expression::parse_types;
+use crate::with_options::with_options;
 
 /// Moves a property that the constructor only fills from a parameter there:
 /// "__construct(private int $a)".
@@ -29,6 +32,14 @@ impl Fixer for RequireConstructorPropertyPromotion {
     /// Only a file with a constructor to promote into.
     fn is_candidate(&self, s: &Stream) -> bool {
         s.index().has_word(b"__construct")
+    }
+
+    /// "enable": false turns the sniff off, as on a PHP without promotion.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let enable = sniff_properties::bool(options, "enable", true);
+        with_options(RequireConstructorPropertyPromotion, enable, |&enable, s| {
+            enable && RequireConstructorPropertyPromotion.fix(s)
+        })
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

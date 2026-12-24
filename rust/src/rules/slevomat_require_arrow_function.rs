@@ -1,12 +1,18 @@
 use crate::calls::{relex, space};
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::signatures::{is_closure, parentheses};
 use crate::statements::semicolon;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
-/// Turns closures that only return a value into arrow functions.
-pub struct RequireArrowFunction;
+/// Turns closures that only return a value into arrow functions, with
+/// disallow_nested none that holds a closure or an arrow function.
+#[derive(Clone, Copy, Default)]
+pub struct RequireArrowFunction {
+    pub disallow_nested: bool,
+    pub disabled: bool,
+}
 
 impl Fixer for RequireArrowFunction {
     fn name(&self) -> &'static str {
@@ -25,7 +31,21 @@ impl Fixer for RequireArrowFunction {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        if let Some(v) = options.get("allowNested").and_then(Value::as_bool) {
+            rule.disallow_nested = !v;
+        }
+        if let Some(v) = options.get("enable").and_then(Value::as_bool) {
+            rule.disabled = !v;
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.disabled {
+            return false;
+        }
         let mut changed = false;
         let mut i = s.len();
         while i > 1 {
@@ -35,7 +55,7 @@ impl Fixer for RequireArrowFunction {
                 i = start;
             } else if s.is_keyword(Some(i), b"function")
                 && is_closure(s, i)
-                && let Some((end, tokens)) = arrow_function(s, i)
+                && let Some((end, tokens)) = arrow_function(s, i, self.disallow_nested)
             {
                 s.replace_range(i, end, tokens);
                 changed = true;
@@ -49,7 +69,7 @@ impl Fixer for RequireArrowFunction {
 }
 
 /// The last token of the closure and the tokens of the arrow function for it.
-fn arrow_function(s: &Stream, i: usize) -> Option<(usize, Vec<Token>)> {
+fn arrow_function(s: &Stream, i: usize, disallow_nested: bool) -> Option<(usize, Vec<Token>)> {
     const INCLUDES: &[&[u8]] = &[b"include", b"include_once", b"require", b"require_once"];
     let (_, parameters_end) = parentheses(s, i)?;
     let mut import = None;
@@ -67,6 +87,12 @@ fn arrow_function(s: &Stream, i: usize) -> Option<(usize, Vec<Token>)> {
         false => s.next_punct(next, &[b"{"])?,
     };
     let close = s.match_forward(open)?;
+    let is_nested = |j: usize| {
+        s.is_keyword(Some(j), b"fn") || (s.is_keyword(Some(j), b"function") && is_closure(s, j))
+    };
+    if disallow_nested && (open + 1..close).any(is_nested) {
+        return None;
+    }
     let keyword = s
         .next_meaningful(open)
         .filter(|&n| s.is_keyword(Some(n), b"return"))?;

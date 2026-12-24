@@ -7,124 +7,144 @@ use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::*;
 use ecs_rust::stream::Stream;
 
-const CASES: &[(&dyn Fixer, &str)] = &[
-    (
-        &RequireMultiLineCall,
-        "Functions/requireMultiLineCallNoErrors",
-    ),
-    (
-        &RequireMultiLineCall,
-        "Functions/requireMultiLineCallUnicodeLineLength",
-    ),
-    (
-        &RequireMultiLineCall,
-        "Functions/requireMultiLineCallErrors",
-    ),
-    (
-        &RequireSingleLineCall,
-        "Functions/requireSingleLineCallNoErrors",
-    ),
-    (
-        &RequireSingleLineCall,
-        "Functions/requireSingleLineCallErrors",
-    ),
-    (
-        &RequireSingleLineCall,
-        "Functions/requireSingleLineCallEnclosingStructuresErrors",
-    ),
-    (&AlphabeticallySortedUses, "Namespaces/incorrectOrder"),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/incorrectOrderIntertwinedWithClasses",
-    ),
-    (&AlphabeticallySortedUses, "Namespaces/correctOrder"),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/correctOrderSimilarNamespaces",
-    ),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/incorrectOrderSimilarNamespaces",
-    ),
-    (&AlphabeticallySortedUses, "Namespaces/alphabeticalPatrik"),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/alphabeticalMultiPartUseNotFixable",
-    ),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/alphabeticalGroupUseNotFixable",
-    ),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/fixableAlphabeticalSortedUses",
-    ),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/fixableAlphabeticalSortedUsesWithCommentBeforeFirst",
-    ),
-    (
-        &AlphabeticallySortedUses,
-        "Namespaces/fixableAlphabeticalSortedUsesWithDocComment",
-    ),
-    (
-        &RequireSingleLineCondition,
-        "ControlStructures/requireSingleLineConditionNoErrors",
-    ),
-    (
-        &RequireSingleLineCondition,
-        "ControlStructures/requireSingleLineConditionErrors",
-    ),
-    (
-        &RequireSingleLineCondition,
-        "ControlStructures/requireSingleLineConditionLiveCoding",
-    ),
-    (&EarlyExit, "ControlStructures/earlyExitAlternativeSyntax"),
-    (
-        &EarlyExit,
-        "ControlStructures/earlyExitElseWithoutCurlyBraces",
-    ),
-    (&EarlyExit, "ControlStructures/earlyExitElseifWithSpace"),
-    (
-        &EarlyExit,
-        "ControlStructures/earlyExitElseifWithoutCurlyBraces",
-    ),
-    (&EarlyExit, "ControlStructures/earlyExitErrors"),
-    (
-        &EarlyExit,
-        "ControlStructures/earlyExitIfWithoutCurlyBraces",
-    ),
-    (&EarlyExit, "ControlStructures/earlyExitInvalidElseif"),
-    (&EarlyExit, "ControlStructures/earlyExitNoErrors"),
-    (
-        &EarlyExit,
-        "ControlStructures/earlyExitIgnoredStandaloneIfInScope",
-    ),
-    (
-        &DeclareStrictTypesSniff,
-        "TypeHints/declareStrictTypesTwoNewlinesAfterError",
-    ),
-    (
-        &DeclareStrictTypesSniff,
-        "TypeHints/fixableDeclareStrictTypesIncorrectFormatOneSpace",
-    ),
-    (
-        &DeclareStrictTypesSniff,
-        "TypeHints/fixableDeclareStrictTypesMissingWithTicks",
-    ),
-    (
-        &DeclareStrictTypesSniff,
-        "TypeHints/fixableDeclareStrictTypesDisabled",
-    ),
-    (
-        &RequireSingleLineMethodSignature,
-        "Classes/requireSingleLineMethodSignatureNoErrors",
-    ),
-    (
-        &RequireSingleLineMethodSignature,
-        "Classes/requireSingleLineMethodSignatureErrors",
-    ),
-];
+fn cases() -> Vec<(Box<dyn Fixer>, &'static str)> {
+    vec![
+        (
+            Box::new(RequireMultiLineCall::default()),
+            "Functions/requireMultiLineCallNoErrors",
+        ),
+        (
+            Box::new(RequireMultiLineCall::default()),
+            "Functions/requireMultiLineCallUnicodeLineLength",
+        ),
+        (
+            Box::new(RequireMultiLineCall::default()),
+            "Functions/requireMultiLineCallErrors",
+        ),
+        (
+            Box::new(RequireSingleLineCall::default()),
+            "Functions/requireSingleLineCallNoErrors",
+        ),
+        (
+            Box::new(RequireSingleLineCall::default()),
+            "Functions/requireSingleLineCallErrors",
+        ),
+        (
+            Box::new(RequireSingleLineCall::default()),
+            "Functions/requireSingleLineCallEnclosingStructuresErrors",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/incorrectOrder",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/incorrectOrderIntertwinedWithClasses",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/correctOrder",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/correctOrderSimilarNamespaces",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/incorrectOrderSimilarNamespaces",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/alphabeticalPatrik",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/alphabeticalMultiPartUseNotFixable",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/alphabeticalGroupUseNotFixable",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/fixableAlphabeticalSortedUses",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/fixableAlphabeticalSortedUsesWithCommentBeforeFirst",
+        ),
+        (
+            Box::new(AlphabeticallySortedUses::default()),
+            "Namespaces/fixableAlphabeticalSortedUsesWithDocComment",
+        ),
+        (
+            Box::new(RequireSingleLineCondition),
+            "ControlStructures/requireSingleLineConditionNoErrors",
+        ),
+        (
+            Box::new(RequireSingleLineCondition),
+            "ControlStructures/requireSingleLineConditionErrors",
+        ),
+        (
+            Box::new(RequireSingleLineCondition),
+            "ControlStructures/requireSingleLineConditionLiveCoding",
+        ),
+        (
+            Box::new(EarlyExit),
+            "ControlStructures/earlyExitAlternativeSyntax",
+        ),
+        (
+            Box::new(EarlyExit),
+            "ControlStructures/earlyExitElseWithoutCurlyBraces",
+        ),
+        (
+            Box::new(EarlyExit),
+            "ControlStructures/earlyExitElseifWithSpace",
+        ),
+        (
+            Box::new(EarlyExit),
+            "ControlStructures/earlyExitElseifWithoutCurlyBraces",
+        ),
+        (Box::new(EarlyExit), "ControlStructures/earlyExitErrors"),
+        (
+            Box::new(EarlyExit),
+            "ControlStructures/earlyExitIfWithoutCurlyBraces",
+        ),
+        (
+            Box::new(EarlyExit),
+            "ControlStructures/earlyExitInvalidElseif",
+        ),
+        (Box::new(EarlyExit), "ControlStructures/earlyExitNoErrors"),
+        (
+            Box::new(EarlyExit),
+            "ControlStructures/earlyExitIgnoredStandaloneIfInScope",
+        ),
+        (
+            Box::new(DeclareStrictTypesSniff::default()),
+            "TypeHints/declareStrictTypesTwoNewlinesAfterError",
+        ),
+        (
+            Box::new(DeclareStrictTypesSniff::default()),
+            "TypeHints/fixableDeclareStrictTypesIncorrectFormatOneSpace",
+        ),
+        (
+            Box::new(DeclareStrictTypesSniff::default()),
+            "TypeHints/fixableDeclareStrictTypesMissingWithTicks",
+        ),
+        (
+            Box::new(DeclareStrictTypesSniff::default()),
+            "TypeHints/fixableDeclareStrictTypesDisabled",
+        ),
+        (
+            Box::new(RequireSingleLineMethodSignature),
+            "Classes/requireSingleLineMethodSignatureNoErrors",
+        ),
+        (
+            Box::new(RequireSingleLineMethodSignature),
+            "Classes/requireSingleLineMethodSignatureErrors",
+        ),
+    ]
+}
 
 fn fix(f: &dyn Fixer, src: &[u8]) -> String {
     let mut s = Stream::from_source(src);
@@ -137,11 +157,11 @@ fn fix(f: &dyn Fixer, src: &[u8]) -> String {
 fn fixes_like_ecs() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../blink/internal/fixer/rules/testdata/slevomat");
-    for (f, file) in CASES {
+    for (f, file) in cases() {
         let src = std::fs::read(dir.join(format!("{file}.php"))).unwrap();
         // there is none when nothing changes
         let want = std::fs::read(dir.join(format!("{file}.fixed.php")));
         let want = String::from_utf8(want.unwrap_or_else(|_| src.clone())).unwrap();
-        assert_eq!(fix(*f, &src), want, "{file}");
+        assert_eq!(fix(f.as_ref(), &src), want, "{file}");
     }
 }
