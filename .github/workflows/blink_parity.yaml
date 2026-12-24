@@ -11,6 +11,7 @@ on:
     pull_request:
         paths:
             - 'blink/**'
+            - 'rust/**'
             - 'src/**'
             - 'packages/**'
             - 'config/**'
