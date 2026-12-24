@@ -65,12 +65,11 @@ fn is_global_class(s: &Stream, i: usize) -> bool {
     })
 }
 
+/// Classes only, as PHP-CS-Fixer takes get_declared_classes(), so no interfaces.
 #[rustfmt::skip]
 const CLASSES: &[&str] = &[
     "stdClass", "Closure", "Generator", "Fiber", "WeakMap",
-    "WeakReference", "Stringable", "Throwable", "Traversable", "Iterator",
-    "IteratorAggregate", "ArrayAccess", "Countable", "JsonSerializable", "UnitEnum",
-    "BackedEnum", "Attribute", "Exception", "ErrorException", "Error",
+    "WeakReference", "Attribute", "Exception", "ErrorException", "Error",
     "TypeError", "ValueError", "ArgumentCountError", "ArithmeticError", "DivisionByZeroError",
     "UnhandledMatchError", "JsonException", "LogicException", "BadFunctionCallException", "BadMethodCallException",
     "DomainException", "InvalidArgumentException", "LengthException", "OutOfRangeException", "RuntimeException",
@@ -78,7 +77,7 @@ const CLASSES: &[&str] = &[
     "ArrayObject", "ArrayIterator", "SplStack", "SplQueue", "SplDoublyLinkedList",
     "SplFixedArray", "SplHeap", "SplMinHeap", "SplMaxHeap", "SplPriorityQueue",
     "SplObjectStorage", "SplFileInfo", "SplFileObject", "SplTempFileObject", "DateTime",
-    "DateTimeImmutable", "DateTimeInterface", "DateInterval", "DatePeriod", "DateTimeZone",
+    "DateTimeImmutable", "DateInterval", "DatePeriod", "DateTimeZone",
     "ReflectionClass", "ReflectionMethod", "ReflectionProperty", "ReflectionFunction", "ReflectionParameter",
     "ReflectionNamedType", "ReflectionException", "ReflectionEnum",
 ];

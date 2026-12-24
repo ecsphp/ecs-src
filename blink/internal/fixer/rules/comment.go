@@ -23,7 +23,7 @@ func (NoTrailingWhitespaceInComment) SourceURL() string {
 
 func (NoTrailingWhitespaceInComment) Fix(s *tokens.Stream) bool {
 	changed := false
-	for i := range s.Len() {
+	for i := 0; i < s.Len(); i++ {
 		t := s.At(i)
 		if t.Kind != token.Comment && t.Kind != token.DocComment {
 			continue
@@ -32,6 +32,19 @@ func (NoTrailingWhitespaceInComment) Fix(s *tokens.Stream) bool {
 		// PHP (and may hold heredoc bodies); this fixer must not touch them
 		if strings.HasPrefix(t.Value, "#[") {
 			continue
+		}
+		// the space before a "?>" that ends a line comment
+		if t.Kind == token.Comment && !strings.HasPrefix(t.Value, "/*") &&
+			i+1 < s.Len() && s.At(i+1).Kind == token.Whitespace {
+			next := s.At(i + 1).Value
+			switch rest := strings.TrimLeft(next, " \t"); {
+			case rest == "":
+				s.RemoveAt(i + 1)
+				changed = true
+			case rest != next:
+				s.SetValue(i+1, rest)
+				changed = true
+			}
 		}
 		lines := strings.Split(t.Value, "\n")
 		touched := false

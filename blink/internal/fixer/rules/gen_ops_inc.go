@@ -124,6 +124,15 @@ func opAssignBoundary(t token.Token) bool {
 // "[...]" subscripts. It returns the root index, or -1 when the span is not a
 // clean variable-rooted chain bounded by a statement boundary.
 func lvChainRootBack(s *tokens.Stream, end int) int {
+	if last := lvChainFirst(s, end); last >= 0 && s.At(last).Kind == token.Variable {
+		return last
+	}
+	return -1
+}
+
+// lvChainFirst returns the first token of the lvalue that ends at end, or -1
+// when a ")" is in the way.
+func lvChainFirst(s *tokens.Stream, end int) int {
 	k := end
 	last := end
 	for k >= 0 {
@@ -150,10 +159,51 @@ func lvChainRootBack(s *tokens.Stream, end int) int {
 		last = k
 		k--
 	}
-	if s.At(last).Kind == token.Variable {
-		return last
+	return last
+}
+
+// incrementTarget ports AbstractIncrementOperatorFixer::findStart: where the
+// lvalue before the operator at op starts, and the variable that starts its
+// chain, like "$a" of "$a->b" or of "static::$a->b".
+func incrementTarget(s *tokens.Stream, op int) (int, int) {
+	index := op
+	for {
+		index = sigPrev(s, index)
+		if index < 0 {
+			return -1, -1
+		}
+		if isPunctVal(s, index, ")") || isPunctVal(s, index, "]") || isPunctVal(s, index, "}") {
+			if index = s.MatchBackward(index); index < 0 {
+				return -1, -1
+			}
+		}
+		if s.At(index).Kind == token.Variable {
+			break
+		}
 	}
-	return -1
+	prev := sigPrev(s, index)
+	if prev < 0 {
+		return -1, -1
+	}
+	if p := s.At(prev); p.Kind == token.Variable && p.Value == "$" || isPunctVal(s, prev, "->") || isPunctVal(s, prev, "?->") {
+		return incrementTarget(s, prev)
+	}
+	if !isPunctVal(s, prev, "::") {
+		return index, index
+	}
+	class := sigPrev(s, prev)
+	if class < 0 {
+		return -1, -1
+	}
+	if s.At(class).Kind != token.Ident && !kwIs(s.At(class), "static") {
+		return incrementTarget(s, prev)
+	}
+	// "static::$a", "Foo\Bar::$a"
+	start := prev
+	for start > 0 && (s.At(start-1).Kind == token.Ident || kwIs(s.At(start-1), "static") || isPunctVal(s, start-1, `\`)) {
+		start--
+	}
+	return start, index
 }
 
 // sameSigRange reports whether the significant tokens of [a1,a2] equal those of
@@ -184,8 +234,7 @@ func sameSigRange(s *tokens.Stream, a1, a2, b1, b2 int) bool {
 // StandardizeIncrement rewrites `$i += 1` to `++$i` and `$i -= 1` to `--$i`.
 // The pre-increment form is value-equivalent to the compound assignment, so the
 // rewrite is safe in any expression position. A variable-rooted lvalue chain
-// ("$this->index", "$arr[$k]") is handled; "::" static access is left to the
-// upstream fixer.
+// ("$this->index", "$arr[$k]", "static::$count") is handled.
 type StandardizeIncrement struct{}
 
 func (StandardizeIncrement) Name() string {
@@ -218,8 +267,8 @@ func (StandardizeIncrement) Fix(s *tokens.Stream) bool {
 		if lv < 0 {
 			continue
 		}
-		start := lvChainRootBack(s, lv)
-		if start < 0 || lvChainForward(s, start) != lv {
+		start, variable := incrementTarget(s, i)
+		if start < 0 || lvChainForward(s, variable) != lv {
 			continue
 		}
 

@@ -173,8 +173,7 @@ func phpdocInlineTagRe(tags []string) *regexp.Regexp {
 // PHP-CS-Fixer: https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php
 //
 // PhpdocNoDuplicateTypes removes duplicate members from a phpdoc type union
-// ("int|int|string" -> "int|string"), comparing case-insensitively and keeping
-// the first occurrence.
+// ("int|int|string" -> "int|string"), keeping the first occurrence.
 type PhpdocNoDuplicateTypes struct{}
 
 func (PhpdocNoDuplicateTypes) Name() string {
@@ -186,52 +185,7 @@ func (PhpdocNoDuplicateTypes) SourceURL() string {
 }
 
 func (PhpdocNoDuplicateTypes) Fix(s *tokens.Stream) bool {
-	return applyToDocblocks(s, func(d *docblock) bool {
-		changed := false
-		for i, l := range d.inner {
-			trimmed := strings.TrimLeft(l.content, " ")
-			m := phpdocTypeTagRe.FindStringSubmatch(trimmed)
-			if m == nil {
-				continue
-			}
-			newType := dedupeUnionTypes(m[2])
-			if newType == m[2] {
-				continue
-			}
-			lead := l.content[:len(l.content)-len(trimmed)]
-			d.inner[i].content = lead + m[1] + newType + m[3]
-			changed = true
-		}
-		return changed
-	})
-}
-
-// dedupeUnionTypes removes case-insensitive duplicate members from a "|" union,
-// keeping the first spelling. Types with nested brackets (generics, DNF) are left
-// untouched, since a "|" inside them is not a top-level separator.
-func dedupeUnionTypes(typ string) string {
-	nullable := strings.HasPrefix(typ, "?")
-	body := strings.TrimPrefix(typ, "?")
-	if strings.ContainsAny(body, "<>(){}[]") {
-		return typ
-	}
-	parts := strings.Split(body, "|")
-	if len(parts) < 2 {
-		return typ
-	}
-	seen := make(map[string]bool, len(parts))
-	kept := parts[:0:0]
-	for _, p := range parts {
-		key := strings.ToLower(p)
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
-		kept = append(kept, p)
-	}
-	out := strings.Join(kept, "|")
-	if nullable {
-		out = "?" + out
-	}
-	return out
+	// a callable's return type is one type, so "\Closure(): A|int" is a union
+	// of two
+	return PhpdocTypesNoDuplicates{}.Fix(s)
 }

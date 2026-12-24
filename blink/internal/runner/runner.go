@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/ecsphp/ecs-src/blink/internal/config"
@@ -141,21 +142,19 @@ func fixFile(cfg *config.Config, ruleSkips map[string][]*finder.PathMatcher, pat
 	}
 	slices.SortStableFunc(res.Errors, func(a, b fixer.CodingStandardError) int { return cmp.Compare(a.Line, b.Line) })
 
-	for _, rule := range cfg.Rules {
-		if skippedFor(ruleSkips[rule.Name()], path) {
-			continue
-		}
-		// a deprecated class configured beside its successor runs as a second
-		// instance of the same fixer, which is listed once
-		if isCandidate(rule, stream) && rule.Fix(stream) && !slices.Contains(res.AppliedRules, rule.Name()) {
-			res.AppliedRules = append(res.AppliedRules, rule.Name())
-		}
-		// ECS does this after every fixer that changed the file. Blink rules may
-		// clear tokens without reporting a change, so do it after every rule.
-		stream.ClearEmptyTokens()
-	}
-
+	res.AppliedRules = applyRules(cfg, ruleSkips, path, stream, func(fixer.Fixer) bool { return true })
 	res.After = stream.Render()
+	if write && res.After != original && isBroken(cfg.PHPBinary, res.After) && isBroken(cfg.PHPBinary, original) {
+		// PHP-CS-Fixer cannot tokenize a file that does not parse, so ECS
+		// applies only the sniffs to it
+		stream = tokens.New(lexer.Lex(original))
+		stream.SetPath(path)
+		stream.SetIndent(cfg.Indent)
+		res.AppliedRules = applyRules(cfg, ruleSkips, path, stream, func(rule fixer.Fixer) bool {
+			return strings.HasSuffix(rule.Name(), "Sniff")
+		})
+		res.After = stream.Render()
+	}
 	// Rules that fight to a draw (one edits, another reverts) leave the rendered
 	// file identical to the original; like PHP-CS-Fixer, report only real diffs.
 	if res.After == original {
@@ -185,6 +184,26 @@ func fixFile(cfg *config.Config, ruleSkips map[string][]*finder.PathMatcher, pat
 		}
 	}
 	return res, nil
+}
+
+// applyRules runs the rules that keep accepts on the stream and returns the
+// names of those that changed it.
+func applyRules(cfg *config.Config, ruleSkips map[string][]*finder.PathMatcher, path string, stream *tokens.Stream, keep func(fixer.Fixer) bool) []string {
+	var applied []string
+	for _, rule := range cfg.Rules {
+		if !keep(rule) || skippedFor(ruleSkips[rule.Name()], path) {
+			continue
+		}
+		// a deprecated class configured beside its successor runs as a second
+		// instance of the same fixer, which is listed once
+		if isCandidate(rule, stream) && rule.Fix(stream) && !slices.Contains(applied, rule.Name()) {
+			applied = append(applied, rule.Name())
+		}
+		// ECS does this after every fixer that changed the file. Blink rules may
+		// clear tokens without reporting a change, so do it after every rule.
+		stream.ClearEmptyTokens()
+	}
+	return applied
 }
 
 // skippedFor reports whether every configured class behind a rule is skipped on

@@ -508,7 +508,9 @@ func yodaIsVariable(s *tokens.Stream, start, end int, strict bool) bool {
 		// a shell-exec, heredoc or nowdoc is several tokens to PHP, so it is
 		// never the single variable token
 		if index == end && !current.IsShellExec() && !current.StartsHeredoc() {
-			if expectString {
+			// "class" of "$a->b::class" is no name for PHP-CS-Fixer
+			isClassConstant := strings.EqualFold(current.Value, "class") && isPunctVal(s, prevMeaningfulIndex(s, index), "::")
+			if expectString && !isClassConstant {
 				return current.Kind == token.Ident
 			}
 			return current.Kind == token.Variable

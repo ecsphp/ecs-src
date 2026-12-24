@@ -40,7 +40,8 @@ func (MethodChainingIndentation) Fix(s *tokens.Stream) bool {
 		if got == want {
 			continue
 		}
-		s.SetValue(i-1, ws.Value[:nl+1]+want)
+		// the whole space is replaced, blank lines too
+		s.SetValue(i-1, "\n"+want)
 		changed = true
 
 		// Shift the nested lines inside this chained call's "(...)" by the same

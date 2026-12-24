@@ -68,10 +68,15 @@ func TestGenPhpdocTagsNoDuplicateTypes(t *testing.T) {
 	}
 	idempotent(t, PhpdocNoDuplicateTypes{}, got)
 
-	// dedupe is case-insensitive and keeps the first spelling
-	got, _ = apply(t, PhpdocNoDuplicateTypes{}, "<?php\n/**\n * @var Foo|FOO|Bar $x\n */\nfunction f() {}")
-	if want := "<?php\n/**\n * @var Foo|Bar $x\n */\nfunction f() {}"; got != want {
-		t.Fatalf("case-insensitive: got %q", got)
+	// like PHP-CS-Fixer, the spellings are compared as they are
+	if _, changed := apply(t, PhpdocNoDuplicateTypes{}, "<?php\n/**\n * @var Foo|FOO|Bar $x\n */\nfunction f() {}"); changed {
+		t.Fatal("types that differ in case must stay")
+	}
+
+	// a callable's return type is one type, so the union holds "int" twice
+	got, _ = apply(t, PhpdocNoDuplicateTypes{}, "<?php\n/**\n * @param A|int|\\Closure(int): A|int $a\n */\nfunction f($a) {}")
+	if want := "<?php\n/**\n * @param A|int|\\Closure(int): A $a\n */\nfunction f($a) {}"; got != want {
+		t.Fatalf("callable: got %q", got)
 	}
 
 	// already unique is a no-op

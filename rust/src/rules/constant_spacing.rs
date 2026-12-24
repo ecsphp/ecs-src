@@ -121,7 +121,11 @@ pub(super) fn space_statements(s: &mut Stream, kind: StatementKind, lines: &Line
             if skipped == Some(statement.key) {
                 continue;
             }
-            spaces.extend(space_after(s, &body, statement, eol, lines));
+            spaces.extend(
+                space_after(s, &body, statement, eol, lines)
+                    .into_iter()
+                    .flatten(),
+            );
             if kind == StatementKind::Property {
                 skipped = next_outside(s, &body, statement);
             }
@@ -136,14 +140,14 @@ pub(super) fn space_statements(s: &mut Stream, kind: StatementKind, lines: &Line
     !spaces.is_empty()
 }
 
-/// The whitespace behind the statement and its new value, None to leave it.
+/// The tokens behind the statement and their new values, None to leave them.
 fn space_after(
     s: &Stream,
     body: &[ClassStatement],
     statement: &ClassStatement,
     eol: &[u8],
     lines: &LinesBefore,
-) -> Option<(usize, Vec<u8>)> {
+) -> Option<Vec<(usize, Vec<u8>)>> {
     let i = (statement.end..s.len()).find(|&i| s.at(i).has_newline())?;
     if s.kind(i) != Kind::Whitespace {
         return None;
@@ -157,11 +161,12 @@ fn space_after(
         return None;
     }
     let next = (from..=member.key).find(|&j| starts_member(s, j))?;
-    if next != i + 1 || !is_spaced(s, next, member, statement.kind) {
+    if !is_spaced(s, next, member, statement.kind) {
         return None;
     }
 
-    let blank_lines = space.iter().filter(|&&c| c == b'\n').count() as i64 - 1;
+    let newlines = |j: usize| s.at(j).value.iter().filter(|&&c| c == b'\n').count() as i64;
+    let blank_lines = (i..next).map(newlines).sum::<i64>() - 1;
     let is_documented = s.at(next).is_comment() || s.kind(next) == Kind::AttributeStart;
     let is_multiline = statement.kind != StatementKind::EnumCase
         && line_breaks(s, statement.key, statement.end) > 0;
@@ -170,17 +175,24 @@ fn space_after(
     if blank_lines >= min && blank_lines <= max {
         None
     } else if blank_lines > max {
-        let last = space.iter().rposition(|&c| c == b'\n')? + 1;
-        Some((
-            i,
-            [&space[..line_end], &breaks(max), &space[last..]].concat(),
-        ))
+        // Slevomat removes all between the line ends, comments too
+        let last = (i..next).rfind(|&j| s.at(j).has_newline())?;
+        let value = &s.at(last).value;
+        let indent = value[value.iter().rposition(|&c| c == b'\n')? + 1..].to_vec();
+        let mut spaces = vec![(i, [&space[..line_end], &breaks(max)].concat())];
+        spaces.extend((i + 1..last).map(|j| (j, Vec::new())));
+        if last == i {
+            spaces[0].1.extend(indent);
+        } else {
+            spaces.push((last, indent));
+        }
+        Some(spaces)
     } else {
         let missing = breaks(min - blank_lines);
-        Some((
+        Some(vec![(
             i,
             [&space[..line_end], &missing, &space[line_end..]].concat(),
-        ))
+        )])
     }
 }
 

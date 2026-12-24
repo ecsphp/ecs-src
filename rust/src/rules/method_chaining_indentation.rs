@@ -31,7 +31,8 @@ impl Fixer for MethodChainingIndentation {
             if new == old {
                 continue;
             }
-            replace_indent(s, i - 1, &old, &new);
+            // the whole space is replaced, blank lines too
+            s.set_value(i - 1, [&b"\n"[..], &new].concat());
             // the lines of the arguments move with the call
             let close = s
                 .next_non_whitespace(i)
