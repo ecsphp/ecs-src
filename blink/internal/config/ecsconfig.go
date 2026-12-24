@@ -272,8 +272,8 @@ func resolveECS(f ecsFile) (*Config, *ECSResolution, error) {
 			runIDs = append(runIDs, ruleOf[key])
 		}
 	}
-	// by priority as the standalone path; ECS dumps its fixers in the order it
-	// runs them, so fixers of one priority keep their place in the config
+	// by priority; within one, in the order ECS lists them, which is the order
+	// it runs them in
 	config.Rules = rules.ConfigOrder(runs, runPlaces, runIDs)
 
 	sort.Strings(resolution.Unsupported)

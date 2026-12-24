@@ -856,34 +856,28 @@ func CanonicalOrder(fixers []fixer.Fixer) {
 	})
 }
 
-// ConfigOrder returns fixers sorted like CanonicalOrder, but fixers of one
-// priority that are no sniffs keep the order of their places in the config: ECS
-// dumps its fixers in the order it runs them. ids tell the same fixer listed
-// twice; one that would run again right after itself runs once.
+// PriorityOrder sorts fixers in place by priority, keeping their order within
+// one: ECS lists its fixers in the order it runs them.
+func PriorityOrder(fixers []fixer.Fixer) {
+	registryOnce.Do(buildRegistry)
+	slices.SortStableFunc(fixers, func(a, b fixer.Fixer) int {
+		return cmp.Compare(priorityByName(b), priorityByName(a))
+	})
+}
+
+// ConfigOrder returns fixers sorted by priority and, within one, by their
+// places in the config: ECS lists its fixers in the order it runs them, a fixer
+// once for each time a set adds it. ids tell the same fixer listed twice; one
+// that would run again right after itself runs once.
 func ConfigOrder(fixers []fixer.Fixer, places, ids []int) []fixer.Fixer {
 	registryOnce.Do(buildRegistry)
-	const last = 1 << 30
-	pos := func(f fixer.Fixer) int {
-		if i, ok := reg.pos[f.Name()]; ok {
-			return i
-		}
-		return last
-	}
-	isNative := func(f fixer.Fixer) bool { return strings.HasPrefix(f.Name(), `PhpCsFixer\`) }
-	isSniff := func(f fixer.Fixer) bool { return !strings.HasSuffix(f.Name(), "Fixer") }
 	order := make([]int, len(fixers))
 	for i := range order {
 		order[i] = i
 	}
 	slices.SortStableFunc(order, func(x, y int) int {
-		a, b := fixers[x], fixers[y]
-		_, knownA := reg.pos[a.Name()]
-		_, knownB := reg.pos[b.Name()]
-		if !knownA || !knownB || reg.prio[a.Name()] != reg.prio[b.Name()] ||
-			isNative(a) != isNative(b) || isSniff(a) || isSniff(b) {
-			if c := cmp.Compare(pos(a), pos(b)); c != 0 {
-				return c
-			}
+		if c := cmp.Compare(priorityByName(fixers[y]), priorityByName(fixers[x])); c != 0 {
+			return c
 		}
 		return cmp.Compare(places[x], places[y])
 	})
@@ -897,6 +891,13 @@ func ConfigOrder(fixers []fixer.Fixer, places, ids []int) []fixer.Fixer {
 		prev = i
 	}
 	return sorted
+}
+
+func priorityByName(f fixer.Fixer) int {
+	if p, ok := reg.prio[f.Name()]; ok {
+		return p
+	}
+	return fixerPriorityOf(f)
 }
 
 // fixerPriorityOf returns a fixer's PHP-CS-Fixer priority (0 when unknown).

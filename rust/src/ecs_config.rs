@@ -174,12 +174,7 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             continue;
         }
         let fixer = match configured {
-            Some(make) => {
-                if !options.is_empty() {
-                    config_ignored.push(class.clone());
-                }
-                make()
-            }
+            Some(make) => make(options),
             None => {
                 let configured = (!options.is_empty()).then(|| all[index].with_config(options));
                 if configured.as_ref().is_some_and(Option::is_none) {
@@ -233,23 +228,9 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             runs.push((place, Arc::clone(&fixer)));
         }
     }
-    // by priority as in rules::all(); ECS dumps its fixers in the order it runs
-    // them, so fixers of one priority keep their place in the config
-    runs.sort_by_key(|(place, fixer)| {
-        let name = fixer.name();
-        let is_native = name.starts_with(r"PhpCsFixer\");
-        let tie = if is_sniff(name) {
-            (name, 0)
-        } else {
-            ("", *place)
-        };
-        (
-            std::cmp::Reverse(fixer.priority()),
-            is_native,
-            !is_sniff(name),
-            tie,
-        )
-    });
+    // by priority; within one, in the order ECS lists them, which is the order
+    // it runs them in
+    runs.sort_by_key(|(place, fixer)| (std::cmp::Reverse(fixer.priority()), *place));
     runs.dedup_by(|a, b| Arc::ptr_eq(&a.1, &b.1));
     let fixers = runs
         .into_iter()
@@ -270,8 +251,8 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
     })
 }
 
-/// A rule of the config: the class or successor it is kept under, the name it is
-/// ordered by and the classes configured for it.
+/// A rule of the config: the class or successor it is kept under and the
+/// classes configured for it.
 struct Resolved {
     key: String,
     fixer: Box<dyn Fixer>,

@@ -2,6 +2,7 @@ use super::ternary_operator_spaces::is_type_colon;
 use super::yield_from_array_to_yields::is_yield_from;
 use crate::array_items::{set_space_after, set_space_before};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::text::is_space;
 use crate::token::Kind;
@@ -78,17 +79,41 @@ impl Fixer for SingleSpaceAroundConstruct {
         36
     }
 
+    /// "constructs_followed_by_a_single_space", "constructs_preceded_by_a_single_space"
+    /// and "constructs_contain_a_single_space": the constructs to fix.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let names = |key: &str| -> Option<Vec<String>> {
+            let items = options.get(key)?.as_array()?;
+            let names = items.iter().filter_map(Value::as_str);
+            Some(names.map(String::from).collect())
+        };
+        Some(Box::new(SingleSpaceAroundConstructs {
+            followed: names("constructs_followed_by_a_single_space"),
+            preceded: names("constructs_preceded_by_a_single_space"),
+            contain: names("constructs_contain_a_single_space"),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_constructs(s, false)
+        fix_constructs(s, &DEFAULTS)
     }
 }
 
-/// SingleSpaceAroundConstruct as the deprecated SingleSpaceAfterConstructFixer
-/// configures it: nothing before a construct, and nothing after the colon of a
-/// type or after "public(set)" and the like.
-pub struct SingleSpaceAfterConstruct;
+/// SingleSpaceAroundConstruct with the constructs of its options, None for the
+/// default of an option.
+struct SingleSpaceAroundConstructs {
+    followed: Option<Vec<String>>,
+    preceded: Option<Vec<String>>,
+    contain: Option<Vec<String>>,
+}
 
-impl Fixer for SingleSpaceAfterConstruct {
+const DEFAULTS: SingleSpaceAroundConstructs = SingleSpaceAroundConstructs {
+    followed: None,
+    preceded: None,
+    contain: None,
+};
+
+impl Fixer for SingleSpaceAroundConstructs {
     fn name(&self) -> &'static str {
         SingleSpaceAroundConstruct.name()
     }
@@ -102,18 +127,26 @@ impl Fixer for SingleSpaceAfterConstruct {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_constructs(s, true)
+        fix_constructs(s, self)
     }
 }
 
-fn fix_constructs(s: &mut Stream, after_only: bool) -> bool {
+fn lists(names: &Option<Vec<String>>, default: bool, name: &str) -> bool {
+    match names {
+        Some(names) => names.iter().any(|n| n == name),
+        None => default,
+    }
+}
+
+fn fix_constructs(s: &mut Stream, options: &SingleSpaceAroundConstructs) -> bool {
+    let joins_yield_from = lists(&options.contain, true, "yield_from");
     let mut changed = false;
     for i in (0..s.len()).rev() {
-        if is_yield_from(s, i) {
+        if joins_yield_from && is_yield_from(s, i) {
             changed |= join_yield_from(s, i);
         }
-        changed |= fix_space_after(s, i, after_only);
-        if !after_only && needs_space_before(s, i) {
+        changed |= fix_space_after(s, i, options);
+        if needs_space_before(s, i, options) {
             changed |= set_space_before(s, i, b" ");
         }
     }
@@ -142,10 +175,19 @@ fn join_yield_from(s: &mut Stream, i: usize) -> bool {
     changed
 }
 
-fn needs_space_before(s: &Stream, i: usize) -> bool {
-    let is_construct = (s.is_keyword(Some(i), b"as") && !s.is_member_name(i))
-        || (is_construct_keyword(s, i) && is_closure_use(s, i));
-    is_construct
+fn needs_space_before(s: &Stream, i: usize, options: &SingleSpaceAroundConstructs) -> bool {
+    let is_listed = if s.is_keyword(Some(i), b"as") {
+        !s.is_member_name(i) && lists(&options.preceded, true, "as")
+    } else if is_closure_use(s, i) {
+        is_construct_keyword(s, i) && lists(&options.preceded, true, "use_lambda")
+    } else if s.is_keyword(Some(i), b"else") {
+        !s.is_member_name(i) && lists(&options.preceded, false, "else")
+    } else if s.is_keyword(Some(i), b"elseif") {
+        !s.is_member_name(i) && lists(&options.preceded, false, "elseif")
+    } else {
+        false
+    };
+    is_listed
         && i > 0
         && !s
             .prev_non_whitespace(i)
@@ -156,7 +198,7 @@ fn is_closure_use(s: &Stream, i: usize) -> bool {
     s.is_keyword(Some(i), b"use") && s.is_punct(s.next_meaningful(i), b"(")
 }
 
-fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
+fn fix_space_after(s: &mut Stream, i: usize, options: &SingleSpaceAroundConstructs) -> bool {
     if i + 1 >= s.len() {
         return false;
     }
@@ -165,6 +207,9 @@ fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
     let breaks_line = is_space && space.value.contains(&b'\n');
     let is_followed = match s.kind(i) {
         Kind::OpenTag if s.at(i).value != b"<?=" => {
+            if !is_followed_construct(s, i, options) {
+                return false;
+            }
             // PHP has the first blank in the tag
             let has_more = is_space
                 && space.value.len() > 1
@@ -179,20 +224,16 @@ fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
         Kind::OpenTag => true,
         Kind::AttributeEnd | Kind::DocComment => !breaks_line,
         // the line break ends a line comment
+        // PHP-CS-Fixer splits the blanks that end a line comment before "?>" off
+        // into the space after it
+        Kind::Comment if s.at(i).is_line_comment() && s.at(i).value.ends_with(b" ") => false,
         Kind::Comment => {
             !breaks_line && !(s.at(i).is_line_comment() && is_space && space.has_newline())
         }
         Kind::Punct if s.is_punct(Some(i), b":") => {
-            if is_type_colon(s, i) {
-                !after_only
-            } else {
-                s.is_named_argument_colon(i)
-            }
+            is_type_colon(s, i) || s.is_named_argument_colon(i)
         }
         Kind::Ident => is_clone(s, i),
-        Kind::Keyword if after_only && s.at(i).value.to_ascii_lowercase().ends_with(b"(set)") => {
-            false
-        }
         Kind::Keyword => {
             is_yield_from(s, i) || (is_construct_keyword(s, i) && !keeps_space(s, i, breaks_line))
         }
@@ -203,9 +244,41 @@ fn fix_space_after(s: &mut Stream, i: usize, after_only: bool) -> bool {
             .get(i + 2)
             .is_some_and(|t| matches!(t.kind, Kind::AttributeStart | Kind::DocComment));
     is_followed
+        && is_followed_construct(s, i, options)
         && !before_comment
         && !s.is_any_punct(Some(i + 1), &[b",", b":", b";", b")", b"]"])
         && set_space_after(s, i, b" ")
+}
+
+/// The options list the construct at i among those a space follows.
+fn is_followed_construct(s: &Stream, i: usize, options: &SingleSpaceAroundConstructs) -> bool {
+    let Some(followed) = &options.followed else {
+        return true;
+    };
+    let value = s.at(i).value.to_ascii_lowercase();
+    let name = match s.kind(i) {
+        Kind::OpenTag if value == b"<?=" => "open_tag_with_echo",
+        Kind::OpenTag => "php_open",
+        Kind::AttributeEnd => "attribute",
+        Kind::DocComment => "php_doc",
+        Kind::Comment => "comment",
+        Kind::Punct if is_type_colon(s, i) => "type_colon",
+        Kind::Punct => "named_argument",
+        Kind::Ident => "clone",
+        Kind::Keyword if is_yield_from(s, i) => "yield_from",
+        Kind::Keyword => match value.as_slice() {
+            b"private(set)" => "private_set",
+            b"protected(set)" => "protected_set",
+            b"public(set)" => "public_set",
+            b"use" if is_closure_use(s, i) => "use_lambda",
+            b"use" if s.in_class_like_body(i) => "use_trait",
+            b"const" if is_import(s, i) => "const_import",
+            b"function" if is_import(s, i) => "function_import",
+            keyword => return followed.iter().any(|n| n.as_bytes() == keyword),
+        },
+        _ => return false,
+    };
+    followed.iter().any(|n| n == name)
 }
 
 /// "clone", not "\clone" or the name of a method or constant

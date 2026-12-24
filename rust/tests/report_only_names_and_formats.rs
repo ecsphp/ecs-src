@@ -810,3 +810,47 @@ fn messages_show_what_to_write() {
         assert_eq!(found, [want]);
     }
 }
+
+#[test]
+fn yoda_conditions_skip_member_constants() {
+    let src = "<?php\nA::NULL === $a;\n$a->null === $b;\n$a?->true === $b;\nnull === $a;\n";
+    assert_finds(DisallowYodaConditionsSniff, src, &[(5, "Found")]);
+}
+
+#[test]
+fn unused_parameters_of_nested_arrow_functions() {
+    let src = r#"<?php
+$a = fn ($b, $c): \Closure => static fn ($d, $e): string => $b.$c.$d.$e;
+$f = fn ($g, $h) => fn ($i): int => $i;
+"#;
+    let want = &[(3, "FoundAfterLastUsed"), (3, "FoundAfterLastUsed")];
+    assert_finds(UnusedFunctionParameterSniff, src, want);
+}
+
+#[test]
+fn commented_out_code_counts_as_the_tokenizer_does() {
+    let src = r#"<?php
+// first get(): queueEmptiedAt === null -> parent::get(), sets queueEmptiedAt
+$a = 1;
+// "Hello" (5 chars) centered in 30-col parent: offset = floor((30-5)/2) = 12
+$a = 2;
+/*
+ * rule: mailbox unknown;
+ * sample:
+ * ????????????????:
+ * xxxxx@yourdomain.com : ????, ?????.
+ */
+$a = 3;
+// $a = $b ? parent: null;
+"#;
+    assert_finds(CommentedOutCodeSniff, src, &[(13, "Found")]);
+}
+
+#[test]
+fn line_length_needs_a_php_open_tag() {
+    let long = "a".repeat(120);
+    let src = format!("<p>{long}</p>\n<?= $a ?>\n");
+    assert_finds(LineLengthSniff, &src, &[]);
+    let src = format!("<p>{long}</p>\n<?php $a;\n");
+    assert_finds(LineLengthSniff, &src, &[(1, "MaxExceeded")]);
+}
