@@ -25,6 +25,11 @@ impl Fixer for PhpUnitDedicateAssert {
         true
     }
 
+    /// The target option changes nothing, as in blink.
+    fn with_config(&self, _: &crate::json::Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_test_bodies(s, |s, open, close| {
             let mut changed = false;

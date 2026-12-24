@@ -1,6 +1,7 @@
 use crate::doc_lines::{annotations, split_lines};
 use crate::doc_types::{tag_of, types_range};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::phpdoc_to_type::body_of;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -8,7 +9,17 @@ use crate::token::{Kind, Token};
 use super::phpdoc_to_return_type::signature_end;
 
 /// Declares "void" for a function that returns nothing: "function a(): void {}".
-pub struct VoidReturn;
+/// Without fix_lambda it keeps closures as they are.
+#[derive(Clone, Copy)]
+pub struct VoidReturn {
+    pub fix_lambda: bool,
+}
+
+impl Default for VoidReturn {
+    fn default() -> Self {
+        VoidReturn { fix_lambda: true }
+    }
+}
 
 impl Fixer for VoidReturn {
     fn name(&self) -> &'static str {
@@ -27,10 +38,19 @@ impl Fixer for VoidReturn {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(fix_lambda) = options.get("fix_lambda").and_then(Value::as_bool) {
+            f.fix_lambda = fix_lambda;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in (0..s.len()).rev() {
             if s.is_keyword(Some(i), b"function")
+                && (self.fix_lambda || !is_lambda(s, i))
                 && let Some(end) = void_signature(s, i)
             {
                 s.insert_slice_at(
@@ -46,6 +66,15 @@ impl Fixer for VoidReturn {
         }
         changed
     }
+}
+
+/// "function (" or "function &("
+fn is_lambda(s: &Stream, i: usize) -> bool {
+    let mut next = s.next_meaningful(i);
+    if s.is_punct(next, b"&") {
+        next = next.and_then(|reference| s.next_meaningful(reference));
+    }
+    s.is_punct(next, b"(")
 }
 
 /// The end of the signature of the function at i, when it should return void.

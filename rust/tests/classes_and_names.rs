@@ -34,7 +34,7 @@ fn null_default_in_nested_anonymous_class() {
 
 #[test]
 fn functions_of_the_file_keep_the_slash() {
-    let f = &NativeFunctionInvocation;
+    let f = &NativeFunctionInvocation::default();
     assert_fixes(
         f,
         "<?php namespace A; \\foo(strlen($a));",

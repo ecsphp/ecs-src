@@ -35,12 +35,12 @@ fn octal_notation_keeps_string_keys() {
 #[test]
 fn new_expression_parentheses_keeps_words_apart() {
     assert_fixes(
-        &NewExpressionParentheses,
+        &NewExpressionParentheses::default(),
         "<?php return(new Foo())->bar();",
         "<?php return new Foo()->bar();",
     );
     assert_fixes(
-        &NewExpressionParentheses,
+        &NewExpressionParentheses::default(),
         "<?php (int) (new Foo())->bar();",
         "<?php (int) new Foo()->bar();",
     );

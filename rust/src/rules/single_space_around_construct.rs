@@ -2,13 +2,20 @@ use super::ternary_operator_spaces::is_type_colon;
 use super::yield_from_array_to_yields::is_yield_from;
 use crate::array_items::{set_space_after, set_space_before};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::text::is_space;
 use crate::token::Kind;
 
 /// Puts one space after keywords, comments, attributes and the colon of types,
-/// and before "as" and the "use" of closures.
-pub struct SingleSpaceAroundConstruct;
+/// and before "as" and the "use" of closures. Each option lists the names of
+/// its constructs, None for the default ones.
+#[derive(Clone, Default)]
+pub struct SingleSpaceAroundConstruct {
+    pub constructs_contain_a_single_space: Option<Vec<String>>,
+    pub constructs_followed_by_a_single_space: Option<Vec<String>>,
+    pub constructs_preceded_by_a_single_space: Option<Vec<String>>,
+}
 
 const KEYWORDS: &[&[u8]] = &[
     b"abstract",
@@ -78,9 +85,112 @@ impl Fixer for SingleSpaceAroundConstruct {
         36
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        fix_constructs(s, false)
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = self.clone();
+        for (key, constructs) in [
+            (
+                "constructs_contain_a_single_space",
+                &mut f.constructs_contain_a_single_space,
+            ),
+            (
+                "constructs_followed_by_a_single_space",
+                &mut f.constructs_followed_by_a_single_space,
+            ),
+            (
+                "constructs_preceded_by_a_single_space",
+                &mut f.constructs_preceded_by_a_single_space,
+            ),
+        ] {
+            if let Some(list) = options.get(key).and_then(Value::as_array) {
+                let names = list.iter().filter_map(Value::as_str);
+                *constructs = Some(names.map(str::to_string).collect());
+            }
+        }
+        Some(Box::new(f))
     }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        let contain = &self.constructs_contain_a_single_space;
+        let followed = &self.constructs_followed_by_a_single_space;
+        let preceded = &self.constructs_preceded_by_a_single_space;
+        if contain.is_none() && followed.is_none() && preceded.is_none() {
+            return fix_constructs(s, false);
+        }
+        let has = |names: &Vec<String>, name: &[u8]| names.iter().any(|n| n.as_bytes() == name);
+        let mut changed = false;
+        if contain
+            .as_ref()
+            .is_none_or(|names| has(names, b"yield_from"))
+        {
+            for i in 0..s.len() {
+                changed |= is_yield_from(s, i) && join_yield_from(s, i);
+            }
+        }
+        for i in (1..s.len()).rev() {
+            let name = preceded_construct(s, i);
+            let is_preceded = match preceded {
+                Some(names) => has(names, name),
+                None => matches!(name, b"as" | b"use_lambda"),
+            };
+            let after_line_comment = s
+                .prev_non_whitespace(i)
+                .is_some_and(|p| s.at(p).is_line_comment());
+            if !name.is_empty() && is_preceded && !after_line_comment {
+                changed |= set_space_before(s, i, b" ");
+            }
+        }
+        for i in (0..s.len().saturating_sub(1)).rev() {
+            let is_followed = construct(s, i)
+                .is_some_and(|name| followed.as_ref().is_none_or(|names| has(names, &name)));
+            changed |= is_followed && fix_space_after(s, i, false);
+        }
+        changed
+    }
+}
+
+/// The name of the construct at i that can get a space before it, or nothing.
+fn preceded_construct(s: &Stream, i: usize) -> &'static [u8] {
+    if s.is_member_name(i) {
+        return b"";
+    }
+    if is_construct_keyword(s, i) && is_closure_use(s, i) {
+        return b"use_lambda";
+    }
+    let names: [&[u8]; 3] = [b"as", b"else", b"elseif"];
+    let name = names.into_iter().find(|name| s.is_keyword(Some(i), name));
+    name.unwrap_or_default()
+}
+
+/// The name of the construct at i, as the options list it.
+fn construct(s: &Stream, i: usize) -> Option<Vec<u8>> {
+    let t = s.at(i);
+    let name: &[u8] = match t.kind {
+        Kind::AttributeEnd => b"attribute",
+        Kind::Comment => b"comment",
+        Kind::DocComment => b"php_doc",
+        Kind::OpenTag if t.value == b"<?=" => b"open_tag_with_echo",
+        Kind::OpenTag => b"php_open",
+        Kind::Punct if s.is_punct(Some(i), b":") && is_type_colon(s, i) => b"type_colon",
+        Kind::Punct if s.is_punct(Some(i), b":") && s.is_named_argument_colon(i) => {
+            b"named_argument"
+        }
+        Kind::Ident if is_clone(s, i) => b"clone",
+        Kind::Keyword if is_yield_from(s, i) => b"yield_from",
+        Kind::Keyword if is_construct_keyword(s, i) => {
+            let lower = t.value.to_ascii_lowercase();
+            if let Some(visibility) = lower.strip_suffix(b"(set)") {
+                return Some([visibility, b"_set"].concat());
+            }
+            return Some(match lower.as_slice() {
+                b"use" if is_closure_use(s, i) => b"use_lambda".to_vec(),
+                b"use" if s.in_class_like_body(i) => b"use_trait".to_vec(),
+                b"const" | b"function" if is_import(s, i) => [&lower, &b"_import"[..]].concat(),
+                _ => lower,
+            });
+        }
+        _ => return None,
+    };
+    Some(name.to_vec())
 }
 
 /// SingleSpaceAroundConstruct as the deprecated SingleSpaceAfterConstructFixer
@@ -90,15 +200,15 @@ pub struct SingleSpaceAfterConstruct;
 
 impl Fixer for SingleSpaceAfterConstruct {
     fn name(&self) -> &'static str {
-        SingleSpaceAroundConstruct.name()
+        SingleSpaceAroundConstruct::default().name()
     }
 
     fn source_url(&self) -> String {
-        SingleSpaceAroundConstruct.source_url()
+        SingleSpaceAroundConstruct::default().source_url()
     }
 
     fn priority(&self) -> i32 {
-        SingleSpaceAroundConstruct.priority()
+        SingleSpaceAroundConstruct::default().priority()
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

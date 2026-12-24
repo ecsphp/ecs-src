@@ -128,7 +128,7 @@ fn test_annotation_updates_depends_of_renamed_methods_only() {
 #[test]
 fn attributes_need_a_method_or_class() {
     assert_keeps_class(
-        &PhpUnitAttributes,
+        &PhpUnitAttributes::default(),
         "function testA() {\n/** @group a */\n$a = 1;\n}",
     );
 }
@@ -136,7 +136,7 @@ fn attributes_need_a_method_or_class() {
 #[test]
 fn attributes_hold_valid_code() {
     assert_fixes_class(
-        &PhpUnitAttributes,
+        &PhpUnitAttributes::default(),
         "/**\n * @testWith [\"a\\\\b\", \"it's\"]\n * @group a\\\n * @backupGlobals maybe\n * @depends Foo,Bar::baz\n */public function testA() {}",
         "/**\n * @backupGlobals maybe\n * @depends Foo,Bar::baz\n */#[\\PHPUnit\\Framework\\Attributes\\TestWithJson('[\"a\\\\\\b\", \"it\\'s\"]')]#[\\PHPUnit\\Framework\\Attributes\\Group('a\\\\')]public function testA() {}",
     );
@@ -145,7 +145,7 @@ fn attributes_hold_valid_code() {
 #[test]
 fn attributes_know_grouped_imports() {
     assert_fixes(
-        &PhpUnitAttributes,
+        &PhpUnitAttributes::default(),
         "<?php\nuse PHPUnit\\Framework\\Attributes\\{Group, Test};\nclass ATest extends TestCase {\n/**\n * @test\n */\n#[Test]\nfunction a() {}\n}\n",
         "<?php\nuse PHPUnit\\Framework\\Attributes\\{Group, Test};\nclass ATest extends TestCase {\n/**\n */\n#[Test]\nfunction a() {}\n}\n",
     );
@@ -154,7 +154,7 @@ fn attributes_know_grouped_imports() {
 #[test]
 fn attributes_of_methods_of_other_classes() {
     assert_fixes_class(
-        &PhpUnitAttributes,
+        &PhpUnitAttributes::default(),
         "/**\n * @depends clone Foo::bar\n */\nfunction testA() {}",
         "/**\n */\n#[\\PHPUnit\\Framework\\Attributes\\DependsExternalUsingDeepClone(Foo::class, 'bar')]\nfunction testA() {}",
     );
@@ -163,7 +163,7 @@ fn attributes_of_methods_of_other_classes() {
 #[test]
 fn attributes_of_readonly_classes() {
     assert_fixes(
-        &PhpUnitAttributes,
+        &PhpUnitAttributes::default(),
         "<?php\n/**\n * @small\n */\nreadonly class ATest extends TestCase {}\n",
         "<?php\n/**\n */\n#[\\PHPUnit\\Framework\\Attributes\\Small]\nreadonly class ATest extends TestCase {}\n",
     );
