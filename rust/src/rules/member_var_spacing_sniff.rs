@@ -1,4 +1,5 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_comments::clear_blank_lines;
 use crate::phpcs_file::{DocPart, PhpcsFile};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
@@ -6,8 +7,22 @@ use crate::stream::Stream;
 use crate::token::Kind;
 use std::cell::Cell;
 
-/// Puts a blank line before a property, and none between it and its comment.
-pub struct MemberVarSpacingSniff;
+/// Puts spacing blank lines before a property (spacing_before_first before the
+/// first one of a class), and none between it and its comment.
+#[derive(Clone, Copy)]
+pub struct MemberVarSpacingSniff {
+    pub spacing: usize,
+    pub spacing_before_first: usize,
+}
+
+impl Default for MemberVarSpacingSniff {
+    fn default() -> Self {
+        MemberVarSpacingSniff {
+            spacing: 1,
+            spacing_before_first: 1,
+        }
+    }
+}
 
 impl Fixer for MemberVarSpacingSniff {
     fn name(&self) -> &'static str {
@@ -26,12 +41,23 @@ impl Fixer for MemberVarSpacingSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let lines = |key: &str, default: usize| match options.get(key) {
+            Some(Value::Number(n)) => n.parse::<f64>().map_or(default, |n| n.max(0.0) as usize),
+            _ => default,
+        };
+        Some(Box::new(MemberVarSpacingSniff {
+            spacing: lines("spacing", self.spacing),
+            spacing_before_first: lines("spacingBeforeFirst", self.spacing_before_first),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
             let done = Cell::new(0);
             for i in 0..f.len() {
                 if i >= done.get() && is_property(f, i) {
-                    fix_spacing(f, i);
+                    self.fix_spacing(f, i);
                     if f.bodies(i).filter(|&open| owns_class(f, open)).count() == 1 {
                         done.set(f.next(i, |j| f.is(j, b";")).unwrap_or(0));
                     }
@@ -73,7 +99,8 @@ fn is_parameter(f: &PhpcsFile, i: usize) -> bool {
     parens.any(is_function)
 }
 
-fn fix_spacing(f: &PhpcsFixer, i: usize) {
+impl MemberVarSpacingSniff {
+fn fix_spacing(&self, f: &PhpcsFixer, i: usize) {
     let Some(declaration) = start_of_declaration(f, i) else {
         return;
     };
@@ -118,18 +145,30 @@ fn fix_spacing(f: &PhpcsFixer, i: usize) {
     let owner = f.scope_condition(prev).filter(|_| f.is(prev, b"}"));
     let follows_function =
         owner.is_some_and(|owner| f.is_keyword(owner, b"function") && !f.is_closure(owner));
-    if follows_function || f.line(first) == f.line(prev) + 2 {
+    if follows_function {
+        return;
+    }
+    let owner = f.scope_condition(prev).filter(|_| f.is(prev, b"{"));
+    let spacing = if owner.is_some_and(|owner| f.is_class_like(owner)) {
+        self.spacing_before_first
+    } else {
+        self.spacing
+    };
+    if f.line(first) == f.line(prev) + 1 + spacing {
         return;
     }
     f.changeset(|| {
         for j in (prev + 1..first).filter(|&j| f.line(j) != f.line(prev)) {
             if f.line(j) == f.line(first) {
-                f.prepend(j, f.eol);
+                if spacing > 0 {
+                    f.prepend(j, &f.eol.repeat(spacing));
+                }
                 break;
             }
             f.clear(j);
         }
     });
+}
 }
 
 /// The first word of the declaration of the property at i.
