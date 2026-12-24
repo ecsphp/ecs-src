@@ -5,6 +5,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::json::Value;
+use crate::option_values::{config_bool, string_list};
 use crate::phpcs_file::{DocPart, PhpcsFile};
 use crate::phpcs_fixer::PhpcsFixer;
 use crate::phpcs_names::{NameKind, Names, content, function_paren, is_name};
@@ -99,7 +101,7 @@ fn next_effective_before(f: &PhpcsFile, start: usize, limit: usize) -> Option<us
 }
 
 /// An attribute of a "#[...]" group: its name.
-fn attribute_names(f: &PhpcsFile, open: usize) -> Vec<Vec<u8>> {
+pub fn attribute_names(f: &PhpcsFile, open: usize) -> Vec<Vec<u8>> {
     let Some(close) = f.closer(open) else {
         return Vec::new();
     };
@@ -465,6 +467,7 @@ pub fn is_suppressed(f: &PhpcsFile, d: &Docs, pointer: usize, name: &str) -> boo
 
 /// The enable* options and traversableTypeHints of the declared type hint
 /// sniffs, as they are by default.
+#[derive(Clone)]
 pub struct Options {
     pub object: bool,
     pub static_: bool,
@@ -490,6 +493,33 @@ impl Default for Options {
             native: true,
             traversable: Vec::new(),
         }
+    }
+}
+
+impl Options {
+    /// The options of a configured sniff: what is not set keeps its default.
+    pub fn from_config(config: &Value) -> Self {
+        let mut o = Options::default();
+        for (key, field) in [
+            ("enableObjectTypeHint", &mut o.object),
+            ("enableStaticTypeHint", &mut o.static_),
+            ("enableMixedTypeHint", &mut o.mixed),
+            ("enableUnionTypeHint", &mut o.union),
+            ("enableIntersectionTypeHint", &mut o.intersection),
+            ("enableNeverTypeHint", &mut o.never),
+            ("enableStandaloneNullTrueFalseTypeHints", &mut o.standalone),
+            ("enableNativeTypeHint", &mut o.native),
+        ] {
+            if let Some(v) = config_bool(config, key) {
+                *field = v;
+            }
+        }
+        let names = string_list(config, "traversableTypeHints").unwrap_or_default();
+        o.traversable = names
+            .iter()
+            .map(|name| format!("\\{}", name.strip_prefix('\\').unwrap_or(name)))
+            .collect();
+        o
     }
 }
 

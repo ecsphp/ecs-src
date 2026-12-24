@@ -125,6 +125,6 @@ fn keeps_split_whitespace_when_nothing_changes() {
     let at = s.next_punct(0, &[b";"]).unwrap() + 1;
     s.insert_at(at, Token::new(Kind::Whitespace, b"\n"));
     let len = s.len();
-    assert!(!UselessParentheses.fix(&mut s));
+    assert!(!UselessParentheses::default().fix(&mut s));
     assert_eq!(s.len(), len);
 }

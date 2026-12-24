@@ -1,11 +1,15 @@
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Adds a comma after the last argument of a call whose ")" has its own line.
-pub struct RequireTrailingCommaInCall;
+#[derive(Clone, Copy, Default)]
+pub struct RequireTrailingCommaInCall {
+    pub disabled: bool,
+}
 
 impl Fixer for RequireTrailingCommaInCall {
     fn name(&self) -> &'static str {
@@ -20,7 +24,18 @@ impl Fixer for RequireTrailingCommaInCall {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        if let Some(v) = options.get("enable").and_then(Value::as_bool) {
+            rule.disabled = !v;
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if self.disabled {
+            return false;
+        }
         let mut ends = Vec::new();
         let mut opens = Vec::new();
         for close in code_tokens(s) {

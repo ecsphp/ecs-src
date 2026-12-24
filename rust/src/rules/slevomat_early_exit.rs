@@ -1,10 +1,13 @@
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_conditions::negate;
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_sniff::{ONE_INDENT, ScopeMap};
+use crate::sniff_properties;
 use crate::stream::Stream;
 use crate::token::Kind;
+use crate::with_options::with_options;
 
 /// Negates the last "if" of a function or loop to leave it early, and drops an
 /// "else" after a branch that leaves.
@@ -28,20 +31,49 @@ impl Fixer for EarlyExit {
         true
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        (0..s.len()).any(|i| s.is_keyword(Some(i), b"if"))
-            && fix_file(s, |f| {
-                let map = ScopeMap::new(f);
-                for i in 0..f.len() {
-                    match map.code[i] {
-                        "if" => process_if(f, &map, i),
-                        "elseif" => process_elseif(f, &map, i),
-                        "else" => process_else(f, &map, i),
-                        _ => None,
-                    };
-                }
-            })
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let ignored = Ignored {
+            standalone_if_in_scope: sniff_properties::bool(
+                options,
+                "ignoreStandaloneIfInScope",
+                false,
+            ),
+            one_line_trailing_if: sniff_properties::bool(options, "ignoreOneLineTrailingIf", false),
+            trailing_if_with_one_instruction: sniff_properties::bool(
+                options,
+                "ignoreTrailingIfWithOneInstruction",
+                false,
+            ),
+        };
+        with_options(EarlyExit, ignored, fix_with)
     }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_with(&Ignored::default(), s)
+    }
+}
+
+/// The trailing ifs that stay as they are.
+#[derive(Default)]
+struct Ignored {
+    standalone_if_in_scope: bool,
+    one_line_trailing_if: bool,
+    trailing_if_with_one_instruction: bool,
+}
+
+fn fix_with(ignored: &Ignored, s: &mut Stream) -> bool {
+    (0..s.len()).any(|i| s.is_keyword(Some(i), b"if"))
+        && fix_file(s, |f| {
+            let map = ScopeMap::new(f);
+            for i in 0..f.len() {
+                match map.code[i] {
+                    "if" => process_if(f, &map, i, ignored),
+                    "elseif" => process_elseif(f, &map, i),
+                    "else" => process_else(f, &map, i),
+                    _ => None,
+                };
+            }
+        })
 }
 
 type Body = (usize, usize);
@@ -157,11 +189,14 @@ fn process_elseif(f: &PhpcsFixer, map: &ScopeMap, elseif: usize) -> Option<()> {
     Some(())
 }
 
-fn process_if(f: &PhpcsFixer, map: &ScopeMap, keyword: usize) -> Option<()> {
+fn process_if(f: &PhpcsFixer, map: &ScopeMap, keyword: usize, ignored: &Ignored) -> Option<()> {
     let (opener, closer) = body(map, keyword)?;
     let next = f
         .next_non_space(closer + 1)
         .filter(|&next| f.is(next, b"}"))?;
+    if is_ignored(f, map, keyword, (opener, closer), ignored) {
+        return None;
+    }
     let exit: &[u8] = match map.code[map.condition[next]?] {
         "function" => b"return",
         "while" | "do" | "foreach" | "for" => b"continue",
@@ -193,6 +228,34 @@ fn process_if(f: &PhpcsFixer, map: &ScopeMap, keyword: usize) -> Option<()> {
     .concat();
     f.changeset(|| f.change_range(keyword..closer + 1, &code));
     Some(())
+}
+
+fn is_ignored(
+    f: &PhpcsFile,
+    map: &ScopeMap,
+    keyword: usize,
+    (opener, closer): Body,
+    ignored: &Ignored,
+) -> bool {
+    let before = f.prev_code(keyword);
+    if ignored.standalone_if_in_scope
+        && before.is_some_and(|p| f.is(p, b"{") || f.is(p, b":") && map.code[p] == ":")
+    {
+        return true;
+    }
+    if ignored.one_line_trailing_if && f.line(opener) + 2 == f.line(closer) {
+        return true;
+    }
+    if ignored.trailing_if_with_one_instruction
+        && let Some(last) = f.prev_code(closer).filter(|&last| f.is(last, b";"))
+    {
+        let scopes = f.function_scopes();
+        let another = f.find(opener + 1..last, |i| {
+            f.is(i, b";") && scopes[i] == scopes[last]
+        });
+        return another.is_none();
+    }
+    false
 }
 
 /// Whether the body ends by leaving the function or loop, also by all branches of

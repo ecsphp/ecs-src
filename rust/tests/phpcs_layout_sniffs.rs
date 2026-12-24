@@ -37,7 +37,7 @@ fn operator_bracket() {
 
 #[test]
 fn fully_qualified_global_functions() {
-    let f = &FullyQualifiedGlobalFunctions;
+    let f = &FullyQualifiedGlobalFunctions::default();
     assert_fixes(
         f,
         "<?php\nnamespace A;\nstrlen($a);\narray_map(trim(...), $b);\n",

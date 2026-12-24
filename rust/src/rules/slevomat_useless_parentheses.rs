@@ -1,14 +1,22 @@
 use crate::array_items::opens_array;
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::function_body::through_first_break;
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::phpcs::cast_close;
 use crate::statements::{identifier_end, with_joined_space};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Removes parentheses that change nothing: "return ($a);" -> "return $a;".
-pub struct UselessParentheses;
+#[derive(Clone, Copy, Default)]
+pub struct UselessParentheses {
+    /// Keeps those around a ternary condition with "&&", "||" or a line break.
+    pub ignore_complex_ternary: bool,
+    /// Also removes those in "(new A())->b()".
+    pub check_around_new: bool,
+}
 
 impl Fixer for UselessParentheses {
     fn name(&self) -> &'static str {
@@ -23,13 +31,27 @@ impl Fixer for UselessParentheses {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut rule = *self;
+        if let Some(v) = options
+            .get("ignoreComplexTernaryConditions")
+            .and_then(Value::as_bool)
+        {
+            rule.ignore_complex_ternary = v;
+        }
+        if let Some(v) = options.get("enableCheckAroundNew").and_then(Value::as_bool) {
+            rule.check_around_new = v;
+        }
+        Some(Box::new(rule))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         with_joined_space(s, |s| {
             let mut changed = false;
             loop {
                 let found: Vec<Parentheses> = code_tokens(s)
                     .into_iter()
-                    .filter_map(|i| Parentheses::new(s, i).filter(Parentheses::are_useless))
+                    .filter_map(|i| Parentheses::new(s, i, *self).filter(Parentheses::are_useless))
                     .collect();
                 if found.is_empty() {
                     return changed;
@@ -65,6 +87,7 @@ impl Fixer for UselessParentheses {
 }
 
 struct Parentheses<'a> {
+    rule: UselessParentheses,
     s: &'a Stream,
     open: usize,
     close: usize,
@@ -137,6 +160,27 @@ fn is_boolean(s: &Stream, i: Option<usize>) -> bool {
     s.is_any_punct(i, &[b"&&", b"||"]) || is_low_boolean(s, i)
 }
 
+/// The whitespace at i has a line break right after a token or a line break:
+/// PHP_CodeSniffer's whitespace token that is the line break alone.
+fn has_empty_line_end(s: &Stream, i: usize) -> bool {
+    if s.kind(i) != Kind::Whitespace {
+        return false;
+    }
+    let mut rest = &s.at(i).value[..];
+    // a line comment owns its line break
+    if i > 0 && s.at(i - 1).is_line_comment() {
+        rest = &rest[through_first_break(rest).len()..];
+    }
+    while !rest.is_empty() {
+        let line = through_first_break(rest);
+        if matches!(line, b"\n" | b"\r\n" | b"\r") {
+            return true;
+        }
+        rest = &rest[line.len()..];
+    }
+    false
+}
+
 /// The "?" of a ternary, not of a nullable type.
 fn is_ternary(s: &Stream, i: Option<usize>) -> bool {
     if !s.is_punct(i, b"?") {
@@ -153,7 +197,7 @@ fn is_ternary(s: &Stream, i: Option<usize>) -> bool {
 
 impl<'a> Parentheses<'a> {
     /// None for those of calls, declarations, control structures and casts.
-    fn new(s: &'a Stream, open: usize) -> Option<Self> {
+    fn new(s: &'a Stream, open: usize, rule: UselessParentheses) -> Option<Self> {
         if !s.is_punct(Some(open), b"(") || cast_close(s, open).is_some() {
             return None;
         }
@@ -188,6 +232,7 @@ impl<'a> Parentheses<'a> {
         }
         Some(Parentheses {
             s,
+            rule,
             open,
             close,
             before,
@@ -229,6 +274,13 @@ impl<'a> Parentheses<'a> {
             || is_comparison(s, self.before)
             || is_boolean(s, self.before)
             || !self.bind_tighter()
+        {
+            return false;
+        }
+        if self.rule.ignore_complex_ternary
+            && self
+                .inside()
+                .any(|i| is_boolean(s, Some(i)) || has_empty_line_end(s, i))
         {
             return false;
         }
@@ -413,8 +465,13 @@ impl<'a> Parentheses<'a> {
             let open = self.after.and_then(|after| s.match_backward(after));
             s.is_punct(self.after, b"]") && open.is_some_and(|open| opens_array(s, open))
         };
+        let is_receiver = || {
+            self.rule.check_around_new
+                && s.is_any_punct(self.after, &[b"->", b"?->"])
+                && s.is_punct(Some(self.last), b")")
+        };
         s.is_keyword(Some(self.first), b"new")
-            && (s.is_any_punct(self.after, &[b",", b";"]) || ends_array())
+            && (s.is_any_punct(self.after, &[b",", b";"]) || ends_array() || is_receiver())
     }
 }
 

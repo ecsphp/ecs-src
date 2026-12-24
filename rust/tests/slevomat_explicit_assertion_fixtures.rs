@@ -8,16 +8,18 @@ use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::*;
 use ecs_rust::stream::Stream;
 
-const CASES: &[(&dyn Fixer, &str)] = &[
-    (
-        &RequireExplicitAssertion,
-        "PHP/requireExplicitAssertionNoErrors",
-    ),
-    (
-        &RequireExplicitAssertion,
-        "PHP/requireExplicitAssertionErrors",
-    ),
-];
+fn cases() -> Vec<(Box<dyn Fixer>, &'static str)> {
+    vec![
+        (
+            Box::new(RequireExplicitAssertion::default()),
+            "PHP/requireExplicitAssertionNoErrors",
+        ),
+        (
+            Box::new(RequireExplicitAssertion::default()),
+            "PHP/requireExplicitAssertionErrors",
+        ),
+    ]
+}
 
 fn fix(f: &dyn Fixer, src: &[u8]) -> String {
     let mut s = Stream::from_source(src);
@@ -30,11 +32,11 @@ fn fix(f: &dyn Fixer, src: &[u8]) -> String {
 fn fixes_like_ecs() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../blink/internal/fixer/rules/testdata/slevomat");
-    for (f, file) in CASES {
+    for (f, file) in cases() {
         let src = std::fs::read(dir.join(format!("{file}.php"))).unwrap();
         // there is none when nothing changes
         let want = std::fs::read(dir.join(format!("{file}.fixed.php")));
         let want = String::from_utf8(want.unwrap_or_else(|_| src.clone())).unwrap();
-        assert_eq!(fix(*f, &src), want, "{file}");
+        assert_eq!(fix(f.as_ref(), &src), want, "{file}");
     }
 }

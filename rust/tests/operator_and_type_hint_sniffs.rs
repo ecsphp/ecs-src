@@ -149,7 +149,7 @@ fn require_null_coalesce_operator_keeps_meaning() {
 
 #[test]
 fn arrow_function_declaration() {
-    let f = &ArrowFunctionDeclaration;
+    let f = &ArrowFunctionDeclaration::default();
     assert_fixes(f, "<?php fn($a)=>$a;", "<?php fn ($a) => $a;");
     assert_fixes(
         f,
@@ -223,7 +223,7 @@ fn unused_inherited_variable_keeps_unclear_use() {
 
 #[test]
 fn negation_operator_spacing() {
-    let f = &NegationOperatorSpacing;
+    let f = &NegationOperatorSpacing::default();
     assert_fixes(
         f,
         "<?php $a = - $b; foo(-  1); $a * - 1; (int) - $a;",
@@ -237,14 +237,14 @@ fn negation_operator_spacing() {
 
 #[test]
 fn negation_operator_spacing_keeps_double_minus() {
-    let f = &NegationOperatorSpacing;
+    let f = &NegationOperatorSpacing::default();
     assert_keeps(f, "<?php $a = - -$b;");
     assert_keeps(f, "<?php $a = - --$b;");
 }
 
 #[test]
 fn spread_operator_spacing() {
-    let f = &SpreadOperatorSpacing;
+    let f = &SpreadOperatorSpacing::default();
     assert_fixes(
         f,
         "<?php foo(... $a); function foo(... $a) {} [...\n$a];",
@@ -293,7 +293,7 @@ fn parameter_type_hint_spacing() {
 
 #[test]
 fn return_type_hint_spacing() {
-    let f = &ReturnTypeHintSpacing;
+    let f = &ReturnTypeHintSpacing::default();
     assert_fixes(
         f,
         "<?php function a()  :  ?  int {} fn ():int => 1; function () use ($a) :A {};",
@@ -323,7 +323,7 @@ fn trailing_array_comma() {
 
 #[test]
 fn namespace_spacing() {
-    let f = &NamespaceSpacing;
+    let f = &NamespaceSpacing::default();
     assert_fixes(
         f,
         "<?php  namespace A;\nuse B;",
