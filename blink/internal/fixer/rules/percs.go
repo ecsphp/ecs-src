@@ -37,6 +37,25 @@ func (NewWithParentheses) SourceURL() string {
 	return "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/Operator/NewWithParenthesesFixer.php"
 }
 
+// skipNewAttributes returns the token after the attributes of "new #[A] class"
+// from j, or -1 when an attribute has arguments: PHP-CS-Fixer stops at their
+// "(" and leaves it.
+func skipNewAttributes(s *tokens.Stream, j int) int {
+	for j < s.Len() && s.Kind(j) == token.AttributeStart {
+		end := s.AttributeEnd(j)
+		if end < 0 {
+			return -1
+		}
+		for k := j + 1; k < end; k++ {
+			if isPunctAt(s, k, "(") || isPunctAt(s, k, ",") {
+				return -1
+			}
+		}
+		j = skipWhitespace(s, end+1)
+	}
+	return j
+}
+
 func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 	changed := false
 	for i := 0; i < s.Len(); i++ {
@@ -44,8 +63,8 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 		if t.Kind != token.Keyword || strings.ToLower(t.Value) != "new" {
 			continue
 		}
-		j := skipWhitespace(s, i+1)
-		if j >= s.Len() {
+		j := skipNewAttributes(s, skipWhitespace(s, i+1))
+		if j < 0 || j >= s.Len() {
 			continue
 		}
 		// a static class name (Ident, \-qualified, self/parent/static) or a

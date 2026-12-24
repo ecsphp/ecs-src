@@ -172,12 +172,7 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
             continue;
         }
         let fixer = match configured {
-            Some(make) => {
-                if !options.is_empty() {
-                    config_ignored.push(class.clone());
-                }
-                make()
-            }
+            Some(make) => make(options),
             None => {
                 let configured = (!options.is_empty()).then(|| all[index].with_config(options));
                 if configured.as_ref().is_some_and(Option::is_none) {
@@ -194,18 +189,13 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
         resolved.push(Resolved {
             key,
             fixer,
-            name,
             classes: vec![class.clone()],
         });
     }
 
-    // as the rules run without a config: by their place in rules::all()
-    let place = |name: &str| {
-        all.iter()
-            .position(|f| f.name() == name)
-            .unwrap_or(usize::MAX)
-    };
-    resolved.sort_by_key(|r| place(r.name));
+    // by priority; within one, in the order ECS lists them, which is the order
+    // it runs them in
+    resolved.sort_by_key(|r| std::cmp::Reverse(r.fixer.priority()));
     let fixers = resolved
         .into_iter()
         .map(|Resolved { fixer, classes, .. }| {
@@ -238,12 +228,11 @@ pub fn read(json: &str) -> Result<EcsConfig, String> {
     })
 }
 
-/// A rule of the config: the class or successor it is kept under, the name it is
-/// ordered by and the classes configured for it.
+/// A rule of the config: the class or successor it is kept under and the
+/// classes configured for it.
 struct Resolved {
     key: String,
     fixer: Box<dyn Fixer>,
-    name: &'static str,
     classes: Vec<String>,
 }
 

@@ -31,6 +31,10 @@ func squizReportParenOwner(f *slvFile, sc *phpcsScope, open int) int {
 	if f.isKeyword(p, "fn") || f.isKeyword(p, "class") && f.isKeyword(f.prevEffective(p-1), "new") {
 		return p
 	}
+	// T_EVAL, which blink lexes as a name
+	if p >= 0 && f.toks[p].kind == token.Ident && strings.EqualFold(f.toks[p].orig, "eval") && !squizReportIsMember(f, p) {
+		return p
+	}
 	return -1
 }
 

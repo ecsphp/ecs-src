@@ -443,6 +443,10 @@ func (sc *phpcsScope) isInlineThen(i int) bool {
 	if f.isKeyword(f.prevEffective(i-1), "const") {
 		return false
 	}
+	// the "?" that starts a return type is nullable whatever follows: "): ?static"
+	if colon := f.prevEffective(i - 1); f.is(colon, ":") && f.is(f.prevEffective(colon-1), ")") {
+		return false
+	}
 	named := false
 	for j := i + 1; j < len(f.toks); j++ {
 		if f.isEmpty(j) {

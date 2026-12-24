@@ -1,5 +1,6 @@
 use crate::phpcs_file::{PhpcsFile, trim};
 use crate::phpcs_report::{Report, ReportOnly, is_arithmetic, is_comparison};
+use crate::phpcs_scope::is_inline_then;
 use crate::token::Kind;
 
 /// Reports comments with more than 35 percent of code.
@@ -134,23 +135,25 @@ fn code_percent(comment: &[u8]) -> usize {
 
 fn parts(f: &PhpcsFile) -> Vec<Part> {
     let mut parts = Vec::new();
+    let mut words: Vec<Vec<u8>> = Vec::new();
+    let mut places = Vec::new();
     let mut last = Last::default();
     for i in 0..f.len() {
         let mut word = f.orig(i).to_ascii_lowercase();
         let part = match f.kind(i) {
             Kind::Whitespace => Part::Space,
             Kind::Comment => Part::Comment,
-            Kind::Punct if f.is(i, b".") || is_comparison(f, i) || is_arithmetic(f, i) => {
-                Part::Text
-            }
+            Kind::Punct if f.is_any(i, &[b".", b"??"]) => Part::Text,
+            Kind::Punct if is_comparison(f, i) || is_arithmetic(f, i) => Part::Text,
             Kind::AttributeStart => {
                 word = b"#[".to_vec();
                 Part::Code
             }
-            Kind::Ident if is_word(f, i, &word, &last) => Part::Text,
+            Kind::Ident if is_word(f, i, &word, &last) || is_label(f, i, &words) => Part::Text,
             Kind::Keyword if is_keyword_word(f, i, &word, &last) => Part::Text,
             _ => Part::Code,
         };
+        places.push(parts.len());
         if f.kind(i) == Kind::String && word.starts_with(b"`") {
             add_shell_parts(&mut parts, f, i);
         } else {
@@ -158,12 +161,55 @@ fn parts(f: &PhpcsFile) -> Vec<Part> {
         }
         if part == Part::Text && matches!(f.kind(i), Kind::Ident | Kind::Keyword) {
             word = b"string".to_vec();
+        } else if f.is_argument_name(i) {
+            word = b"param_name".to_vec();
         }
+        words.push(word.clone());
         if !matches!(part, Part::Space | Part::Comment) {
             last = Last { at: Some(i), word };
         }
     }
+    // true, false and null before a token that a name follows are names as well
+    for i in 0..f.len() {
+        let is_constant = matches!(words[i].as_slice(), b"true" | b"false" | b"null");
+        let next = f.next_effective(i + 1).map(|next| Last {
+            at: Some(next),
+            word: words[next].clone(),
+        });
+        if is_constant && f.kind(i) == Kind::Ident && next.is_some_and(|next| next.is_before_name())
+        {
+            parts[places[i]] = Part::Text;
+        }
+    }
     parts
+}
+
+/// The name at i is a goto label: "parent:", with no "::", "case", "enum" or
+/// "?" of a ternary between it and the start of the statement.
+fn is_label(f: &PhpcsFile, i: usize, words: &[Vec<u8>]) -> bool {
+    const LABELS: &[&[u8]] = &[
+        b"true", b"false", b"null", b"self", b"parent", b"exit", b"die",
+    ];
+    let is_name = LABELS
+        .iter()
+        .any(|word| f.orig(i).eq_ignore_ascii_case(word));
+    if !is_name
+        || !f.is(f.next_effective(i + 1), b":")
+        || f.is_argument_name(i)
+        || i > 0 && f.is(i - 1, b"::")
+    {
+        return false;
+    }
+    for x in (1..i).rev() {
+        match words[x].as_slice() {
+            b"::" | b"case" | b"enum" => return false,
+            b"?" if is_inline_then(f, x) => return false,
+            b";" | b"{" => return true,
+            _ if f.kind(x) == Kind::OpenTag => return true,
+            _ => {}
+        }
+    }
+    true
 }
 
 /// The last token that is neither whitespace nor a comment.

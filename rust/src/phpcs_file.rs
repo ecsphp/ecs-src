@@ -450,6 +450,7 @@ impl PhpcsFile {
                 .unwrap_or(end)
         };
         let mut last_end = None;
+        let mut nested = None;
         let mut in_ternary = false;
         let mut j = arrow;
         loop {
@@ -476,6 +477,17 @@ impl PhpcsFile {
                     return Some(last_in(j));
                 }
                 return Some(j);
+            }
+            if nested == Some(j) && !in_ternary {
+                return Some(j);
+            }
+            // a nested arrow function is skipped whole, return type included
+            if self.is_keyword(j, b"fn")
+                && let Some(end) = self.arrow_end(j)
+            {
+                nested = Some(end);
+                j = end - 1;
+                continue;
             }
             if !self.is_keyword(j, b"fn")
                 && let Some(close) = self.scope_closer(j)

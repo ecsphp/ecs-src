@@ -94,9 +94,9 @@ func TestGenOpsIncLongToShorthand(t *testing.T) {
 		// chained right side (precedence risk) must not collapse
 		{"<?php $a = $a - $b - $c;", "<?php $a = $a - $b - $c;", false},
 		{"<?php $a = $a + $b * $c;", "<?php $a = $a + $b * $c;", false},
-		// right operand is not self-contained
-		{"<?php $a = $a + foo();", "<?php $a = $a + foo();", false},
-		{"<?php $a = $a + $b[0];", "<?php $a = $a + $b[0];", false},
+		// a call or an index access binds tighter
+		{"<?php $a = $a + foo();", "<?php $a += foo();", true},
+		{"<?php $a = $a + $b[0];", "<?php $a += $b[0];", true},
 		// comparison, not assignment
 		{"<?php $x = $a == $a + 1;", "<?php $x = $a == $a + 1;", false},
 	}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ecsphp/ecs-src/blink/internal/fixer"
@@ -116,4 +117,18 @@ func jsonString(t *testing.T, s string) string {
 		t.Fatal(err)
 	}
 	return string(encoded)
+}
+
+// TestReportJSONDropsInvalidUTF8: ECS encodes with JSON_INVALID_UTF8_IGNORE,
+// so a byte that is no UTF-8 is left out of the message.
+func TestReportJSONDropsInvalidUTF8(t *testing.T) {
+	results := []runner.FileResult{{
+		Path:   "src/A.php",
+		Errors: []fixer.CodingStandardError{{Line: 1, Message: "Class name \"\xa9\" is wrong", Checker: "A.B"}},
+	}}
+	var buf bytes.Buffer
+	ReportJSON(&buf, results, false)
+	if want := `"message": "Class name \"\" is wrong"`; !strings.Contains(buf.String(), want) {
+		t.Fatalf("JSON:\n%s\nwant it to contain %s", buf.String(), want)
+	}
 }

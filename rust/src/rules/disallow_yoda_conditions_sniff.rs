@@ -29,8 +29,9 @@ fn is_value(f: &PhpcsFile, end: usize) -> bool {
     let start = if is_array {
         f.partner(end).filter(|&open| is_static_array(f, open))
     } else {
-        let is_scalar =
-            is_literal_constant(f, end) || f.kind(end) == Kind::Number || f.is_constant_string(end);
+        // "Foo::NULL" is a name
+        let is_constant = is_literal_constant(f, end) && !f.is_member_access(f.prev_effective(end));
+        let is_scalar = is_constant || f.kind(end) == Kind::Number || f.is_constant_string(end);
         (is_paren || is_scalar).then_some(end)
     };
     let Some(start) = start else {
