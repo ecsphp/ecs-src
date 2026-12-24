@@ -1,9 +1,16 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Groups the digits of long numbers: "1000000" -> "1_000_000".
-pub struct NumericLiteralSeparator;
+/// Groups the digits of long numbers: "1000000" -> "1_000_000", or removes the
+/// separators with the strategy "no_separator".
+#[derive(Clone, Copy, Default)]
+pub struct NumericLiteralSeparator {
+    pub no_separator: bool,
+    /// Groups the digits of a number with separators again.
+    pub override_existing: bool,
+}
 
 impl Fixer for NumericLiteralSeparator {
     fn name(&self) -> &'static str {
@@ -18,13 +25,31 @@ impl Fixer for NumericLiteralSeparator {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        if let Some(strategy) = options.get("strategy").and_then(Value::as_str) {
+            f.no_separator = strategy == "no_separator";
+        }
+        if let Some(v) = options.get("override_existing").and_then(Value::as_bool) {
+            f.override_existing = v;
+        }
+        Some(Box::new(f))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {
             if s.kind(i) != Kind::Number || is_simple_offset(s, i) {
                 continue;
             }
-            let v = separated(&s.at(i).value);
+            let plain = || s.at(i).value.iter().copied().filter(|&c| c != b'_').collect();
+            let v: Vec<u8> = if self.no_separator {
+                plain()
+            } else if self.override_existing {
+                separated(&plain())
+            } else {
+                separated(&s.at(i).value)
+            };
             if v != s.at(i).value {
                 s.set_value(i, v);
                 changed = true;

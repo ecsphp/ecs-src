@@ -776,7 +776,7 @@ fn does_not_break_expressions() {
     // blink ends the command at the quote
     assert_keeps(&StringImplicitBackslashes, r"<?php echo `a \` b`;");
     // blink writes "$a[1_000]"
-    assert_keeps(&NumericLiteralSeparator, r#"<?php echo "$a[1000]";"#);
+    assert_keeps(&NumericLiteralSeparator::default(), r#"<?php echo "$a[1000]";"#);
     // a hook must return a value
     assert_keeps(
         &SimplifiedNullReturn,
@@ -997,7 +997,7 @@ fn strings_keep_their_characters() {
         "<?php $a = 'a\nb';",
     );
     assert_fixes(
-        &NonPrintableCharacter,
+        &NonPrintableCharacter::default(),
         "<?php $a = '\\\\a\\'\"$b\u{a0}';",
         "<?php $a = \"\\\\a'\\\"\\$b\\u{a0}\";",
     );

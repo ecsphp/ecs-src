@@ -1,9 +1,21 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Part, Token, split_binary_prefix};
 
 /// Replaces invisible characters, in strings with their escape sequence.
-pub struct NonPrintableCharacter;
+#[derive(Clone, Copy)]
+pub struct NonPrintableCharacter {
+    pub use_escape_sequences_in_strings: bool,
+}
+
+impl Default for NonPrintableCharacter {
+    fn default() -> Self {
+        NonPrintableCharacter {
+            use_escape_sequences_in_strings: true,
+        }
+    }
+}
 
 impl Fixer for NonPrintableCharacter {
     fn name(&self) -> &'static str {
@@ -20,6 +32,15 @@ impl Fixer for NonPrintableCharacter {
 
     fn is_risky(&self) -> bool {
         true
+    }
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut f = *self;
+        let escapes = options.get("use_escape_sequences_in_strings");
+        if let Some(v) = escapes.and_then(Value::as_bool) {
+            f.use_escape_sequences_in_strings = v;
+        }
+        Some(Box::new(f))
     }
 
     fn is_candidate(&self, s: &Stream) -> bool {
@@ -42,7 +63,8 @@ impl Fixer for NonPrintableCharacter {
                 }
                 Kind::InlineHtml => Some(replace(&t.value, false)),
                 Kind::Variable => Some(replace(&t.value, false)).filter(|v| !v.contains(&b' ')),
-                Kind::String => fix_string(t),
+                Kind::String if self.use_escape_sequences_in_strings => fix_string(t),
+                Kind::String => Some(replace_in_string(t)),
                 _ => None,
             };
             if let Some(fixed) = fixed.filter(|fixed| *fixed != t.value) {
@@ -90,6 +112,17 @@ fn replace(v: &[u8], with_escapes: bool) -> Vec<u8> {
         }
     }
     out
+}
+
+/// The string without the characters; the opening line of a heredoc stays.
+fn replace_in_string(t: &Token) -> Vec<u8> {
+    let v = &t.value;
+    let (prefix, rest) = split_binary_prefix(v);
+    if !t.opens_string() || !rest.starts_with(b"<<<") {
+        return replace(v, false);
+    }
+    let start = prefix.len() + rest.iter().position(|c| matches!(c, b'\r' | b'\n')).unwrap_or(0);
+    [&v[..start], &replace(&v[start..], false)].concat()
 }
 
 fn fix_string(t: &Token) -> Option<Vec<u8>> {
