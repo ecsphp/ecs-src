@@ -4,9 +4,12 @@ use crate::calls::{is_constant_string, relex};
 use crate::conditions::is_assignment;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::interpolation::code_tokens;
+use crate::json::Value;
 use crate::phpcs::{cast_close, expand_tabs, spaces_to_tabs};
+use crate::sniff_properties;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 use crate::words::would_glue;
 
 /// "$a === 1" -> "1 === $a", for anything that is more constant than the left side.
@@ -25,12 +28,24 @@ impl Fixer for RequireYodaComparison {
         0
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        swap_comparisons(s, |s, left, right| {
-            matches!((dynamism(s, left), dynamism(s, right)), (Some(l), Some(r))
-                if l > r && (l < CALL || r < CALL))
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let variable_on_right = sniff_properties::bool(options, "alwaysVariableOnRight", false);
+        with_options(RequireYodaComparison, variable_on_right, |&v, s| {
+            fix_with(v, s)
         })
     }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_with(false, s)
+    }
+}
+
+/// With variable_on_right a variable also goes behind a call.
+fn fix_with(variable_on_right: bool, s: &mut Stream) -> bool {
+    swap_comparisons(s, |s, left, right| {
+        matches!((dynamism(s, left), dynamism(s, right)), (Some(l), Some(r))
+            if l > r && (variable_on_right || l < CALL || r < CALL))
+    })
 }
 
 /// First and last token.

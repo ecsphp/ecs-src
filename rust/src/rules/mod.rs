@@ -1810,7 +1810,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(AlphabeticallySortedUses),
         Box::new(AnnotationName),
         Box::new(ArrayAccess),
-        Box::new(SlevomatAssignmentInCondition),
+        Box::new(SlevomatAssignmentInCondition::default()),
         Box::new(AttributeAndTargetSpacing::default()),
         Box::new(AttributesOrder::default()),
         Box::new(BackedEnumTypeSpacing::default()),

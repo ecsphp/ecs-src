@@ -1,8 +1,10 @@
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::spaces_to_tabs;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use crate::with_options::with_options;
 
 /// Sorts the traits of a class by name.
 pub struct TraitUseOrder;
@@ -20,19 +22,37 @@ impl Fixer for TraitUseOrder {
         0
     }
 
-    fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for uses in trait_uses(s).iter().rev() {
-            for &(start, end) in uses {
-                changed |= sort_names(s, start, end);
-            }
-            changed |= sort_uses(s, uses);
-        }
-        if changed {
-            relex(s);
-        }
-        changed
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let case_sensitive = options.get("caseSensitive").and_then(Value::as_bool);
+        with_options(
+            TraitUseOrder,
+            case_sensitive.unwrap_or(false),
+            |&case_sensitive, s| fix_with(case_sensitive, s),
+        )
     }
+
+    fn fix(&self, s: &mut Stream) -> bool {
+        fix_with(false, s)
+    }
+}
+
+fn fix_with(case_sensitive: bool, s: &mut Stream) -> bool {
+    let mut changed = false;
+    for &(start, end) in trait_uses(s).iter().flatten().rev() {
+        changed |= sort_names(s, start, end, case_sensitive);
+    }
+    if changed {
+        // the sorted names are the ones to sort the uses by
+        relex(s);
+    }
+    let mut moved = false;
+    for uses in trait_uses(s).iter().rev() {
+        moved |= sort_uses(s, uses, case_sensitive);
+    }
+    if moved {
+        relex(s);
+    }
+    changed || moved
 }
 
 /// The trait uses of each class: the "use", and the ";" or "}" that ends it.
@@ -91,13 +111,13 @@ fn names(s: &Stream, start: usize, end: usize) -> Vec<(usize, usize)> {
     names
 }
 
-/// The parts of the name in lower case.
-fn sort_key(tokens: &[Token]) -> Vec<Vec<u8>> {
-    tokens
-        .iter()
-        .filter(|t| t.kind == Kind::Ident)
-        .map(|t| t.value.to_ascii_lowercase())
-        .collect()
+/// The parts of the name, in lower case unless the case counts.
+fn sort_key(tokens: &[Token], case_sensitive: bool) -> Vec<Vec<u8>> {
+    let parts = tokens.iter().filter(|t| t.kind == Kind::Ident);
+    if case_sensitive {
+        return parts.map(|t| t.value.to_vec()).collect();
+    }
+    parts.map(|t| t.value.to_ascii_lowercase()).collect()
 }
 
 fn text(tokens: &[Token]) -> Vec<u8> {
@@ -112,10 +132,10 @@ fn fill(s: &mut Stream, ranges: &[(usize, usize)], texts: Vec<Vec<u8>>) {
     }
 }
 
-fn sort_names(s: &mut Stream, start: usize, end: usize) -> bool {
+fn sort_names(s: &mut Stream, start: usize, end: usize, case_sensitive: bool) -> bool {
     let names = names(s, start, end);
     let mut sorted = names.clone();
-    sorted.sort_by_cached_key(|&(from, to)| sort_key(&s.tokens()[from..=to]));
+    sorted.sort_by_cached_key(|&(from, to)| sort_key(&s.tokens()[from..=to], case_sensitive));
     if sorted == names {
         return false;
     }
@@ -128,14 +148,15 @@ fn sort_names(s: &mut Stream, start: usize, end: usize) -> bool {
 }
 
 /// The comments before a statement move with it.
-fn sort_uses(s: &mut Stream, uses: &[(usize, usize)]) -> bool {
+fn sort_uses(s: &mut Stream, uses: &[(usize, usize)], case_sensitive: bool) -> bool {
     let mut statements = Vec::new();
     for &(start, end) in uses {
         let Some(&(from, to)) = names(s, start, end).first() else {
             return false;
         };
         let name = Stream::from_source(&[b"<?php ", &text(&s.tokens()[from..=to])[..]].concat());
-        statements.push((sort_key(name.tokens()), (with_comments(s, start), end)));
+        let key = sort_key(name.tokens(), case_sensitive);
+        statements.push((key, (with_comments(s, start), end)));
     }
     let ranges: Vec<(usize, usize)> = statements.iter().map(|statement| statement.1).collect();
     statements.sort_by(|a, b| a.0.cmp(&b.0));

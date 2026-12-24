@@ -52,6 +52,7 @@ pub mod runner;
 pub mod signatures;
 pub mod skip;
 pub mod slevomat_phpdoc;
+pub mod sniff_properties;
 pub mod statements;
 pub mod stream;
 pub mod symbols;
