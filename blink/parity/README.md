@@ -17,6 +17,8 @@ when the differing share exceeds the corpus's `max_diff_percent`.
 
 Flags: `--workdir DIR` reuses a directory, `--keep` leaves it in place for
 inspection (the diffed trees are `ours/` vs `ecs/`, the report is `report.txt`).
+`--rust` runs ecs-rust (built from `rust/`) in place of blink; CI holds it to the
+same `max_diff_percent` (`.github/workflows/ecs_rust_parity.yaml`).
 
 ## Corpora
 
