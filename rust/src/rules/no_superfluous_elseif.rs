@@ -39,19 +39,25 @@ impl Fixer for NoSuperfluousElseif {
 /// AbstractNoUselessElseFixer::isSuperfluousElse: each branch before the else
 /// at i ends with return, throw, break, continue, exit or goto.
 pub(super) fn is_superfluous_else(s: &Stream, i: usize) -> bool {
+    exiting_if(s, i).is_some_and(|start| {
+        // in "if ($a) if ($b) return; else ..." the else would leave the first if
+        let before = s.prev_meaningful(start);
+        !s.is_punct(before, b")") && !s.is_keyword(before, b"do")
+    })
+}
+
+/// The "if" of the else at i, when each branch before the else ends with
+/// return and alike.
+pub(super) fn exiting_if(s: &Stream, i: usize) -> Option<usize> {
     let mut branch = i;
     loop {
-        let Some((start, end)) = previous_branch(s, branch) else {
-            return false;
-        };
+        let (start, end) = previous_branch(s, branch)?;
         branch = start;
         if !always_exits(s, start, end) {
-            return false;
+            return None;
         }
         if s.is_keyword(Some(start), b"if") {
-            // in "if ($a) if ($b) return; else ..." the else would leave the first if
-            let before = s.prev_meaningful(start);
-            return !s.is_punct(before, b")") && !s.is_keyword(before, b"do");
+            return Some(start);
         }
     }
 }

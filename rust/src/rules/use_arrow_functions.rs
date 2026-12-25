@@ -85,6 +85,9 @@ fn returning_closure(s: &Stream, i: usize) -> Option<Closure> {
         .next_punct(keyword, &[b"{", b";"])
         .filter(|&j| s.is_punct(Some(j), b";"))?;
     let close = after_space(semicolon + 1).filter(|&j| s.is_punct(Some(j), b"}"))?;
+    if is_pipe_operand(s, i, close) {
+        return None;
+    }
     // the included file sees all variables of the arrow function's scope
     const INCLUDES: &[&[u8]] = &[b"include", b"include_once", b"require", b"require_once"];
     if import.is_some() && (keyword..semicolon).any(|j| s.is_any_keyword(Some(j), INCLUDES)) {
@@ -97,6 +100,25 @@ fn returning_closure(s: &Stream, i: usize) -> Option<Closure> {
         semicolon,
         close,
     })
+}
+
+/// An arrow function would take the rest of the chain on the left of "|>", and
+/// needs parentheses on the right of it.
+fn is_pipe_operand(s: &Stream, function: usize, close: usize) -> bool {
+    if s.is_punct(s.next_meaningful(close), b"|>") {
+        return true;
+    }
+    let mut prev = s.prev_meaningful(function);
+    while let Some(p) = prev {
+        if s.is_keyword(Some(p), b"static") {
+            prev = s.prev_meaningful(p);
+        } else if let Some(start) = s.attribute_start_of(p) {
+            prev = s.prev_meaningful(start);
+        } else {
+            break;
+        }
+    }
+    s.is_punct(prev, b"|>")
 }
 
 fn to_arrow_function(s: &mut Stream, i: usize, closure: &Closure) {

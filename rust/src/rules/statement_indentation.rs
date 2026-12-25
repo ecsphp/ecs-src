@@ -218,19 +218,28 @@ impl Walk {
             }
         }
         if t.kind == Kind::Whitespace {
-            return match t.has_newline() {
+            // PHP gets to the line after "<?php" at its first token, and it does
+            // not get there for a token that starts a block or a signature
+            let is_skipped = is_open_tag_newline(s, i) && self.starts_scope(s, i + 1);
+            return match t.has_newline() && !is_skipped {
                 true => Step::Indent,
                 false => Step::Next,
             };
         }
+        // in PHP the line break after "?>" is part of the close tag, not HTML
+        let is_close_tag_newline = t.kind == Kind::InlineHtml
+            && matches!(&t.value[..], b"\n" | b"\r\n")
+            && i > 0
+            && s.kind(i - 1) == Kind::CloseTag;
         // a line can also start in HTML
-        if t.kind == Kind::InlineHtml && t.has_newline() {
+        if t.kind == Kind::InlineHtml && t.has_newline() && !is_close_tag_newline {
             self.last_indent = indent_of(&t.value).to_vec();
         }
         if !self.pop_ended(i) {
             return Step::End;
         }
         if t.is_comment()
+            || is_close_tag_newline
             || matches!(t.kind, Kind::OpenTag | Kind::CloseTag | Kind::AttributeEnd)
             || s.is_any_punct(Some(i), &[b";", b",", b"}"])
         {
@@ -244,6 +253,18 @@ impl Walk {
             }
         }
         Step::Next
+    }
+
+    /// A block, an array or a signature starts at i.
+    fn starts_scope(&self, s: &Stream, i: usize) -> bool {
+        i < s.len()
+            && (self.block_end(s, i).is_some()
+                || is_long_array_paren(s, i)
+                || opens_array(s, i)
+                || (s.kind(i) == Kind::Keyword
+                    && (is_property_start(s, i)
+                        || starts_signature(s, i)
+                        || s.is_keyword(Some(i), b"function"))))
     }
 
     /// The end of the block that starts at i, if one does, and whether the block
@@ -337,6 +358,8 @@ impl Walk {
 
     /// Indents the line that starts after the line break at i.
     fn indent_line(&mut self, s: &mut Stream, i: usize) -> bool {
+        // PHP sees the token after the comment as the next one then
+        let is_after_open_tag = is_open_tag_newline(s, i);
         let old = &s.at(i).value;
         let scope = &self.scopes[self.scopes.len() - 1];
         let new = if scope.kind == ScopeKind::Statement {
@@ -359,7 +382,7 @@ impl Walk {
         if changed {
             s.set_value(i, new);
         }
-        if i + 1 < s.len() && s.at(i + 1).is_comment() {
+        if i + 1 < s.len() && s.at(i + 1).is_comment() && !is_after_open_tag {
             let old = &s.at(i + 1).value;
             let new = replace_comment_indent(old, &self.previous_initial, &self.previous_new);
             if let Some(new) = new.filter(|new| new != old) {
@@ -369,6 +392,11 @@ impl Walk {
         }
         changed
     }
+}
+
+/// In PHP the line break at i is part of the open tag before it.
+fn is_open_tag_newline(s: &Stream, i: usize) -> bool {
+    matches!(&s.at(i).value[..], b"\n" | b"\r\n") && i > 0 && s.kind(i - 1) == Kind::OpenTag
 }
 
 /// The line after the line break at i is a comment before "} else" or "} elseif".

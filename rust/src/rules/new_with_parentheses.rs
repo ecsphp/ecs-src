@@ -4,8 +4,8 @@ use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Adds the missing parentheses of an instantiation: "new Foo" -> "new Foo()".
-/// With named_class or anonymous_class off, it leaves those alone, and removes
-/// the empty parentheses of an anonymous class.
+/// With named_class or anonymous_class off, it removes the empty parentheses of
+/// those instead.
 #[derive(Clone, Copy, Default)]
 pub struct NewWithParentheses {
     pub skip_named_class: bool,
@@ -52,6 +52,9 @@ impl Fixer for NewWithParentheses {
                 continue;
             }
             if !anonymous && self.skip_named_class {
+                changed |= class
+                    .and_then(|class| class_end(s, class))
+                    .is_some_and(|end| remove_empty_named_parentheses(s, end - 1));
                 continue;
             }
             if s.is_keyword(Some(i), b"new")
@@ -119,6 +122,40 @@ fn member_chain_end(s: &Stream, mut k: usize, operators: &[&[u8]]) -> usize {
         k = end + 1;
     }
     k
+}
+
+/// Removes the "()" after the class reference that ends at class_end, unless a
+/// method is called on the instance. The whitespace around it stays.
+fn remove_empty_named_parentheses(s: &mut Stream, class_end: usize) -> bool {
+    let Some(open) = s
+        .next_meaningful(class_end)
+        .filter(|&o| s.is_punct(Some(o), b"("))
+    else {
+        return false;
+    };
+    let Some(close) = s
+        .next_meaningful(open)
+        .filter(|&c| s.is_punct(Some(c), b")"))
+    else {
+        return false;
+    };
+    if s.is_any_punct(s.next_meaningful(close), &[b"->", b"?->"]) {
+        return false;
+    }
+    for i in [close, open] {
+        s.remove_at(i);
+        if i > 0
+            && i < s.len()
+            && s.kind(i) == Kind::Whitespace
+            && s.kind(i - 1) == Kind::Whitespace
+        {
+            let mut merged = s.at(i - 1).value.clone();
+            merged.extend_from_slice(&s.at(i).value);
+            s.set_value(i - 1, merged);
+            s.remove_at(i);
+        }
+    }
+    true
 }
 
 /// Removes the "()" after the "class" of an anonymous class, unless a method is

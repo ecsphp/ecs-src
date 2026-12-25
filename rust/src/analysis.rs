@@ -61,7 +61,16 @@ impl Stream {
     }
 
     fn brace_opens_class_like(&self, brace: usize) -> bool {
-        for j in (0..brace).rev() {
+        let mut j = brace;
+        while j > 0 {
+            j -= 1;
+            // the constructor arguments of an anonymous class can hold a closure
+            if self.is_punct(Some(j), b")")
+                && let Some(open) = self.match_backward(j)
+            {
+                j = open;
+                continue;
+            }
             let t = self.at(j);
             if t.kind == Kind::Punct && matches!(t.value.as_slice(), b";" | b"{" | b"}") {
                 return false;

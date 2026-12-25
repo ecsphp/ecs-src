@@ -353,6 +353,10 @@ impl Names {
             // a class of the global namespace is not imported
             if short.strip_prefix(b"\\").unwrap_or(&short).contains(&b'\\') {
                 let end = last_part(&full).to_vec();
+                // a symbol is never shortened to a reserved name
+                if self.is_reserved(&end) {
+                    continue;
+                }
                 self.add_import(full.clone(), end.clone());
                 new_imports.set(end, full);
             }
@@ -825,7 +829,10 @@ fn replace_types(doc: &[u8], names: &Names, tags: &[Vec<u8>]) -> Vec<u8> {
                 .into_iter()
                 .find(|&end| ends_text(doc, end))
         {
+            // "@see foo()" refers to a function
+            let is_function = &doc[start..tag_end] == b"see" && doc[text..end].ends_with(b"()");
             if tags.iter().any(|tag| *tag == doc[start..tag_end])
+                && !is_function
                 && let Some(types) = names.short_type(&doc[text..end])
             {
                 out.extend_from_slice(&doc[done..text]);
