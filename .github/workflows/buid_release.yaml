@@ -127,6 +127,9 @@ jobs:
 
                         cp ecs-rust-binaries/blink-* ecs-prefixed-downgraded/bin/
 
+                        # artifacts lose the executable bit, and UPX refuses a file without it
+                        chmod 755 ecs-prefixed-downgraded/bin/blink-*-*
+
                         # compress Linux binaries only; UPX is reliable there, but breaks code-signing on macOS and trips antivirus on Windows
                         upx --best --lzma ecs-prefixed-downgraded/bin/blink-linux-amd64 ecs-prefixed-downgraded/bin/blink-linux-arm64
                     fi
