@@ -32,12 +32,6 @@ type embeddedPhp struct {
 func (EmbeddedPhp) phpcsOnePass() {}
 
 func (EmbeddedPhp) Fix(s *tokens.Stream) bool {
-	for i := range s.Len() {
-		// ECS runs PHP with short_open_tag off, so "<?" is inline HTML there
-		if t := s.At(i); t.Kind == token.OpenTag && t.Value == "<?" {
-			return false
-		}
-	}
 	return slvRun(s, func(f *slvFile) {
 		e := embeddedPhp{f: f, sc: newPhpcsScope(f)}
 		for i, t := range f.toks {

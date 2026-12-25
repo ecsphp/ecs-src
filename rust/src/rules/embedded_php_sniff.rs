@@ -27,9 +27,7 @@ impl Fixer for EmbeddedPhpSniff {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        // "<?" is HTML without short_open_tag
-        let has_short_tag = s.tokens().iter().any(|t| t.is(Kind::OpenTag, b"<?"));
-        !has_short_tag && fix_tokens(s, |f, i| f.kind(i) == Kind::OpenTag, fix_block)
+        fix_tokens(s, |f, i| f.kind(i) == Kind::OpenTag, fix_block)
     }
 }
 

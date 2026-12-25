@@ -1,7 +1,7 @@
 name: Rule Parity
 
 # compares the rules of blink (Go) and ecs-rust against the PHP ones, fails on
-# any missing rule or a stale README parity table
+# any missing rule, a stale README parity table or stale fixer priorities
 on:
     pull_request:
     push:
@@ -27,3 +27,13 @@ jobs:
                   workspaces: rust
 
             - run: rust/bin/rule-parity.sh --check
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.4"
+                  coverage: none
+
+            - uses: "ramsey/composer-install@v4"
+
+            # the getPriority() values the Go and Rust tests hold the rules to
+            - run: php blink/bin/fixer-priorities.php | diff blink/ecs-fixer-priorities.txt -

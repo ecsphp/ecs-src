@@ -17,7 +17,7 @@ impl Fixer for TypeToVarTag {
     }
 
     fn priority(&self) -> i32 {
-        -37
+        0
     }
 
     fn is_candidate(&self, s: &Stream) -> bool {

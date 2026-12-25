@@ -17,7 +17,7 @@ impl Fixer for MergeDocBlockStart {
     }
 
     fn priority(&self) -> i32 {
-        -37
+        0
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

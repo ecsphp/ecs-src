@@ -472,9 +472,19 @@ func TestFullOpeningTag(t *testing.T) {
 	if want := "<?php echo 1;"; !changed || got != want {
 		t.Fatalf("changed=%v got=%q want=%q", changed, got, want)
 	}
-	got, changed = apply(t, FullOpeningTag{}, "<?$x;")
-	if want := "<?php $x;"; !changed || got != want {
-		t.Fatalf("separator: changed=%v got=%q want=%q", changed, got, want)
+	// the first tag turns the rest into code, where the string keeps its "<?"
+	got, changed = apply(t, FullOpeningTag{}, "<? echo '<? '; ?> <? b();")
+	if want := "<?php echo '<? '; ?> <?php b();"; !changed || got != want {
+		t.Fatalf("code after the tag: changed=%v got=%q want=%q", changed, got, want)
+	}
+	got, changed = apply(t, FullOpeningTag{}, "<p>\n<?")
+	if want := "<p>\n<?php"; !changed || got != want {
+		t.Fatalf("end of file: changed=%v got=%q want=%q", changed, got, want)
+	}
+	for _, src := range []string{"<?$x;", "<?php echo '<? ';"} {
+		if _, changed := apply(t, FullOpeningTag{}, src); changed {
+			t.Fatalf("%q must be left alone", src)
+		}
 	}
 	if _, changed := apply(t, FullOpeningTag{}, "<?= $x;"); changed {
 		t.Fatal("short echo tag must be left alone")

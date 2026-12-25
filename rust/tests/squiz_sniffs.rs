@@ -89,7 +89,7 @@ fn open_tag() {
     assert_keeps(f, "<?php\necho 1;");
     assert_keeps(f, "<?= 1;");
     assert_keeps(f, "<?php echo 1; ?> a");
-    assert_fixes(f, "<?/* a */echo 1;", "<?\n/* a */echo 1;");
+    assert_keeps(f, "<?/* a */echo 1;");
 }
 
 #[test]

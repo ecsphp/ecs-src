@@ -45,7 +45,7 @@ func TestEchoTagSyntaxPhpCsFixerCases(t *testing.T) {
 		{"extra#1", map[string]any{"long_function": "print"}, "<?= $a ?>\n<?=$a?>\n", "<?php print $a ?>\n<?php print $a?>\n"},
 		{"extra#2", map[string]any{"format": "short"}, "<?php echo $a ?>\n<?php  echo $a; ?>\n<?php\necho $a ?>\n<?php /* c */ echo 1 ?>\n<?php // c\necho 1 ?>\n<?php print 1; $b = 2 ?>\n<?php print 1; ?>\n", "<?= $a ?>\n<?= $a; ?>\n<?= $a ?>\n<?=/* c */ 1 ?>\n<?=// c\n 1 ?>\n<?php print 1; $b = 2 ?>\n<?= 1; ?>\n"},
 		{"extra#3", map[string]any{"format": "short", "shorten_simple_statements_only": false}, "<?php print 1; $b = 2 ?>\n<?php echo 1;\n$c = 3; ?>\n", "<?= 1; $b = 2 ?>\n<?= 1;\n$c = 3; ?>\n"},
-		{"extra#4", map[string]any{"format": "short"}, "<? echo 1 ?>\n<?php\n\n  echo 2 ?>\n<?php /** d */ echo 3 ?>\n<?php $a = 1; echo $a ?>\n", "<?= 1 ?>\n<?= 2 ?>\n<?=/** d */ 3 ?>\n<?php $a = 1; echo $a ?>\n"},
+		{"extra#4", map[string]any{"format": "short"}, "<? echo 1 ?>\n<?php\n\n  echo 2 ?>\n<?php /** d */ echo 3 ?>\n<?php $a = 1; echo $a ?>\n", "<? echo 1 ?>\n<?= 2 ?>\n<?=/** d */ 3 ?>\n<?php $a = 1; echo $a ?>\n"},
 		{"extra#5", nil, "<div><?= $a ?></div>\n<?php echo $b ?>\n", "<div><?php echo $a ?></div>\n<?php echo $b ?>\n"},
 	})
 }

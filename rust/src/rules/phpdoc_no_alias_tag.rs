@@ -21,7 +21,7 @@ impl Fixer for PhpdocNoAliasTag {
     }
 
     fn priority(&self) -> i32 {
-        0
+        11
     }
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {

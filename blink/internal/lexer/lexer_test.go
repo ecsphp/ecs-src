@@ -353,14 +353,12 @@ func TestEveryReservedWordIsIdentAsName(t *testing.T) {
 }
 
 // PHP's scanner reads the full open tag in any case, followed by whitespace or
-// the end of the file; otherwise "<?" is the short open tag.
+// the end of the file.
 func TestLexOpenTagAnyCase(t *testing.T) {
 	cases := []struct{ src, tag, next string }{
 		{"<?PHP\nfoo();", "<?PHP", "\n"},
 		{"<?PhP echo 1;", "<?PhP", " "},
 		{"<?PHP", "<?PHP", ""},
-		{"<?php$x = 1;", "<?", "php"},
-		{"<?PHPx ?>", "<?", "PHPx"},
 	}
 	for _, c := range cases {
 		toks := Lex(c.src)
@@ -510,5 +508,18 @@ func TestLexYieldFromIsOneKeyword(t *testing.T) {
 		if got := toks[10]; got.Kind != token.Keyword || got.Value != want {
 			t.Errorf("%q: got %s %q, want keyword %q", src, got.Kind, got.Value, want)
 		}
+	}
+}
+
+// PHP runs with short_open_tag off, so "<?" is inline HTML.
+func TestLexShortOpenTagIsInlineHTML(t *testing.T) {
+	for _, src := range []string{"<? echo 1; ?>", "<?\nfoo();", "<?php$x = 1;", "<?PHPx ?>", "<?xml ?>"} {
+		if toks := Lex(src); len(toks) != 1 || toks[0].Kind != token.InlineHTML {
+			t.Errorf("%q: %d tokens, first %s, want inline HTML only", src, len(toks), toks[0].Kind)
+		}
+	}
+	toks := Lex("<? a ?><?php b();")
+	if toks[0].Value != "<? a ?>" || toks[1].Kind != token.OpenTag {
+		t.Errorf("got %q then %s, want the short tag in the HTML before the open tag", toks[0].Value, toks[1].Kind)
 	}
 }

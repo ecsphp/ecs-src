@@ -26,7 +26,7 @@ impl Fixer for GeneralPhpdocTagRename {
     }
 
     fn priority(&self) -> i32 {
-        0
+        11
     }
 
     /// It does nothing without options, so it only runs with a config.

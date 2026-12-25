@@ -558,10 +558,19 @@ fn magic_method_casing() {
 fn full_opening_tag() {
     let f = &FullOpeningTag;
     assert_fixes(f, "<? echo 1;", "<?php echo 1;");
-    assert_fixes(f, "<?$x;", "<?php $x;");
     assert_fixes(f, "<?PHP\nfoo();\n", "<?php\nfoo();\n");
+    assert_fixes(f, "<p>\n<?\n", "<p>\n<?php\n");
+    assert_fixes(f, "<?", "<?php");
+    // the first tag turns the rest into code, where the string keeps its "<?"
+    assert_fixes(
+        f,
+        "<? echo '<? '; ?> <? b();",
+        "<?php echo '<? '; ?> <?php b();",
+    );
+    assert_keeps(f, "<?$x;");
     assert_keeps(f, "<?= $x;");
     assert_keeps(f, "<?xml version=\"1.0\"?>");
+    assert_keeps(f, "<?php echo '<? ';");
 }
 
 #[test]

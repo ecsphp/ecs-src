@@ -1,0 +1,9 @@
+ Run failed: Source "a.php" does not exist. 
+
+#0 /home/tomas/src/ecs-gaps-priorities/src/Configuration/ConfigurationFactory.php(137): Symplify\EasyCodingStandard\Configuration\ConfigurationFactory->ensurePathsExists()
+#1 /home/tomas/src/ecs-gaps-priorities/src/Configuration/ConfigurationFactory.php(45): Symplify\EasyCodingStandard\Configuration\ConfigurationFactory->resolvePaths()
+#2 /home/tomas/src/ecs-gaps-priorities/src/Console/Command/CheckCommand.php(111): Symplify\EasyCodingStandard\Configuration\ConfigurationFactory->create()
+#3 /home/tomas/src/ecs-gaps-priorities/vendor/entropy/entropy/src/Console/ConsoleApplication.php(133): Symplify\EasyCodingStandard\Console\Command\CheckCommand->run()
+#4 /home/tomas/src/ecs-gaps-priorities/bin/ecs.php(181): Entropy\Console\ConsoleApplication->run()
+#5 /home/tomas/src/ecs-gaps-priorities/bin/ecs(4): require('...')
+#6 {main}
