@@ -40,7 +40,9 @@ fn useless_ternary_operator() {
         "<?php return $a . $b != $c;",
     );
     assert_keeps(f, "<?php $a = $b ? true : false;");
-    assert_keeps(f, "<?php $a = $b > 1 ? true : true;");
+    // as PHP: the value of the second branch is not looked at
+    assert_fixes(f, "<?php $a = $b > 1 ? true : true;", "<?php $a = $b > 1;");
+    assert_fixes(f, "<?php $a = $b > 1 ? false : false;", "<?php $a = $b <= 1;");
     // these are not boolean
     assert_keeps(f, "<?php $a = $b[$c > 1] ? true : false;");
     assert_keeps(f, "<?php $a = $b & $c == 1 ? true : false;");
