@@ -139,7 +139,10 @@ func nseIsSuperfluousElse(s *tokens.Stream, index int) bool {
 			break
 		}
 	}
-	return true
+	// an "if" that is the body of a statement without braces keeps its else,
+	// which would leave that statement otherwise (PHP-CS-Fixer#10033)
+	before := sigPrev(s, previousBlockStart)
+	return !isPunctVal(s, before, ")") && (before < 0 || !kwIs(s.At(before), "do"))
 }
 
 func nseGetPreviousBlock(s *tokens.Stream, index int) (int, int) {

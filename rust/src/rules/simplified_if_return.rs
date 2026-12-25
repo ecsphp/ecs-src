@@ -1,4 +1,4 @@
-use super::no_superfluous_elseif::exiting_if;
+use super::no_superfluous_elseif::is_superfluous_else;
 use crate::calls::{ident, punct, space};
 use crate::conditions::is_boolean_literal;
 use crate::fixer::{Fixer, SOURCE_BASE};
@@ -98,7 +98,7 @@ fn earlier_branches_leave(s: &Stream, i: usize) -> bool {
     };
     else_index
         .filter(|_| s.is_any_keyword(else_index, &[b"else", b"elseif"]))
-        .is_none_or(|k| exiting_if(s, k).is_some())
+        .is_none_or(|k| is_superfluous_else(s, k))
 }
 
 /// Keeps the line break that ends a comment.

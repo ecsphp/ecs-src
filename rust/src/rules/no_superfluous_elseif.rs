@@ -39,7 +39,12 @@ impl Fixer for NoSuperfluousElseif {
 /// AbstractNoUselessElseFixer::isSuperfluousElse: each branch before the else
 /// at i ends with return, throw, break, continue, exit or goto.
 pub(super) fn is_superfluous_else(s: &Stream, i: usize) -> bool {
-    exiting_if(s, i).is_some()
+    exiting_if(s, i).is_some_and(|start| {
+        // an "if" that is the body of a statement without braces keeps its else,
+        // which would leave that statement otherwise (PHP-CS-Fixer#10033)
+        let before = s.prev_meaningful(start);
+        !s.is_punct(before, b")") && !s.is_keyword(before, b"do")
+    })
 }
 
 /// The "if" of the else at i, when each branch before the else ends with
