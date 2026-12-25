@@ -75,7 +75,10 @@ impl Fixer for ClassAttributesSeparation {
             // PHP-CS-Fixer takes the first "{" after "class" for the body, which
             // is in the arguments of "new class(...)" when they have one
             let owner = s.brace_owner(i).unwrap_or(i);
-            let is_misread = (owner..i).any(|j| s.is_punct(Some(j), b"{"));
+            let is_misread = (owner..i).any(|j| is_block_open(s, j));
+            if is_misread && php_misses_body(s, owner) {
+                continue;
+            }
             let starts = member_starts(s, i);
             if let Some(&last) = starts.last()
                 && !is_misread
@@ -95,6 +98,94 @@ impl Fixer for ClassAttributesSeparation {
         }
         changed
     }
+}
+
+/// A "{" that is not the one of "$a->{$b}" or "${$a}".
+fn is_block_open(s: &Stream, i: usize) -> bool {
+    s.is_punct(Some(i), b"{")
+        && !s.prev_meaningful(i).is_some_and(|p| {
+            s.at(p).is(Kind::Variable, b"$") || s.is_any_punct(Some(p), &[b"->", b"?->", b"::"])
+        })
+}
+
+fn is_class_keyword(s: &Stream, i: usize) -> bool {
+    s.is_class_like(i) && !s.is_any_punct(s.prev_meaningful(i), &[b"::", b"->", b"?->"])
+}
+
+/// PHP-CS-Fixer looks for the members of a class from its keyword to the "}" of
+/// the first block. For a "new class(...)" that no other class is around, that
+/// block is in the arguments, and the class has no members to separate.
+fn php_misses_body(s: &Stream, class: usize) -> bool {
+    let mut missed = Vec::new();
+    let mut i = 0;
+    while i < s.len() {
+        if is_class_keyword(s, i) {
+            i = class_scan_end(s, i, &mut missed);
+        }
+        i += 1;
+    }
+    missed.contains(&class)
+}
+
+/// Where the search from the keyword of a class ends.
+fn class_scan_end(s: &Stream, class: usize, missed: &mut Vec<usize>) -> usize {
+    let end = members_scan_end(s, class, missed);
+    let arguments = s.next_meaningful(class).filter(|&k| s.is_punct(Some(k), b"("));
+    if arguments
+        .and_then(|open| s.match_forward(open))
+        .is_some_and(|close| end < close)
+    {
+        missed.push(class);
+    }
+    end
+}
+
+/// Where the search for members after from ends. The arguments of a
+/// "new class(...)" on the way are passed over, with the classes in them.
+fn members_scan_end(s: &Stream, from: usize, missed: &mut Vec<usize>) -> usize {
+    let mut depth = 0;
+    let mut i = from + 1;
+    while i < s.len() {
+        if s.is_keyword(Some(i), b"class") && is_class_keyword(s, i) {
+            let arguments = s.next_meaningful(i).filter(|&k| s.is_punct(Some(k), b"("));
+            i = match arguments {
+                Some(open) => arguments_scan_end(s, open, missed),
+                None => members_scan_end(s, i, missed),
+            };
+        } else if s.is_punct(Some(i), b"{") {
+            if is_block_open(s, i) {
+                depth += 1;
+            } else {
+                i = s.match_forward(i).unwrap_or(i);
+            }
+        } else if s.is_punct(Some(i), b"}") {
+            depth -= 1;
+            if depth == 0 {
+                break;
+            }
+        }
+        i += 1;
+    }
+    i
+}
+
+fn arguments_scan_end(s: &Stream, open: usize, missed: &mut Vec<usize>) -> usize {
+    let mut depth = 1;
+    let mut i = open + 1;
+    while i < s.len() {
+        if s.is_punct(Some(i), b"(") {
+            depth += 1;
+        } else if s.is_punct(Some(i), b")") {
+            depth -= 1;
+            if depth == 0 {
+                return members_scan_end(s, i, missed);
+            }
+        } else if s.is_keyword(Some(i), b"class") && is_class_keyword(s, i) {
+            i = class_scan_end(s, i, missed);
+        }
+        i += 1;
+    }
+    i
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
