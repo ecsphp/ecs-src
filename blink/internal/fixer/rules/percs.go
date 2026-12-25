@@ -64,6 +64,9 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 			continue
 		}
 		j := skipNewAttributes(s, skipWhitespace(s, i+1))
+		if j >= 0 && j < s.Len() && s.Kind(j) == token.Keyword && strings.EqualFold(s.At(j).Value, "readonly") {
+			j = skipWhitespace(s, j+1)
+		}
 		if j < 0 || j >= s.Len() {
 			continue
 		}
@@ -74,7 +77,7 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 			// anonymous class: "new class extends X" -> "new class() extends X"
 			// (ECS's psr12 config sets anonymous_class => true)
 			if f.SkipAnonymousClass {
-				changed = removeEmptyAnonymousClassParens(s, j) || changed
+				changed = removeEmptyNamedClassParens(s, j) || changed
 				continue
 			}
 			if nextSignificantValue(s, j) == "(" {
@@ -91,7 +94,8 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 				changed = removeEmptyNamedClassParens(s, k-1) || changed
 				continue
 			}
-			if nextSignificantValue(s, k-1) == "(" {
+			// PHP-CS-Fixer reads on behind a pipe
+			if nextSignificantValue(s, k-1) == "(" || isPunctVal(s, aliasNextMeaningful(s, k-1), "|>") {
 				continue // already has parentheses
 			}
 			s.InsertAt(k, token.Token{Kind: token.Punct, Value: "("})
@@ -124,7 +128,8 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 			changed = removeEmptyNamedClassParens(s, k-1) || changed
 			continue
 		}
-		if nextSignificantValue(s, k-1) == "(" {
+		// PHP-CS-Fixer reads on behind a pipe
+		if nextSignificantValue(s, k-1) == "(" || isPunctVal(s, aliasNextMeaningful(s, k-1), "|>") {
 			continue // already has parentheses
 		}
 		s.InsertAt(k, token.Token{Kind: token.Punct, Value: "("})
@@ -155,28 +160,6 @@ func removeEmptyNamedClassParens(s *tokens.Stream, classEnd int) bool {
 			s.SetValue(i-1, s.At(i-1).Value+s.At(i).Value)
 			s.RemoveAt(i)
 		}
-	}
-	return true
-}
-
-// removeEmptyAnonymousClassParens drops the "()" after the "class" keyword at
-// classIdx, unless it has arguments or is followed by an object operator.
-func removeEmptyAnonymousClassParens(s *tokens.Stream, classIdx int) bool {
-	open := nextSignificantIndex(s, classIdx)
-	if open < 0 || !isPunctVal(s, open, "(") {
-		return false
-	}
-	closeIdx := nextSignificantIndex(s, open)
-	if closeIdx < 0 || !isPunctVal(s, closeIdx, ")") {
-		return false
-	}
-	if after := nextSignificantValue(s, closeIdx); after == "->" || after == "?->" {
-		return false
-	}
-	s.RemoveAt(closeIdx)
-	s.RemoveAt(open)
-	if open < s.Len() && s.Kind(open) == token.Whitespace && s.Kind(open-1) == token.Whitespace {
-		s.RemoveAt(open)
 	}
 	return true
 }
