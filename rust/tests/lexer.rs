@@ -355,7 +355,13 @@ fn open_tag_any_case() {
 
 #[test]
 fn short_open_tag_is_inline_html() {
-    for src in ["<? echo 1; ?>", "<?\nfoo();", "<?php$x = 1;", "<?PHPx ?>", "<?xml ?>"] {
+    for src in [
+        "<? echo 1; ?>",
+        "<?\nfoo();",
+        "<?php$x = 1;",
+        "<?PHPx ?>",
+        "<?xml ?>",
+    ] {
         let ts = toks(src);
         assert!(ts.len() == 1 && ts[0].kind == Kind::InlineHtml, "{src:?}");
     }

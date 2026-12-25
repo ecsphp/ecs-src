@@ -7,9 +7,15 @@ use ecs_rust::rules;
 
 #[test]
 fn priorities_match_php() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../blink/ecs-fixer-priorities.txt");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../blink/ecs-fixer-priorities.txt"
+    );
     let php = std::fs::read_to_string(path).unwrap();
-    let rust: HashMap<_, _> = rules::all().iter().map(|f| (f.name(), f.priority())).collect();
+    let rust: HashMap<_, _> = rules::all()
+        .iter()
+        .map(|f| (f.name(), f.priority()))
+        .collect();
 
     let mut wrong = Vec::new();
     for line in php.lines() {
