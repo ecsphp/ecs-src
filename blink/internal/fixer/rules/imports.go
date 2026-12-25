@@ -428,6 +428,11 @@ func inClassLikeBody(s *tokens.Stream, i int) bool {
 func braceOpensClassLike(s *tokens.Stream, brace int) bool {
 	for j := brace - 1; j >= 0; j-- {
 		t := s.At(j)
+		// the constructor arguments of an anonymous class can hold a closure
+		if open := s.MatchBackward(j); t.Kind == token.Punct && t.Value == ")" && open >= 0 {
+			j = open
+			continue
+		}
 		if t.Kind == token.Punct && (t.Value == ";" || t.Value == "{" || t.Value == "}") {
 			return false
 		}
