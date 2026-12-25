@@ -19,6 +19,9 @@ pub struct FileResult {
     pub diff: Vec<u8>,
     /// By line.
     pub errors: Vec<CodingError>,
+    /// The source holds bytes that are no UTF-8, which the error messages
+    /// carry as replacement characters.
+    pub invalid_utf8: bool,
 }
 
 pub struct RunOptions<'a> {
@@ -167,5 +170,6 @@ fn fix_file(
         applied_rules,
         diff,
         errors,
+        invalid_utf8: str::from_utf8(&src).is_err(),
     })
 }

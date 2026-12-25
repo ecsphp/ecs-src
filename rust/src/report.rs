@@ -18,6 +18,7 @@ struct Formatter<'a> {
 struct FileError<'a> {
     path: &'a Path,
     error: &'a CodingError,
+    invalid_utf8: bool,
 }
 
 /// Writes the console report and returns the exit code: 0 when clean or after a
@@ -88,6 +89,7 @@ fn file_errors(results: &[FileResult]) -> Vec<FileError<'_>> {
             r.errors.iter().map(|error| FileError {
                 path: &r.path,
                 error,
+                invalid_utf8: r.invalid_utf8,
             })
         })
         .collect()
@@ -392,7 +394,7 @@ pub fn report_json(w: &mut dyn Write, results: &[FileResult], is_fixer: bool) ->
 
     struct JsonFile<'a> {
         path: String,
-        errors: Vec<&'a CodingError>,
+        errors: Vec<&'a FileError<'a>>,
         diffs: Vec<&'a FileResult>,
     }
     let mut files: Vec<JsonFile> = Vec::new();
@@ -412,7 +414,7 @@ pub fn report_json(w: &mut dyn Write, results: &[FileResult], is_fixer: bool) ->
     };
     let mut placed = Vec::new();
     for e in &errors {
-        placed.push((file_of(e.path), Some(e.error), None));
+        placed.push((file_of(e.path), Some(e), None));
     }
     for r in &diffs {
         placed.push((file_of(&r.path), None, Some(*r)));
@@ -442,7 +444,12 @@ pub fn report_json(w: &mut dyn Write, results: &[FileResult], is_fixer: bool) ->
                     .iter()
                     .map(|e| {
                         // ECS encodes with JSON_INVALID_UTF8_IGNORE, which drops the bytes
-                        let message = without_invalid_utf8(&e.message);
+                        let message = if e.invalid_utf8 {
+                            without_invalid_utf8(&e.error.message)
+                        } else {
+                            e.error.message.clone()
+                        };
+                        let e = e.error;
                         format!(
                             "                {{\n                    \"line\": {},\n                    \"file_path\": {},\n                    \"message\": {},\n                    \"source_class\": {}\n                }}",
                             e.line,
@@ -494,8 +501,9 @@ pub fn report_json(w: &mut dyn Write, results: &[FileResult], is_fixer: bool) ->
     }
 }
 
-/// The message as ECS encodes it, with JSON_INVALID_UTF8_IGNORE: without the
-/// bytes that are no UTF-8, which are replacement characters by now.
+/// The message of a file that is no UTF-8 as ECS encodes it, with
+/// JSON_INVALID_UTF8_IGNORE: without the bytes that are no UTF-8, which are
+/// replacement characters by now.
 fn without_invalid_utf8(message: &str) -> String {
     message.replace(char::REPLACEMENT_CHARACTER, "")
 }
@@ -745,6 +753,28 @@ mod tests {
     fn error_messages_drop_invalid_utf8() {
         let message = String::from_utf8_lossy(b"Class name \"\xa9\" is wrong").into_owned();
         assert_eq!(without_invalid_utf8(&message), "Class name \"\" is wrong");
+    }
+
+    #[test]
+    fn json_keeps_a_replacement_character_of_a_utf8_file() {
+        let json = |invalid_utf8| {
+            let result = FileResult {
+                path: "a.php".into(),
+                applied_rules: Vec::new(),
+                diff: Vec::new(),
+                errors: vec![CodingError {
+                    line: 1,
+                    message: "Class name \"a\u{fffd}b\" is wrong".to_string(),
+                    checker: "Sniff".to_string(),
+                }],
+                invalid_utf8,
+            };
+            let mut out = Vec::new();
+            report_json(&mut out, &[result], false);
+            String::from_utf8(out).unwrap()
+        };
+        assert!(json(false).contains("Class name \\\"a\u{fffd}b\\\" is wrong"));
+        assert!(json(true).contains("Class name \\\"ab\\\" is wrong"));
     }
 
     #[test]
