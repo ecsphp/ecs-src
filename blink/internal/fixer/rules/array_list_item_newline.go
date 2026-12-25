@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"strings"
+
 	"github.com/ecsphp/ecs-src/blink/internal/token"
 	"github.com/ecsphp/ecs-src/blink/internal/tokens"
 )
@@ -35,7 +37,11 @@ func breakAfterArrayCommas(s *tokens.Stream, start, end int) bool {
 	changed := false
 	depth := 0
 	for i := min(end, s.Len()) - 1; i > start; i-- {
-		switch phpContent(s.At(i)) {
+		if s.Kind(i) == token.String {
+			depth += stringDepth(s.At(i))
+			continue
+		}
+		switch s.At(i).Value {
 		case ")", "]", "}":
 			depth++
 			continue
@@ -67,19 +73,32 @@ func breakAfterArrayCommas(s *tokens.Stream, start, end int) bool {
 	return changed
 }
 
-// phpContent is the content PHP gives t: the quotes of a string are tokens of
-// their own.
-func phpContent(t token.Token) string {
+// stringDepth is the closers less the openers among the tokens PHP makes of a
+// string part: its quotes, the "{" and "}" around code and the text between
+// are apart.
+func stringDepth(t token.Token) int {
 	v := t.Value
-	if t.Kind != token.String || v == "" {
-		return v
-	}
 	quote := func(c byte) bool { return c == '"' || c == '`' }
-	switch {
-	case t.Part == token.Head && quote(v[0]):
-		return v[1:]
-	case t.Part == token.Tail && quote(v[len(v)-1]):
-		return v[:len(v)-1]
+	if t.Part == token.Head && v != "" && quote(v[0]) {
+		v = v[1:]
 	}
-	return v
+	if t.Part == token.Tail && v != "" && quote(v[len(v)-1]) {
+		v = v[:len(v)-1]
+	}
+	depth := 0
+	if (t.Part == token.Mid || t.Part == token.Tail) && strings.HasPrefix(v, "}") {
+		depth++
+		v = v[1:]
+	}
+	if (t.Part == token.Head || t.Part == token.Mid) && strings.HasSuffix(v, "{") && !strings.HasSuffix(v, "${") {
+		depth--
+		v = v[:len(v)-1]
+	}
+	switch v {
+	case ")", "]", "}":
+		depth++
+	case "(", "[", "{":
+		depth--
+	}
+	return depth
 }

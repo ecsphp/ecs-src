@@ -1,7 +1,7 @@
 use crate::array_items::{array_blocks, ensure_whitespace, has_line_feed, is_indexed_list};
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::{Kind, Part};
+use crate::token::{Kind, Part, Token};
 
 /// Puts each item of an array with keys on its own line.
 pub struct ArrayListItemNewline;
@@ -37,7 +37,11 @@ fn break_after_commas(s: &mut Stream, start: usize, end: usize) -> bool {
     let mut changed = false;
     let mut depth = 0;
     for i in (start + 1..end.min(s.len())).rev() {
-        match php_content(s, i) {
+        if s.kind(i) == Kind::String {
+            depth += string_depth(s.at(i));
+            continue;
+        }
+        match &s.at(i).value[..] {
             b")" | b"]" | b"}" => depth += 1,
             b"(" | b"[" | b"{" => depth -= 1,
             b"," if depth == 0 => {
@@ -59,17 +63,30 @@ fn break_after_commas(s: &mut Stream, start: usize, end: usize) -> bool {
     changed
 }
 
-/// The content PHP gives the token: the quotes of a string are tokens of their own.
-fn php_content(s: &Stream, i: usize) -> &[u8] {
-    let t = s.at(i);
-    let v = &t.value[..];
-    if t.kind != Kind::String {
-        return v;
-    }
+/// The closers less the openers among the tokens PHP makes of a string part:
+/// its quotes, the "{" and "}" around code and the text between are apart.
+fn string_depth(t: &Token) -> i32 {
+    let mut v = &t.value[..];
     let quote = |c: Option<&u8>| matches!(c, Some(b'"' | b'`'));
-    match t.part {
-        Part::Head if quote(v.first()) => &v[1..],
-        Part::Tail if quote(v.last()) => &v[..v.len() - 1],
-        _ => v,
+    if t.part == Part::Head && quote(v.first()) {
+        v = &v[1..];
     }
+    if t.part == Part::Tail && quote(v.last()) {
+        v = &v[..v.len() - 1];
+    }
+    let mut depth = 0;
+    if matches!(t.part, Part::Mid | Part::Tail) && v.first() == Some(&b'}') {
+        depth += 1;
+        v = &v[1..];
+    }
+    if matches!(t.part, Part::Head | Part::Mid) && v.ends_with(b"{") && !v.ends_with(b"${") {
+        depth -= 1;
+        v = &v[..v.len() - 1];
+    }
+    depth
+        + match v {
+            b")" | b"]" | b"}" => 1,
+            b"(" | b"[" | b"{" => -1,
+            _ => 0,
+        }
 }

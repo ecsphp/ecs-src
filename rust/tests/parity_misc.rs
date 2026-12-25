@@ -439,3 +439,32 @@ $a = [
         code
     );
 }
+
+#[test]
+fn array_list_item_newline_braces_in_string() {
+    // the "{" and "}" around code in a string are tokens of their own in PHP
+    assert_eq!(
+        fix(
+            r#"Symplify\CodingStandard\Fixer\ArrayNotation\ArrayListItemNewlineFixer"#,
+            r#"{}"#,
+            r#"<?php
+
+$a = [
+    [
+        'id' => "0-{$segmentA->getId()}", 'name' => $segmentA->getName(), 'link' => "/s/segments/view/{$segmentA->getId()}",
+    ],
+];
+"#,
+        ),
+        r#"<?php
+
+$a = [
+    [
+        'id' => "0-{$segmentA->getId()}",
+'name' => $segmentA->getName(),
+'link' => "/s/segments/view/{$segmentA->getId()}",
+    ],
+];
+"#
+    );
+}
