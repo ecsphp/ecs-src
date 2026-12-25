@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/ecsphp/ecs-src/blink/internal/fixer"
@@ -88,8 +89,8 @@ func (f SingleImportPerStatement) Fix(s *tokens.Stream) bool {
 
 // PHP-CS-Fixer: https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/ClassNotation/SingleTraitInsertPerStatementFixer.php
 //
-// SingleTraitInsertPerStatement splits a grouped trait use inside a class body
-// into one per line: "use A, B;" -> "use A;\nuse B;".
+// SingleTraitInsertPerStatement splits a grouped trait use inside a class body:
+// "use A, B;" -> "use A;use B;".
 type SingleTraitInsertPerStatement struct{}
 
 func (SingleTraitInsertPerStatement) Name() string {
@@ -101,7 +102,55 @@ func (SingleTraitInsertPerStatement) SourceURL() string {
 }
 
 func (SingleTraitInsertPerStatement) Fix(s *tokens.Stream) bool {
-	return splitUseStatements(s, true, false)
+	changed := false
+	for i := s.Len() - 1; i >= 0; i-- {
+		if !kwIs(s.At(i), "use") || !inClassLikeBody(s, i) {
+			continue
+		}
+		for _, comma := range slices.Backward(traitUseCommas(s, i)) {
+			splitTraitUseAt(s, i, comma)
+			changed = true
+		}
+	}
+	return changed
+}
+
+// traitUseCommas returns each "," of the use at i; none when it has a "{".
+func traitUseCommas(s *tokens.Stream, i int) []int {
+	var commas []int
+	for k := i; k < s.Len(); k++ {
+		switch {
+		case isPunctVal(s, k, ","):
+			commas = append(commas, k)
+		case isPunctVal(s, k, ";"):
+			return commas
+		case isPunctVal(s, k, "{"):
+			return nil
+		}
+	}
+	return nil
+}
+
+// splitTraitUseAt ends the use at i at the comma and starts a new one at the
+// next name. On a new line, that one gets the whitespace before the first use.
+func splitTraitUseAt(s *tokens.Stream, i, comma int) {
+	next := aliasNextMeaningful(s, comma)
+	if next < 0 {
+		return
+	}
+	inserts := []token.Token{{Kind: token.Keyword, Value: "use"}, {Kind: token.Whitespace, Value: " "}}
+	if s.Kind(next-1) == token.Whitespace {
+		// PHP-CS-Fixer copies the token before the use even when it is a "{"
+		if strings.ContainsAny(s.At(next-1).Value, "\r\n") && i > 0 && s.Kind(i-1) == token.Whitespace {
+			inserts = append([]token.Token{s.At(i - 1)}, inserts...)
+		}
+		next--
+		s.RemoveAt(next)
+	}
+	s.SetValue(comma, ";")
+	for k, t := range inserts {
+		s.InsertAt(next+k, t)
+	}
 }
 
 // splitUseStatements splits grouped "use" statements one per line. inClass picks
