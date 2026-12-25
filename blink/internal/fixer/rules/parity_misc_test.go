@@ -70,6 +70,18 @@ func TestParityWithPhpEcs(t *testing.T) {
 			"<?php\n\n$a = ['b' => <<<X\n    c\n    X];\n",
 			"<?php\n\n$a = [\n'b' => <<<X\n    c\n    X\n];\n",
 		},
+		{
+			"the parentheses of a string pair",
+			ArrayListItemNewline{},
+			"<?php\n\n$a = [\n    'accessor' => static function (string $accessor) use ($propertyMetadata, $className, $name): string {\n        $accessor = \"$functionName($arguments)\";\n    },\n];\n",
+			"<?php\n\n$a = [\n    'accessor' => static function (string $accessor) use ($propertyMetadata, $className, $name): string {\n        $accessor = \"$functionName($arguments)\";\n    },\n];\n",
+		},
+		{
+			"the braces around code in a string pair",
+			ArrayListItemNewline{},
+			"<?php\n\n$a = [\n    [\n        'id' => \"0-{$segmentA->getId()}\", 'name' => $segmentA->getName(), 'link' => \"/s/segments/view/{$segmentA->getId()}\",\n    ],\n];\n",
+			"<?php\n\n$a = [\n    [\n        'id' => \"0-{$segmentA->getId()}\",\n'name' => $segmentA->getName(),\n'link' => \"/s/segments/view/{$segmentA->getId()}\",\n    ],\n];\n",
+		},
 	}
 	for _, c := range cases {
 		if got, _ := apply(t, c.rule, c.src); got != c.want {
