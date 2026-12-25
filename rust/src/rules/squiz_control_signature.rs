@@ -1,19 +1,15 @@
-use crate::array_items::set_space_after;
-use crate::calls::{punct, relex};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::function_body::is_one_column;
-use crate::interpolation::code_tokens;
 use crate::json::Value;
-use crate::phpcs::{is_blank, line_end};
+use crate::phpcs_file::{PhpcsFile, find, spaces, trim};
+use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::sniff_options::size;
 use crate::stream::Stream;
-use crate::token::{Kind, Token};
+use crate::token::Kind;
 
-const WITH_CONDITION: &[&[u8]] = &[
-    b"if", b"elseif", b"for", b"foreach", b"while", b"switch", b"catch", b"match",
+const KEYWORDS: &[&str] = &[
+    "try", "catch", "finally", "do", "while", "for", "if", "foreach", "else", "elseif", "switch",
+    "match",
 ];
-
-const WITHOUT_CONDITION: &[&[u8]] = &[b"try", b"finally", b"do", b"else"];
 
 /// One space after a control keyword, after its condition and between a "}" and
 /// "else", "catch", ...; the body starts on the line after the "{".
@@ -56,159 +52,154 @@ impl Fixer for SquizControlSignature {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let keywords = code_tokens(s).into_iter().filter(|&i| {
-            s.is_any_keyword(Some(i), WITH_CONDITION)
-                || s.is_any_keyword(Some(i), WITHOUT_CONDITION)
-        });
-        let mut changed = false;
-        // from the end, so that the indexes stay valid
-        for i in keywords.collect::<Vec<_>>().into_iter().rev() {
-            changed |= fix_keyword(s, i, self.required_spaces_before_colon);
-        }
-        if changed {
-            relex(s);
-        }
-        changed
+        fix_tokens(
+            s,
+            |f, i| KEYWORDS.contains(&f.scopes().codes[i]),
+            |f, i| self.process(f, i),
+        )
     }
 }
 
-fn fix_keyword(s: &mut Stream, i: usize, before_colon: usize) -> bool {
-    let Some(next) = s.next_meaningful(i) else {
-        return false;
-    };
-    let mut changed = false;
-    let mut opener = Some(next);
-    if s.is_any_keyword(Some(i), WITH_CONDITION) {
-        let close = s
-            .match_forward(next)
-            .filter(|_| s.is_punct(Some(next), b"("));
-        opener = close.and_then(|close| s.next_meaningful(close));
-        if let Some(close) = close
-            && s.is_keyword(Some(i), b"while")
-            && s.is_punct(opener, b";")
-            && s.is_phpcs_space(close + 1)
-        {
-            s.remove_at(close + 1);
-            opener = None;
-            changed = true;
-        }
-        if let (Some(close), Some(open)) = (close, opener)
-            && s.is_any_punct(opener, &[b"{", b":"])
-        {
-            let expected = if s.is_punct(opener, b":") {
-                before_colon
-            } else {
-                1
-            };
-            let spaced = space_before_opener(s, close, open, expected);
-            changed |= spaced.is_some();
-            opener = spaced.or(opener);
-        }
+/// The spaces of the whitespace at i as the sniff counts them: none when it is
+/// no whitespace, and no number when it holds a line break.
+fn found_spaces(f: &PhpcsFile, i: usize) -> Option<usize> {
+    if !f.is_space(i) {
+        return Some(0);
     }
-    let is_alternative = s.is_punct(opener, b":");
-    if let Some(open) = opener.filter(|_| is_alternative || s.is_punct(opener, b"{")) {
-        changed |= break_after_opener(s, open);
-    }
-    if is_alternative && s.is_any_keyword(Some(i), WITHOUT_CONDITION) && before_colon != 1 {
-        changed |= put_spaces_after(s, i, before_colon);
-    } else {
-        changed |= set_space_after(s, i, b" ");
-    }
-    let follows_brace = s.is_any_keyword(Some(i), &[b"else", b"elseif", b"catch", b"finally"])
-        && !is_alternative
-        || s.is_keyword(Some(i), b"while") && s.do_of_while(i).is_some();
-    if follows_brace
-        && let Some(close) = s.prev_non_whitespace(i)
-        && s.is_punct(Some(close), b"}")
-        && !is_one_column(s, close + 1)
-    {
-        changed |= set_space_after(s, close, b" ");
-    }
-    changed
+    find(f.content(i), f.eol).is_none().then(|| f.length(i))
 }
 
-/// One space between the ")" and the "{" or ":". The opener moves ahead of a
-/// comment in between. Returns the new index of the opener when it changes.
-fn space_before_opener(
-    s: &mut Stream,
-    close: usize,
-    open: usize,
-    expected: usize,
-) -> Option<usize> {
-    if !s.has_comment(close, open) {
-        if expected != 1 {
-            return put_spaces_after(s, close, expected).then_some(close + 1 + expected.min(1));
+impl SquizControlSignature {
+    fn process(&self, f: &PhpcsFixer, i: usize) {
+        if f.next_effective(i + 1).is_none() {
+            return;
         }
-        if open == close + 2 && is_one_column(s, close + 1) {
-            return None;
-        }
-        set_space_after(s, close, b" ");
-        return Some(close + 2);
-    }
-    let next = s.next_non_whitespace(open);
-    let breaks_line = |from: usize, to: usize| s.tokens()[from..to].iter().any(Token::has_newline);
-    if breaks_line(close + 1, open) && next.is_some_and(|next| breaks_line(open + 1, next)) {
-        s.remove_at(open + 1);
-    }
-    let opener = s.at(open).value.to_vec();
-    s.remove_at(open);
-    if expected == 0 {
-        s.insert_at(close + 1, punct(&opener));
-        return Some(close + 1);
-    }
-    let padding = Token::new(Kind::Whitespace, b" ".repeat(expected));
-    s.insert_slice_at(close + 1, vec![padding, punct(&opener)]);
-    Some(close + 2)
-}
+        let scopes = f.scopes();
+        let code = |j: usize| scopes.codes[j];
+        let opener = scopes.scopes[i].opener;
+        let is_alternative = opener.is_some_and(|open| code(open) == ":");
+        let paren_closer = scopes.paren_closer(i);
 
-/// Puts so many spaces, other than one, after the token at i.
-fn put_spaces_after(s: &mut Stream, i: usize, expected: usize) -> bool {
-    let has_space = i + 1 < s.len() && s.kind(i + 1) == Kind::Whitespace;
-    if !has_space {
-        if expected > 0 {
-            s.insert_at(i + 1, Token::new(Kind::Whitespace, b" ".repeat(expected)));
-        }
-        return expected > 0;
-    }
-    let value = &s.at(i + 1).value;
-    if !value.contains(&b'\n') && value.len() == expected {
-        return false;
-    }
-    if expected == 0 {
-        s.remove_at(i + 1);
-    } else {
-        s.set_value(i + 1, b" ".repeat(expected));
-    }
-    true
-}
-
-fn break_after_opener(s: &mut Stream, open: usize) -> bool {
-    let is_blank_html = |v: &[u8]| v.iter().all(|&c| is_blank(c) || matches!(c, b'\r' | b'\n'));
-    for t in &s.tokens()[open + 1..] {
-        let starts_line = match t.kind {
-            Kind::InlineHtml if !is_blank_html(&t.value) => {
-                let text = t.value.iter().position(|c| !c.is_ascii_whitespace());
-                let before = &t.value[..text.unwrap_or(0)];
-                if !before.contains(&b'\n') {
-                    break;
-                }
-                true
-            }
-            Kind::Whitespace | Kind::Comment | Kind::DocComment | Kind::InlineHtml => {
-                t.has_newline()
-            }
-            Kind::CloseTag => false,
-            _ => break,
+        let expected = match paren_closer.is_none() && is_alternative {
+            true => self.required_spaces_before_colon,
+            false => 1,
         };
-        if starts_line {
-            return false;
+        let found = match f.is_space(i + 1) && f.content(i + 1) == b" " {
+            true => Some(1),
+            false => found_spaces(f, i + 1),
+        };
+        if found != Some(expected) {
+            if found == Some(0) {
+                f.append(i, &spaces(expected));
+            } else {
+                f.replace(i + 1, spaces(expected));
+            }
+        }
+
+        if let (Some(close), Some(open)) = (paren_closer, opener) {
+            self.space_before_opener(f, close, open, is_alternative);
+        }
+
+        if let Some(open) = opener {
+            break_after_opener(f, open);
+        } else if code(i) == "while"
+            && let Some(close) = paren_closer
+            && f.next_effective(close + 1).is_some_and(|n| code(n) == ";")
+            && found_spaces(f, close + 1) != Some(0)
+        {
+            f.clear(close + 1);
+        }
+
+        let closer = match code(i) {
+            "while" if scopes.scopes[i].closer.is_none() => f.prev_effective(i).filter(|&c| {
+                let condition = scopes.scopes[c].condition;
+                code(c) == "}" && condition.is_some_and(|d| code(d) == "do")
+            }),
+            "else" | "elseif" | "catch" | "finally" if !is_alternative => {
+                f.prev_effective(i).filter(|&c| code(c) == "}")
+            }
+            _ => None,
+        };
+        let Some(closer) = closer else {
+            return;
+        };
+        let found = if !f.is_space(closer + 1) {
+            Some(0)
+        } else if f.line(closer) != f.line(i) {
+            None
+        } else if f.content(closer + 1) != b" " {
+            Some(f.length(closer + 1))
+        } else {
+            Some(1)
+        };
+        let has_comment =
+            (closer + 1..i).any(|j| matches!(f.kind(j), Kind::Comment | Kind::DocComment));
+        if found == Some(1) || has_comment {
+            return;
+        }
+        if found == Some(0) {
+            f.append(closer, b" ");
+        } else {
+            f.replace(closer + 1, b" ");
         }
     }
-    let end = line_end(s);
-    if s.kind(open + 1) == Kind::Whitespace {
-        s.set_value(open + 1, end);
-    } else {
-        s.insert_at(open + 1, Token::new(Kind::Whitespace, end));
+
+    fn space_before_opener(&self, f: &PhpcsFixer, closer: usize, opener: usize, is_colon: bool) {
+        let expected = if is_colon {
+            self.required_spaces_before_colon
+        } else {
+            1
+        };
+        let content: Vec<u8> = (closer + 1..opener)
+            .flat_map(|j| f.content(j).to_vec())
+            .collect();
+        let is_blank = trim(&content).is_empty();
+        let has_newline = find(&content, f.eol).is_some();
+        if is_blank && !has_newline && content.len() == expected {
+            return;
+        }
+        let padding = spaces(expected);
+        if closer + 1 == opener {
+            f.append(closer, &padding);
+            return;
+        }
+        f.changeset(|| {
+            if is_blank {
+                f.append(closer, &padding);
+                if !content.is_empty() {
+                    (closer + 1..opener).for_each(|j| f.clear(j));
+                }
+                return;
+            }
+            f.append(closer, &[&padding, f.content(opener)].concat());
+            f.clear(opener);
+            if f.line(opener) != f.line(closer)
+                && let Some(next) = f.next_non_space(opener + 1)
+                && f.line(next) != f.line(opener)
+            {
+                (opener + 1..next).for_each(|j| f.clear(j));
+            }
+        });
     }
-    true
+}
+
+/// The body starts on the line after its opener.
+fn break_after_opener(f: &PhpcsFixer, opener: usize) {
+    let is_skipped = |j: usize| {
+        f.is_space(j)
+            || f.kind(j) == Kind::InlineHtml && trim(f.content(j)).is_empty()
+            || f.line(j) == f.line(opener) && (f.is_empty(j) || f.kind(j) == Kind::CloseTag)
+    };
+    let next = (opener + 1..f.len())
+        .find(|&j| !is_skipped(j))
+        .unwrap_or(f.len() - 1);
+    if f.line(next) != f.line(opener) {
+        return;
+    }
+    f.changeset(|| {
+        (opener + 1..next)
+            .take_while(|&j| trim(f.content(j)).is_empty())
+            .for_each(|j| f.clear(j));
+        f.append(opener, f.eol);
+    });
 }

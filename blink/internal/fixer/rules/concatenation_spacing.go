@@ -39,112 +39,65 @@ func (f ConcatenationSpacing) WithConfig(config map[string]any) fixer.Fixer {
 // concatNewline is the spacing measured on a side of a concat that crosses a line.
 const concatNewline = -1
 
-func (f ConcatenationSpacing) Fix(s *tokens.Stream) bool {
-	return phpcsRunUntilStable(s, f.pass)
-}
-
-func (f ConcatenationSpacing) pass(s *tokens.Stream) bool {
-	changed := false
-	for i := 0; i < s.Len(); i++ {
-		if t := s.At(i); t.Kind != token.Punct || t.Value != "." {
-			continue
-		}
-		// live coding: PHP_CodeSniffer needs two tokens after the operator
-		if i+2 >= s.Len() {
-			continue
-		}
-		prev := phpcsPrevNonEmpty(s, i-1)
-		ignoreBefore := prev >= 0 && isHeredocEnd(s, prev)
-
-		before := f.concatSideSpace(s, i-1)
-		after := f.concatSideSpace(s, i+1)
-		if (ignoreBefore || f.concatSpaceOK(before)) && f.concatSpaceOK(after) {
-			continue
-		}
-		padding := strings.Repeat(" ", f.Spacing)
-		// after first, so i stays valid
-		if after != concatNewline || !f.IgnoreNewlines {
-			if f.setConcatSpace(s, i+1, i+2, padding) {
-				changed = true
+func (r ConcatenationSpacing) Fix(s *tokens.Stream) bool {
+	return slvRun(s, func(f *slvFile) {
+		for i := range f.toks {
+			if f.is(i, ".") {
+				r.process(f, i)
 			}
 		}
-		if !ignoreBefore && (before != concatNewline || !f.IgnoreNewlines) {
-			if removed, did := f.setConcatSpaceBefore(s, i, padding); did {
-				changed = true
-				i -= removed
+	})
+}
+
+func (r ConcatenationSpacing) process(f *slvFile, i int) {
+	// live coding: PHP_CodeSniffer needs two tokens after the operator
+	if i < 2 || i+2 >= len(f.toks) {
+		return
+	}
+	prev := f.prevEffective(i - 1)
+	ignoreBefore := prev >= 0 && f.toks[prev].heredoc
+
+	// 0 when there is no whitespace, concatNewline when the operand is on another line
+	side := func(space, operand int) int {
+		switch {
+		case f.toks[space].kind != token.Whitespace:
+			return 0
+		case f.toks[operand].line != f.toks[i].line:
+			return concatNewline
+		}
+		return f.toks[space].length
+	}
+	isFine := func(n int) bool {
+		return n == r.Spacing || n == concatNewline && r.IgnoreNewlines
+	}
+	before, after := 0, side(i+1, i+2)
+	if !ignoreBefore {
+		before = side(i-1, i-2)
+	}
+	if (ignoreBefore || isFine(before)) && isFine(after) {
+		return
+	}
+
+	padding := strings.Repeat(" ", r.Spacing)
+	// with no space left, a number would join the operator: "1 . 2" -> "(1).(2)"
+	pad := func(space, operand, anchor int) {
+		if f.toks[space].kind != token.Whitespace {
+			if r.Spacing > 0 {
+				f.addContent(anchor, padding)
 			}
+			return
 		}
-	}
-	return changed
-}
-
-func (f ConcatenationSpacing) concatSpaceOK(n int) bool {
-	return n == f.Spacing || (n == concatNewline && f.IgnoreNewlines)
-}
-
-// concatSideSpace measures the whitespace at w the way PHP_CodeSniffer does:
-// 0 when there is none, concatNewline when it crosses a line, else its width.
-func (ConcatenationSpacing) concatSideSpace(s *tokens.Stream, w int) int {
-	if !phpcsWhitespaceAt(s, w) {
-		return 0
-	}
-	if strings.ContainsAny(s.At(w).Value, "\r\n") {
-		return concatNewline
-	}
-	return phpcsTabWidth(s, w)
-}
-
-// setConcatSpace makes the whitespace at w (after the operator) padding, and
-// wraps a number right after it when the space goes.
-func (f ConcatenationSpacing) setConcatSpace(s *tokens.Stream, w, operand int, padding string) bool {
-	if !phpcsWhitespaceAt(s, w) {
-		if f.Spacing > 0 {
-			s.InsertAt(w, token.Token{Kind: token.Whitespace, Value: padding})
-			return true
+		f.beginChangeset()
+		f.replaceToken(space, padding)
+		if r.Spacing == 0 && f.toks[operand].kind == token.Number {
+			f.replaceToken(operand, "("+f.toks[operand].content+")")
 		}
-		return false
+		f.endChangeset()
 	}
-	if padding != "" {
-		s.SetValue(w, padding)
-	} else {
-		s.RemoveAt(w)
-		operand--
+	if !ignoreBefore && (before != concatNewline || !r.IgnoreNewlines) {
+		pad(i-1, i-2, i-1)
 	}
-	if f.Spacing == 0 && operand < s.Len() {
-		wrapConcatNumber(s, operand)
-	}
-	return true
-}
-
-// setConcatSpaceBefore makes the whitespace before the operator at op padding,
-// keeping a line comment's newline. It returns how many tokens were removed.
-func (f ConcatenationSpacing) setConcatSpaceBefore(s *tokens.Stream, op int, padding string) (int, bool) {
-	w := op - 1
-	if !phpcsWhitespaceAt(s, w) {
-		if f.Spacing > 0 {
-			s.InsertAt(op, token.Token{Kind: token.Whitespace, Value: padding})
-			return -1, true
-		}
-		return 0, false
-	}
-	removed := 0
-	switch {
-	case padding != "":
-		keep := phpcsCommentNewline(s, w)
-		s.SetValue(w, s.At(w).Value[:keep]+padding)
-	case dropPhpcsWhitespace(s, w):
-		removed = 1
-	}
-	if f.Spacing == 0 && removed == 1 && w-1 >= 0 {
-		wrapConcatNumber(s, w-1)
-	}
-	return removed, true
-}
-
-// wrapConcatNumber parenthesizes the number at i once; a number between two
-// concats is wrapped by the first, like PHP_CodeSniffer's conflicting changesets.
-func wrapConcatNumber(s *tokens.Stream, i int) {
-	if t := s.At(i); t.Kind == token.Number && !strings.HasPrefix(t.Value, "(") {
-		s.SetValue(i, "("+t.Value+")")
+	if after != concatNewline || !r.IgnoreNewlines {
+		pad(i+1, i+2, i)
 	}
 }
