@@ -1385,7 +1385,8 @@ fn concatenation_spacing_0() {
             r#"{"spacing": 1}"#,
             CONCATENATION_SPACING_CODE
         ),
-        "<?php\n$a = $b . $c;\n$a = $b . $c;\n$a = $b . $c . 1;\n"
+        // as PHP: the line break before the operator stays
+        "<?php\n$a = $b . $c;\n$a = $b . $c;\n$a = $b\n . $c . 1;\n"
     );
 }
 

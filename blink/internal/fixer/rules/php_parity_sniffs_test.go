@@ -1,0 +1,1160 @@
+package rules
+
+import (
+	"testing"
+
+	"github.com/ecsphp/ecs-src/blink/internal/fixer"
+)
+
+// Cases where blink or ecs-rust gave other code than PHP ECS; the wanted code is
+// what PHP ECS gives for the same rule and options.
+func TestPhpParitySniffs(t *testing.T) {
+	t.Parallel()
+	cases := []struct{ name, class, config, src, want string }{
+		{
+			name:   "useless_ternary_operator",
+			class:  `SlevomatCodingStandard\Sniffs\ControlStructures\UselessTernaryOperatorSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"$a = $x === 1 ? true : true;\n" +
+				"$b = $x === 1 ? false : false;\n" +
+				"$c = $a === 1 ?: false;\n" +
+				"$d = $a === 1 ?: true;\n" +
+				"$e = $a ?: false;\n" +
+				"$f = !$a ?: false;\n" +
+				"$g = $a > 1 ? true : true;\n" +
+				"$h = $a instanceof B ?: false;\n" +
+				"$i = isset($a) ?: false;\n" +
+				"$j = ($a === 1) ?: false;\n" +
+				"$k = $a === 1 ?  : false;\n" +
+				"$l = $a === 1 ? TRUE : FALSE;\n" +
+				"$n = $a === 1 ?: null;\n" +
+				"$o = $a && $b ?: false;\n" +
+				"$p = foo($a === 1 ?: false);\n",
+			want: "<?php\n" +
+				"$a = $x === 1;\n" +
+				"$b = $x !== 1;\n" +
+				"$c = $a === 1;\n" +
+				"$d = $a === 1;\n" +
+				"$e = $a ?: false;\n" +
+				"$f = !$a ?: false;\n" +
+				"$g = $a > 1;\n" +
+				"$h = $a instanceof B ?: false;\n" +
+				"$i = isset($a) ?: false;\n" +
+				"$j = ($a === 1) ?: false;\n" +
+				"$k = $a === 1;\n" +
+				"$l = $a === 1;\n" +
+				"$n = $a === 1 ?: null;\n" +
+				"$o = $a && $b;\n" +
+				"$p = foo($a === 1);\n",
+		},
+		{
+			name:   "for_loop_declaration_tabs",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ForLoopDeclarationSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"for (\t$i = 0;\t$i < 10;\t$i++\t) {\n" +
+				"}\n" +
+				"for ($i = 0;\t\t$i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0\t; $i < 10\t; $i++) {\n" +
+				"}\n" +
+				"for (\t\t$i = 0; $i < 10; $i++\t\t) {\n" +
+				"}\n" +
+				"for ( $i = 0;$i < 10;$i++ ) {\n" +
+				"}\n" +
+				"for ($i = 0;  $i < 10;  $i++) {\n" +
+				"}\n" +
+				"for ($i = 0 ; $i < 10 ; $i++) {\n" +
+				"}\n" +
+				"for (;;) {\n" +
+				"}\n" +
+				"for (\t;\t;\t) {\n" +
+				"}\n" +
+				"for ( ; ; ) {\n" +
+				"}\n" +
+				"for ($i = 0;\n" +
+				"\t$i < 10;\n" +
+				"\t$i++) {\n" +
+				"}\n" +
+				"for (\n" +
+				"    $i = 0;\n" +
+				"    $i < 10;\n" +
+				"    $i++\n" +
+				") {\n" +
+				"}\n" +
+				"for ($i = 0, $j = 1;\t$i < 10;) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10;\t) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; \t$i++) {\n" +
+				"}\n",
+			want: "<?php\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for (;;) {\n" +
+				"}\n" +
+				"for (;;) {\n" +
+				"}\n" +
+				"for (;;) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n" +
+				"for ($i = 0, $j = 1; $i < 10;) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10;) {\n" +
+				"}\n" +
+				"for ($i = 0; $i < 10; $i++) {\n" +
+				"}\n",
+		},
+		{
+			name:   "native_function_invocation_constructs",
+			class:  `PhpCsFixer\Fixer\FunctionNotation\NativeFunctionInvocationFixer`,
+			config: ``,
+			src: "<?php\n" +
+				"namespace A;\n" +
+				"exit(1);\n" +
+				"die('x');\n" +
+				"eval('1;');\n" +
+				"$a = strlen('a') + count($b) + is_int($c);\n" +
+				"empty($a); isset($a); unset($a); list($a) = $b; array(1); print('a'); include('a.php');\n" +
+				"\\exit(1);\n" +
+				"function_exists('a') && compact('a') && \\defined('A');\n" +
+				"foo();\n",
+			want: "<?php\n" +
+				"namespace A;\n" +
+				"exit(1);\n" +
+				"die('x');\n" +
+				"eval('1;');\n" +
+				"$a = \\strlen('a') + \\count($b) + \\is_int($c);\n" +
+				"empty($a); isset($a); unset($a); list($a) = $b; array(1); print('a'); include('a.php');\n" +
+				"exit(1);\n" +
+				"\\function_exists('a') && compact('a') && \\defined('A');\n" +
+				"foo();\n",
+		},
+		{
+			name:   "native_function_invocation_constructs_all",
+			class:  `PhpCsFixer\Fixer\FunctionNotation\NativeFunctionInvocationFixer`,
+			config: `{"include": ["@all"]}`,
+			src: "<?php\n" +
+				"namespace A;\n" +
+				"exit(1);\n" +
+				"die('x');\n" +
+				"eval('1;');\n" +
+				"$a = strlen('a') + count($b) + is_int($c);\n" +
+				"empty($a); isset($a); unset($a); list($a) = $b; array(1); print('a'); include('a.php');\n" +
+				"\\exit(1);\n" +
+				"function_exists('a') && compact('a') && \\defined('A');\n" +
+				"foo();\n",
+			want: "<?php\n" +
+				"namespace A;\n" +
+				"exit(1);\n" +
+				"die('x');\n" +
+				"eval('1;');\n" +
+				"$a = \\strlen('a') + \\count($b) + \\is_int($c);\n" +
+				"empty($a); isset($a); unset($a); list($a) = $b; array(1); print('a'); include('a.php');\n" +
+				"\\exit(1);\n" +
+				"\\function_exists('a') && \\compact('a') && \\defined('A');\n" +
+				"\\foo();\n",
+		},
+		{
+			name:   "control_signature",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"if($a){\n" +
+				"}elseif($b)   {\n" +
+				"}else{\n" +
+				"}\n" +
+				"while($a)   {\n" +
+				"}\n" +
+				"do{\n" +
+				"}while($a);\n" +
+				"do {\n" +
+				"}   while ($a)  ;\n" +
+				"try{\n" +
+				"}catch(E $e){\n" +
+				"}finally{\n" +
+				"}\n" +
+				"foreach($a as $b)\n" +
+				"{\n" +
+				"}\n" +
+				"for(;;){ foo(); }\n" +
+				"switch($a){\n" +
+				"}\n" +
+				"$x = match($a){\n" +
+				"    1 => 2,\n" +
+				"};\n" +
+				"if ($a) { foo(); }\n" +
+				"if ($a) {\n" +
+				"\n" +
+				"    foo();\n" +
+				"}\n" +
+				"if ($a) { // c\n" +
+				"}\n" +
+				"if ($a) /* c */ {\n" +
+				"}\n" +
+				"else\n" +
+				"{\n" +
+				"}\n" +
+				"if ($a)\n" +
+				"    foo();\n" +
+				"else\n" +
+				"    bar();\n" +
+				"while ($a);\n" +
+				"if ($a) :\n" +
+				"elseif ($b):\n" +
+				"else :\n" +
+				"endif;\n" +
+				"try {\n" +
+				"}\n" +
+				"\n" +
+				"catch (E $e) {\n" +
+				"}\n" +
+				"do foo(); while ($a);\n" +
+				"if ($a) {\n" +
+				"} // c\n" +
+				"else {\n" +
+				"}\n",
+			want: "<?php\n" +
+				"if ($a) {\n" +
+				"} elseif ($b) {\n" +
+				"} else {\n" +
+				"}\n" +
+				"while ($a) {\n" +
+				"}\n" +
+				"do {\n" +
+				"} while ($a);\n" +
+				"do {\n" +
+				"} while ($a);\n" +
+				"try {\n" +
+				"} catch (E $e) {\n" +
+				"} finally {\n" +
+				"}\n" +
+				"foreach ($a as $b) {\n" +
+				"}\n" +
+				"for (;;) {\n" +
+				"foo(); }\n" +
+				"switch ($a) {\n" +
+				"}\n" +
+				"$x = match ($a) {\n" +
+				"    1 => 2,\n" +
+				"};\n" +
+				"if ($a) {\n" +
+				"foo(); }\n" +
+				"if ($a) {\n" +
+				"\n" +
+				"    foo();\n" +
+				"}\n" +
+				"if ($a) { // c\n" +
+				"}\n" +
+				"if ($a) { /* c */ \n" +
+				"} else {\n" +
+				"}\n" +
+				"if ($a)\n" +
+				"    foo();\n" +
+				"else bar();\n" +
+				"while ($a);\n" +
+				"if ($a) :\n" +
+				"elseif ($b) :\n" +
+				"else :\n" +
+				"endif;\n" +
+				"try {\n" +
+				"} catch (E $e) {\n" +
+				"}\n" +
+				"do foo(); while ($a);\n" +
+				"if ($a) {\n" +
+				"} // c\n" +
+				"else {\n" +
+				"}\n",
+		},
+		{
+			name:   "control_signature_tags",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"if ($a) { ?>\n" +
+				"<b>x</b>\n" +
+				"<?php } else { ?>\n" +
+				"<?php }\n" +
+				"if ($a): ?>\n" +
+				"<?php endif;\n" +
+				"if ($a){ ?>x<?php }\n",
+			want: "<?php\n" +
+				"if ($a) { ?>\n" +
+				"<b>x</b>\n" +
+				"<?php } else { ?>\n" +
+				"<?php }\n" +
+				"if ($a) : ?>\n" +
+				"<?php endif;\n" +
+				"if ($a) {\n" +
+				"?>x<?php }\n",
+		},
+		{
+			name:   "control_signature_line_breaks",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"do {\n" +
+				"} while\n" +
+				"($a);\n" +
+				"if\n" +
+				"($a) {\n" +
+				"}\n" +
+				"try\n" +
+				"{\n" +
+				"}\n" +
+				"catch\n" +
+				"(E $e)\n" +
+				"{\n" +
+				"}\n" +
+				"if ($b) {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"else {\n" +
+				"}\n",
+			want: "<?php\n" +
+				"do {\n" +
+				"} while ($a);\n" +
+				"if ($a) {\n" +
+				"}\n" +
+				"try {\n" +
+				"} catch (E $e) {\n" +
+				"}\n" +
+				"if ($b) {\n" +
+				"} \n" +
+				"else {\n" +
+				"}\n",
+		},
+		{
+			name:   "control_signature_blank_lines",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"if ($a1) {\n" +
+				"}\n" +
+				"else {\n" +
+				"}\n" +
+				"if ($a2) {\n" +
+				"}\n" +
+				"\n" +
+				"else {\n" +
+				"}\n" +
+				"if ($a3) {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"else {\n" +
+				"}\n" +
+				"if ($a4) {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"\n" +
+				"else {\n" +
+				"}\n" +
+				"if ($a5) {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"\n" +
+				"\n" +
+				"else {\n" +
+				"}\n" +
+				"if ($b) {\n" +
+				"}  \n" +
+				"  \n" +
+				"  \n" +
+				"  else {\n" +
+				"}\n" +
+				"do {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"\n" +
+				"while ($a);\n" +
+				"try {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"\n" +
+				"catch (E $e) {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"\n" +
+				"finally {\n" +
+				"}\n",
+			want: "<?php\n" +
+				"if ($a1) {\n" +
+				"} else {\n" +
+				"}\n" +
+				"if ($a2) {\n" +
+				"} else {\n" +
+				"}\n" +
+				"if ($a3) {\n" +
+				"} else {\n" +
+				"}\n" +
+				"if ($a4) {\n" +
+				"} else {\n" +
+				"}\n" +
+				"if ($a5) {\n" +
+				"} else {\n" +
+				"}\n" +
+				"if ($b) {\n" +
+				"} else {\n" +
+				"}\n" +
+				"do {\n" +
+				"} while ($a);\n" +
+				"try {\n" +
+				"} catch (E $e) {\n" +
+				"} finally {\n" +
+				"}\n",
+		},
+		{
+			name:   "control_signature_blank_lines_alone",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"if ($b) {\n" +
+				"}\n" +
+				"\n" +
+				"\n" +
+				"else {\n" +
+				"}\n",
+			want: "<?php\n" +
+				"if ($b) {\n" +
+				"} \n" +
+				"else {\n" +
+				"}\n",
+		},
+		{
+			name:   "concatenation_spacing",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b\n" +
+				"    . $c  .  1;\n" +
+				"$a = $b .\n" +
+				"    $c;\n" +
+				"$a = $b\n" +
+				"\n" +
+				"    .\n" +
+				"\n" +
+				"    $c;\n" +
+				"$a = $b // c\n" +
+				"    . $c;\n" +
+				"$a = 1 . 2 . 1.5 . $x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    . $b;\n" +
+				"$a = $b\n" +
+				". $c;\n" +
+				"$a = $b\t.\t$c;\n",
+			want: "<?php\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b.$c.(1);\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b // c\n" +
+				".$c;\n" +
+				"$a = (1).(2).(1.5).$x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    .$b;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b.$c;\n",
+		},
+		{
+			name:   "concatenation_spacing_one",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: `{"spacing": 1}`,
+			src: "<?php\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b\n" +
+				"    . $c  .  1;\n" +
+				"$a = $b .\n" +
+				"    $c;\n" +
+				"$a = $b\n" +
+				"\n" +
+				"    .\n" +
+				"\n" +
+				"    $c;\n" +
+				"$a = $b // c\n" +
+				"    . $c;\n" +
+				"$a = 1 . 2 . 1.5 . $x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    . $b;\n" +
+				"$a = $b\n" +
+				". $c;\n" +
+				"$a = $b\t.\t$c;\n",
+			want: "<?php\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b\n" +
+				" . $c . 1;\n" +
+				"$a = $b .     $c;\n" +
+				"$a = $b\n" +
+				"\n" +
+				" . \n" +
+				"    $c;\n" +
+				"$a = $b // c\n" +
+				" . $c;\n" +
+				"$a = 1 . 2 . 1.5 . $x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    . $b;\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b . $c;\n",
+		},
+		{
+			name:   "concatenation_spacing_two_ignore_newlines",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: `{"spacing": 2, "ignoreNewlines": true}`,
+			src: "<?php\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b\n" +
+				"    . $c  .  1;\n" +
+				"$a = $b .\n" +
+				"    $c;\n" +
+				"$a = $b\n" +
+				"\n" +
+				"    .\n" +
+				"\n" +
+				"    $c;\n" +
+				"$a = $b // c\n" +
+				"    . $c;\n" +
+				"$a = 1 . 2 . 1.5 . $x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    . $b;\n" +
+				"$a = $b\n" +
+				". $c;\n" +
+				"$a = $b\t.\t$c;\n",
+			want: "<?php\n" +
+				"$a = $b  .  $c;\n" +
+				"$a = $b  .  $c;\n" +
+				"$a = $b\n" +
+				"    .  $c  .  1;\n" +
+				"$a = $b  .\n" +
+				"    $c;\n" +
+				"$a = $b\n" +
+				"\n" +
+				"    .\n" +
+				"\n" +
+				"    $c;\n" +
+				"$a = $b // c\n" +
+				"    .  $c;\n" +
+				"$a = 1  .  2  .  1.5  .  $x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    .  $b;\n" +
+				"$a = $b\n" +
+				".  $c;\n" +
+				"$a = $b  .  $c;\n",
+		},
+		{
+			name:   "concatenation_spacing_ignore_newlines",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: `{"spacing": 0, "ignoreNewlines": true}`,
+			src: "<?php\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b\n" +
+				"    . $c  .  1;\n" +
+				"$a = $b .\n" +
+				"    $c;\n" +
+				"$a = $b\n" +
+				"\n" +
+				"    .\n" +
+				"\n" +
+				"    $c;\n" +
+				"$a = $b // c\n" +
+				"    . $c;\n" +
+				"$a = 1 . 2 . 1.5 . $x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    . $b;\n" +
+				"$a = $b\n" +
+				". $c;\n" +
+				"$a = $b\t.\t$c;\n",
+			want: "<?php\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b\n" +
+				"    .$c.(1);\n" +
+				"$a = $b.\n" +
+				"    $c;\n" +
+				"$a = $b\n" +
+				"\n" +
+				"    .\n" +
+				"\n" +
+				"    $c;\n" +
+				"$a = $b // c\n" +
+				"    .$c;\n" +
+				"$a = (1).(2).(1.5).$x;\n" +
+				"$a = <<<EOT\n" +
+				"x\n" +
+				"EOT\n" +
+				"    .$b;\n" +
+				"$a = $b\n" +
+				".$c;\n" +
+				"$a = $b.$c;\n",
+		},
+		{
+			name:   "concatenation_spacing_one_line_break_after",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: `{"spacing": 1}`,
+			src: "<?php\n" +
+				"$a = $b .\n" +
+				"    $c;\n",
+			want: "<?php\n" +
+				"$a = $b .     $c;\n",
+		},
+		{
+			name:   "concatenation_spacing_one_line_break_before",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: `{"spacing": 1}`,
+			src: "<?php\n" +
+				"$a = $b\n" +
+				"    . $c;\n",
+			want: "<?php\n" +
+				"$a = $b\n" +
+				" . $c;\n",
+		},
+		{
+			name:   "concatenation_spacing_one_line_breaks_around",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: `{"spacing": 1}`,
+			src: "<?php\n" +
+				"$a = $b\n" +
+				"\n" +
+				"    .\n" +
+				"\n" +
+				"    $c;\n",
+			want: "<?php\n" +
+				"$a = $b\n" +
+				"\n" +
+				" .     $c;\n",
+		},
+		{
+			name:   "concatenation_spacing_one_after_another_fix",
+			class:  `PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff`,
+			config: `{"spacing": 1}`,
+			src: "<?php\n" +
+				"$a = $b.$c;\n" +
+				"$a = $b .\n" +
+				"    $c;\n",
+			want: "<?php\n" +
+				"$a = $b . $c;\n" +
+				"$a = $b . $c;\n",
+		},
+		{
+			name:   "declare_strict_types_float",
+			class:  `PhpCsFixer\Fixer\Strict\DeclareStrictTypesFixer`,
+			config: ``,
+			src: "<?php\n" +
+				"declare(strict_types=1.0);\n" +
+				"$a = 1;\n",
+			want: "<?php declare(strict_types=1);\n" +
+				"declare(strict_types=1.0);\n" +
+				"$a = 1;\n",
+		},
+		{
+			name:   "declare_strict_types_other_float",
+			class:  `PhpCsFixer\Fixer\Strict\DeclareStrictTypesFixer`,
+			config: ``,
+			src: "<?php\n" +
+				"declare(strict_types=1.5);\n" +
+				"$a = 1;\n",
+			want: "<?php declare(strict_types=1);\n" +
+				"declare(strict_types=1.5);\n" +
+				"$a = 1;\n",
+		},
+		{
+			name:   "attribute_and_target_spacing_doc_comment",
+			class:  `SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"class A\n" +
+				"{\n" +
+				"    #[Foo]\n" +
+				"\n" +
+				"    /** doc */\n" +
+				"    public function a() {}\n" +
+				"\n" +
+				"    #[Foo]\n" +
+				"\n" +
+				"\n" +
+				"    public function c() {}\n" +
+				"\n" +
+				"    #[Foo] /** doc */ public function d() {}\n" +
+				"\n" +
+				"    #[Foo]\n" +
+				"    /** doc */\n" +
+				"\n" +
+				"    public function e() {}}\n",
+			want: "<?php\n" +
+				"class A\n" +
+				"{\n" +
+				"    #[Foo]\n" +
+				"    /** doc */\n" +
+				"    public function a() {}\n" +
+				"\n" +
+				"    #[Foo]\n" +
+				"    public function c() {}\n" +
+				"\n" +
+				"    #[Foo]\n" +
+				"\t/** doc */ public function d() {}\n" +
+				"\n" +
+				"    #[Foo]\n" +
+				"    /** doc */\n" +
+				"\n" +
+				"    public function e() {}}\n",
+		},
+		{
+			name:   "parent_call_spacing_expressions",
+			class:  `SlevomatCodingStandard\Sniffs\Classes\ParentCallSpacingSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"class A extends B\n" +
+				"{\n" +
+				"    public function a()\n" +
+				"    {\n" +
+				"        $a = 1;\n" +
+				"        yield from parent::a();\n" +
+				"        $b = 2;\n" +
+				"        yield parent::a();\n" +
+				"        $c = 3;\n" +
+				"        return parent::a();\n" +
+				"    }\n" +
+				"\n" +
+				"    public function b()\n" +
+				"    {\n" +
+				"        $a = 1;\n" +
+				"        parent::b();\n" +
+				"        $b = 2;\n" +
+				"        $c = parent::b();\n" +
+				"        $d = 3;\n" +
+				"        echo parent::b();\n" +
+				"        $e = 1;\n" +
+				"        throw parent::b();\n" +
+				"    }\n" +
+				"\n" +
+				"    public function c()\n" +
+				"    {\n" +
+				"        $a = 1;\n" +
+				"        foo(parent::c());\n" +
+				"        $b = 2;\n" +
+				"        $x = yield from parent::c();\n" +
+				"        $c = 2;\n" +
+				"        print parent::c();\n" +
+				"        $c = 2;\n" +
+				"        yield 1 => parent::c();\n" +
+				"        $c = 2;\n" +
+				"        await(parent::c());\n" +
+				"    }\n" +
+				"}\n",
+			want: "<?php\n" +
+				"class A extends B\n" +
+				"{\n" +
+				"    public function a()\n" +
+				"    {\n" +
+				"        $a = 1;\n" +
+				"        yield from parent::a();\n" +
+				"        $b = 2;\n" +
+				"        yield parent::a();\n" +
+				"        $c = 3;\n" +
+				"        return parent::a();\n" +
+				"    }\n" +
+				"\n" +
+				"    public function b()\n" +
+				"    {\n" +
+				"        $a = 1;\n" +
+				"\n" +
+				"        parent::b();\n" +
+				"\n" +
+				"        $b = 2;\n" +
+				"        $c = parent::b();\n" +
+				"        $d = 3;\n" +
+				"        echo\n" +
+				"\n" +
+				"parent::b();\n" +
+				"\n" +
+				"        $e = 1;\n" +
+				"        throw\n" +
+				"\n" +
+				"parent::b();\n" +
+				"    }\n" +
+				"\n" +
+				"    public function c()\n" +
+				"    {\n" +
+				"        $a = 1;\n" +
+				"        foo(parent::c());\n" +
+				"        $b = 2;\n" +
+				"        $x = yield from parent::c();\n" +
+				"        $c = 2;\n" +
+				"        print\n" +
+				"\n" +
+				"parent::c();\n" +
+				"\n" +
+				"        $c = 2;\n" +
+				"        yield 1 => parent::c();\n" +
+				"        $c = 2;\n" +
+				"        await(parent::c());\n" +
+				"    }\n" +
+				"}\n",
+		},
+		{
+			name:   "constant_spacing_enum_case",
+			class:  `SlevomatCodingStandard\Sniffs\Classes\ConstantSpacingSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"enum A: string\n" +
+				"{\n" +
+				"    const X = 1;\n" +
+				"    case B = 'b';\n" +
+				"    const Y = 2;\n" +
+				"\n" +
+				"\n" +
+				"    case C = 'c';\n" +
+				"    const Z = 3;\n" +
+				"    const W = 4;\n" +
+				"\n" +
+				"\n" +
+				"    const V = 5;\n" +
+				"    public function a() {}\n" +
+				"}\n" +
+				"class B\n" +
+				"{\n" +
+				"    const X = 1;\n" +
+				"    use T;\n" +
+				"    const Y = 2;\n" +
+				"\n" +
+				"\n" +
+				"    public $a;\n" +
+				"    const Z = 3;\n" +
+				"\n" +
+				"\n" +
+				"\n" +
+				"    const W = 3;\n" +
+				"}\n",
+			want: "<?php\n" +
+				"enum A: string\n" +
+				"{\n" +
+				"    const X = 1;\n" +
+				"    case B = 'b';\n" +
+				"    const Y = 2;\n" +
+				"\n" +
+				"    case C = 'c';\n" +
+				"    const Z = 3;\n" +
+				"    const W = 4;\n" +
+				"\n" +
+				"    const V = 5;\n" +
+				"    public function a() {}\n" +
+				"}\n" +
+				"class B\n" +
+				"{\n" +
+				"    const X = 1;\n" +
+				"    use T;\n" +
+				"    const Y = 2;\n" +
+				"\n" +
+				"\n" +
+				"    public $a;\n" +
+				"    const Z = 3;\n" +
+				"\n" +
+				"    const W = 3;\n" +
+				"}\n",
+		},
+		{
+			name:   "trait_use_order_lists",
+			class:  `SlevomatCodingStandard\Sniffs\Classes\TraitUseOrderSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"class A\n" +
+				"{\n" +
+				"    use Z, B;\n" +
+				"    use C;\n" +
+				"    use A;\n" +
+				"}\n" +
+				"class B\n" +
+				"{\n" +
+				"    use B, A;\n" +
+				"    use C;\n" +
+				"}\n" +
+				"class C\n" +
+				"{\n" +
+				"    use C;\n" +
+				"    use B, A;\n" +
+				"}\n" +
+				"class D\n" +
+				"{\n" +
+				"    use B;\n" +
+				"    use A;\n" +
+				"}\n" +
+				"class E\n" +
+				"{\n" +
+				"    use A;\n" +
+				"    use C, B;\n" +
+				"}\n" +
+				"class F\n" +
+				"{\n" +
+				"    use B { a as b; }\n" +
+				"    use A;\n" +
+				"}\n" +
+				"class G\n" +
+				"{\n" +
+				"    use D, C;\n" +
+				"    use B, A;\n" +
+				"}\n",
+			want: "<?php\n" +
+				"class A\n" +
+				"{\n" +
+				"    use A;\n" +
+				"    use B, Z;\n" +
+				"    use C;\n" +
+				"}\n" +
+				"class B\n" +
+				"{\n" +
+				"    use A, B;\n" +
+				"    use C;\n" +
+				"}\n" +
+				"class C\n" +
+				"{\n" +
+				"    use A, B;\n" +
+				"    use C;\n" +
+				"}\n" +
+				"class D\n" +
+				"{\n" +
+				"    use A;\n" +
+				"    use B;\n" +
+				"}\n" +
+				"class E\n" +
+				"{\n" +
+				"    use A;\n" +
+				"    use B, C;\n" +
+				"}\n" +
+				"class F\n" +
+				"{\n" +
+				"    use A;\n" +
+				"    use B { a as b; }\n" +
+				"}\n" +
+				"class G\n" +
+				"{\n" +
+				"    use A, B;\n" +
+				"    use C, D;\n" +
+				"}\n",
+		},
+		{
+			name:   "multi_line_condition_blank_line",
+			class:  `PHP_CodeSniffer\Standards\PEAR\Sniffs\ControlStructures\MultiLineConditionSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"if ($a\n" +
+				"    && $b\n" +
+				"\n" +
+				") {\n" +
+				"    foo();\n" +
+				"}\n" +
+				"if ($a\n" +
+				"        && $b\n" +
+				"\n" +
+				"        ) {\n" +
+				"    foo();\n" +
+				"}\n" +
+				"    if ($a\n" +
+				"&& $b\n" +
+				"  \n" +
+				") {\n" +
+				"        foo();\n" +
+				"    }\n" +
+				"if (\n" +
+				"    $a\n" +
+				"\n" +
+				"    && $b\n" +
+				") {\n" +
+				"}\n" +
+				"if ($a &&\n" +
+				"    $b\n" +
+				"\n" +
+				"\n" +
+				") {\n" +
+				"}\n",
+			want: "<?php\n" +
+				"if ($a\n" +
+				"    && $b\n" +
+				"    \n" +
+				") {\n" +
+				"    foo();\n" +
+				"}\n" +
+				"if ($a\n" +
+				"    && $b\n" +
+				"    \n" +
+				") {\n" +
+				"    foo();\n" +
+				"}\n" +
+				"    if ($a\n" +
+				"        && $b\n" +
+				"    ) {\n" +
+				"        foo();\n" +
+				"    }\n" +
+				"if ($a\n" +
+				"    \n" +
+				"    && $b\n" +
+				") {\n" +
+				"}\n" +
+				"if ($a \n" +
+				"    && $b\n" +
+				"    \n" +
+				"    \n" +
+				") {\n" +
+				"}\n",
+		},
+		{
+			name:   "pear_scope_closing_brace",
+			class:  `PHP_CodeSniffer\Standards\PEAR\Sniffs\WhiteSpace\ScopeClosingBraceSniff`,
+			config: ``,
+			src: "<?php\n" +
+				"switch ($x) {\n" +
+				"    case 1:\n" +
+				"        foo();\n" +
+				"    break;\n" +
+				"    default:\n" +
+				"        baz();\n" +
+				"            break;\n" +
+				"}\n" +
+				"if ($a) {\n" +
+				"    foo();\n" +
+				"    }\n" +
+				"function a()\n" +
+				"{\n" +
+				"    foo(); }\n" +
+				"while ($a) {\n" +
+				"  foo();\n" +
+				"        }\n" +
+				"class A {\n" +
+				"    function b() {\n" +
+				"        return 1;\n" +
+				"}\n" +
+				"    }\n" +
+				"if ($a):\n" +
+				"    foo();\n" +
+				"    endif;\n" +
+				"switch ($a) {\n" +
+				"    case 1:\n" +
+				"        return 1;\n" +
+				"    case 2: {\n" +
+				"        foo();\n" +
+				"    }\n" +
+				"    break;\n" +
+				"    case 3:\n" +
+				"        foo();\n" +
+				"        continue 2;\n" +
+				"    case 4:\n" +
+				"        throw new A();\n" +
+				"    case 5:\n" +
+				"        exit;\n" +
+				"}\n" +
+				"$a = function () {\n" +
+				"    return 1;\n" +
+				"    };\n" +
+				"$b = fn () => 1;\n" +
+				"$m = match ($a) {\n" +
+				"    1 => 2,\n" +
+				"    };\n",
+			want: "<?php\n" +
+				"switch ($x) {\n" +
+				"    case 1:\n" +
+				"        foo();\n" +
+				"        break;\n" +
+				"    default:\n" +
+				"        baz();\n" +
+				"        break;\n" +
+				"}\n" +
+				"if ($a) {\n" +
+				"    foo();\n" +
+				"}\n" +
+				"function a()\n" +
+				"{\n" +
+				"    foo(); \n" +
+				"}\n" +
+				"while ($a) {\n" +
+				"  foo();\n" +
+				"}\n" +
+				"class A {\n" +
+				"    function b() {\n" +
+				"        return 1;\n" +
+				"    }\n" +
+				"}\n" +
+				"if ($a):\n" +
+				"    foo();\n" +
+				"endif;\n" +
+				"switch ($a) {\n" +
+				"    case 1:\n" +
+				"        return 1;\n" +
+				"    case 2: {\n" +
+				"        foo();\n" +
+				"        }\n" +
+				"    break;\n" +
+				"    case 3:\n" +
+				"        foo();\n" +
+				"        continue 2;\n" +
+				"    case 4:\n" +
+				"        throw new A();\n" +
+				"    case 5:\n" +
+				"        exit;\n" +
+				"}\n" +
+				"$a = function () {\n" +
+				"    return 1;\n" +
+				"};\n" +
+				"$b = fn () => 1;\n" +
+				"$m = match ($a) {\n" +
+				"    1 => 2,\n" +
+				"};\n",
+		},
+	}
+	byName := map[string]fixer.Fixer{}
+	for _, f := range All() {
+		byName[f.Name()] = f
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			var rule fixerRule = byName[c.class]
+			if c.config != "" {
+				rule = configuredFromJSON(t, byName[c.class].(fixer.ConfigurableFixer), c.config)
+			}
+			if got, _ := apply(t, rule, c.src); got != c.want {
+				t.Fatalf("got=%q want=%q", got, c.want)
+			}
+		})
+	}
+}
