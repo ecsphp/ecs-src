@@ -21,7 +21,7 @@ impl Fixer for AddMissingParamName {
     }
 
     fn priority(&self) -> i32 {
-        0
+        -37
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

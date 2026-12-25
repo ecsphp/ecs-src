@@ -15,7 +15,7 @@ impl Fixer for PhpdocNoPackage {
     }
 
     fn priority(&self) -> i32 {
-        0
+        10
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

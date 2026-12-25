@@ -15,7 +15,7 @@ impl Fixer for LinebreakAfterOpeningTag {
     }
 
     fn priority(&self) -> i32 {
-        2
+        0
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
