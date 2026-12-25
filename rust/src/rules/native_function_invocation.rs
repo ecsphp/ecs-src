@@ -98,13 +98,17 @@ impl Fixer for NativeFunctionInvocation {
             Vec::new()
         };
         let mut slashes = Vec::new();
-        // blink takes these names for keywords
+        // keywords, but for "\exit()", which PHP-CS-Fixer reads as a name
         let is_construct = |name: &[u8]| {
             [&b"exit"[..], b"die", b"eval"]
                 .iter()
                 .any(|c| name.eq_ignore_ascii_case(c))
         };
-        for i in called(s, |name| !is_construct(name)) {
+        for i in called(s, |_| true) {
+            let slash = s.prev_meaningful(i).filter(|&p| s.is_punct(Some(p), b"\\"));
+            if slash.is_none() && is_construct(&s.at(i).value) {
+                continue;
+            }
             let mut is_included = self.is_included(&s.at(i).value);
             if self.namespaced {
                 let Some(scope) = namespaces.iter().find(|n| n.start <= i && i < n.end) else {
@@ -112,7 +116,6 @@ impl Fixer for NativeFunctionInvocation {
                 };
                 is_included &= !scope.is_global;
             }
-            let slash = s.prev_meaningful(i).filter(|&p| s.is_punct(Some(p), b"\\"));
             if slash.is_some() == is_included || !is_global_call(s, i) {
                 continue;
             }
