@@ -720,7 +720,8 @@ fn does_not_break_code() {
         &PhpdocTagType::default(),
         "<?php\n/**\n * {@see Foo} and {@see Bar}\n */\n",
     );
-    // blink moves the else out of the first if
+    // PHP-CS-Fixer 3.95.33 moves the else out of the first if; fixed upstream
+    // in PHP-CS-Fixer#10033, unreleased
     assert_keeps(
         &NoUselessElse,
         "<?php\nif ($a) if ($b) return 1; else return 2;\n",

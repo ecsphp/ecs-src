@@ -222,7 +222,11 @@ fn attribute_and_target_spacing() {
     assert_fixes(f, "<?php\n#[A] class B {}", "<?php\n#[A]\nclass B {}");
     assert_fixes(f, "<?php\n#[A]\n\n\nclass B {}", "<?php\n#[A]\nclass B {}");
     assert_keeps(f, "<?php\n#[A] #[B]\nclass C {}");
-    assert_keeps(f, "<?php\n#[A]\n// why\nclass B {}");
+    assert_fixes(
+        f,
+        "<?php\n#[A]\n// why\nclass B {}",
+        "<?php\n#[A]\nclass B {}",
+    );
 }
 
 #[test]

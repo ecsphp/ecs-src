@@ -3,7 +3,9 @@ package rules
 import "testing"
 
 // Cases where blink differed from PHP ECS; every expected output is what PHP ECS
-// with PHP-CS-Fixer 3.95.33 produces for the input.
+// with PHP-CS-Fixer 3.95.33 produces for the input. The cases of an if in a body
+// without braces have the output of PHP-CS-Fixer master instead, which fixed them in
+// PHP-CS-Fixer#10033, unreleased.
 
 func TestNewWithParenthesesBeforePipe(t *testing.T) {
 	t.Parallel()
@@ -108,5 +110,103 @@ func TestLowerCaseKeywordConstantAndCaseNames(t *testing.T) {
 		{"enum case", nil, "<?php\nenum E { case EXIT; case DIE; const X = self::EXIT; }\n", "<?php\nenum E { case EXIT; case DIE; const X = self::EXIT; }\n"},
 		{"backed enum case", nil, "<?php\nenum E: int { case EXIT = 1; case DIE = 2; case Parent = 3; case SELF = 4; }\n", "<?php\nenum E: int { case EXIT = 1; case DIE = 2; case Parent = 3; case SELF = 4; }\n"},
 		{"keywords", nil, "<?php\nclass A extends B { function f() { $c = EXIT; EVAL(\"1\"); DIE(1); new PARENT; SELF::f(); EXIT; } }\n", "<?php\nclass A extends B { function f() { $c = exit; eval(\"1\"); die(1); new parent; self::f(); exit; } }\n"},
+	})
+}
+
+func TestNoSuperfluousElseifInUnbracedBody(t *testing.T) {
+	t.Parallel()
+	aliasRunUpstreamCases(t, NoSuperfluousElseif{}, []aliasUpstreamCase{
+		{"if in if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"if in elseif", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} elseif ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} elseif ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"if in else if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} else if ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} else if ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"if in while", nil, "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"if in for", nil, "<?php\nfunction f($q, $a, $b) {\n    for (;;) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    for (;;) if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"if in foreach", nil, "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"if in do", nil, "<?php\nfunction f($q, $a, $b) {\n    do if ($a) {return;} elseif ($b) { foo(); } while ($q);\n}\n", "<?php\nfunction f($q, $a, $b) {\n    do if ($a) {return;} elseif ($b) { foo(); } while ($q);\n}\n"},
+		{"if in declare", nil, "<?php\nfunction f($q, $a, $b) {\n    declare(ticks=1) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    declare(ticks=1) if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"else if, in if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} else if ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} else if ($b) { foo(); }\n}\n"},
+		{"no braces, in if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) return; elseif ($b) foo();\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) return; elseif ($b) foo();\n}\n"},
+		{"chain in if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} elseif ($b) { return; } elseif ($q) { foo(); } else { bar(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} elseif ($b) { return; } elseif ($q) { foo(); } else { bar(); }\n}\n"},
+		{"comment before the inner if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) /* c */ if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) /* c */ if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"inner if on next line", nil, "<?php\n\n                if ($a)\n                    if ($b) {\n                        return 1;\n                    } elseif ($c) {\n                        echo 2;\n                    }", "<?php\n\n                if ($a)\n                    if ($b) {\n                        return 1;\n                    } elseif ($c) {\n                        echo 2;\n                    }"},
+		{"else if of the outer if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} else if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} else if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"braced if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) { if ($a) {return;} elseif ($b) { foo(); } }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) { if ($a) {return;}\n    if ($b) { foo(); } }\n}\n"},
+		{"braced while", nil, "<?php\nfunction f($q, $a, $b) {\n    while ($q) { if ($a) {return;} elseif ($b) { foo(); } }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    while ($q) { if ($a) {return;}\n    if ($b) { foo(); } }\n}\n"},
+		{"braced do", nil, "<?php\nfunction f($q, $a, $b) {\n    do { if ($a) {return;} elseif ($b) { foo(); } } while ($q);\n}\n", "<?php\nfunction f($q, $a, $b) {\n    do { if ($a) {return;}\n    if ($b) { foo(); } } while ($q);\n}\n"},
+		{"alternative syntax if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q): if ($a) {return;} elseif ($b) { foo(); } endif;\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q): if ($a) {return;}\n    if ($b) { foo(); } endif;\n}\n"},
+		{"alternative syntax else", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q): foo(); else: if ($a) {return;} elseif ($b) { foo(); } endif;\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q): foo(); else: if ($a) {return;}\n    if ($b) { foo(); } endif;\n}\n"},
+		{"alternative syntax while", nil, "<?php\nfunction f($q, $a, $b) {\n    while ($q): if ($a) {return;} elseif ($b) { foo(); } endwhile;\n}\n", "<?php\nfunction f($q, $a, $b) {\n    while ($q): if ($a) {return;}\n    if ($b) { foo(); } endwhile;\n}\n"},
+		{"switch case with parentheses", nil, "<?php\nfunction f($q, $a, $b) {\n    switch ($q) { case (1): if ($a) {return;} elseif ($b) { foo(); } }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    switch ($q) { case (1): if ($a) {return;}\n    if ($b) { foo(); } }\n}\n"},
+		{"after a call", nil, "<?php\nfunction f($q, $a, $b) {\n    foo($q); if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    foo($q); if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"after a close tag", nil, "<?php\nfunction f($a, $b) {\n    foo($a) ?>\n<?php if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($a, $b) {\n    foo($a) ?>\n<?php if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"line break of the open tag only", nil, "<?php\nif ($b) return 1; elseif ($c) return 2;\n", "<?php\nif ($b) return 1; if ($c) return 2;\n"},
+		{"blank line behind the open tag", nil, "<?php\n\nif ($b) return 1; elseif ($c) return 2;\n", "<?php\n\nif ($b) return 1;\nif ($c) return 2;\n"},
+		{"CRLF behind the open tag", nil, "<?php\r\nif ($b) return 1; elseif ($c) return 2;\r\n", "<?php\r\nif ($b) return 1; if ($c) return 2;\r\n"},
+	})
+}
+
+func TestNoUselessElseInUnbracedBody(t *testing.T) {
+	t.Parallel()
+	aliasRunUpstreamCases(t, NoUselessElse{}, []aliasUpstreamCase{
+		{"if in if", nil, "<?php\nif ($a) if ($b) return 1; else return 2;\n", "<?php\nif ($a) if ($b) return 1; else return 2;\n"},
+		{"if in if, braces", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) { return 1; } else { foo(); }\n}\n"},
+		{"if in elseif", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} elseif ($q) if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} elseif ($q) if ($a) { return 1; } else { foo(); }\n}\n"},
+		{"if in while", nil, "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) { return 1; } else { foo(); }\n}\n"},
+		{"if in for", nil, "<?php\nfunction f($q, $a, $b) {\n    for (;;) if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    for (;;) if ($a) { return 1; } else { foo(); }\n}\n"},
+		{"if in foreach", nil, "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) return 1; else foo();\n}\n", "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) return 1; else foo();\n}\n"},
+		{"if in do", nil, "<?php\nfunction f($q, $a, $b) {\n    do if ($a) { return 1; } else { foo(); } while ($q);\n}\n", "<?php\nfunction f($q, $a, $b) {\n    do if ($a) { return 1; } else { foo(); } while ($q);\n}\n"},
+		{"if in declare", nil, "<?php\nfunction f($q, $a, $b) {\n    declare(ticks=1) if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    declare(ticks=1) if ($a) { return 1; } else { foo(); }\n}\n"},
+		{"nested if without braces", nil, "<?php\n                    if ($x)\n                        if ($y) {\n                            return 1;\n                        } else {\n                            return 2;\n                        }\n\n                    return 3;\n                ", "<?php\n                    if ($x)\n                        if ($y) {\n                            return 1;\n                        } else {\n                            return 2;\n                        }\n\n                    return 3;\n                "},
+		{"if without braces in do-while", nil, "<?php\n                    do\n                        if ($y) {\n                            return 1;\n                        } else {\n                            ++$x;\n                        }\n                    while ($x < 3);\n                ", "<?php\n                    do\n                        if ($y) {\n                            return 1;\n                        } else {\n                            ++$x;\n                        }\n                    while ($x < 3);\n                "},
+		{"braced if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) { if ($a) { return 1; } else { foo(); } }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) { if ($a) { return 1; }   foo();  }\n}\n"},
+		{"braced while", nil, "<?php\nfunction f($q, $a, $b) {\n    while ($q) { if ($a) { break; } else { foo(); } }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    while ($q) { if ($a) { break; }   foo();  }\n}\n"},
+		{"alternative syntax if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q): if ($a) { return 1; } else { foo(); } endif;\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q): if ($a) { return 1; }   foo();  endif;\n}\n"},
+		{"alternative syntax else", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q): foo(); else: if ($a) { return 1; } else { foo(); } endif;\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q): foo(); else: if ($a) { return 1; }   foo();  endif;\n}\n"},
+		{"switch case with parentheses", nil, "<?php\nfunction f($q, $a, $b) {\n    switch ($q) { case (1): if ($a) { return 1; } else { foo(); } }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    switch ($q) { case (1): if ($a) { return 1; }   foo();  }\n}\n"},
+		{"after a call", nil, "<?php\nfunction f($q, $a, $b) {\n    foo($q); if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    foo($q); if ($a) { return 1; }   foo(); \n}\n"},
+		{"after a close tag", nil, "<?php\nfunction f($a) {\n    foo($a) ?>\n<?php if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($a) {\n    foo($a) ?>\n<?php if ($a) { return 1; }   foo(); \n}\n"},
+	})
+}
+
+func TestSimplifiedIfReturnInUnbracedBody(t *testing.T) {
+	t.Parallel()
+	aliasRunUpstreamCases(t, SimplifiedIfReturn{}, []aliasUpstreamCase{
+		{"elseif in no braces loop", nil, "<?php foreach ($foo as $bar) if ($bar) { return $bar; } elseif ($baz) { return true; } return false;", "<?php foreach ($foo as $bar) if ($bar) { return $bar; } elseif ($baz) { return true; } return false;"},
+		{"elseif in no braces if", nil, "<?php if ($foo) if ($bar) { return $bar; } elseif ($baz) { return true; } return false;", "<?php if ($foo) if ($bar) { return $bar; } elseif ($baz) { return true; } return false;"},
+		{"elseif in braced loop", nil, "<?php foreach ($foo as $bar) { if ($bar) { return 1; } elseif ($baz) { return true; } return false; }", "<?php foreach ($foo as $bar) { if ($bar) { return 1; } return (bool) ($baz); }"},
+		{"elseif", nil, "<?php if ($bar) { return 1; } elseif ($baz) { return true; } return false;", "<?php if ($bar) { return 1; } return (bool) ($baz);"},
+	})
+}
+
+func TestAttributeAndTargetSpacingCommentBetween(t *testing.T) {
+	t.Parallel()
+	aliasRunUpstreamCases(t, SlevomatAttributeAndTargetSpacing{}, []aliasUpstreamCase{
+		{"line comment", nil, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"hash comment", nil, "<?php\nclass A {\n    #[A]\n    # c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"block comment", nil, "<?php\nclass A {\n    #[A]\n    /* c */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"comment on the line of the attribute", nil, "<?php\nclass A {\n    #[A] // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A] // c\n    public function a() {}\n}\n"},
+		{"two comments", nil, "<?php\nclass A {\n    #[A]\n    // c\n    // d\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"blank lines around", nil, "<?php\nclass A {\n    #[A]\n\n    // c\n\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"doc comment", nil, "<?php\nclass A {\n    #[A]\n    /** doc */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /** doc */\n    public function a() {}\n}\n"},
+		{"doc comment and comment", nil, "<?php\nclass A {\n    #[A]\n    /** doc */\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /** doc */\n    // c\n    public function a() {}\n}\n"},
+		{"all on one line", nil, "<?php\nclass A {\n    #[A] /* c */ public function a() {}\n}\n", "<?php\nclass A {\n    #[A]/* c */ \n\tpublic function a() {}\n}\n"},
+		{"comment on the line of the target", nil, "<?php\nclass A {\n    #[A]\n    /* c */ public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /* c */ public function a() {}\n}\n"},
+		{"comment before that on the line of the target", nil, "<?php\nclass A {\n    #[A]\n    // c\n    /* d */ public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /* d */ public function a() {}\n}\n"},
+		{"block comment on the line of the attribute", nil, "<?php\nclass A {\n    #[A] /* c */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A] /* c */\n    public function a() {}\n}\n"},
+		{"comment of two lines", nil, "<?php\nclass A {\n    #[A]\n    /* c\n       d */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"comment on the line of the attribute and the next", nil, "<?php\nclass A {\n    #[A] // c\n    // d\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"two attributes", nil, "<?php\nclass A {\n    #[A]\n    #[B]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    #[B]\n    public function a() {}\n}\n"},
+		{"two comments on one line", nil, "<?php\nclass A {\n    #[A]  /* c */  /* d */  public function a() {}\n}\n", "<?php\nclass A {\n    #[A]/* c */  /* d */  \n\tpublic function a() {}\n}\n"},
+		{"no indent", nil, "<?php\n#[A]\n// c\nfunction a() {}\n\n#[B] // c\n\nfunction b() {}\n\n#[C]\n\n\n/* c */\n\nclass C {}\n", "<?php\n#[A]\nfunction a() {}\n\n#[B]\nfunction b() {}\n\n#[C]\nclass C {}\n"},
+		{"tabs", nil, "<?php\nclass A {\n\t#[A]\n\t// c\n\tpublic function a() {}\n}\n", "<?php\nclass A {\n\t#[A]\n\tpublic function a() {}\n}\n"},
+		{"CRLF", nil, "<?php\r\nclass A {\r\n    #[A]\r\n    // c\r\n    public function a() {}\r\n}\r\n", "<?php\r\nclass A {\r\n    #[A]\r\n    public function a() {}\r\n}\r\n"},
+		{"linesCount 1", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n"},
+		{"linesCount 1, comment and blank line", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n    // c\n\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n"},
+		{"linesCount 1, comment on the line of the attribute", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A] // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n"},
+		{"linesCount 1, right", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n"},
+		{"linesCount 1, comment as the blank line", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n\n    #[B]\n    /* c */\n    public function b() {}\n}\n", "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n\n    #[B]\n    /* c */\n    public function b() {}\n}\n"},
+		{"linesCount 2", map[string]any{"linesCount": 2}, "<?php\nclass A {\n    #[A]\n    // c\n    // d\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    // c\n    // d\n    public function a() {}\n}\n"},
+		{"linesCount 2, one comment", map[string]any{"linesCount": 2}, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n\n    public function a() {}\n}\n"},
+		{"allowOnSameLine", map[string]any{"allowOnSameLine": true}, "<?php\nclass A {\n    #[A] /* c */ public function a() {}\n\n    #[B]\n    // c\n    public function b() {}\n}\n", "<?php\nclass A {\n    #[A] /* c */ public function a() {}\n\n    #[B]\n    public function b() {}\n}\n"},
 	})
 }

@@ -1,5 +1,7 @@
 //! Cases where ecs-rust differed from PHP ECS, with the output PHP ECS with
-//! PHP-CS-Fixer 3.95.33 gives for each.
+//! PHP-CS-Fixer 3.95.33 gives for each. The cases of an if in a body without braces
+//! have the output of PHP-CS-Fixer master instead, which fixed them in
+//! PHP-CS-Fixer#10033, unreleased.
 
 use ecs_rust::json::Value;
 use ecs_rust::rules;
@@ -968,6 +970,929 @@ class A extends B { function f() { $c = EXIT; EVAL("1"); DIE(1); new PARENT; SEL
 "##,
         r##"<?php
 class A extends B { function f() { $c = exit; eval("1"); die(1); new parent; self::f(); exit; } }
+"##,
+    );
+}
+
+#[test]
+fn no_superfluous_elseif_in_unbraced_body() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\NoSuperfluousElseifFixer";
+    // if in if
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in elseif
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) {} elseif ($q) if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in else if
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) {} else if ($q) if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in while
+    let src = r##"<?php
+function f($q, $a, $b) {
+    while ($q) if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in for
+    let src = r##"<?php
+function f($q, $a, $b) {
+    for (;;) if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in foreach
+    let src = r##"<?php
+function f($q, $a, $b) {
+    foreach ($q as $z) if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in do
+    let src = r##"<?php
+function f($q, $a, $b) {
+    do if ($a) {return;} elseif ($b) { foo(); } while ($q);
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in declare
+    let src = r##"<?php
+function f($q, $a, $b) {
+    declare(ticks=1) if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // else if, in if
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) if ($a) {return;} else if ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // no braces, in if
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) if ($a) return; elseif ($b) foo();
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // chain in if
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) if ($a) {return;} elseif ($b) { return; } elseif ($q) { foo(); } else { bar(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // comment before the inner if
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) /* c */ if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // inner if on next line
+    let src = r##"<?php
+
+                if ($a)
+                    if ($b) {
+                        return 1;
+                    } elseif ($c) {
+                        echo 2;
+                    }"##;
+    assert_fixes(rule, "", src, src);
+    // else if of the outer if
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) {} else if ($a) {return;} elseif ($b) { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // braced if
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q) { if ($a) {return;} elseif ($b) { foo(); } }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q) { if ($a) {return;}
+    if ($b) { foo(); } }
+}
+"##,
+    );
+    // braced while
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    while ($q) { if ($a) {return;} elseif ($b) { foo(); } }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    while ($q) { if ($a) {return;}
+    if ($b) { foo(); } }
+}
+"##,
+    );
+    // braced do
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    do { if ($a) {return;} elseif ($b) { foo(); } } while ($q);
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    do { if ($a) {return;}
+    if ($b) { foo(); } } while ($q);
+}
+"##,
+    );
+    // alternative syntax if
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): if ($a) {return;} elseif ($b) { foo(); } endif;
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): if ($a) {return;}
+    if ($b) { foo(); } endif;
+}
+"##,
+    );
+    // alternative syntax else
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): foo(); else: if ($a) {return;} elseif ($b) { foo(); } endif;
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): foo(); else: if ($a) {return;}
+    if ($b) { foo(); } endif;
+}
+"##,
+    );
+    // alternative syntax while
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    while ($q): if ($a) {return;} elseif ($b) { foo(); } endwhile;
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    while ($q): if ($a) {return;}
+    if ($b) { foo(); } endwhile;
+}
+"##,
+    );
+    // switch case with parentheses
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    switch ($q) { case (1): if ($a) {return;} elseif ($b) { foo(); } }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    switch ($q) { case (1): if ($a) {return;}
+    if ($b) { foo(); } }
+}
+"##,
+    );
+    // after a call
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    foo($q); if ($a) {return;} elseif ($b) { foo(); }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    foo($q); if ($a) {return;}
+    if ($b) { foo(); }
+}
+"##,
+    );
+    // after a close tag
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($a, $b) {
+    foo($a) ?>
+<?php if ($a) {return;} elseif ($b) { foo(); }
+}
+"##,
+        r##"<?php
+function f($a, $b) {
+    foo($a) ?>
+<?php if ($a) {return;}
+    if ($b) { foo(); }
+}
+"##,
+    );
+    // line break of the open tag only
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+if ($b) return 1; elseif ($c) return 2;
+"##,
+        r##"<?php
+if ($b) return 1; if ($c) return 2;
+"##,
+    );
+    // blank line behind the open tag
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+
+if ($b) return 1; elseif ($c) return 2;
+"##,
+        r##"<?php
+
+if ($b) return 1;
+if ($c) return 2;
+"##,
+    );
+    // CRLF behind the open tag
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\nif ($b) return 1; elseif ($c) return 2;\r\n",
+        "<?php\r\nif ($b) return 1; if ($c) return 2;\r\n",
+    );
+}
+
+#[test]
+fn no_useless_else_in_unbraced_body() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\NoUselessElseFixer";
+    // if in if
+    let src = r##"<?php
+if ($a) if ($b) return 1; else return 2;
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in if, braces
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) if ($a) { return 1; } else { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in elseif
+    let src = r##"<?php
+function f($q, $a, $b) {
+    if ($q) {} elseif ($q) if ($a) { return 1; } else { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in while
+    let src = r##"<?php
+function f($q, $a, $b) {
+    while ($q) if ($a) { return 1; } else { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in for
+    let src = r##"<?php
+function f($q, $a, $b) {
+    for (;;) if ($a) { return 1; } else { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in foreach
+    let src = r##"<?php
+function f($q, $a, $b) {
+    foreach ($q as $z) if ($a) return 1; else foo();
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in do
+    let src = r##"<?php
+function f($q, $a, $b) {
+    do if ($a) { return 1; } else { foo(); } while ($q);
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // if in declare
+    let src = r##"<?php
+function f($q, $a, $b) {
+    declare(ticks=1) if ($a) { return 1; } else { foo(); }
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // nested if without braces
+    let src = r##"<?php
+                    if ($x)
+                        if ($y) {
+                            return 1;
+                        } else {
+                            return 2;
+                        }
+
+                    return 3;
+                "##;
+    assert_fixes(rule, "", src, src);
+    // if without braces in do-while
+    let src = r##"<?php
+                    do
+                        if ($y) {
+                            return 1;
+                        } else {
+                            ++$x;
+                        }
+                    while ($x < 3);
+                "##;
+    assert_fixes(rule, "", src, src);
+    // braced if
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q) { if ($a) { return 1; } else { foo(); } }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q) { if ($a) { return 1; }   foo();  }
+}
+"##,
+    );
+    // braced while
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    while ($q) { if ($a) { break; } else { foo(); } }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    while ($q) { if ($a) { break; }   foo();  }
+}
+"##,
+    );
+    // alternative syntax if
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): if ($a) { return 1; } else { foo(); } endif;
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): if ($a) { return 1; }   foo();  endif;
+}
+"##,
+    );
+    // alternative syntax else
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): foo(); else: if ($a) { return 1; } else { foo(); } endif;
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    if ($q): foo(); else: if ($a) { return 1; }   foo();  endif;
+}
+"##,
+    );
+    // switch case with parentheses
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    switch ($q) { case (1): if ($a) { return 1; } else { foo(); } }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    switch ($q) { case (1): if ($a) { return 1; }   foo();  }
+}
+"##,
+    );
+    // after a call
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($q, $a, $b) {
+    foo($q); if ($a) { return 1; } else { foo(); }
+}
+"##,
+        r##"<?php
+function f($q, $a, $b) {
+    foo($q); if ($a) { return 1; }   foo(); 
+}
+"##,
+    );
+    // after a close tag
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function f($a) {
+    foo($a) ?>
+<?php if ($a) { return 1; } else { foo(); }
+}
+"##,
+        r##"<?php
+function f($a) {
+    foo($a) ?>
+<?php if ($a) { return 1; }   foo(); 
+}
+"##,
+    );
+}
+
+#[test]
+fn simplified_if_return_in_unbraced_body() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\SimplifiedIfReturnFixer";
+    // elseif in no braces loop
+    let src = r##"<?php foreach ($foo as $bar) if ($bar) { return $bar; } elseif ($baz) { return true; } return false;"##;
+    assert_fixes(rule, "", src, src);
+    // elseif in no braces if
+    let src = r##"<?php if ($foo) if ($bar) { return $bar; } elseif ($baz) { return true; } return false;"##;
+    assert_fixes(rule, "", src, src);
+    // elseif in braced loop
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php foreach ($foo as $bar) { if ($bar) { return 1; } elseif ($baz) { return true; } return false; }"##,
+        r##"<?php foreach ($foo as $bar) { if ($bar) { return 1; } return (bool) ($baz); }"##,
+    );
+    // elseif
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php if ($bar) { return 1; } elseif ($baz) { return true; } return false;"##,
+        r##"<?php if ($bar) { return 1; } return (bool) ($baz);"##,
+    );
+}
+
+#[test]
+fn attribute_and_target_spacing_comment_between() {
+    let rule = r"SlevomatCodingStandard\Sniffs\Attributes\AttributeAndTargetSpacingSniff";
+    // line comment
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+    // c
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    public function a() {}
+}
+"##,
+    );
+    // hash comment
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+    # c
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    public function a() {}
+}
+"##,
+    );
+    // block comment
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+    /* c */
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    public function a() {}
+}
+"##,
+    );
+    // comment on the line of the attribute
+    let src = r##"<?php
+class A {
+    #[A] // c
+    public function a() {}
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // two comments
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+    // c
+    // d
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    public function a() {}
+}
+"##,
+    );
+    // blank lines around
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+
+    // c
+
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    public function a() {}
+}
+"##,
+    );
+    // doc comment
+    let src = r##"<?php
+class A {
+    #[A]
+    /** doc */
+    public function a() {}
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // doc comment and comment
+    let src = r##"<?php
+class A {
+    #[A]
+    /** doc */
+    // c
+    public function a() {}
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // all on one line
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A] /* c */ public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]/* c */ 
+	public function a() {}
+}
+"##,
+    );
+    // comment on the line of the target
+    let src = r##"<?php
+class A {
+    #[A]
+    /* c */ public function a() {}
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // comment before that on the line of the target
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+    // c
+    /* d */ public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    /* d */ public function a() {}
+}
+"##,
+    );
+    // block comment on the line of the attribute
+    let src = r##"<?php
+class A {
+    #[A] /* c */
+    public function a() {}
+}
+"##;
+    assert_fixes(rule, "", src, src);
+    // comment of two lines
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+    /* c
+       d */
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    public function a() {}
+}
+"##,
+    );
+    // comment on the line of the attribute and the next
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A] // c
+    // d
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    public function a() {}
+}
+"##,
+    );
+    // two attributes
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]
+    #[B]
+    // c
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+    #[B]
+    public function a() {}
+}
+"##,
+    );
+    // two comments on one line
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+    #[A]  /* c */  /* d */  public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]/* c */  /* d */  
+	public function a() {}
+}
+"##,
+    );
+    // no indent
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+#[A]
+// c
+function a() {}
+
+#[B] // c
+
+function b() {}
+
+#[C]
+
+
+/* c */
+
+class C {}
+"##,
+        r##"<?php
+#[A]
+function a() {}
+
+#[B]
+function b() {}
+
+#[C]
+class C {}
+"##,
+    );
+    // tabs
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A {
+	#[A]
+	// c
+	public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+	#[A]
+	public function a() {}
+}
+"##,
+    );
+    // CRLF
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\nclass A {\r\n    #[A]\r\n    // c\r\n    public function a() {}\r\n}\r\n",
+        "<?php\r\nclass A {\r\n    #[A]\r\n    public function a() {}\r\n}\r\n",
+    );
+    // linesCount 1
+    let src = r##"<?php
+class A {
+    #[A]
+    // c
+    public function a() {}
+}
+"##;
+    assert_fixes(rule, r#"{"linesCount": 1}"#, src, src);
+    // linesCount 1, comment and blank line
+    assert_fixes(
+        rule,
+        r#"{"linesCount": 1}"#,
+        r##"<?php
+class A {
+    #[A]
+    // c
+
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+
+    public function a() {}
+}
+"##,
+    );
+    // linesCount 1, comment on the line of the attribute
+    assert_fixes(
+        rule,
+        r#"{"linesCount": 1}"#,
+        r##"<?php
+class A {
+    #[A] // c
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+
+    public function a() {}
+}
+"##,
+    );
+    // linesCount 1, right
+    let src = r##"<?php
+class A {
+    #[A]
+
+    public function a() {}
+}
+"##;
+    assert_fixes(rule, r#"{"linesCount": 1}"#, src, src);
+    // linesCount 1, comment as the blank line
+    let src = r##"<?php
+class A {
+    #[A]
+    // c
+    public function a() {}
+
+    #[B]
+    /* c */
+    public function b() {}
+}
+"##;
+    assert_fixes(rule, r#"{"linesCount": 1}"#, src, src);
+    // linesCount 2
+    let src = r##"<?php
+class A {
+    #[A]
+    // c
+    // d
+    public function a() {}
+}
+"##;
+    assert_fixes(rule, r#"{"linesCount": 2}"#, src, src);
+    // linesCount 2, one comment
+    assert_fixes(
+        rule,
+        r#"{"linesCount": 2}"#,
+        r##"<?php
+class A {
+    #[A]
+    // c
+    public function a() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A]
+
+
+    public function a() {}
+}
+"##,
+    );
+    // allowOnSameLine
+    assert_fixes(
+        rule,
+        r#"{"allowOnSameLine": true}"#,
+        r##"<?php
+class A {
+    #[A] /* c */ public function a() {}
+
+    #[B]
+    // c
+    public function b() {}
+}
+"##,
+        r##"<?php
+class A {
+    #[A] /* c */ public function a() {}
+
+    #[B]
+    public function b() {}
+}
 "##,
     );
 }
