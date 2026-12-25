@@ -103,6 +103,11 @@ const KEYWORDS: &[Code] = &[
     "enddeclare",
     "const",
     "fn",
+    "array",
+    "list",
+    "isset",
+    "empty",
+    "unset",
 ];
 
 /// Every punctuation that the scope map looks at.
@@ -178,6 +183,12 @@ fn has_parens(code: Code) -> bool {
             | "catch"
             | "declare"
             | "match"
+            | "array"
+            | "list"
+            | "isset"
+            | "empty"
+            | "unset"
+            | "exit"
     )
 }
 

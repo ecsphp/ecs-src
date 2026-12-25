@@ -23,6 +23,40 @@ fn assert_keeps(f: impl Fixer + 'static, src: &str) {
     assert_eq!(fix(f, src), src);
 }
 
+/// "exit" owns its parentheses, as "isset" and the other constructs do.
+#[test]
+fn scope_indent_closes_exit_at_its_statement() {
+    assert_fixes(
+        ScopeIndentSniff::default,
+        "<?php
+function a($x)
+{
+    if ($x) {
+            exit(
+                1
+        );
+    }
+    return isset(
+        $x
+            );
+}
+",
+        "<?php
+function a($x)
+{
+    if ($x) {
+            exit(
+                1
+            );
+    }
+    return isset(
+        $x
+            );
+}
+",
+    );
+}
+
 #[test]
 fn scope_indent() {
     assert_fixes(
