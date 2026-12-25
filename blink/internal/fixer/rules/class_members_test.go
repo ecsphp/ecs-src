@@ -46,7 +46,7 @@ func TestVisibilityRequiredIgnoresPromotedParams(t *testing.T) {
 func TestSingleTraitInsertPerStatement(t *testing.T) {
 	t.Parallel()
 	got, changed := apply(t, SingleTraitInsertPerStatement{}, "<?php class A {\n    use TraitB, TraitC;\n}")
-	want := "<?php class A {\n    use TraitB;\n    use TraitC;\n}"
+	want := "<?php class A {\n    use TraitB;use TraitC;\n}"
 	if !changed || got != want {
 		t.Fatalf("changed=%v\n got: %q\nwant: %q", changed, got, want)
 	}

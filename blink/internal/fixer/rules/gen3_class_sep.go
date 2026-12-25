@@ -116,6 +116,9 @@ func (f ClassAttributesSeparation) Fix(s *tokens.Stream) bool {
 		// PHP-CS-Fixer takes the first "{" after "class" for the body, which is
 		// in the arguments of "new class(...)" when they have one
 		misread := hasBraceInClassArguments(s, i)
+		if misread && phpMissesClassBody(s, i) {
+			continue
+		}
 		starts := classMemberStarts(s, i)
 		if len(starts) > 0 && !misread && f.fixLastMemberGap(s, starts[len(starts)-1]) {
 			changed = true
@@ -305,7 +308,7 @@ func hasBraceInClassArguments(s *tokens.Stream, brace int) bool {
 				return false
 			}
 			for k := open + 1; k < j; k++ {
-				if isPunctVal(s, k, "{") {
+				if isBlockOpen(s, k) {
 					return true
 				}
 			}
@@ -317,6 +320,91 @@ func hasBraceInClassArguments(s *tokens.Stream, brace int) bool {
 		}
 	}
 	return false
+}
+
+// isBlockOpen reports a "{" that is not the one of "$a->{$b}" or "${$a}".
+func isBlockOpen(s *tokens.Stream, i int) bool {
+	if !isPunctVal(s, i, "{") {
+		return false
+	}
+	p := prevMeaningfulIndex(s, i)
+	return p < 0 || !isLoneDollar(s.At(p)) && !isPunctVal(s, p, "->") && !isPunctVal(s, p, "?->") && !isPunctVal(s, p, "::")
+}
+
+func isClassKeyword(s *tokens.Stream, i int, words map[string]bool) bool {
+	if s.Kind(i) != token.Keyword || !words[strings.ToLower(s.At(i).Value)] {
+		return false
+	}
+	p := prevMeaningfulIndex(s, i)
+	return !isPunctVal(s, p, "::") && !isPunctVal(s, p, "->") && !isPunctVal(s, p, "?->")
+}
+
+var anonymousClassKeyword = map[string]bool{"class": true}
+
+// phpMissesClassBody: PHP-CS-Fixer looks for the members of a class from its
+// keyword to the "}" of the first block. For a "new class(...)" that no other
+// class is around, that block is in the arguments, and the body at open has no
+// members to separate.
+func phpMissesClassBody(s *tokens.Stream, open int) bool {
+	var bodies []int
+	for i := 0; i < s.Len(); i++ {
+		if isClassKeyword(s, i, classLikeKeywords) {
+			i = membersScanEnd(s, i, &bodies)
+		}
+	}
+	return !slices.Contains(bodies, open)
+}
+
+// membersScanEnd returns where the search for members after from ends; bodies
+// gets the block it takes for the body. The arguments of a "new class(...)" on
+// the way are passed over, with the classes in them.
+func membersScanEnd(s *tokens.Stream, from int, bodies *[]int) int {
+	depth := 0
+	i := from + 1
+	for ; i < s.Len(); i++ {
+		switch {
+		case isClassKeyword(s, i, anonymousClassKeyword):
+			if open := aliasNextMeaningful(s, i); isPunctVal(s, open, "(") {
+				i = argumentsScanEnd(s, open, bodies)
+			} else {
+				i = membersScanEnd(s, i, bodies)
+			}
+		case isBlockOpen(s, i):
+			if depth == 0 {
+				*bodies = append(*bodies, i)
+			}
+			depth++
+		case isPunctVal(s, i, "{"):
+			if m := s.MatchForward(i); m >= 0 {
+				i = m
+			}
+		case isPunctVal(s, i, "}"):
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return i
+}
+
+func argumentsScanEnd(s *tokens.Stream, open int, bodies *[]int) int {
+	depth := 1
+	i := open + 1
+	for ; i < s.Len(); i++ {
+		switch {
+		case isPunctVal(s, i, "("):
+			depth++
+		case isPunctVal(s, i, ")"):
+			depth--
+			if depth == 0 {
+				return membersScanEnd(s, i, bodies)
+			}
+		case isClassKeyword(s, i, anonymousClassKeyword):
+			i = membersScanEnd(s, i, bodies)
+		}
+	}
+	return i
 }
 
 // fixGapAfterMisreadOpen gives the first member of a body that PHP-CS-Fixer

@@ -45,10 +45,13 @@ impl Fixer for NewWithParentheses {
             if !s.is_keyword(Some(i), b"new") {
                 continue;
             }
-            let class = after_attributes(s, s.next_non_whitespace(i));
+            let mut class = after_attributes(s, s.next_non_whitespace(i));
+            if s.is_keyword(class, b"readonly") {
+                class = class.and_then(|k| s.next_non_whitespace(k));
+            }
             let anonymous = s.is_keyword(class, b"class");
             if anonymous && self.skip_anonymous_class {
-                changed |= class.is_some_and(|class| remove_empty_parentheses(s, class));
+                changed |= class.is_some_and(|class| remove_empty_named_parentheses(s, class));
                 continue;
             }
             if !anonymous && self.skip_named_class {
@@ -60,6 +63,8 @@ impl Fixer for NewWithParentheses {
             if s.is_keyword(Some(i), b"new")
                 && let Some(end) = class.and_then(|class| class_end(s, class))
                 && !s.is_punct(s.next_non_whitespace(end - 1), b"(")
+                // PHP-CS-Fixer reads on behind a pipe
+                && (anonymous || !s.is_punct(s.next_meaningful(end - 1), b"|>"))
             {
                 s.insert_slice_at(
                     end,
@@ -154,32 +159,6 @@ fn remove_empty_named_parentheses(s: &mut Stream, class_end: usize) -> bool {
             s.set_value(i - 1, merged);
             s.remove_at(i);
         }
-    }
-    true
-}
-
-/// Removes the "()" after the "class" of an anonymous class, unless a method is
-/// called on the instance.
-fn remove_empty_parentheses(s: &mut Stream, class: usize) -> bool {
-    let Some(open) = s
-        .next_non_whitespace(class)
-        .filter(|&o| s.is_punct(Some(o), b"("))
-    else {
-        return false;
-    };
-    let Some(close) = s
-        .next_non_whitespace(open)
-        .filter(|&c| s.is_punct(Some(c), b")"))
-    else {
-        return false;
-    };
-    if s.is_any_punct(s.next_non_whitespace(close), &[b"->", b"?->"]) {
-        return false;
-    }
-    s.remove_at(close);
-    s.remove_at(open);
-    if open < s.len() && s.kind(open) == Kind::Whitespace && s.kind(open - 1) == Kind::Whitespace {
-        s.remove_at(open);
     }
     true
 }
