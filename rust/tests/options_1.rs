@@ -134,7 +134,7 @@ $a = new Foo();
 $b = new class {};
 $c = new class {};
 $d = new $x();
-$e = new class extends Bar {};
+$e = new class  extends Bar {};
 "#,
     );
     assert_fixes(
@@ -146,7 +146,7 @@ $a = new Foo;
 $b = new class {};
 $c = new class {};
 $d = new $x;
-$e = new class extends Bar {};
+$e = new class  extends Bar {};
 "#,
     );
     assert_fixes(
