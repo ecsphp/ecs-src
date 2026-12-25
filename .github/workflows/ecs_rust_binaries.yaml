@@ -21,14 +21,15 @@ jobs:
                     -   name: linux-arm64
                         os: ubuntu-24.04-arm
                         target: aarch64-unknown-linux-musl
+                    # both on the Intel runner: the arm64 macOS runners often have no capacity, which cancelled the release build
                     -   name: darwin-amd64
-                        os: macos-latest
+                        os: macos-15-intel
                         target: x86_64-apple-darwin
-                        # built on an arm64 runner, so it is not run there
-                        cross: true
                     -   name: darwin-arm64
-                        os: macos-latest
+                        os: macos-15-intel
                         target: aarch64-apple-darwin
+                        # built on an amd64 runner, so it is not run there
+                        cross: true
                     -   name: windows-amd64
                         os: windows-latest
                         target: x86_64-pc-windows-msvc
