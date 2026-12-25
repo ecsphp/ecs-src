@@ -1,3 +1,4 @@
+use super::no_superfluous_elseif::exiting_if;
 use crate::calls::{ident, punct, space};
 use crate::conditions::is_boolean_literal;
 use crate::fixer::{Fixer, SOURCE_BASE};
@@ -87,56 +88,17 @@ fn returned_boolean(s: &Stream, i: usize) -> Option<[usize; 3]> {
     s.is_punct(Some(end), b";").then_some([i, value, end])
 }
 
-/// Without this, the last return would no longer be there for the branches
-/// before an elseif.
+/// The return after an "elseif" or "else if" is also reached from the branches
+/// before it, so they all have to end with "return" and alike.
 fn earlier_branches_leave(s: &Stream, i: usize) -> bool {
-    let mut i = i;
-    loop {
-        let mut before = s.prev_meaningful(i);
-        if s.is_keyword(Some(i), b"if") {
-            let Some(p) = before.filter(|_| s.is_keyword(before, b"else")) else {
-                return true;
-            };
-            before = s.prev_meaningful(p);
-        }
-        let Some(end) = before else {
-            return false;
-        };
-        let owner = jump_before(s, end)
-            .and_then(|end| s.match_backward(end))
-            .and_then(|start| s.prev_meaningful(start));
-        let Some(owner) = owner.filter(|_| s.is_any_keyword(owner, &[b"if", b"elseif"])) else {
-            return false;
-        };
-        i = owner;
-    }
-}
-
-/// The ")" of the condition before a body that ends at the token given and
-/// whose last statement is a jump.
-fn jump_before(s: &Stream, end: usize) -> Option<usize> {
-    if s.is_punct(Some(end), b"}") {
-        let open = s.match_backward(end)?;
-        let jump = jump_start(s, s.prev_meaningful(end)?)?;
-        let is_statement = s.is_any_punct(s.prev_meaningful(jump), &[b";", b"{", b"}"]);
-        return is_statement.then(|| s.prev_meaningful(open))?;
-    }
-    s.prev_meaningful(jump_start(s, end)?)
-}
-
-/// The "return" or the like of the statement that the ";" at end is of.
-fn jump_start(s: &Stream, end: usize) -> Option<usize> {
-    let mut i = s.is_punct(Some(end), b";").then_some(end)?;
-    loop {
-        i = s.prev_meaningful(i)?;
-        if s.is_any_punct(Some(i), &[b")", b"]"]) {
-            i = s.match_backward(i)?;
-        } else if s.is_any_punct(Some(i), &[b";", b"{", b"}"]) {
-            return None;
-        } else if s.is_any_keyword(Some(i), &[b"return", b"throw", b"break", b"continue"]) {
-            return Some(i);
-        }
-    }
+    let else_index = if s.is_keyword(Some(i), b"if") {
+        s.prev_meaningful(i)
+    } else {
+        Some(i)
+    };
+    else_index
+        .filter(|_| s.is_any_keyword(else_index, &[b"else", b"elseif"]))
+        .is_none_or(|k| exiting_if(s, k).is_some())
 }
 
 /// Keeps the line break that ends a comment.

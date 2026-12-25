@@ -11,8 +11,8 @@ import (
 // PHP-CS-Fixer: https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/master/src/Fixer/Operator/NewWithParenthesesFixer.php
 //
 // NewWithParentheses adds parentheses to a parameterless "new": "new Foo" ->
-// "new Foo()". With anonymous_class false it removes the empty "()" of
-// "new class() {}" instead.
+// "new Foo()". With named_class or anonymous_class false it removes the empty
+// "()" of "new Foo()" or "new class() {}" instead.
 type NewWithParentheses struct {
 	// SkipNamedClass and SkipAnonymousClass disable the named_class/anonymous_class options.
 	SkipNamedClass     bool
@@ -85,11 +85,12 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 			changed = true
 			continue
 		}
-		if f.SkipNamedClass {
-			continue
-		}
 		if nt.Kind == token.Variable {
 			k := consumeNewVarRef(s, j)
+			if f.SkipNamedClass {
+				changed = removeEmptyNamedClassParens(s, k-1) || changed
+				continue
+			}
 			if nextSignificantValue(s, k-1) == "(" {
 				continue // already has parentheses
 			}
@@ -119,6 +120,10 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 		// ("new static::$builder(...)"), so the "(" belongs to that call, not a
 		// bare "new static" needing "()"
 		k = consumeNewStaticTail(s, k)
+		if f.SkipNamedClass {
+			changed = removeEmptyNamedClassParens(s, k-1) || changed
+			continue
+		}
 		if nextSignificantValue(s, k-1) == "(" {
 			continue // already has parentheses
 		}
@@ -127,6 +132,31 @@ func (f NewWithParentheses) Fix(s *tokens.Stream) bool {
 		changed = true
 	}
 	return changed
+}
+
+// removeEmptyNamedClassParens is ensureNoParenthesesAt for the class reference
+// that ends at classEnd: it drops an empty "()", unless an object operator
+// follows, and keeps the whitespace around it.
+func removeEmptyNamedClassParens(s *tokens.Stream, classEnd int) bool {
+	open := aliasNextMeaningful(s, classEnd)
+	if !isPunctVal(s, open, "(") {
+		return false
+	}
+	closeIdx := aliasNextMeaningful(s, open)
+	if !isPunctVal(s, closeIdx, ")") {
+		return false
+	}
+	if after := aliasNextMeaningful(s, closeIdx); isPunctVal(s, after, "->") || isPunctVal(s, after, "?->") {
+		return false
+	}
+	for _, i := range []int{closeIdx, open} {
+		s.RemoveAt(i)
+		if i > 0 && i < s.Len() && s.Kind(i) == token.Whitespace && s.Kind(i-1) == token.Whitespace {
+			s.SetValue(i-1, s.At(i-1).Value+s.At(i).Value)
+			s.RemoveAt(i)
+		}
+	}
+	return true
 }
 
 // removeEmptyAnonymousClassParens drops the "()" after the "class" keyword at

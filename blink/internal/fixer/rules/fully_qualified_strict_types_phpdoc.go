@@ -109,7 +109,9 @@ func fqDocReplaceTypes(content string, tags map[string]bool, fix func(string) st
 			if !fqDocLookaheadOK(content, e, m.utf) {
 				continue
 			}
-			if tags[content[q+1:tagEnd]] {
+			// "@see foo()" refers to a function
+			tag := content[q+1 : tagEnd]
+			if tags[tag] && (tag != "see" || !strings.HasSuffix(content[h:e], "()")) {
 				b.WriteString(content[last:h])
 				b.WriteString(fix(content[h:e]))
 				last = e

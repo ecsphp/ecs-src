@@ -96,6 +96,9 @@ func (UseArrowFunctions) Fix(s *tokens.Stream) bool {
 		if braceClose >= s.Len() || !isPunctVal(s, braceClose, "}") {
 			continue
 		}
+		if arrowIsPipeOperand(s, index, braceClose) {
+			continue
+		}
 		if useStart >= 0 && arrowContainsIncludeOrRequire(s, returnIndex, semicolon) {
 			continue
 		}
@@ -117,6 +120,26 @@ func (UseArrowFunctions) Fix(s *tokens.Stream) bool {
 		changed = true
 	}
 	return changed
+}
+
+// arrowIsPipeOperand reports whether the closure is an operand of "|>": an
+// arrow function would swallow the rest of the chain on the left-hand side, and
+// needs parentheses on the right-hand side.
+func arrowIsPipeOperand(s *tokens.Stream, functionIndex, braceClose int) bool {
+	if isPunctVal(s, aliasNextMeaningful(s, braceClose), "|>") {
+		return true
+	}
+	prev := aliasPrevMeaningful(s, functionIndex)
+	for prev >= 0 {
+		if kwIs(s.At(prev), "static") {
+			prev = aliasPrevMeaningful(s, prev)
+		} else if s.At(prev).Kind == token.AttributeEnd && s.AttributeStartOf(prev) >= 0 {
+			prev = aliasPrevMeaningful(s, s.AttributeStartOf(prev))
+		} else {
+			break
+		}
+	}
+	return isPunctVal(s, prev, "|>")
 }
 
 // arrowContainsIncludeOrRequire reports whether an include/require construct

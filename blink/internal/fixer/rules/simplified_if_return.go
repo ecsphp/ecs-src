@@ -57,6 +57,16 @@ func (SimplifiedIfReturn) Fix(s *tokens.Stream) bool {
 			continue
 		}
 
+		// the "return" after an "elseif" or "else if" is also reached from the
+		// branches above it, so they all have to end with "return" and alike
+		elseIndex := ifIndex
+		if strings.EqualFold(t.Value, "if") {
+			elseIndex = aliasPrevMeaningful(s, ifIndex)
+		}
+		if elseIndex >= 0 && (kwIs(s.At(elseIndex), "else") || kwIs(s.At(elseIndex), "elseif")) && !nseIsSuperfluousElse(s, elseIndex) {
+			continue
+		}
+
 		lastSemicolon := indices[len(indices)-1]
 		toClear := slices.Clone(indices[:len(indices)-1])
 		slices.Sort(toClear)

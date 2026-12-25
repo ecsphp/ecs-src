@@ -287,6 +287,19 @@ func (f StatementIndentation) Fix(s *tokens.Stream) bool {
 			}
 			nextTok := index + 1
 
+			// in PHP the line break after "<?php" is part of the open tag, so the
+			// line is indented when the walk gets to its first token, and it does
+			// not get there for a token that starts a block or a signature
+			openTagNewline := (content == "\n" || content == "\r\n") && index > 0 && s.At(index-1).Kind == token.OpenTag
+			if openTagNewline && nextTok < n {
+				_, nextIsCase := caseBlockStarts[nextTok]
+				_, nextIsAlternative := alternativeBlockStarts[nextTok]
+				if nextIsCase || nextIsAlternative || stmtIsBlockFirst(s, &tr, nextTok) || stmtIsArrayOpen(s, &tr, nextTok) ||
+					stmtIsPropertyStart(s, nextTok) || stmtIsBlockSignatureFirst(s, nextTok) || kwIs(s.At(nextTok), "function") {
+					continue
+				}
+			}
+
 			if scopes[cur].kind == "block" || scopes[cur].kind == "block_signature" {
 				indent := false
 				if scopes[cur].indentedBlock {
@@ -315,7 +328,7 @@ func (f StatementIndentation) Fix(s *tokens.Stream) bool {
 				changed = true
 			}
 
-			if nextTok < n && stmtIsComment(s, nextTok) {
+			if !openTagNewline && nextTok < n && stmtIsComment(s, nextTok) {
 				newComment := stmtReplaceCommentIndent(s.At(nextTok).Value, previousLineInitialIndent, previousLineNewIndent)
 				if newComment != s.At(nextTok).Value {
 					s.SetValue(nextTok, newComment)
@@ -325,8 +338,12 @@ func (f StatementIndentation) Fix(s *tokens.Stream) bool {
 			continue
 		}
 
+		// in PHP the line break after "?>" is part of the close tag, not HTML
+		closeTagNewline := t.Kind == token.InlineHTML && (t.Value == "\n" || t.Value == "\r\n") &&
+			index > 0 && s.At(index-1).Kind == token.CloseTag
+
 		// isNewLineToken: a line can also start in HTML or right after "<?php\n"
-		if hasNewline(t.Value) && (t.Kind == token.InlineHTML ||
+		if hasNewline(t.Value) && !closeTagNewline && (t.Kind == token.InlineHTML ||
 			(t.Kind == token.OpenTag && index+1 < n && s.At(index+1).Kind != token.Whitespace)) {
 			lastIndent = stmtExtractIndent(t.Value)
 		}
@@ -341,7 +358,7 @@ func (f StatementIndentation) Fix(s *tokens.Stream) bool {
 
 		if stmtIsComment(s, index) ||
 			(t.Kind == token.Punct && (t.Value == ";" || t.Value == "," || t.Value == "}")) ||
-			t.Kind == token.OpenTag || t.Kind == token.CloseTag || t.Kind == token.AttributeEnd {
+			t.Kind == token.OpenTag || t.Kind == token.CloseTag || t.Kind == token.AttributeEnd || closeTagNewline {
 			continue
 		}
 

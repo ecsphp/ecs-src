@@ -373,6 +373,10 @@ func (c *fqCtx) setupUsesFromDiscoveredSymbols() *fqOrdered {
 		// prevent importing non-namespaced names in global namespace
 		if strings.Contains(shortened, `\`) {
 			shortEnd := fqLastSegment(fqcn)
+			// a symbol is never shortened to a reserved name
+			if c.isReserved(shortEnd) {
+				continue
+			}
 			c.uses.add(fqcn, shortEnd)
 			forImport.set(shortEnd, fqcn)
 		}

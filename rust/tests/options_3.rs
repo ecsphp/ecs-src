@@ -984,7 +984,6 @@ namespace App;
 
 use Foo\Bar;
 use Other\Baz;
-use Other\Mixed;
 use Vendor\Lib\Thing;
 
 /**
