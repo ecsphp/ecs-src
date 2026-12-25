@@ -60,7 +60,9 @@ func identKeyword(s *tokens.Stream, i int) bool {
 	case "->", "?->", "::", "function", "const", "\\":
 		return false
 	}
-	return true
+	// the name in "const string EXIT = 1" and in "case EXIT;"
+	next := aliasNextMeaningful(s, i)
+	return !isPunctVal(s, next, "=") && (!isPunctVal(s, next, ";") || !kwIs(prev, "case"))
 }
 
 func nextIsOpenParen(s *tokens.Stream, i int) bool {
