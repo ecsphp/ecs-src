@@ -67,7 +67,12 @@ func nseConvertElseifToIf(s *tokens.Stream, index int) {
 	for previous := index - 1; previous > 0; previous-- {
 		t := s.At(previous)
 		if t.Kind == token.Whitespace {
-			if m := nseTrailingIndentRe.FindString(t.Value); m != "" {
+			v := t.Value
+			// PHP takes the line break behind "<?php" for a part of the tag
+			if s.At(previous-1).Kind == token.OpenTag {
+				v = strings.TrimPrefix(strings.TrimPrefix(v, "\r\n"), "\n")
+			}
+			if m := nseTrailingIndentRe.FindString(v); m != "" {
 				whitespace = m
 				break
 			}

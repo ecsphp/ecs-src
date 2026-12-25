@@ -39,11 +39,7 @@ impl Fixer for NoSuperfluousElseif {
 /// AbstractNoUselessElseFixer::isSuperfluousElse: each branch before the else
 /// at i ends with return, throw, break, continue, exit or goto.
 pub(super) fn is_superfluous_else(s: &Stream, i: usize) -> bool {
-    exiting_if(s, i).is_some_and(|start| {
-        // in "if ($a) if ($b) return; else ..." the else would leave the first if
-        let before = s.prev_meaningful(start);
-        !s.is_punct(before, b")") && !s.is_keyword(before, b"do")
-    })
+    exiting_if(s, i).is_some()
 }
 
 /// The "if" of the else at i, when each branch before the else ends with
@@ -195,9 +191,17 @@ fn to_if(s: &mut Stream, i: usize) {
     }
     let line_break = (1..i).rev().find_map(|j| {
         let t = s.at(j);
-        let end = t.value.iter().rposition(|c| matches!(c, b'\n' | b'\r'))?;
-        let start = end - usize::from(end > 0 && t.value[..=end].ends_with(b"\r\n"));
-        (t.kind == Kind::Whitespace).then(|| t.value[start..].to_vec())
+        let mut v = t.value.as_slice();
+        // PHP takes the line break behind "<?php" for a part of the tag
+        if s.kind(j - 1) == Kind::OpenTag {
+            v = v
+                .strip_prefix(b"\r\n")
+                .or_else(|| v.strip_prefix(b"\n"))
+                .unwrap_or(v);
+        }
+        let end = v.iter().rposition(|c| matches!(c, b'\n' | b'\r'))?;
+        let start = end - usize::from(end > 0 && v[..=end].ends_with(b"\r\n"));
+        (t.kind == Kind::Whitespace).then(|| v[start..].to_vec())
     });
     let Some(line_break) = line_break else {
         return;

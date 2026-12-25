@@ -720,14 +720,16 @@ fn does_not_break_code() {
         &PhpdocTagType::default(),
         "<?php\n/**\n * {@see Foo} and {@see Bar}\n */\n",
     );
-    // blink moves the else out of the first if
-    assert_keeps(
+    // PHP-CS-Fixer moves the else out of the first if
+    assert_fixes(
         &NoUselessElse,
         "<?php\nif ($a) if ($b) return 1; else return 2;\n",
+        "<?php\nif ($a) if ($b) return 1;  return 2;\n",
     );
-    assert_keeps(
+    assert_fixes(
         &NoSuperfluousElseif,
         "<?php\nif ($a) if ($b) return 1; elseif ($c) return 2;\n",
+        "<?php\nif ($a) if ($b) return 1; if ($c) return 2;\n",
     );
     // blink gives the last else to the second if
     assert_keeps(

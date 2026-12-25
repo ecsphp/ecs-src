@@ -110,3 +110,66 @@ func TestLowerCaseKeywordConstantAndCaseNames(t *testing.T) {
 		{"keywords", nil, "<?php\nclass A extends B { function f() { $c = EXIT; EVAL(\"1\"); DIE(1); new PARENT; SELF::f(); EXIT; } }\n", "<?php\nclass A extends B { function f() { $c = exit; eval(\"1\"); die(1); new parent; self::f(); exit; } }\n"},
 	})
 }
+
+func TestNoSuperfluousElseifInUnbracedBody(t *testing.T) {
+	t.Parallel()
+	aliasRunUpstreamCases(t, NoSuperfluousElseif{}, []aliasUpstreamCase{
+		{"if in if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"if in while", nil, "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"if in foreach", nil, "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"if in for", nil, "<?php\nfunction f($q, $a, $b) {\n    for (;;) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    for (;;) if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"if in elseif", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} elseif ($q) if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} elseif ($q) if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"else if of the outer if stays", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} else if ($a) {return;} elseif ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) {} else if ($a) {return;} elseif ($b) { foo(); }\n}\n"},
+		{"else if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} else if ($b) { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;}\n    if ($b) { foo(); }\n}\n"},
+		{"no braces", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) return; elseif ($b) foo();\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) return;\n    if ($b) foo();\n}\n"},
+		{"chain", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;} elseif ($b) { return; } elseif ($q) { foo(); } else { bar(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) {return;}\n    if ($b) { return; }\n    if ($q) { foo(); } else { bar(); }\n}\n"},
+		{"braced outer if", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) { if ($a) {return;} elseif ($b) { foo(); } }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) { if ($a) {return;}\n    if ($b) { foo(); } }\n}\n"},
+		{"no line break before", nil, "<?php\nif ($a) if ($b) return 1; elseif ($c) return 2;\n", "<?php\nif ($a) if ($b) return 1; if ($c) return 2;\n"},
+		{"line break of the open tag only", nil, "<?php\nif ($b) return 1; elseif ($c) return 2;\n", "<?php\nif ($b) return 1; if ($c) return 2;\n"},
+		{"blank line behind the open tag", nil, "<?php\n\nif ($a) if ($b) return 1; elseif ($c) return 2;\n", "<?php\n\nif ($a) if ($b) return 1;\nif ($c) return 2;\n"},
+		{"CRLF behind the open tag", nil, "<?php\r\nif ($a) if ($b) return 1; elseif ($c) return 2;\r\n", "<?php\r\nif ($a) if ($b) return 1; if ($c) return 2;\r\n"},
+	})
+}
+
+func TestNoUselessElseInUnbracedBody(t *testing.T) {
+	t.Parallel()
+	aliasRunUpstreamCases(t, NoUselessElse{}, []aliasUpstreamCase{
+		{"if in if", nil, "<?php\nif ($a) if ($b) return 1; else return 2;\n", "<?php\nif ($a) if ($b) return 1;  return 2;\n"},
+		{"if in while", nil, "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    while ($q) if ($a) { return 1; }   foo(); \n}\n"},
+		{"if in if, braces", nil, "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) { return 1; } else { foo(); }\n}\n", "<?php\nfunction f($q, $a, $b) {\n    if ($q) if ($a) { return 1; }   foo(); \n}\n"},
+		{"if in foreach", nil, "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) return 1; else foo();\n}\n", "<?php\nfunction f($q, $a, $b) {\n    foreach ($q as $z) if ($a) return 1;  foo();\n}\n"},
+	})
+}
+
+func TestAttributeAndTargetSpacingCommentBetween(t *testing.T) {
+	t.Parallel()
+	aliasRunUpstreamCases(t, SlevomatAttributeAndTargetSpacing{}, []aliasUpstreamCase{
+		{"line comment", nil, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"hash comment", nil, "<?php\nclass A {\n    #[A]\n    # c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"block comment", nil, "<?php\nclass A {\n    #[A]\n    /* c */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"comment on the line of the attribute", nil, "<?php\nclass A {\n    #[A] // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A] // c\n    public function a() {}\n}\n"},
+		{"two comments", nil, "<?php\nclass A {\n    #[A]\n    // c\n    // d\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"blank lines around", nil, "<?php\nclass A {\n    #[A]\n\n    // c\n\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"doc comment", nil, "<?php\nclass A {\n    #[A]\n    /** doc */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /** doc */\n    public function a() {}\n}\n"},
+		{"doc comment and comment", nil, "<?php\nclass A {\n    #[A]\n    /** doc */\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /** doc */\n    // c\n    public function a() {}\n}\n"},
+		{"all on one line", nil, "<?php\nclass A {\n    #[A] /* c */ public function a() {}\n}\n", "<?php\nclass A {\n    #[A]/* c */ \n\tpublic function a() {}\n}\n"},
+		{"comment on the line of the target", nil, "<?php\nclass A {\n    #[A]\n    /* c */ public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /* c */ public function a() {}\n}\n"},
+		{"comment before that on the line of the target", nil, "<?php\nclass A {\n    #[A]\n    // c\n    /* d */ public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    /* d */ public function a() {}\n}\n"},
+		{"block comment on the line of the attribute", nil, "<?php\nclass A {\n    #[A] /* c */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A] /* c */\n    public function a() {}\n}\n"},
+		{"comment of two lines", nil, "<?php\nclass A {\n    #[A]\n    /* c\n       d */\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"comment on the line of the attribute and the next", nil, "<?php\nclass A {\n    #[A] // c\n    // d\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    public function a() {}\n}\n"},
+		{"two attributes", nil, "<?php\nclass A {\n    #[A]\n    #[B]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    #[B]\n    public function a() {}\n}\n"},
+		{"two comments on one line", nil, "<?php\nclass A {\n    #[A]  /* c */  /* d */  public function a() {}\n}\n", "<?php\nclass A {\n    #[A]/* c */  /* d */  \n\tpublic function a() {}\n}\n"},
+		{"no indent", nil, "<?php\n#[A]\n// c\nfunction a() {}\n\n#[B] // c\n\nfunction b() {}\n\n#[C]\n\n\n/* c */\n\nclass C {}\n", "<?php\n#[A]\nfunction a() {}\n\n#[B]\nfunction b() {}\n\n#[C]\nclass C {}\n"},
+		{"tabs", nil, "<?php\nclass A {\n\t#[A]\n\t// c\n\tpublic function a() {}\n}\n", "<?php\nclass A {\n\t#[A]\n\tpublic function a() {}\n}\n"},
+		{"CRLF", nil, "<?php\r\nclass A {\r\n    #[A]\r\n    // c\r\n    public function a() {}\r\n}\r\n", "<?php\r\nclass A {\r\n    #[A]\r\n    public function a() {}\r\n}\r\n"},
+		{"linesCount 1", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n"},
+		{"linesCount 1, comment and blank line", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n    // c\n\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n"},
+		{"linesCount 1, comment on the line of the attribute", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A] // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n"},
+		{"linesCount 1, right", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n    public function a() {}\n}\n"},
+		{"linesCount 1, comment as the blank line", map[string]any{"linesCount": 1}, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n\n    #[B]\n    /* c */\n    public function b() {}\n}\n", "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n\n    #[B]\n    /* c */\n    public function b() {}\n}\n"},
+		{"linesCount 2", map[string]any{"linesCount": 2}, "<?php\nclass A {\n    #[A]\n    // c\n    // d\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n    // c\n    // d\n    public function a() {}\n}\n"},
+		{"linesCount 2, one comment", map[string]any{"linesCount": 2}, "<?php\nclass A {\n    #[A]\n    // c\n    public function a() {}\n}\n", "<?php\nclass A {\n    #[A]\n\n\n    public function a() {}\n}\n"},
+		{"allowOnSameLine", map[string]any{"allowOnSameLine": true}, "<?php\nclass A {\n    #[A] /* c */ public function a() {}\n\n    #[B]\n    // c\n    public function b() {}\n}\n", "<?php\nclass A {\n    #[A] /* c */ public function a() {}\n\n    #[B]\n    public function b() {}\n}\n"},
+	})
+}

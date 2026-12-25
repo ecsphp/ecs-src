@@ -65,12 +65,25 @@ impl Fixer for AttributeAndTargetSpacing {
                         spaces_to_tabs(&line[..len])
                     }
                     _ if breaks == self.lines_count + 1 => continue,
-                    // the sniff would delete the comment
-                    _ if s.has_comment(end + 1, target - 1) => continue,
                     _ => {
-                        let v = &s.at(end + 1).value;
+                        // all up to the line of the target goes, comments too
+                        let Some(last) = (end + 1..target)
+                            .rev()
+                            .find(|&j| s.at(j).has_newline())
+                            .filter(|&j| s.kind(j) == Kind::Whitespace)
+                        else {
+                            // the sniff would cut a comment in two
+                            continue;
+                        };
+                        let v = &s.at(last).value;
                         let line = v.iter().rposition(|&c| c == b'\n').map_or(0, |at| at + 1);
-                        v[line..].to_vec()
+                        let space = [newline.repeat(self.lines_count + 1), v[line..].to_vec()];
+                        for j in (end + 1..=last).rev() {
+                            s.remove_at(j);
+                        }
+                        s.insert_at(end + 1, Token::new(Kind::Whitespace, space.concat()));
+                        changed = true;
+                        continue;
                     }
                 };
                 let space = [newline.repeat(self.lines_count + 1), indent].concat();
