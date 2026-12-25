@@ -76,7 +76,7 @@ impl Fixer for ClassAttributesSeparation {
             // is in the arguments of "new class(...)" when they have one
             let owner = s.brace_owner(i).unwrap_or(i);
             let is_misread = (owner..i).any(|j| is_block_open(s, j));
-            if is_misread && php_misses_body(s, owner) {
+            if is_misread && php_misses_body(s, i) {
                 continue;
             }
             let starts = member_starts(s, i);
@@ -114,49 +114,40 @@ fn is_class_keyword(s: &Stream, i: usize) -> bool {
 
 /// PHP-CS-Fixer looks for the members of a class from its keyword to the "}" of
 /// the first block. For a "new class(...)" that no other class is around, that
-/// block is in the arguments, and the class has no members to separate.
-fn php_misses_body(s: &Stream, class: usize) -> bool {
-    let mut missed = Vec::new();
+/// block is in the arguments, and the body at open has no members to separate.
+fn php_misses_body(s: &Stream, open: usize) -> bool {
+    let mut bodies = Vec::new();
     let mut i = 0;
     while i < s.len() {
         if is_class_keyword(s, i) {
-            i = class_scan_end(s, i, &mut missed);
+            i = members_scan_end(s, i, &mut bodies);
         }
         i += 1;
     }
-    missed.contains(&class)
+    !bodies.contains(&open)
 }
 
-/// Where the search from the keyword of a class ends.
-fn class_scan_end(s: &Stream, class: usize, missed: &mut Vec<usize>) -> usize {
-    let end = members_scan_end(s, class, missed);
-    let arguments = s.next_meaningful(class).filter(|&k| s.is_punct(Some(k), b"("));
-    if arguments
-        .and_then(|open| s.match_forward(open))
-        .is_some_and(|close| end < close)
-    {
-        missed.push(class);
-    }
-    end
-}
-
-/// Where the search for members after from ends. The arguments of a
-/// "new class(...)" on the way are passed over, with the classes in them.
-fn members_scan_end(s: &Stream, from: usize, missed: &mut Vec<usize>) -> usize {
+/// Where the search for members after from ends; bodies gets the block it takes
+/// for the body. The arguments of a "new class(...)" on the way are passed over,
+/// with the classes in them.
+fn members_scan_end(s: &Stream, from: usize, bodies: &mut Vec<usize>) -> usize {
     let mut depth = 0;
     let mut i = from + 1;
     while i < s.len() {
         if s.is_keyword(Some(i), b"class") && is_class_keyword(s, i) {
             let arguments = s.next_meaningful(i).filter(|&k| s.is_punct(Some(k), b"("));
             i = match arguments {
-                Some(open) => arguments_scan_end(s, open, missed),
-                None => members_scan_end(s, i, missed),
+                Some(open) => arguments_scan_end(s, open, bodies),
+                None => members_scan_end(s, i, bodies),
             };
         } else if s.is_punct(Some(i), b"{") {
-            if is_block_open(s, i) {
-                depth += 1;
-            } else {
+            if !is_block_open(s, i) {
                 i = s.match_forward(i).unwrap_or(i);
+            } else {
+                if depth == 0 {
+                    bodies.push(i);
+                }
+                depth += 1;
             }
         } else if s.is_punct(Some(i), b"}") {
             depth -= 1;
@@ -169,7 +160,7 @@ fn members_scan_end(s: &Stream, from: usize, missed: &mut Vec<usize>) -> usize {
     i
 }
 
-fn arguments_scan_end(s: &Stream, open: usize, missed: &mut Vec<usize>) -> usize {
+fn arguments_scan_end(s: &Stream, open: usize, bodies: &mut Vec<usize>) -> usize {
     let mut depth = 1;
     let mut i = open + 1;
     while i < s.len() {
@@ -178,10 +169,10 @@ fn arguments_scan_end(s: &Stream, open: usize, missed: &mut Vec<usize>) -> usize
         } else if s.is_punct(Some(i), b")") {
             depth -= 1;
             if depth == 0 {
-                return members_scan_end(s, i, missed);
+                return members_scan_end(s, i, bodies);
             }
         } else if s.is_keyword(Some(i), b"class") && is_class_keyword(s, i) {
-            i = class_scan_end(s, i, missed);
+            i = members_scan_end(s, i, bodies);
         }
         i += 1;
     }

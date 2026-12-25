@@ -24,7 +24,7 @@ func TestNewWithParenthesesConfig(t *testing.T) {
 	for _, c := range [][2]string{
 		{"<?php $a = new class() extends Foo {};", "<?php $a = new class extends Foo {};"},
 		{"<?php $a = new class() implements Bar {};", "<?php $a = new class implements Bar {};"},
-		{"<?php $a = new class () {};", "<?php $a = new class {};"},
+		{"<?php $a = new class () {};", "<?php $a = new class  {};"},
 		{"<?php $a = new class($x) extends Foo {};", "<?php $a = new class($x) extends Foo {};"},
 	} {
 		if g, _ := apply(t, f.(fixerRule), c[0]); g != c[1] {

@@ -110,14 +110,13 @@ func (f ClassAttributesSeparation) Fix(s *tokens.Stream) bool {
 		if s.At(i).Kind != token.Punct || s.At(i).Value != "{" {
 			continue
 		}
-		kind, class := classifyBrace(s, i)
-		if kind != braceClassLike {
+		if kind, _ := classifyBrace(s, i); kind != braceClassLike {
 			continue
 		}
 		// PHP-CS-Fixer takes the first "{" after "class" for the body, which is
 		// in the arguments of "new class(...)" when they have one
 		misread := hasBraceInClassArguments(s, i)
-		if misread && phpMissesClassBody(s, class) {
+		if misread && phpMissesClassBody(s, i) {
 			continue
 		}
 		starts := classMemberStarts(s, i)
@@ -344,44 +343,36 @@ var anonymousClassKeyword = map[string]bool{"class": true}
 
 // phpMissesClassBody: PHP-CS-Fixer looks for the members of a class from its
 // keyword to the "}" of the first block. For a "new class(...)" that no other
-// class is around, that block is in the arguments, and the class has no members
-// to separate.
-func phpMissesClassBody(s *tokens.Stream, class int) bool {
-	var missed []int
+// class is around, that block is in the arguments, and the body at open has no
+// members to separate.
+func phpMissesClassBody(s *tokens.Stream, open int) bool {
+	var bodies []int
 	for i := 0; i < s.Len(); i++ {
 		if isClassKeyword(s, i, classLikeKeywords) {
-			i = classScanEnd(s, i, &missed)
+			i = membersScanEnd(s, i, &bodies)
 		}
 	}
-	return slices.Contains(missed, class)
+	return !slices.Contains(bodies, open)
 }
 
-// classScanEnd returns where the search from the keyword of a class ends.
-func classScanEnd(s *tokens.Stream, class int, missed *[]int) int {
-	end := membersScanEnd(s, class, missed)
-	if open := aliasNextMeaningful(s, class); isPunctVal(s, open, "(") {
-		if closeIdx := s.MatchForward(open); closeIdx >= 0 && end < closeIdx {
-			*missed = append(*missed, class)
-		}
-	}
-	return end
-}
-
-// membersScanEnd returns where the search for members after from ends. The
-// arguments of a "new class(...)" on the way are passed over, with the classes
-// in them.
-func membersScanEnd(s *tokens.Stream, from int, missed *[]int) int {
+// membersScanEnd returns where the search for members after from ends; bodies
+// gets the block it takes for the body. The arguments of a "new class(...)" on
+// the way are passed over, with the classes in them.
+func membersScanEnd(s *tokens.Stream, from int, bodies *[]int) int {
 	depth := 0
 	i := from + 1
 	for ; i < s.Len(); i++ {
 		switch {
 		case isClassKeyword(s, i, anonymousClassKeyword):
 			if open := aliasNextMeaningful(s, i); isPunctVal(s, open, "(") {
-				i = argumentsScanEnd(s, open, missed)
+				i = argumentsScanEnd(s, open, bodies)
 			} else {
-				i = membersScanEnd(s, i, missed)
+				i = membersScanEnd(s, i, bodies)
 			}
 		case isBlockOpen(s, i):
+			if depth == 0 {
+				*bodies = append(*bodies, i)
+			}
 			depth++
 		case isPunctVal(s, i, "{"):
 			if m := s.MatchForward(i); m >= 0 {
@@ -397,7 +388,7 @@ func membersScanEnd(s *tokens.Stream, from int, missed *[]int) int {
 	return i
 }
 
-func argumentsScanEnd(s *tokens.Stream, open int, missed *[]int) int {
+func argumentsScanEnd(s *tokens.Stream, open int, bodies *[]int) int {
 	depth := 1
 	i := open + 1
 	for ; i < s.Len(); i++ {
@@ -407,10 +398,10 @@ func argumentsScanEnd(s *tokens.Stream, open int, missed *[]int) int {
 		case isPunctVal(s, i, ")"):
 			depth--
 			if depth == 0 {
-				return membersScanEnd(s, i, missed)
+				return membersScanEnd(s, i, bodies)
 			}
 		case isClassKeyword(s, i, anonymousClassKeyword):
-			i = classScanEnd(s, i, missed)
+			i = membersScanEnd(s, i, bodies)
 		}
 	}
 	return i
