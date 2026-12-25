@@ -131,10 +131,10 @@ func (l *lexer) lexHTML() {
 			break
 		}
 		l.pos += idx
-		if l.isOpenTagHere() {
+		if l.atFullOpenTag() || l.hasPrefix("<?=") {
 			break
 		}
-		l.pos += 2 // a "<?" that is not a PHP tag (e.g. "<?xml") stays inline HTML
+		l.pos += 2 // PHP runs with short_open_tag off, so "<?" stays inline HTML
 	}
 	if l.pos > start {
 		l.toks = append(l.toks, token.Token{Kind: token.InlineHTML, Value: l.src[start:l.pos], Pos: start})
@@ -145,23 +145,9 @@ func (l *lexer) lexHTML() {
 	}
 }
 
-// isOpenTagHere reports whether l.pos starts a real PHP open tag. "<?php" and
-// "<?=" always are; a bare "<?" short open tag is too, except "<?xml" which is
-// an XML declaration and stays inline HTML.
-func (l *lexer) isOpenTagHere() bool {
-	if l.atFullOpenTag() || l.hasPrefix("<?=") {
-		return true
-	}
-	rest := l.src[l.pos+2:]
-	if len(rest) >= 3 && strings.EqualFold(rest[:3], "xml") {
-		return false
-	}
-	return true
-}
-
 // atFullOpenTag reports whether l.pos starts the full open tag: "<?php" in
 // any case, followed by whitespace or the end of the file, as PHP's scanner
-// reads it ("<?php$x" is the short tag "<?" then "php").
+// reads it ("<?php$x" is no tag with short_open_tag off).
 func (l *lexer) atFullOpenTag() bool {
 	rest := l.src[l.pos:]
 	if len(rest) < len("<?php") || !strings.EqualFold(rest[:len("<?php")], "<?php") {
@@ -172,13 +158,10 @@ func (l *lexer) atFullOpenTag() bool {
 
 func (l *lexer) lexOpenTag() {
 	start := l.pos
-	switch {
-	case l.atFullOpenTag():
+	if l.atFullOpenTag() {
 		l.pos += len("<?php")
-	case l.hasPrefix("<?="):
+	} else {
 		l.pos += len("<?=")
-	default:
-		l.pos += len("<?")
 	}
 	l.emit(token.OpenTag, start)
 }

@@ -309,10 +309,10 @@ impl<'a> Lexer<'a> {
                 }
                 Some(idx) => {
                     self.pos += idx;
-                    if self.is_open_tag_here() {
+                    if self.at_full_open_tag() || self.has_prefix(b"<?=") {
                         break;
                     }
-                    // "<?xml" stays inline HTML
+                    // PHP runs with short_open_tag off, so "<?" stays inline HTML
                     self.pos += 2;
                 }
             }
@@ -326,13 +326,6 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn is_open_tag_here(&self) -> bool {
-        if self.at_full_open_tag() || self.has_prefix(b"<?=") {
-            return true;
-        }
-        !starts_with_ci(&self.src[self.pos + 2..], b"xml")
-    }
-
     /// "<?php" in any case, followed by whitespace or the end of the file.
     fn at_full_open_tag(&self) -> bool {
         let rest = &self.src[self.pos..];
@@ -344,13 +337,7 @@ impl<'a> Lexer<'a> {
 
     fn lex_open_tag(&mut self) {
         let start = self.pos;
-        if self.at_full_open_tag() {
-            self.pos += 5;
-        } else if self.has_prefix(b"<?=") {
-            self.pos += 3;
-        } else {
-            self.pos += 2;
-        }
+        self.pos += if self.at_full_open_tag() { 5 } else { 3 };
         self.emit(Kind::OpenTag, start);
     }
 

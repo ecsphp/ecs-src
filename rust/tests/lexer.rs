@@ -344,8 +344,6 @@ fn open_tag_any_case() {
         ("<?PHP\nfoo();", "<?PHP", "\n"),
         ("<?PhP echo 1;", "<?PhP", " "),
         ("<?PHP", "<?PHP", ""),
-        ("<?php$x = 1;", "<?", "php"),
-        ("<?PHPx ?>", "<?", "PHPx"),
     ];
     for (src, tag, next) in cases {
         let ts = toks(src);
@@ -353,6 +351,17 @@ fn open_tag_any_case() {
         assert_eq!(ts.get(1).map_or("", v), next, "{src:?}");
     }
     assert_eq!(toks("<?PHP\nfoo();").last().unwrap().kind, Kind::Punct);
+}
+
+#[test]
+fn short_open_tag_is_inline_html() {
+    for src in ["<? echo 1; ?>", "<?\nfoo();", "<?php$x = 1;", "<?PHPx ?>", "<?xml ?>"] {
+        let ts = toks(src);
+        assert!(ts.len() == 1 && ts[0].kind == Kind::InlineHtml, "{src:?}");
+    }
+    let ts = toks("<? a ?><?php b();");
+    assert_eq!(v(&ts[0]), "<? a ?>");
+    assert_eq!(ts[1].kind, Kind::OpenTag);
 }
 
 #[test]
