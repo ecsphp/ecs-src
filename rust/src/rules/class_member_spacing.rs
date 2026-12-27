@@ -5,6 +5,7 @@ use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs::{is_doc_block, line_end};
 use crate::sniff_properties;
+use crate::statements::with_joined_space;
 use crate::stream::Stream;
 use crate::token::Kind;
 use crate::with_options::with_options;
@@ -37,6 +38,10 @@ impl Fixer for ClassMemberSpacing {
 
 /// Puts so many blank lines between the members.
 fn fix_with(lines: i64, s: &mut Stream) -> bool {
+    with_joined_space(s, |s| space_members(lines, s))
+}
+
+fn space_members(lines: i64, s: &mut Stream) -> bool {
     let eol = line_end(s);
     let mut spaces = Vec::new();
     for body in class_statements(s) {

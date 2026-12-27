@@ -6,6 +6,7 @@ use crate::json::Value;
 use crate::phpcs::spaces_to_tabs;
 use crate::phpcs::{expand_tabs, is_doc_block, line_end};
 use crate::sniff_properties;
+use crate::statements::with_joined_space;
 use crate::stream::Stream;
 use crate::token::Kind;
 use crate::with_options::with_options;
@@ -47,6 +48,10 @@ struct Lines {
 }
 
 fn fix_with(lines: Lines, s: &mut Stream) -> bool {
+    with_joined_space(s, |s| space_methods(lines, s))
+}
+
+fn space_methods(lines: Lines, s: &mut Stream) -> bool {
     let eol = line_end(s);
     let mut spaces = Vec::new();
     for body in class_statements(s) {

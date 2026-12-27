@@ -1369,3 +1369,63 @@ fn pear_scope_closing_brace() {
         want
     );
 }
+
+/// Runs the rules in this order on one stream, each sees the tokens the last one left.
+fn fix_in_order(classes: &[&str], code: &str) -> String {
+    let rules: Vec<String> = classes
+        .iter()
+        .map(|class| {
+            let class = class.replace('\\', "\\\\");
+            format!(r#"{{"class": "{class}", "config": {{}}}}"#)
+        })
+        .collect();
+    let config = read(&format!(r#"{{"rules": [{}]}}"#, rules.join(","))).unwrap();
+    let mut s = Stream::from_source(code.as_bytes());
+    for class in classes {
+        let fixer = config.fixers.iter().find(|f| f.name() == *class).unwrap();
+        fixer.fix(&mut s);
+        s.clear_empty_tokens();
+    }
+    String::from_utf8(s.render()).unwrap()
+}
+
+const USELESS_COMMENT: &str =
+    r"Symplify\CodingStandard\Fixer\Commenting\RemoveUselessDefaultCommentFixer";
+const CLOSING_TAG: &str = r"PHP_CodeSniffer\Standards\Zend\Sniffs\Files\ClosingTagSniff";
+
+#[test]
+fn class_member_spacing_after_a_removed_comment() {
+    let code = "<?php\nclass A\n{\n    public $a;\n  \t\n\t // TODO: Implement a() method.\n    public function b()\n    {\n    }\n}\n";
+    let want = "<?php\nclass A\n{\n    public $a;\n\n    public function b()\n    {\n    }\n}\n";
+    let sniff = r"SlevomatCodingStandard\Sniffs\Classes\ClassMemberSpacingSniff";
+    assert_eq!(fix_in_order(&[USELESS_COMMENT, sniff], code), want);
+}
+
+#[test]
+fn method_spacing_after_a_removed_comment() {
+    let code = "<?php\nclass A\n{\n    function a()\n    {\n    }\n  \t\n\t // TODO: Implement a() method.\n    function b()\n    {\n    }\n}\n";
+    let want =
+        "<?php\nclass A\n{\n    function a()\n    {\n    }\n\n    function b()\n    {\n    }\n}\n";
+    let sniff = r"SlevomatCodingStandard\Sniffs\Classes\MethodSpacingSniff";
+    assert_eq!(fix_in_order(&[USELESS_COMMENT, sniff], code), want);
+}
+
+#[test]
+fn empty_comment_after_a_removed_comment() {
+    let code = "<?php\n$a = 1;\n  \t\n\t// TODO: Implement a() method.\n    //\n$b = 1;\n";
+    let want = "<?php\n$a = 1;\n\t\n\t\n$b = 1;\n";
+    let sniff = r"SlevomatCodingStandard\Sniffs\Commenting\EmptyCommentSniff";
+    assert_eq!(fix_in_order(&[USELESS_COMMENT, sniff], code), want);
+}
+
+#[test]
+fn one_line_break_at_the_end_after_a_removed_closing_tag() {
+    let eof = r"PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer";
+    for code in [
+        "<?php\nfoo();\n?>\n\n\n",
+        "<?php\nfoo();\n?>",
+        "<?php\nfoo() ?>\n",
+    ] {
+        assert_eq!(fix_in_order(&[CLOSING_TAG, eof], code), "<?php\nfoo();\n");
+    }
+}

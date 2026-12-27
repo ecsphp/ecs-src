@@ -41,17 +41,24 @@ func phpcsRemoveFinalCloseTag(s *tokens.Stream) bool {
 		return false
 	}
 	eol := phpcsEolChar(s)
-	// PHP's close tag token takes one newline right after "?>" along with it
-	if last+1 < s.Len() {
-		next := s.At(last + 1).Value
-		if rest, ok := strings.CutPrefix(next, "\r\n"); ok {
-			s.SetValue(last+1, rest)
-		} else if rest, ok := strings.CutPrefix(next, "\n"); ok {
-			s.SetValue(last+1, rest)
-		}
+	// no longer around a "?>", so it is one whitespace, and none of it is HTML
+	start := last
+	space := eol
+	if last > 0 && s.At(last-1).Kind == token.Whitespace {
+		start--
+		space = s.At(start).Value + eol
 	}
-	s.SetValue(last, eol)
-	prev := last - 1
+	var after strings.Builder
+	for i := last + 1; i < s.Len(); i++ {
+		after.WriteString(s.At(i).Value)
+	}
+	// PHP's close tag token takes one newline right after "?>" along with it
+	rest, ok := strings.CutPrefix(after.String(), "\r\n")
+	if !ok {
+		rest = strings.TrimPrefix(rest, "\n")
+	}
+	s.ReplaceRange(start, s.Len()-1, []token.Token{{Kind: token.Whitespace, Value: space + rest}})
+	prev := start - 1
 	for prev >= 0 && isPhpcsEmpty(s.At(prev)) {
 		prev--
 	}

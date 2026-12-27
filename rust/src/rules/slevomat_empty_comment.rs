@@ -2,6 +2,7 @@ use crate::calls::space;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
 use crate::function_body::line_breaks;
 use crate::phpcs::{expand_tabs, line_end, spaces_to_tabs};
+use crate::statements::with_joined_space;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -22,18 +23,22 @@ impl Fixer for EmptyComment {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if i > 0 && is_empty(s, i) && !is_gap(s, i) {
-                i = remove(s, i);
-                changed = true;
-            } else {
-                i += 1;
-            }
-        }
-        changed
+        with_joined_space(s, remove_empty)
     }
+}
+
+fn remove_empty(s: &mut Stream) -> bool {
+    let mut changed = false;
+    let mut i = 0;
+    while i < s.len() {
+        if i > 0 && is_empty(s, i) && !is_gap(s, i) {
+            i = remove(s, i);
+            changed = true;
+        } else {
+            i += 1;
+        }
+    }
+    changed
 }
 
 fn is_empty(s: &Stream, i: usize) -> bool {
