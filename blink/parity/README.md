@@ -26,8 +26,9 @@ Each `corpora/*.json` describes one codebase: `repo`, optional `ref`, the `paths
 to check, ECS `skip` patterns, the prepared `sets`, and the ratchet
 `max_diff_files`. Lower a threshold whenever parity improves; never raise it.
 
-CI runs every corpus on each pull request (`.github/workflows/blink_parity.yaml`)
-and prints the categorized report to the job summary.
+CI runs ecs-rust over the corpora on relevant pull requests
+(`.github/workflows/ecs_rust_parity.yaml`), and blink over laravel and symfony
+daily (`.github/workflows/blink_parity_daily.yaml`).
 
 ## Closing the gap
 
@@ -44,8 +45,8 @@ blink/parity/errors.sh blink/parity/corpora/rector-src.json
 
 Runs every rule blink can report but not fix (`go run ./cmd/list-reporters`) in
 check mode, with `--blink` and with the PHP engine, and fails when the reported
-errors (file, line, checker, message) or the exit codes differ. CI runs it on
-rector-src in `.github/workflows/blink_parity.yaml`.
+errors (file, line, checker, message) or the exit codes differ. Run it locally, CI
+does not.
 
 ## Slevomat sniffs
 
@@ -60,4 +61,4 @@ script fetches the pinned `SLEVOMAT_REF` checkout and autoloads it. A file that
 differs is rechecked with a fresh single-file ECS run, as PHP_CodeSniffer keeps
 fixer state between files; a recheck that ECS turns into invalid PHP is skipped,
 since blink's lint guard keeps the original. CI runs it per sniff category in
-`.github/workflows/blink_parity.yaml`.
+`.github/workflows/blink_slevomat_parity.yaml`.
