@@ -1,7 +1,7 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::{after_close_tag, has_open_tag, is_blank, line_end};
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 
 /// Removes the "?>" at the end of a file of only PHP code.
 pub struct Psr2ClosingTagSniff;
@@ -40,11 +40,24 @@ pub(super) fn remove_final_close_tag(s: &mut Stream) -> bool {
         return false;
     };
     let end = line_end(s);
-    if last + 1 < s.len() {
-        s.set_value(last + 1, after_close_tag(&s.at(last + 1).value).to_vec());
-    }
-    s.set_value(last, end);
-    if let Some(prev) = s.prev_meaningful(last).filter(|&p| !ends_statement(s, p)) {
+    // no longer around a "?>", so it is one whitespace, and none of it is HTML
+    let start = last - usize::from(last > 0 && s.kind(last - 1) == Kind::Whitespace);
+    let mut space = s.tokens()[start..last]
+        .iter()
+        .flat_map(|t| t.value.to_vec())
+        .collect::<Vec<u8>>();
+    let after: Vec<u8> = s.tokens()[last + 1..]
+        .iter()
+        .flat_map(|t| t.value.to_vec())
+        .collect();
+    space.extend_from_slice(end);
+    space.extend_from_slice(after_close_tag(&after));
+    s.replace_range(
+        start,
+        s.len() - 1,
+        vec![Token::new(Kind::Whitespace, space)],
+    );
+    if let Some(prev) = s.prev_meaningful(start).filter(|&p| !ends_statement(s, p)) {
         s.set_value(prev, [&s.at(prev).value[..], b";"].concat());
     }
     true

@@ -28,7 +28,7 @@ jobs:
                     -   name: darwin-arm64
                         os: macos-15-intel
                         target: aarch64-apple-darwin
-                        # built on an amd64 runner, so it is not run there
+                        # built on an amd64 runner, so run_darwin_arm64 runs it
                         cross: true
                     -   name: windows-amd64
                         os: windows-latest
@@ -89,3 +89,29 @@ jobs:
                 with:
                     name: ecs-rust-${{ matrix.name }}
                     path: dist/blink-${{ matrix.name }}${{ matrix.suffix }}
+
+    # runs the cross-compiled binary on Apple Silicon; only on pull requests, as these runners often
+    # have no capacity and must not hold up the release build, which calls this workflow
+    run_darwin_arm64:
+        if: github.event_name == 'pull_request'
+        needs: build
+        runs-on: macos-15
+        timeout-minutes: 10
+
+        steps:
+            -   uses: actions/download-artifact@v4
+                with:
+                    name: ecs-rust-darwin-arm64
+                    path: dist
+
+            -   run: |
+                    test "$(uname -m)" = arm64
+                    # artifacts lose the executable bit
+                    chmod 755 dist/blink-darwin-arm64
+                    codesign --verify --verbose dist/blink-darwin-arm64
+
+                    mkdir smoke
+                    printf '<?php\n$a = array(1,2);\n' > smoke/a.php
+                    dist/blink-darwin-arm64 list-checkers --all | grep 'ArraySyntaxFixer'
+                    dist/blink-darwin-arm64 --fix smoke
+                    grep -q '\[1, 2\]' smoke/a.php
