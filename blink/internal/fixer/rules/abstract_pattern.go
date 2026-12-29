@@ -437,3 +437,5 @@ func abstractPatternErrors(s *tokens.Stream, checker string, patterns []abstract
 	}
 	return errs
 }
+
+// temporary, to time a changed rule in CI
