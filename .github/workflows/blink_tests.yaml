@@ -23,13 +23,21 @@ jobs:
             - uses: actions/setup-go@v5
               with:
                   go-version: "1.26.12"
-                  cache-dependency-path: blink/go.mod
+                  cache: false
+
+            # the cache of setup-go is keyed on go.mod only, so it never gets newer builds
+            - id: go-cache
+              uses: actions/cache/restore@v4
+              with:
+                  path: ~/.cache/go-build
+                  key: go-build-test-1.26.12-${{ hashFiles('blink/**') }}
+                  restore-keys: go-build-test-1.26.12-
 
             - run: go build ./...
 
             - run: go vet ./...
 
-            - run: go test ./...
+            - run: go test -count=1 ./...
 
             # verifies every fixer's SourceURL() points at a reachable PHP-CS-Fixer rule
             - name: check-sources
@@ -42,6 +50,12 @@ jobs:
               if: ${{ !cancelled() }}
               run: bin/rule-counts.sh --check
 
+            - uses: actions/cache/save@v4
+              if: steps.go-cache.outputs.cache-hit != 'true'
+              with:
+                  path: ~/.cache/go-build
+                  key: ${{ steps.go-cache.outputs.cache-primary-key }}
+
     windows:
         runs-on: windows-latest
         defaults:
@@ -53,11 +67,19 @@ jobs:
             - uses: actions/setup-go@v5
               with:
                   go-version: "1.26.12"
-                  cache-dependency-path: blink/go.mod
+                  cache: false
+
+            # the cache of setup-go is keyed on go.mod only, so it never gets newer builds
+            - id: go-cache
+              uses: actions/cache/restore@v4
+              with:
+                  path: ~\AppData\Local\go-build
+                  key: go-build-windows-1.26.12-${{ hashFiles('blink/**') }}
+                  restore-keys: go-build-windows-1.26.12-
 
             - run: go build -o blink.exe .
 
-            - run: go test ./...
+            - run: go test -count=1 ./...
 
             - name: Fix a sample file
               shell: bash
@@ -66,6 +88,12 @@ jobs:
                   printf '<?php\n\n$values = array(1, 2);\n' > sample/Sample.php
                   ./blink.exe --fix sample || true
                   grep -q '\$values = \[1, 2\];' sample/Sample.php
+
+            - uses: actions/cache/save@v4
+              if: steps.go-cache.outputs.cache-hit != 'true'
+              with:
+                  path: ~\AppData\Local\go-build
+                  key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
     quality:
         runs-on: ubuntu-latest
