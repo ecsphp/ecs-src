@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/ecsphp/ecs-src/blink/internal/fixer"
 	"github.com/ecsphp/ecs-src/blink/internal/token"
@@ -443,25 +444,25 @@ func puaGetMatches(name, content string) []string {
 	return m
 }
 
-var puaMatchesReCache = map[string]*regexp.Regexp{}
+var puaMatchesReCache sync.Map
 
 func puaMatchesRe(name string) *regexp.Regexp {
-	if re, ok := puaMatchesReCache[name]; ok {
-		return re
+	if re, ok := puaMatchesReCache.Load(name); ok {
+		return re.(*regexp.Regexp)
 	}
 	re := regexp.MustCompile(`@` + regexp.QuoteMeta(name) + `\s+(\S+)(?:\s+(\S+))?(?:\s+(.+\S))?\s*(?:\r\n|\n|\r|\*+/$)`)
-	puaMatchesReCache[name] = re
+	puaMatchesReCache.Store(name, re)
 	return re
 }
 
-var puaSingleStringReCache = map[string]*regexp.Regexp{}
+var puaSingleStringReCache sync.Map
 
 func puaSingleStringRe(name string) *regexp.Regexp {
-	if re, ok := puaSingleStringReCache[name]; ok {
-		return re
+	if re, ok := puaSingleStringReCache.Load(name); ok {
+		return re.(*regexp.Regexp)
 	}
 	re := regexp.MustCompile(`@` + regexp.QuoteMeta(name) + `\s+(.*\S)(?:\r\n|\n|\r|\s*\*+/$)`)
-	puaSingleStringReCache[name] = re
+	puaSingleStringReCache.Store(name, re)
 	return re
 }
 
