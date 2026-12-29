@@ -286,7 +286,8 @@ for set in rest opposites; do
     failed=1
 done
 
-jq -R . "$work/reports.txt" | jq -s '{rules: .}' > "$work/rules.json"
+# SyntaxSniff runs "php -l" on each file, so its time is PHP's; both ports have a unit test for it
+grep -v '\\SyntaxSniff$' "$work/reports.txt" | jq -R . | jq -s '{rules: .}' > "$work/rules.json"
 "$work/blink" --config "$work/rules.json" --output-format=json "$work/src"/* \
     | jq -r '.files[].errors[]? | "\(.file_path):\(.line): \(.message) (\(.source_class))"' | sort > "$work/blink-errors.txt" || true
 "$rust" --config "$work/rules.json" --output-format=json "$work/src"/* \

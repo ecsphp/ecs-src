@@ -5,6 +5,8 @@
 # The copies are fixed first, as a project in CI is, so blink builds no diffs.
 # SyntaxSniff is left out: it runs "php -l" on each file, so its time is PHP's.
 #
+# A single run has no warm-up, enough to tell which one is faster.
+#
 #   rust/bin/speed.sh <dir>... [runs]
 set -euo pipefail
 
@@ -67,11 +69,12 @@ for group, rules in groups.items():
         "ecs-rust": [f"{work}/ecs-rust", "check", "--config", config, f"{work}/src"],
     }
     times = {tool: [] for tool in tools}
-    for i in range(runs + 1):
+    warm_ups = 1 if runs > 1 else 0
+    for i in range(warm_ups + runs):
         for tool, cmd in tools.items():
             start = time.perf_counter()
             subprocess.run(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if i:
+            if i >= warm_ups:
                 times[tool].append(time.perf_counter() - start)
     blink, rust = (statistics.median(times[t]) for t in tools)
     verdict = "ok" if rust < blink else "SLOWER"

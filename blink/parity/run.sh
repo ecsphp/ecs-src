@@ -81,6 +81,12 @@ else
     ( cd "$REPO_ROOT/blink" && go build -o "$blink_bin" . ) || fail "blink build failed"
 fi
 
+# ECS makes the binary run "php -l" on each fixed file, most of its time, so
+# only the files that differ without it are fixed again with it
+no_lint_bin="$WORKDIR/blink-no-lint"
+printf '#!/bin/sh\nBLINK_PHP=/bin/true exec "%s" "$@"\n' "$blink_bin" > "$no_lint_bin"
+chmod +x "$no_lint_bin"
+
 # 2. the shared ECS config: the corpus paths, skips and prepared sets
 ecs_php="$WORKDIR/ecs.php"
 {
@@ -117,13 +123,23 @@ log "corpus $name @ $rev: $file_count PHP files in ${paths[*]}"
 # 4. fix one tree with blink, the other with the PHP engine; the PHP run's json
 #    lists the checkers it applied to each file, for attribution
 log "fixing with blink (--blink) ..."
-ECS_BLINK_BIN="$blink_bin" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar \
+ECS_BLINK_BIN="$no_lint_bin" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar \
     --config "$ecs_php" --blink "${abs_paths_ours[@]}" >/dev/null 2>&1 || true
 log "fixing with PHP ECS ..."
 ecs_json="$WORKDIR/ecs.json"
 "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar --output-format=json --memory-limit=1G \
     --config "$ecs_php" "${abs_paths_ecs[@]}" > "$ecs_json" 2>/dev/null || true
 jq -e . "$ecs_json" >/dev/null 2>&1 || echo '{}' > "$ecs_json"
+
+# the lint also finds sources that are no valid PHP, which get fewer rules
+mapfile -t relint < <(cd "$ours" && find "${paths[@]}" -name '*.php' 2>/dev/null | sort \
+    | while IFS= read -r f; do cmp -s "$ours/$f" "$ecs/$f" || echo "$f"; done)
+if [ "${#relint[@]}" -gt 0 ]; then
+    log "fixing ${#relint[@]} differing files again, with lint ..."
+    for f in "${relint[@]}"; do cp "$src/$f" "$ours/$f"; done
+    ECS_BLINK_BIN="$blink_bin" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar \
+        --config "$ecs_php" --blink "${relint[@]/#/$ours/}" >/dev/null 2>&1 || true
+fi
 
 # 5. diff the two trees, attribute each differing file to the ECS checkers that
 #    touched it

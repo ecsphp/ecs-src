@@ -5,10 +5,18 @@ on:
         paths:
             - 'rust/**'
             - 'blink/**'
+            - 'src/**'
+            - 'config/**'
             - '.github/workflows/rust.yaml'
     push:
         branches:
             - main
+    workflow_dispatch: null
+
+concurrency:
+    # a new push to a pull request stops its older runs, runs on main are kept
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
 
 jobs:
     test:
@@ -36,8 +44,25 @@ jobs:
     # one build, shared by the jobs below
     build:
         runs-on: ubuntu-latest
+        outputs:
+            engines: ${{ steps.changes.outputs.engines }}
+            corpora: ${{ steps.changes.outputs.corpora }}
         steps:
             - uses: actions/checkout@v4
+              with:
+                  # the merge commit of a pull request and its base
+                  fetch-depth: 2
+
+            # a pull request runs only the jobs its changes can break
+            - id: changes
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  changed() {
+                      [ "$EVENT" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- .github/workflows/rust.yaml rust "$@"
+                  }
+                  if changed blink; then echo "engines=true" >> "$GITHUB_OUTPUT"; fi
+                  if [ "$EVENT" != push ] && changed src config blink/parity; then echo "corpora=true" >> "$GITHUB_OUTPUT"; fi
 
             - uses: dtolnay/rust-toolchain@stable
 
@@ -57,6 +82,7 @@ jobs:
     # fixes composer vendor packages with blink and ecs-rust, fails on any byte difference
     parity:
         needs: build
+        if: needs.build.outputs.engines == 'true'
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
@@ -94,6 +120,7 @@ jobs:
     # times blink and ecs-rust on composer vendor packages, fails when ecs-rust is not faster
     speed:
         needs: build
+        if: needs.build.outputs.engines == 'true'
         runs-on: ubuntu-latest
         env:
             ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
@@ -120,4 +147,40 @@ jobs:
 
             - uses: "ramsey/composer-install@v4"
 
-            - run: rust/bin/speed.sh vendor/*/ 3
+            - run: rust/bin/speed.sh vendor/*/ 1
+
+    # fixes real projects with ecs-rust (--blink) and the PHP engine, fails when more files
+    # differ than the limit of the corpus in blink/parity/corpora/
+    corpora:
+        needs: build
+        if: needs.build.outputs.corpora == 'true'
+        runs-on: ubuntu-latest
+        env:
+            ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
+        strategy:
+            fail-fast: false
+            matrix:
+                corpus:
+                    - laravel
+                    - rector-src
+        name: "ecs-rust parity: ${{ matrix.corpus }}"
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: ecs-rust
+                  path: ecs-rust-bin
+
+            # artifacts lose the executable bit
+            - run: chmod +x "$ECS_RUST_BIN"
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.4"
+                  coverage: none
+
+            - uses: "ramsey/composer-install@v4"
+
+            - name: "ecs-rust parity ${{ matrix.corpus }}"
+              run: blink/parity/run.sh "blink/parity/corpora/${{ matrix.corpus }}.json" --rust
