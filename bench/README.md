@@ -31,6 +31,18 @@ exit 255, or a PHP/Symfony fatal-exception signature in its output.
 > ruleset does not enable, so those comment lines are stripped from the clone -
 > the same for every engine.
 
+## PHP engine vs ecs-go vs ecs-rust
+
+```bash
+bench/engines.sh                                      # symfony src, 3 runs
+bench/engines.sh blink/parity/corpora/laravel.json 5
+```
+
+Fixes a fresh copy of the corpus with each engine, ecs-go and ecs-rust without
+their `php -l` on fixed files, and prints median wall time and peak memory of the whole process tree. The results
+are in [`docs/ports.md`](../docs/ports.md). Needs `go`, `cargo`, `jq`, `python3`
+and Linux.
+
 ## Before/after for blink performance work
 
 ```bash

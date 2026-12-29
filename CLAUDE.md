@@ -42,6 +42,13 @@ Memory limit for PHPStan and Rector is `1G` (already set in composer scripts).
 1. Create `src/Config/Level/<Name>Level.php` with `RULES` (ordered) and `RULE_CONFIGURATIONS` (only for configurable rules).
 2. Add `with<Name>Level(int $level): self` to `ECSConfigBuilder`. Use `LevelRulesResolver::resolve()`, then route configurable rules to `$this->rulesWithConfiguration` and the rest to `$this->rules`.
 
+## Ports
+
+- `rust/` (ecs-rust) is the engine the release ships, as `bin/blink-<platform>`. `blink/` (ecs-go) is no longer shipped; it stays as parity reference and for custom fixers.
+- Build times, binary sizes and speed of all engines live in `docs/ports.md`. Update them there, not in `README.md`.
+- Build ecs-rust with `cargo build --release` for daily work, `--profile dist` only to get the slow, optimized build we ship.
+- Measure time and memory with `bench/engines.sh`. Turn Xdebug off and run no builds next to it.
+
 ## Conventions
 
 - `declare(strict_types=1);` on every PHP file.
