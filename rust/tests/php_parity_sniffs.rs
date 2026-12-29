@@ -1429,3 +1429,35 @@ fn one_line_break_at_the_end_after_a_removed_closing_tag() {
         assert_eq!(fix_in_order(&[CLOSING_TAG, eof], code), "<?php\nfoo();\n");
     }
 }
+
+#[test]
+fn require_nowdoc() {
+    let code = concat!(
+        "<?php\n",
+        "$a = <<<\"EOT\"\n    four\n      six\n  two\n\tab\tc\n    ab\tc\\\\d \\$e \\q\n    EOT;\n",
+        "$b = <<<EOT\n    a\\\n    b\nEOT;\n",
+        "$c = <<< EOT\n    a\nEOT;\n",
+        "$d = b<<<EOT\n    a\nEOT;\n",
+        "$e = <<<EOT\n    a\\n\nEOT;\n",
+        "$f = <<<EOT\n    $a\nEOT;\n",
+        "$g = <<<'EOT'\n    a\nEOT;\n",
+        "$h = <<<EOT\nEOT;\n",
+    );
+    let want = concat!(
+        "<?php\n",
+        "$a = <<<'EOT'\n\tfour\n\t  six\n  two\n\tab  c\n\tab  c\\d $e \\q\n    EOT;\n",
+        "$b = <<<'EOT'\n\ta\\\n\tb\nEOT;\n",
+        "$c = <<< EOT\n\ta\nEOT;\n",
+        "$d = b<<<EOT\n\ta\nEOT;\n",
+        "$e = <<<EOT\n    a\\n\nEOT;\n",
+        "$f = <<<EOT\n    $a\nEOT;\n",
+        "$g = <<<'EOT'\n    a\nEOT;\n",
+        "$h = <<<'EOT'\nEOT;\n",
+    );
+    let class = r"SlevomatCodingStandard\Sniffs\PHP\RequireNowdocSniff";
+    assert_eq!(fix(class, "{}", code), want);
+
+    let code = "<?php\r\n$a = <<<EOT\r\n    a\n    x\ty\r\nEOT;\r\n";
+    let want = "<?php\r\n$a = <<<'EOT'\r\n\ta\n\tx y\r\nEOT;\r\n";
+    assert_eq!(fix(class, "{}", code), want);
+}

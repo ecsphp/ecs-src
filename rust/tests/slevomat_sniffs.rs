@@ -76,15 +76,22 @@ fn require_nowdoc() {
 }
 
 #[test]
-fn require_nowdoc_keeps_text_and_odd_labels() {
+fn require_nowdoc_indents_text_and_odd_labels() {
     let f = &RequireNowdoc;
     assert_fixes(
         f,
         "<?php $a = <<<EOT\n        a\tb\n    EOT;",
-        "<?php $a = <<<'EOT'\n        a\tb\n    EOT;",
+        "<?php $a = <<<'EOT'\n\t\ta   b\n    EOT;",
     );
-    assert_keeps(f, "<?php $a = <<< EOT\n\\$a\nEOT;");
-    assert_keeps(f, "<?php $a = <<<A\u{e9}\na\nA\u{e9};");
+    assert_fixes(
+        f,
+        "<?php $a = <<< EOT\n\\$a\nEOT;",
+        "<?php $a = <<< EOT\n$a\nEOT;",
+    );
+    assert_eq!(
+        fix(f, "<?php $a = <<<A\u{e9}\na\nA\u{e9};"),
+        "<?php $a = <<<'A'\u{e9}\na\nA\u{e9};"
+    );
 }
 
 #[test]
