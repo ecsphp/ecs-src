@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Symplify\EasyCodingStandard\Blink;
 
-use Symplify\EasyCodingStandard\Blink\Exception\EcsGoBinaryNotFoundException;
+use Symplify\EasyCodingStandard\Blink\Exception\EcsRustBinaryNotFoundException;
 use Symplify\EasyCodingStandard\FixerRunner\WhitespacesFixerConfigFactory;
 
 /**
@@ -18,7 +18,7 @@ use Symplify\EasyCodingStandard\FixerRunner\WhitespacesFixerConfigFactory;
 final readonly class BlinkSupportResolver
 {
     public function __construct(
-        private EcsGoBinaryLocator $ecsGoBinaryLocator,
+        private EcsRustBinaryLocator $ecsRustBinaryLocator,
         private WhitespacesFixerConfigFactory $whitespacesFixerConfigFactory,
     ) {
     }
@@ -57,8 +57,8 @@ final readonly class BlinkSupportResolver
     private function resolveSupportedCheckerClasses(): array
     {
         try {
-            $binary = $this->ecsGoBinaryLocator->locate();
-        } catch (EcsGoBinaryNotFoundException) {
+            $binary = $this->ecsRustBinaryLocator->locate();
+        } catch (EcsRustBinaryNotFoundException) {
             return [];
         }
 

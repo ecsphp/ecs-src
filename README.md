@@ -27,7 +27,7 @@ Please make sure `composer lint` and `composer test` pass before sending a pull 
 
 Speed, memory, build time and binary size of the PHP, Go and Rust engines: [docs/ports.md](docs/ports.md).
 
-If every rule in `ecs.php` is available in Go, a plain `vendor/bin/ecs check` runs blink instead of the PHP engine automatically - no `--blink` needed. Otherwise it falls back to PHP. Use `--no-blink` to force the PHP engine, e.g. to compare the speed.
+If every rule in `ecs.php` is available in ecs-rust, a plain `vendor/bin/ecs check` runs blink instead of the PHP engine automatically - no `--blink` needed. Otherwise it falls back to PHP. Use `--no-blink` to force the PHP engine, e.g. to compare the speed.
 
 Rules blink (Go) and ecs-rust run natively, per source. Regenerate with `rust/bin/rule-parity.sh`; CI fails when the table is stale or a rule is missing.
 

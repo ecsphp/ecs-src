@@ -48,7 +48,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
 
     /**
      * @param bool   $dirty        Check only files with uncommitted git changes
-     * @param bool   $blink        [EXPERIMENTAL] run the ecs-go Go binary instead of the PHP engine
+     * @param bool   $blink        [EXPERIMENTAL] run the ecs-rust binary instead of the PHP engine
      * @param bool   $noBlink      Force the PHP engine, even if every rule is available in blink
      * @param bool   $pathIntersection Limit CLI paths to configured files
      * @param bool   $commit       [EXPERIMENTAL] with --blink, apply rules one by one and commit each separately
@@ -90,7 +90,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
     ): int {
         if ($commit && ! $blink) {
             $this->easyCodingStandardStyle->error(
-                'The --commit option works only together with --blink. It runs the ecs-go engine rule by rule and creates one git commit per rule. Re-run as: vendor/bin/ecs check --blink --commit'
+                'The --commit option works only together with --blink. It runs the ecs-rust engine rule by rule and creates one git commit per rule. Re-run as: vendor/bin/ecs check --blink --commit'
             );
 
             return ExitCode::CHANGED_CODE_OR_FOUND_ERRORS;
@@ -131,7 +131,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
             ], $configuration);
         }
 
-        // experimental: hand the resolved config to the ecs-go Go binary and skip the PHP engine
+        // experimental: hand the resolved config to the ecs-rust binary and skip the PHP engine
         if ($blink) {
             $configData = $this->blinkConfigDumper->dump($configuration->getSources());
 
@@ -148,7 +148,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
             return $blinkExitCode === ExitCode::SUCCESS ? ExitCode::SUCCESS : ExitCode::CHANGED_CODE_OR_FOUND_ERRORS;
         }
 
-        // auto-blink: hand the run to ecs-go when it covers every configured rule,
+        // auto-blink: hand the run to ecs-rust when it covers every configured rule,
         // else fall back to the PHP engine silently
         if (! $noBlink && $this->blinkRunner->supportsOutputFormat($configuration->getOutputFormat())) {
             $configData = $this->blinkConfigDumper->dump($configuration->getSources());

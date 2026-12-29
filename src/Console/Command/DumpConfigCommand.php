@@ -13,7 +13,7 @@ use Symplify\EasyCodingStandard\Console\Output\ConsoleOutputFormatter;
 
 /**
  * Dumps the resolved ecs.php configuration - paths, rules and skips - as JSON,
- * for the ecs-go blink runner to consume. See docs/blink.md.
+ * for the ecs-rust blink runner to consume. See docs/blink.md.
  */
 final readonly class DumpConfigCommand implements CommandInterface
 {
@@ -30,7 +30,7 @@ final readonly class DumpConfigCommand implements CommandInterface
 
     public function getDescription(): string
     {
-        return 'Dump the resolved configuration (paths, rules, skips) as JSON for the ecs-go blink runner';
+        return 'Dump the resolved configuration (paths, rules, skips) as JSON for the ecs-rust blink runner';
     }
 
     /**
