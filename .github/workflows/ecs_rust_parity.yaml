@@ -15,8 +15,32 @@ on:
     workflow_dispatch: null
 
 jobs:
-    parity:
+    # one build, shared by the jobs below
+    build:
         runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: rust
+
+            - run: cargo build --release --locked
+              working-directory: rust
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: ecs-rust
+                  path: rust/target/release/ecs-rust
+                  retention-days: 1
+
+    parity:
+        needs: build
+        runs-on: ubuntu-latest
+        env:
+            ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
         strategy:
             fail-fast: false
             matrix:
@@ -28,16 +52,13 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
-            - uses: dtolnay/rust-toolchain@stable
-
-            - uses: actions/cache@v4
+            - uses: actions/download-artifact@v4
               with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      rust/target
-                  key: ecs-rust-parity-${{ hashFiles('rust/Cargo.lock', 'rust/src/**') }}
-                  restore-keys: ecs-rust-parity-
+                  name: ecs-rust
+                  path: ecs-rust-bin
+
+            # artifacts lose the executable bit
+            - run: chmod +x "$ECS_RUST_BIN"
 
             - uses: shivammathur/setup-php@v2
               with:
