@@ -35,7 +35,12 @@ The table leaves out the guard that `--blink --fix` has on top: each fixed file 
 | ecs-rust | 3.2 s | 84 - 125 s |
 | ecs-go | 6.3 s | 89 - 208 s |
 
-One `php -l` took 0.05 - 0.07 s, `php -n -l`, which skips `php.ini` and extensions, 0.01 s.
+One `php -l` took 0.05 - 0.07 s, `php -n -l`, which skips `php.ini` and extensions, 0.01 s. The guard uses `-n` since December 2026. The whole `ecs check --blink --fix` with ecs-rust, on a machine with other work running:
+
+| | `php -l`, 1 run | `php -n -l`, median of 3 |
+| --- | ---: | ---: |
+| symfony `src`, 9,189 of 13,836 files fixed | 81.3 s | 17.5 s |
+| laravel `src`, 1,312 of 1,767 files fixed | 14.0 s | 3.7 s |
 
 ## Build time
 

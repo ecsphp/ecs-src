@@ -54,8 +54,10 @@ func isBroken(phpBinary, code string) bool {
 
 // lint runs "php -l" on code and returns the parse error and its line when it
 // fails. A PHP binary that cannot run counts as a pass, so it never blocks fixing.
+// "-n" skips php.ini and the extensions, which take most of the time; "<?" is
+// inline HTML, as in the lexer.
 func lint(phpBinary, code string) (string, int, bool) {
-	cmd := exec.Command(phpBinary, "-l")
+	cmd := exec.Command(phpBinary, "-n", "-d", "short_open_tag=0", "-l")
 	cmd.Stdin = strings.NewReader(code)
 	var out bytes.Buffer
 	cmd.Stdout = &out
