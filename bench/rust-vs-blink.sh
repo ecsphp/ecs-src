@@ -21,13 +21,13 @@
 # Usage:
 #   bench/rust-vs-blink.sh [corpus.json | dir] [runs]
 #
-# Defaults: blink/parity/corpora/laravel.json (cloned), 30 runs.
+# Defaults: blink/parity/corpora/rector-src.json (cloned), 30 runs.
 set -euo pipefail
 
 fail() { echo "bench: $*" >&2; exit 2; }
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/laravel.json}"
+CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/rector-src.json}"
 RUNS="${2:-30}"
 
 for tool in go cargo jq python3; do

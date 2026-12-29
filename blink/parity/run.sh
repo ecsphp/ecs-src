@@ -11,8 +11,8 @@
 #
 # A corpus.json describes one codebase:
 #   {
-#     "name": "laravel",
-#     "repo": "https://github.com/laravel/framework.git",
+#     "name": "rector-src",
+#     "repo": "https://github.com/rectorphp/rector-src.git",
 #     "ref": "HEAD",                      // optional, default HEAD
 #     "paths": ["src", "tests"],          // dirs to check, relative to the clone
 #     "skip":  ["*/node_modules/*"],       // optional ECS skip patterns

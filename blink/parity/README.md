@@ -7,7 +7,7 @@ become the default engine without changing any formatting.
 ## Run one corpus
 
 ```bash
-blink/parity/run.sh blink/parity/corpora/laravel.json
+blink/parity/run.sh blink/parity/corpora/rector-src.json
 ```
 
 It builds blink from the current checkout, clones the corpus, fixes two copies
@@ -27,7 +27,7 @@ to check, ECS `skip` patterns, the prepared `sets`, and the ratchet
 `max_diff_files`. Lower a threshold whenever parity improves; never raise it.
 
 CI runs ecs-rust over rector-src on relevant pull requests
-(`.github/workflows/rust.yaml`), and blink over laravel
+(`.github/workflows/rust.yaml`), and blink over it
 daily (`.github/workflows/blink_parity_daily.yaml`).
 
 ## Closing the gap

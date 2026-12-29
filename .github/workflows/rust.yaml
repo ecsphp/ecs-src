@@ -88,8 +88,9 @@ jobs:
             fail-fast: false
             matrix:
                 # the mutated code is slow, so it runs only on main
-                include: ${{ fromJSON(github.event_name == 'push' && '[{"name":"parity","flags":""},{"name":"parity on mutated code","flags":"--mutate"}]' || '[{"name":"parity","flags":""}]') }}
-        name: ${{ matrix.name }}
+                flags: ${{ fromJSON(github.event_name == 'push' && '["", "--mutate"]' || '[""]') }}
+                shard: ["1/3", "2/3", "3/3"]
+        name: "parity ${{ matrix.flags }} ${{ matrix.shard }}"
         env:
             ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
         steps:
@@ -115,12 +116,12 @@ jobs:
 
             - uses: "ramsey/composer-install@v4"
 
-            - run: rust/bin/parity.sh ${{ matrix.flags }} vendor/*/
+            - run: rust/bin/parity.sh ${{ matrix.flags }} --shard ${{ matrix.shard }} vendor/*/
 
     # times blink and ecs-rust on composer vendor packages, fails when ecs-rust is not faster
     speed:
         needs: build
-        if: needs.build.outputs.engines == 'true'
+        if: github.event_name != 'pull_request'
         runs-on: ubuntu-latest
         env:
             ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust

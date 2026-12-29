@@ -5,9 +5,10 @@
 # third. With --mutate, the copies first
 # get uppercased keywords and constants, stray whitespace and extra EOF
 # newlines, so every ported rule has work to do. Files where that leaves invalid
-# PHP may differ.
+# PHP may differ. With --shard 2/3, only every third file is compared, from the
+# second one on, so CI can split the files between jobs.
 #
-#   rust/bin/parity.sh [--mutate] <dir>...
+#   rust/bin/parity.sh [--mutate] [--shard <n>/<total>] <dir>...
 set -euo pipefail
 # the mutations depend on the order of the files
 export LC_ALL=C
@@ -18,7 +19,13 @@ if [ "${1:-}" = "--mutate" ]; then
     mutate=1
     shift
 fi
-[ $# -gt 0 ] || { echo "usage: $0 [--mutate] <dir>..." >&2; exit 2; }
+shard=""
+if [ "${1:-}" = "--shard" ]; then
+    shard="${2:-}"
+    [[ "$shard" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] && [ "${shard%/*}" -le "${shard#*/}" ] || { echo "invalid shard: $shard" >&2; exit 2; }
+    shift 2
+fi
+[ $# -gt 0 ] || { echo "usage: $0 [--mutate] [--shard <n>/<total>] <dir>..." >&2; exit 2; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -213,6 +220,11 @@ if [ "$mutate" = 1 ]; then
     # PHP accepts no variables in a constant
     find "$work/src" -name '*.php' -print0 | sort -z | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
         s/(\bconst\b[^;]*<<<"?(\w+)"?\s*\n)(.*?)(?=\n\s*\2\b)/my ($h, $v) = ($1, $3); $v =~ s{(?<!\\)\$}{\\\$}g; "$h$v"/gise'
+fi
+
+# after the mutations, as those depend on the files before
+if [ -n "$shard" ]; then
+    find "$work/src" -name '*.php' | sort | awk -v n="${shard%/*}" -v total="${shard#*/}" 'NR % total != n % total' | tr '\n' '\0' | xargs -0 -r rm
 fi
 
 "$root/rust/bin/neutralize.sh" "$work/src"
