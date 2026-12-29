@@ -68,12 +68,10 @@ jobs:
             -
                 if: steps.cache.outputs.cache-hit != 'true'
                 working-directory: rust
-                env:
-                    CARGO_PROFILE_RELEASE_STRIP: symbols
                 run: |
-                    cargo build --release --locked --target ${{ matrix.target }}
+                    cargo build --profile dist --locked --target ${{ matrix.target }}
                     mkdir -p ../dist
-                    cp target/${{ matrix.target }}/release/ecs-rust${{ matrix.suffix }} ../dist/blink-${{ matrix.name }}${{ matrix.suffix }}
+                    cp target/${{ matrix.target }}/dist/ecs-rust${{ matrix.suffix }} ../dist/blink-${{ matrix.name }}${{ matrix.suffix }}
 
             # smoke test: the binary runs and fixes a file
             -

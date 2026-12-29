@@ -47,7 +47,7 @@ done
 [ -n "$CORPUS" ] && [ -f "$CORPUS" ] || fail "corpus json not found: $CORPUS"
 command -v jq >/dev/null || fail "jq is required"
 if [ "$RUST" -eq 1 ]; then
-    command -v cargo >/dev/null || fail "cargo is required"
+    [ -n "${ECS_RUST_BIN:-}" ] || command -v cargo >/dev/null || fail "cargo is required"
 else
     command -v go >/dev/null || fail "go is required"
 fi
@@ -70,7 +70,9 @@ mkdir -p "$WORKDIR"
 
 # 1. build blink (or ecs-rust) from this checkout
 blink_bin="$WORKDIR/blink"
-if [ "$RUST" -eq 1 ]; then
+if [ "$RUST" -eq 1 ] && [ -n "${ECS_RUST_BIN:-}" ]; then
+    cp "$ECS_RUST_BIN" "$blink_bin" || fail "ecs-rust binary not found: $ECS_RUST_BIN"
+elif [ "$RUST" -eq 1 ]; then
     log "building ecs-rust from $REPO_ROOT/rust"
     ( cd "$REPO_ROOT/rust" && cargo build --release --locked -q ) || fail "ecs-rust build failed"
     cp "$REPO_ROOT/rust/target/release/ecs-rust" "$blink_bin"

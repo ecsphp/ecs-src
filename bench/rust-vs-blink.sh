@@ -37,15 +37,15 @@ done
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-# the flags of the blink release build; ecs-rust is stripped to match
+# the flags of the blink release build, and the profile of the ecs-rust one
 blink_build() {
     ( cd "$REPO_ROOT/blink" && CGO_ENABLED=0 GOCACHE="$1" go build -trimpath -ldflags="-s -w" -o "$WORKDIR/blink" . ) \
         || fail "blink build failed"
 }
 rust_build() {
-    ( cd "$REPO_ROOT/rust" && CARGO_PROFILE_RELEASE_STRIP=true CARGO_TARGET_DIR="$1" cargo build --release --quiet ) \
+    ( cd "$REPO_ROOT/rust" && CARGO_TARGET_DIR="$1" cargo build --profile dist --quiet ) \
         || fail "ecs-rust build failed"
-    cp "$1/release/ecs-rust" "$WORKDIR/ecs-rust"
+    cp "$1/dist/ecs-rust" "$WORKDIR/ecs-rust"
 }
 median() { sort -n | awk '{ a[NR] = $1 } END { print (NR % 2) ? a[(NR + 1) / 2] : (a[NR / 2] + a[NR / 2 + 1]) / 2 }'; }
 # seconds <command...>: wall seconds the command took

@@ -33,8 +33,8 @@ jobs:
 
             - run: cargo test
 
-    # fixes composer vendor packages with blink and ecs-rust, fails on any byte difference
-    parity:
+    # one build, shared by the jobs below
+    build:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -44,6 +44,41 @@ jobs:
             - uses: Swatinem/rust-cache@v2
               with:
                   workspaces: rust
+
+            - run: cargo build --release --locked
+              working-directory: rust
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: ecs-rust
+                  path: rust/target/release/ecs-rust
+                  retention-days: 1
+
+    # fixes composer vendor packages with blink and ecs-rust, fails on any byte difference
+    parity:
+        needs: build
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    -   name: parity
+                        flags: ""
+                    -   name: parity on mutated code
+                        flags: --mutate
+        name: ${{ matrix.name }}
+        env:
+            ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: ecs-rust
+                  path: ecs-rust-bin
+
+            # artifacts lose the executable bit
+            - run: chmod +x "$ECS_RUST_BIN"
 
             - uses: actions/setup-go@v5
               with:
@@ -57,21 +92,24 @@ jobs:
 
             - uses: "ramsey/composer-install@v4"
 
-            - run: rust/bin/parity.sh vendor/*/
-
-            - run: rust/bin/parity.sh --mutate vendor/*/
+            - run: rust/bin/parity.sh ${{ matrix.flags }} vendor/*/
 
     # times blink and ecs-rust on composer vendor packages, fails when ecs-rust is not faster
     speed:
+        needs: build
         runs-on: ubuntu-latest
+        env:
+            ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
         steps:
             - uses: actions/checkout@v4
 
-            - uses: dtolnay/rust-toolchain@stable
-
-            - uses: Swatinem/rust-cache@v2
+            - uses: actions/download-artifact@v4
               with:
-                  workspaces: rust
+                  name: ecs-rust
+                  path: ecs-rust-bin
+
+            # artifacts lose the executable bit
+            - run: chmod +x "$ECS_RUST_BIN"
 
             - uses: actions/setup-go@v5
               with:
@@ -85,4 +123,4 @@ jobs:
 
             - uses: "ramsey/composer-install@v4"
 
-            - run: rust/bin/speed.sh vendor/*/
+            - run: rust/bin/speed.sh vendor/*/ 3
