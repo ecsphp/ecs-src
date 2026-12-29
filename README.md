@@ -44,6 +44,5 @@ Fixed output compared with the PHP engine, on real projects: the number of files
 | corpus | files | blink differs | ecs-rust differs |
 |---|---:|---:|---:|
 | laravel/framework | 3,153 | 0 | 0 |
-| mautic/mautic | 4,510 | 0 | 0 |
 | rectorphp/rector-src | 1,527 | 0 | 0 |
 | symfony/symfony | 13,643 | 0 | 0 |

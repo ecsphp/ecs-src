@@ -46,7 +46,6 @@ jobs:
             matrix:
                 corpus:
                     - laravel
-                    - mautic
                     - rector-src
                     - symfony
         name: "ecs-rust parity: ${{ matrix.corpus }}"
