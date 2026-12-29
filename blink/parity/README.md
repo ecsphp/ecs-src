@@ -27,7 +27,7 @@ to check, ECS `skip` patterns, the prepared `sets`, and the ratchet
 `max_diff_files`. Lower a threshold whenever parity improves; never raise it.
 
 CI runs ecs-rust over the corpora on relevant pull requests
-(`.github/workflows/ecs_rust_parity.yaml`), and blink over laravel and symfony
+(`.github/workflows/ecs_rust_parity.yaml`), and blink over laravel
 daily (`.github/workflows/blink_parity_daily.yaml`).
 
 ## Closing the gap

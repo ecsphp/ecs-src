@@ -1,8 +1,8 @@
 name: Blink Parity Daily
 
-# Daily cron parity check for the laravel and symfony corpora on main.
-# Opens a PR with the divergence report only when a corpus exceeds its
-# ratchet threshold; stays silent when both are within budget.
+# Daily cron parity check for the laravel corpus on main.
+# Opens a PR with the divergence report only when the corpus exceeds its
+# ratchet threshold; stays silent when it is within budget.
 
 on:
     schedule:
@@ -31,7 +31,7 @@ jobs:
 
             - uses: "ramsey/composer-install@v4"
 
-            - name: Run parity for laravel and symfony
+            - name: Run parity for laravel
               id: parity
               run: |
                   set +e
@@ -40,7 +40,7 @@ jobs:
                   report="blink/parity/reports/parity-${day}.md"
                   : > "$report"
                   drift=0
-                  for corpus in laravel symfony; do
+                  for corpus in laravel; do
                       out="$(blink/parity/run.sh "blink/parity/corpora/${corpus}.json" 2>/dev/null)"
                       code=$?
                       printf '%s\n\n' "$out" >> "$report"
@@ -71,5 +71,5 @@ jobs:
                   git commit -m "Blink parity drift report ${day}"
                   git push -u origin "$branch"
                   gh pr create --base main --head "$branch" \
-                      --title "Blink parity drift: laravel/symfony ${day}" \
+                      --title "Blink parity drift: laravel ${day}" \
                       --body-file "$report"

@@ -14,13 +14,13 @@
 # Usage:
 #   bench/engines.sh [corpus.json] [runs]
 #
-# Defaults: blink/parity/corpora/symfony.json, 3 runs.
+# Defaults: blink/parity/corpora/laravel.json, 3 runs.
 set -euo pipefail
 
 fail() { echo "bench: $*" >&2; exit 2; }
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/symfony.json}"
+CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/laravel.json}"
 RUNS="${2:-3}"
 
 [ -f "$CORPUS" ] || fail "corpus json not found: $CORPUS"
