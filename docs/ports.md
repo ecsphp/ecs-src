@@ -1,0 +1,87 @@
+# Engines and ports
+
+ECS has three engines that run the same rules and are checked for the same output:
+
+| engine | source | role |
+| --- | --- | --- |
+| ECS (PHP) | [`src/`](../src) | the reference, runs any rule |
+| ecs-rust | [`rust/`](../rust) | shipped in `bin/blink-<platform>`, used by [`--blink`](blink.md) |
+| ecs-go | [`blink/`](../blink) | no longer shipped, parity reference and custom fixers |
+
+ecs-rust replaced ecs-go in the release on 2026-12-23 ([#482](https://github.com/easy-coding-standard/ecs-src/pull/482)).
+
+All local numbers are from one laptop with 24 threads, also used for other work at the time, so read them as rough. Measured on 2026-12-29.
+
+## Speed and memory
+
+Fixing a fresh clone of symfony/symfony `src`, Xdebug off:
+
+| engine | time | peak memory |
+| --- | ---: | ---: |
+| ECS (PHP) | 490.0 s | 1,141 MB |
+| ecs-go | 9.1 s | 1,789 MB |
+| **ecs-rust** | **3.3 s** | **85 MB** |
+
+13,852 PHP files at `90c2dd6c`, 9,203 of them changed by each engine. Median of 3 runs, which ranged from 384 to 539 s, 6.4 to 13.7 s and 3.1 to 5.2 s. The sets are `psr12`, `perCs`, `common`, `standaloneLine` and `cleanCode`.
+
+Memory is the peak of the whole process tree, PHP workers included. Reproduce with [`bench/engines.sh`](../bench/engines.sh).
+
+### The `php -l` guard
+
+The table leaves out the guard that `--blink --fix` has on top: each fixed file is checked with `php -l` before it is written. That starts PHP once per fixed file, about 9,000 times here, and takes most of the time when many files need fixing. On a clean project it costs nothing.
+
+| `--fix` on symfony `src`, single runs under load | without the guard | with the guard |
+| --- | ---: | ---: |
+| ecs-rust | 3.2 s | 84 - 125 s |
+| ecs-go | 6.3 s | 89 - 208 s |
+
+One `php -l` took 0.05 - 0.07 s, `php -n -l`, which skips `php.ini` and extensions, 0.01 s.
+
+## Build time
+
+| local build of the shipped binary | ecs-go | ecs-rust |
+| --- | ---: | ---: |
+| empty cache | 13.6 s | 231.6 s |
+| after a change in one rule | 14.8 s | 255.1 s, 6.3 s without LTO |
+
+| release in CI | ecs-go | ecs-rust |
+| --- | ---: | ---: |
+| build | 92 s, all 6 platforms in one job, UPX included | 107 - 663 s per platform, in parallel |
+| whole release, binaries rebuilt | ~3 min | ~13 - 21 min |
+| whole release, binaries reused | ~1 - 1.5 min | ~2 min |
+
+The macOS builds are the slowest ones, 265 - 663 s.
+
+### Rust build profiles
+
+`rust/Cargo.toml` has two profiles since [#515](https://github.com/easy-coding-standard/ecs-src/pull/515): `cargo build --release` for daily work and CI, `cargo build --profile dist` for the shipped binaries. What the settings cost, with the binary checking symfony `src`, median of 5 runs:
+
+| LTO, codegen units | clean build | after a change in one rule | size | run, wall | run, CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| fat, 1 | 232 s | 255 s | 8.5 MB | 5.3 s | 105 s |
+| thin, 16 | 81 s | - | 9.4 MB | 6.5 s | 126 s |
+| off, 16 | 57 s | - | 8.7 MB | 14.0 s | 192 s |
+| off, 256, incremental | 55 s | 6.3 s | 8.3 MB | 14.4 s | 222 s |
+
+Changes to the `dist` profile, compared with the linux-amd64 binaries that CI built, median of 6 runs on a busier machine:
+
+| `dist` with | CI build | size | size, UPX | run, wall | run, CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| fat LTO, 1 unit | 158 s | 9.07 MB | 2.79 MB | 10.3 s | 169 s |
+| `panic = "abort"` ([#518](https://github.com/easy-coding-standard/ecs-src/pull/518)) | 133 s | 8.58 MB | 2.74 MB | 9.9 s | 172 s |
+| `opt-level = 2` ([#517](https://github.com/easy-coding-standard/ecs-src/pull/517)) | 128 s | 8.48 MB | 2.78 MB | 10.9 s | 192 s |
+| thin LTO, 16 units ([#519](https://github.com/easy-coding-standard/ecs-src/pull/519)) | 63 s | 9.86 MB | 2.90 MB | 10.6 s | 179 s |
+
+## Binary size
+
+As shipped. The last ecs-go release against the ecs-rust one of 2026-12-27; Linux binaries are compressed with UPX.
+
+| platform | ecs-go | ecs-rust | change |
+| --- | ---: | ---: | ---: |
+| linux-amd64 | 3.26 MB | 2.79 MB | -14 % |
+| linux-arm64 | 2.75 MB | 2.37 MB | -14 % |
+| darwin-amd64 | 10.96 MB | 7.63 MB | -30 % |
+| darwin-arm64 | 10.37 MB | 7.35 MB | -29 % |
+| windows-amd64 | 11.11 MB | 8.94 MB | -20 % |
+| windows-arm64 | 10.30 MB | 8.17 MB | -21 % |
+| **total** | **48.75 MB** | **37.26 MB** | **-24 %** |
