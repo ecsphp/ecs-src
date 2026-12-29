@@ -128,11 +128,10 @@ errors to fix by hand and fails the run, as ECS does.
 
 ## Parity with ECS
 
-The `blink parity` CI workflow runs blink and the ECS in this repository over the
-same real codebase (full rector-src, `psr12` + `common`) and fails if blink's
-output differs from ECS on any file. It is the 1:1 parity gate: it stays red
-until blink reproduces ECS exactly, and its job summary ranks the missing fixers
-by how often ECS applies them on the sample.
+The `Blink Parity Daily` CI workflow runs blink and the ECS in this repository over
+laravel and symfony, and opens a PR with the report when blink's output differs
+from ECS on more files than allowed. See `blink/parity/README.md` to run a corpus
+locally.
 
 ## PSR-12
 
