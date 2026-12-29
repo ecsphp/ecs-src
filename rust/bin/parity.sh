@@ -30,7 +30,11 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-(cd "$root/blink" && go build -o "$work/blink" .)
+if [ -n "${BLINK_BIN:-}" ]; then
+    cp "$BLINK_BIN" "$work/blink"
+else
+    (cd "$root/blink" && go build -o "$work/blink" .)
+fi
 # CI passes a binary built once for all jobs
 rust="${ECS_RUST_BIN:-}"
 if [ -z "$rust" ]; then

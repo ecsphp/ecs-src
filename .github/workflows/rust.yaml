@@ -67,8 +67,7 @@ jobs:
                   if changed blink; then echo "engines=true" >> "$GITHUB_OUTPUT"; fi
                   if [ "$EVENT" != push ] && changed src config blink/parity; then echo "corpora=true" >> "$GITHUB_OUTPUT"; fi
 
-            - uses: dtolnay/rust-toolchain@stable
-
+            # the Rust of the runner image, installing the latest one takes 10 s
             - uses: Swatinem/rust-cache@v2
               with:
                   workspaces: rust
@@ -82,9 +81,28 @@ jobs:
                   path: rust/target/release/ecs-rust
                   retention-days: 1
 
+    build-blink:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-go@v5
+              with:
+                  go-version: "1.26.12"
+                  cache-dependency-path: blink/go.mod
+
+            - run: go build -o blink-bin .
+              working-directory: blink
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: blink
+                  path: blink/blink-bin
+                  retention-days: 1
+
     # fixes composer vendor packages with blink and ecs-rust, fails on any byte difference
     parity:
-        needs: build
+        needs: [build, build-blink]
         if: needs.build.outputs.engines == 'true'
         runs-on: ubuntu-latest
         strategy:
@@ -94,22 +112,17 @@ jobs:
                 shard: ["1/3", "2/3", "3/3"]
         name: "parity ${{ matrix.flags }} ${{ matrix.shard }}"
         env:
-            ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
+            ECS_RUST_BIN: ${{ github.workspace }}/engines/ecs-rust/ecs-rust
+            BLINK_BIN: ${{ github.workspace }}/engines/blink/blink-bin
         steps:
             - uses: actions/checkout@v4
 
             - uses: actions/download-artifact@v4
               with:
-                  name: ecs-rust
-                  path: ecs-rust-bin
+                  path: engines
 
             # artifacts lose the executable bit
-            - run: chmod +x "$ECS_RUST_BIN"
-
-            - uses: actions/setup-go@v5
-              with:
-                  go-version: "1.26.12"
-                  cache-dependency-path: blink/go.mod
+            - run: chmod +x "$ECS_RUST_BIN" "$BLINK_BIN"
 
             - uses: shivammathur/setup-php@v2
               with:
