@@ -34,10 +34,8 @@ trap 'rm -rf "$WORKDIR"' EXIT
 
 echo "==> building ecs-go and ecs-rust" >&2
 ( cd "$REPO_ROOT/blink" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$WORKDIR/ecs-go" . ) || fail "ecs-go build failed"
-# the optimization of the shipped binary, whatever the release profile is
-export CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_INCREMENTAL=false
-( cd "$REPO_ROOT/rust" && cargo build --release --locked --quiet ) || fail "ecs-rust build failed"
-cp "$REPO_ROOT/rust/target/release/ecs-rust" "$WORKDIR/ecs-rust"
+( cd "$REPO_ROOT/rust" && cargo build --profile dist --locked --quiet ) || fail "ecs-rust build failed"
+cp "$REPO_ROOT/rust/target/dist/ecs-rust" "$WORKDIR/ecs-rust"
 
 repo=$(jq -r '.repo' "$CORPUS")
 echo "==> cloning $repo" >&2

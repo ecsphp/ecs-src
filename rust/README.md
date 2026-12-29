@@ -29,7 +29,7 @@ target/release/ecs-rust --no-diffs --output-format json src
 target/release/ecs-rust list-checkers
 ```
 
-`--release` is quick to rebuild. The shipped binaries use `cargo build --profile dist`, which takes minutes, and uses about 10 % less CPU time.
+`--release` is quick to rebuild. The shipped binaries use `cargo build --profile dist`, which is slower to build and gives a faster binary, see [docs/ports.md](../docs/ports.md).
 
 It prints ECS's report: a diff per file with the rules that changed it, the errors to fix by hand, and the exit code of ECS. `--output-format json` writes ECS's JSON report. `check` or `fix` as the first argument still works, as no option or `--fix`. `list-checkers --all` lists the rule names alone, one per line.
 
