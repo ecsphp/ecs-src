@@ -165,6 +165,12 @@ fn negate_joined(f: &PhpcsFile, range: RangeInclusive<usize>) -> Option<Vec<u8>>
         }
         i += 1;
     }
+    // all operators are deeper, as in "a($b && $c)": Slevomat calls itself with the
+    // same code until PHP crashes
+    let is_wrapped = f.is(start, b"(") && f.partner(start) == Some(end);
+    if operator.is_none() && !is_wrapped {
+        return None;
+    }
     out.extend(negate(f, part_start..=end, true)?);
     Some(out)
 }

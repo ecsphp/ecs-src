@@ -4,7 +4,7 @@
 use ecs_rust::fixer::Fixer;
 use ecs_rust::rules::{
     AttributeAndTargetSpacing, DisallowEqualOperators, DisallowLateStaticBindingForConstants,
-    ReadonlyClass, ReferenceThrowableOnly, RequireAbstractOrFinal, RequireArrowFunction,
+    EarlyExit, ReadonlyClass, ReferenceThrowableOnly, RequireAbstractOrFinal, RequireArrowFunction,
     StaticClosure, TypeCast, UselessIfConditionWithReturn, UselessTernaryOperator,
 };
 use ecs_rust::stream::Stream;
@@ -78,6 +78,37 @@ fn negated_conditions() {
     assert_eq!(negated("$a[$b > 1] > 2"), "$a[$b > 1] <= 2");
     assert_eq!(negated("$a == $b > 1"), "!($a == $b > 1)");
     assert_eq!(negated("!($a = b()) && $c"), "($a = b()) || !$c");
+}
+
+#[test]
+fn early_exit_negates_operators_in_brackets() {
+    let source = |condition: &str| {
+        format!("<?php\nfunction a()\n{{\n    if ({condition}) {{\n        b();\n    }}\n}}\n")
+    };
+    // Slevomat crashes on these
+    for condition in [
+        "a($b && $c)",
+        "$a->b($c || $d)",
+        "!a($b && $c)",
+        "$a === ($b && $c)",
+        "($a && $b) === $c",
+        "a($b && $c) || $d",
+        "isset($a) && b($a && $c)",
+        "\"\"(&&)",
+    ] {
+        assert_keeps(&EarlyExit, &source(condition));
+    }
+    for (condition, negated) in [
+        ("($a && $b)", "(!$a || !$b)"),
+        ("(($a && $b))", "((!$a || !$b))"),
+        ("($a && $b) || $c", "(!$a || !$b) && !$c"),
+    ] {
+        let fixed = fix(&EarlyExit, &source(condition));
+        assert!(
+            fixed.contains(&format!("if ({negated}) {{\n\t\treturn;")),
+            "{fixed}"
+        );
+    }
 }
 
 #[test]
