@@ -81,8 +81,8 @@ else
     ( cd "$REPO_ROOT/blink" && go build -o "$blink_bin" . ) || fail "blink build failed"
 fi
 
-# ECS makes the binary run "php -l" on each fixed file, most of its time; the
-# diff below finds broken code anyway
+# ECS makes the binary run "php -l" on each fixed file, most of its time, so
+# only the files that differ without it are fixed again with it
 no_lint_bin="$WORKDIR/blink-no-lint"
 printf '#!/bin/sh\nBLINK_PHP=/bin/true exec "%s" "$@"\n' "$blink_bin" > "$no_lint_bin"
 chmod +x "$no_lint_bin"
@@ -130,6 +130,16 @@ ecs_json="$WORKDIR/ecs.json"
 "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar --output-format=json --memory-limit=1G \
     --config "$ecs_php" "${abs_paths_ecs[@]}" > "$ecs_json" 2>/dev/null || true
 jq -e . "$ecs_json" >/dev/null 2>&1 || echo '{}' > "$ecs_json"
+
+# the lint also finds sources that are no valid PHP, which get fewer rules
+mapfile -t relint < <(cd "$ours" && find "${paths[@]}" -name '*.php' 2>/dev/null | sort \
+    | while IFS= read -r f; do cmp -s "$ours/$f" "$ecs/$f" || echo "$f"; done)
+if [ "${#relint[@]}" -gt 0 ]; then
+    log "fixing ${#relint[@]} differing files again, with lint ..."
+    for f in "${relint[@]}"; do cp "$src/$f" "$ours/$f"; done
+    ECS_BLINK_BIN="$blink_bin" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar \
+        --config "$ecs_php" --blink "${relint[@]/#/$ours/}" >/dev/null 2>&1 || true
+fi
 
 # 5. diff the two trees, attribute each differing file to the ECS checkers that
 #    touched it
