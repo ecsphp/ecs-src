@@ -24,3 +24,5 @@ incremental = false
 lto = true
 codegen-units = 1
 strip = "symbols"
+# nothing catches a panic, so the unwinding code only takes space
+panic = "abort"
