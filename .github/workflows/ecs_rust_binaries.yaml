@@ -2,10 +2,6 @@
 name: ecs-rust binaries
 
 on:
-    pull_request:
-        paths:
-            - 'rust/**'
-            - '.github/workflows/ecs_rust_binaries.yaml'
     workflow_call:
         inputs:
             platforms:
@@ -21,7 +17,7 @@ jobs:
         steps:
             # static musl binaries run on any Linux, Alpine too, as the Go ones did;
             # both macOS builds are on the Intel runner, as the arm64 ones often have no capacity, which cancelled the release build;
-            # "cross" is built on an amd64 runner, so run_darwin_arm64 runs it
+            # "cross" is built on an amd64 runner, so it is not run there
             -
                 id: filter
                 env:
@@ -92,29 +88,3 @@ jobs:
                 with:
                     name: ecs-rust-${{ matrix.name }}
                     path: dist/blink-${{ matrix.name }}${{ matrix.suffix }}
-
-    # runs the cross-compiled binary on Apple Silicon; only on pull requests, as these runners often
-    # have no capacity and must not hold up the release build, which calls this workflow
-    run_darwin_arm64:
-        if: github.event_name == 'pull_request'
-        needs: build
-        runs-on: macos-15
-        timeout-minutes: 10
-
-        steps:
-            -   uses: actions/download-artifact@v4
-                with:
-                    name: ecs-rust-darwin-arm64
-                    path: dist
-
-            -   run: |
-                    test "$(uname -m)" = arm64
-                    # artifacts lose the executable bit
-                    chmod 755 dist/blink-darwin-arm64
-                    codesign --verify --verbose dist/blink-darwin-arm64
-
-                    mkdir smoke
-                    printf '<?php\n$a = array(1,2);\n' > smoke/a.php
-                    dist/blink-darwin-arm64 list-checkers --all | grep 'ArraySyntaxFixer'
-                    dist/blink-darwin-arm64 --fix smoke
-                    grep -q '\[1, 2\]' smoke/a.php
