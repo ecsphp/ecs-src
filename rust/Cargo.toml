@@ -17,12 +17,12 @@ mimalloc = { version = "3.7.3", default-features = false }
 [profile.release]
 incremental = true
 
-# for the binaries we ship: slow to build, the smallest and fastest
+# for the binaries we ship: thin LTO builds in a third of the time of fat LTO, for a somewhat slower binary
 [profile.dist]
 inherits = "release"
 incremental = false
-lto = true
-codegen-units = 1
+lto = "thin"
+codegen-units = 16
 strip = "symbols"
 # nothing catches a panic, so the unwinding code only takes space
 panic = "abort"
