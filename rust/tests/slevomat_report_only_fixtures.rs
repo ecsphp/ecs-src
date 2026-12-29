@@ -46,6 +46,18 @@ fn cases() -> Vec<(Box<dyn Fixer>, &'static str, &'static str, &'static str)> {
         ),
         (
             numbers(),
+            r#"{"minDigitsAfterDecimalPoint": 1001}"#,
+            "Numbers/requireNumericLiteralSeparatorErrors",
+            "Numbers/requireNumericLiteralSeparatorErrors.above1000",
+        ),
+        (
+            numbers(),
+            r#"{"minDigitsAfterDecimalPoint": -1}"#,
+            "Numbers/requireNumericLiteralSeparatorErrors",
+            "Numbers/requireNumericLiteralSeparatorErrors.negative",
+        ),
+        (
+            numbers(),
             modified,
             "Numbers/requireNumericLiteralSeparatorModifiedSettingsNoErrors",
             "Numbers/requireNumericLiteralSeparatorModifiedSettingsNoErrors",

@@ -425,6 +425,8 @@
   {"sniff": "SlevomatCodingStandard\\Sniffs\\Numbers\\RequireNumericLiteralSeparatorSniff", "file": "Numbers/requireNumericLiteralSeparatorNoErrors.php", "config": {"enable": true}},
   {"sniff": "SlevomatCodingStandard\\Sniffs\\Numbers\\RequireNumericLiteralSeparatorSniff", "file": "Numbers/requireNumericLiteralSeparatorErrors.php", "config": {"enable": true}},
   {"sniff": "SlevomatCodingStandard\\Sniffs\\Numbers\\RequireNumericLiteralSeparatorSniff", "file": "Numbers/requireNumericLiteralSeparatorErrors.php", "config": {"enable": false}, "variant": "disabled"},
+  {"sniff": "SlevomatCodingStandard\\Sniffs\\Numbers\\RequireNumericLiteralSeparatorSniff", "file": "Numbers/requireNumericLiteralSeparatorErrors.php", "config": {"minDigitsAfterDecimalPoint": 1001}, "variant": "above1000"},
+  {"sniff": "SlevomatCodingStandard\\Sniffs\\Numbers\\RequireNumericLiteralSeparatorSniff", "file": "Numbers/requireNumericLiteralSeparatorErrors.php", "config": {"minDigitsAfterDecimalPoint": -1}, "variant": "negative"},
   {"sniff": "SlevomatCodingStandard\\Sniffs\\Numbers\\RequireNumericLiteralSeparatorSniff", "file": "Numbers/requireNumericLiteralSeparatorModifiedSettingsNoErrors.php", "config": {"enable": true, "minDigitsBeforeDecimalPoint": 7, "minDigitsAfterDecimalPoint": 6, "ignoreOctalNumbers": false}},
   {"sniff": "SlevomatCodingStandard\\Sniffs\\Numbers\\RequireNumericLiteralSeparatorSniff", "file": "Numbers/requireNumericLiteralSeparatorModifiedSettingsErrors.php", "config": {"enable": true, "minDigitsBeforeDecimalPoint": 7, "minDigitsAfterDecimalPoint": 6, "ignoreOctalNumbers": false}},
   {"sniff": "SlevomatCodingStandard\\Sniffs\\Variables\\UselessVariableSniff", "file": "Variables/uselessVariableNoErrors.php"},

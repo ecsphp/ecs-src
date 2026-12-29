@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -52,6 +51,12 @@ type SlevomatRequireNumericLiteralSeparator struct {
 
 var slvOctalNumber = regexp.MustCompile(`^0[0-7]+$`)
 
+// slvStartsWithDigits reports whether s starts with count digits; never for a
+// negative count, as in the regex of the sniff.
+func slvStartsWithDigits(s string, count int) bool {
+	return count >= 0 && len(s)-len(strings.TrimLeft(s, "0123456789")) >= count
+}
+
 func (SlevomatRequireNumericLiteralSeparator) Name() string {
 	return `SlevomatCodingStandard\Sniffs\Numbers\RequireNumericLiteralSeparatorSniff`
 }
@@ -91,7 +96,6 @@ func (r SlevomatRequireNumericLiteralSeparator) Errors(s *tokens.Stream) []fixer
 	if r.minDigitsAfter != nil {
 		after = *r.minDigitsAfter
 	}
-	required := regexp.MustCompile(fmt.Sprintf(`^\d{%d}|\.\d{%d}`, before, after))
 	var errs []fixer.CodingStandardError
 	for _, t := range newSlvFile(s.Tokens()).toks {
 		if t.kind != token.Number || strings.Contains(t.orig, "_") {
@@ -100,7 +104,8 @@ func (r SlevomatRequireNumericLiteralSeparator) Errors(s *tokens.Stream) []fixer
 		if !r.includeOctalNumbers && slvOctalNumber.MatchString(t.orig) {
 			continue
 		}
-		if !required.MatchString(t.orig) {
+		_, fraction, hasPoint := strings.Cut(t.orig, ".")
+		if !slvStartsWithDigits(t.orig, before) && (!hasPoint || !slvStartsWithDigits(fraction, after)) {
 			continue
 		}
 		errs = append(errs, fixer.CodingStandardError{

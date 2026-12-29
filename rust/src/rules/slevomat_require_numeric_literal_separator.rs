@@ -38,12 +38,15 @@ impl RequireNumericLiteralSeparator {
         if self.ignore_octal_numbers && is_octal {
             return false;
         }
-        let digits = |from: &[u8]| from.iter().take_while(|c| c.is_ascii_digit()).count() as i64;
+        // a negative count never matches, as in the regex of the sniff
+        let starts_with_digits = |from: &[u8], count: i64| {
+            count >= 0 && from.iter().take_while(|c| c.is_ascii_digit()).count() as i64 >= count
+        };
         let after = number
             .iter()
             .position(|&c| c == b'.')
-            .is_some_and(|dot| digits(&number[dot + 1..]) >= self.min_digits_after);
-        digits(number) >= self.min_digits_before || after
+            .is_some_and(|dot| starts_with_digits(&number[dot + 1..], self.min_digits_after));
+        starts_with_digits(number, self.min_digits_before) || after
     }
 }
 
