@@ -47,4 +47,3 @@ Fixed output compared with the PHP engine, on real projects: the number of files
 |---|---:|---:|---:|
 | laravel/framework | 3,153 | 0 | 0 |
 | rectorphp/rector-src | 1,527 | 0 | 0 |
-| symfony/symfony | 13,643 | 0 | 0 |
