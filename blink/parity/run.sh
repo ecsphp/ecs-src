@@ -81,6 +81,12 @@ else
     ( cd "$REPO_ROOT/blink" && go build -o "$blink_bin" . ) || fail "blink build failed"
 fi
 
+# ECS makes the binary run "php -l" on each fixed file, most of its time; the
+# diff below finds broken code anyway
+no_lint_bin="$WORKDIR/blink-no-lint"
+printf '#!/bin/sh\nBLINK_PHP=/bin/true exec "%s" "$@"\n' "$blink_bin" > "$no_lint_bin"
+chmod +x "$no_lint_bin"
+
 # 2. the shared ECS config: the corpus paths, skips and prepared sets
 ecs_php="$WORKDIR/ecs.php"
 {
@@ -117,7 +123,7 @@ log "corpus $name @ $rev: $file_count PHP files in ${paths[*]}"
 # 4. fix one tree with blink, the other with the PHP engine; the PHP run's json
 #    lists the checkers it applied to each file, for attribution
 log "fixing with blink (--blink) ..."
-ECS_BLINK_BIN="$blink_bin" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar \
+ECS_BLINK_BIN="$no_lint_bin" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar \
     --config "$ecs_php" --blink "${abs_paths_ours[@]}" >/dev/null 2>&1 || true
 log "fixing with PHP ECS ..."
 ecs_json="$WORKDIR/ecs.json"

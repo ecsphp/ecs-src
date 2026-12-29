@@ -8,6 +8,11 @@ on:
         branches:
             - main
 
+concurrency:
+    # a new push to a pull request stops its older runs, runs on main are kept
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
 jobs:
     rule-parity:
         runs-on: ubuntu-latest
