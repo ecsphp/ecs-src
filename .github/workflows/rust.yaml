@@ -61,11 +61,8 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                include:
-                    -   name: parity
-                        flags: ""
-                    -   name: parity on mutated code
-                        flags: --mutate
+                # the mutated code is slow, so it runs only on main
+                include: ${{ fromJSON(github.event_name == 'push' && '[{"name":"parity","flags":""},{"name":"parity on mutated code","flags":"--mutate"}]' || '[{"name":"parity","flags":""}]') }}
         name: ${{ matrix.name }}
         env:
             ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
