@@ -11,6 +11,9 @@ on:
     push:
         branches:
             - main
+    schedule:
+        # weekly, checks all of the mutated code
+        - cron: '0 3 * * 1'
     workflow_dispatch: null
 
 concurrency:
@@ -87,8 +90,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # the mutated code is slow, so it runs only on main
-                flags: ${{ fromJSON(github.event_name == 'push' && '["", "--mutate"]' || '[""]') }}
+                flags: ["", "--mutate"]
                 shard: ["1/3", "2/3", "3/3"]
         name: "parity ${{ matrix.flags }} ${{ matrix.shard }}"
         env:
@@ -116,7 +118,11 @@ jobs:
 
             - uses: "ramsey/composer-install@v4"
 
-            - run: rust/bin/parity.sh ${{ matrix.flags }} --shard ${{ matrix.shard }} vendor/*/
+            # the mutated code is slow, so only the schedule and a manual run take all packages;
+            # the ones here have small files and give most rules work
+            - run: rust/bin/parity.sh ${{ matrix.flags }} --shard ${{ matrix.shard }} $DIRS
+              env:
+                  DIRS: ${{ matrix.flags && contains(fromJSON('["pull_request", "push"]'), github.event_name) && 'vendor/rector/rector/rules/ vendor/tracy/ vendor/react/ vendor/fidry/ vendor/symfony/' || 'vendor/*/' }}
 
     # times blink and ecs-rust on composer vendor packages, fails when ecs-rust is not faster
     speed:

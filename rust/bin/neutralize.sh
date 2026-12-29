@@ -39,9 +39,7 @@ set -euo pipefail
 #   before it
 # - MbStrFunctions imports mb_strlen twice, when strlen is imported too
 # - NonPrintableCharacter halves the double backslashes of a nowdoc
-# - RequireNowdoc turns the spaces at the start of the lines of a heredoc into tabs,
-#   also of one that MultilineStringToHeredoc makes, and unescapes "<<< EOT" without
-#   quoting it
+# - RequireNowdoc unescapes "<<< EOT" without quoting it
 # - DisallowDirectMagicInvokeCall turns "$a->b->__invoke()" into the method call "$a->b()"
 #   and "new Foo()->__invoke()" into "new Foo()()"
 # - RequireTrailingCommaInCall adds a comma to "foo(...)", once LineLength breaks that line
@@ -198,7 +196,7 @@ find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e 
     s{^\s*(?:(?:private|protected|public|readonly)\s[^;=\n()]*\$\w+\s*(?:=[^;\n]*)?;)\K[ \t]*(?://|\#|/\*)(?:(?!\*/).)*(?:\*/)?$}{}gmi;
     s/(?:->|::)\s*\$?\w+\s*->\s*\K__invoke\b/invoke/gi;
     s/\bnew\s+[\w\\]+\s*(\((?:[^()]++|(?1))*+\))?\s*\)?\s*->\s*\K__invoke\b/invoke/gi;
-    s/<<<"?(\w+)"?(?=(\r?\n(?:(?:[^\n\\\$]|\\[^\nnrtvef0-7xu]|\\(?=\n))*\n)*?[ \t]*\1\b))/my ($l, $v) = ($1, $2); $v =~ m{\t|^    |\r\n(?s:.*)[^\r]\n}m ? "<<<\x27$l\x27" : $&/ge'
+    s/<<<"?(\w+)"?(?=(\r?\n(?:(?:[^\n\\\$]|\\[^\nnrtvef0-7xu]|\\(?=\n))*\n)*?[ \t]*\1\b))/my ($l, $v) = ($1, $2); $v =~ m{\t|\r\n(?s:.*)[^\r]\n}m ? "<<<\x27$l\x27" : $&/ge'
 # once more over the heredocs, as the steps above change where they end, and no
 # third semicolon in a "for (;;)"
 find "$1" -name '*.php' -print0 | xargs -0 -P"$(nproc)" -n200 perl -0777 -pi -e '
