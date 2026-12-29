@@ -11,6 +11,14 @@ on:
 jobs:
     ecs_rust_binaries:
         uses: ./.github/workflows/ecs_rust_binaries.yaml
+        with:
+            platforms: 'linux|windows'
+
+    # the slowest builds: a push to main does not wait for them, publish_macos adds them later; a tag does
+    ecs_rust_binaries_macos:
+        uses: ./.github/workflows/ecs_rust_binaries.yaml
+        with:
+            platforms: 'darwin'
 
     build_release:
         needs: ecs_rust_binaries
@@ -109,6 +117,19 @@ jobs:
             # 6b. bundle the ecs-rust binaries in bin/ as blink-<platform>, so the package needs no download at runtime and composer.lock pins them;
             # reuse the committed ones while the rust/ tree hash is unchanged, so git stores no new blobs
             -
+                name: "Wait for the macOS binaries"
+                if: "startsWith(github.ref, 'refs/tags/')"
+                timeout-minutes: 40
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: |
+                    for name in ecs-rust-darwin-amd64 ecs-rust-darwin-arm64; do
+                        until gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$name" --jq '.total_count' | grep -qx 1; do
+                            sleep 15
+                        done
+                    done
+
+            -
                 uses: actions/download-artifact@v4
                 with:
                     pattern: ecs-rust-*
@@ -121,11 +142,11 @@ jobs:
 
                     if [ "$(cat remote-repository/bin/blink.version 2>/dev/null)" = "$blink_version" ] && ls remote-repository/bin/blink-*-* > /dev/null 2>&1; then
                         echo "Reusing blink binaries for $blink_version"
-                        cp -a remote-repository/bin/blink-*-* ecs-prefixed-downgraded/bin/
+                        cp -a remote-repository/bin/blink-linux-* remote-repository/bin/blink-windows-* ecs-prefixed-downgraded/bin/
                     else
                         sudo apt-get update && sudo apt-get install -y upx-ucl
 
-                        cp ecs-rust-binaries/blink-* ecs-prefixed-downgraded/bin/
+                        cp ecs-rust-binaries/blink-linux-* ecs-rust-binaries/blink-windows-* ecs-prefixed-downgraded/bin/
 
                         # artifacts lose the executable bit, and UPX refuses a file without it
                         chmod 755 ecs-prefixed-downgraded/bin/blink-*-*
@@ -134,8 +155,18 @@ jobs:
                         upx --best --lzma ecs-prefixed-downgraded/bin/blink-linux-amd64 ecs-prefixed-downgraded/bin/blink-linux-arm64
                     fi
 
+                    # a push to main keeps the macOS binaries of the last release until publish_macos replaces them
+                    macos_version="$(cat remote-repository/bin/blink-darwin.version 2>/dev/null || cat remote-repository/bin/blink.version)"
+                    if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$macos_version" != "$blink_version" ]; then
+                        cp ecs-rust-binaries/blink-darwin-* ecs-prefixed-downgraded/bin/
+                        macos_version="$blink_version"
+                    else
+                        cp -a remote-repository/bin/blink-darwin-* ecs-prefixed-downgraded/bin/
+                    fi
+
                     chmod 755 ecs-prefixed-downgraded/bin/blink-*-*
                     echo "$blink_version" > ecs-prefixed-downgraded/bin/blink.version
+                    echo "$macos_version" > ecs-prefixed-downgraded/bin/blink-darwin.version
 
             # remove all remote files except git, so files dropped from the build never linger in the remote repository
             -   run: find remote-repository -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
@@ -185,3 +216,52 @@ jobs:
                     git push --quiet origin main
                     git tag ${GITHUB_REF#refs/tags/} -m "${GITHUB_REF#refs/tags/}"
                     git push --quiet origin ${GITHUB_REF#refs/tags/}
+
+    publish_macos:
+        needs: [build_release, ecs_rust_binaries_macos]
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        runs-on: ubuntu-latest
+        concurrency: publish-macos
+
+        steps:
+            -   uses: actions/checkout@v4
+
+            -
+                uses: actions/checkout@v4
+                with:
+                    repository: easy-coding-standard/ecs
+                    path: remote-repository
+                    token: ${{ secrets.ACCESS_TOKEN }}
+
+            -
+                uses: actions/download-artifact@v4
+                with:
+                    pattern: ecs-rust-darwin-*
+                    merge-multiple: true
+                    path: ecs-rust-binaries
+
+            -
+                run: |
+                    blink_version="ecs-rust-$(git rev-parse --short=12 HEAD:rust)"
+                    cd remote-repository
+
+                    # a newer push has released other sources meanwhile, and publishes its own macOS binaries
+                    if [ "$(cat bin/blink.version)" != "$blink_version" ]; then
+                        echo "Skipped, $(cat bin/blink.version) is released already"
+                        exit 0
+                    fi
+
+                    if [ "$(cat bin/blink-darwin.version)" = "$blink_version" ]; then
+                        echo "macOS binaries are up to date"
+                        exit 0
+                    fi
+
+                    cp ../ecs-rust-binaries/blink-darwin-* bin/
+                    chmod 755 bin/blink-darwin-*
+                    echo "$blink_version" > bin/blink-darwin.version
+
+                    git config user.email "tomas.vot@gmail.com"
+                    git config user.name "Tomas Votruba"
+                    git add --all
+                    git commit -m "Updated macOS binaries to $blink_version"
+                    git push --quiet origin main
