@@ -149,27 +149,26 @@ jobs:
                       exit 1
                   fi
 
-            - parallel:
-                - name: Check go fix ./...
-                  if: ${{ !cancelled() }}
-                  run: |
-                      changed=$(go fix -diff ./... 2>/dev/null)
-                      if [ -n "$changed" ]; then
-                          echo "These files need 'go fix ./...':"
-                          echo "$changed"
-                          exit 1
-                      fi
+            - name: Check go fix ./...
+              if: ${{ !cancelled() }}
+              run: |
+                  changed=$(go fix -diff ./... 2>/dev/null)
+                  if [ -n "$changed" ]; then
+                      echo "These files need 'go fix ./...':"
+                      echo "$changed"
+                      exit 1
+                  fi
 
-                - name: gopls modernize
-                  if: ${{ !cancelled() }}
-                  # pinned: gopls v0.24.0 dropped this cmd path and needs Go >= 1.27
-                  run: go run golang.org/x/tools/gopls/internal/analysis/modernize/cmd/modernize@v0.23.0 ./...
+            - name: gopls modernize
+              if: ${{ !cancelled() }}
+              # pinned: gopls v0.24.0 dropped this cmd path and needs Go >= 1.27
+              run: go run golang.org/x/tools/gopls/internal/analysis/modernize/cmd/modernize@v0.23.0 ./...
 
-                - uses: golangci/golangci-lint-action@v8
-                  if: ${{ !cancelled() }}
-                  with:
-                      version: v2.12.2
-                      working-directory: blink
+            - uses: golangci/golangci-lint-action@v8
+              if: ${{ !cancelled() }}
+              with:
+                  version: v2.12.2
+                  working-directory: blink
 
             - uses: actions/cache@v4
               if: ${{ !cancelled() }}
