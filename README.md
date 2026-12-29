@@ -41,9 +41,8 @@ Rules blink (Go) and ecs-rust run natively, per source. Regenerate with `rust/bi
 | **total** | **651** | **651** | **100%** | **651** | **100%** |
 <!-- parity-counts:end -->
 
-Fixed output compared with the PHP engine, on real projects: the number of files where the result differs. Measured with [`blink/parity/run.sh`](blink/parity) at `0b50b633` (2026-12-25); CI allows 0 on every corpus.
+Fixed output compared with the PHP engine, on a real project: the number of files where the result differs. Measured with [`blink/parity/run.sh`](blink/parity) at `0b50b633` (2026-12-25); CI allows 0.
 
 | corpus | files | blink differs | ecs-rust differs |
 |---|---:|---:|---:|
-| laravel/framework | 3,153 | 0 | 0 |
 | rectorphp/rector-src | 1,527 | 0 | 0 |

@@ -129,7 +129,7 @@ errors to fix by hand and fails the run, as ECS does.
 ## Parity with ECS
 
 The `Blink Parity Daily` CI workflow runs blink and the ECS in this repository over
-laravel, and opens a PR with the report when blink's output differs
+rector-src, and opens a PR with the report when blink's output differs
 from ECS on more files than allowed. See `blink/parity/README.md` to run a corpus
 locally.
 

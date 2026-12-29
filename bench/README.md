@@ -5,8 +5,8 @@ Wall-clock comparison of the two ECS engines - the PHP engine and the Go engine
 PHP_CodeSniffer (`phpcbf`).
 
 ```bash
-bench/run.sh                                   # laravel src (default)
-bench/run.sh blink/parity/corpora/rector-src.json
+bench/run.sh                                   # rector-src (default)
+bench/run.sh blink/parity/corpora/rector-src.json src
 ```
 
 The corpus files live in `blink/parity/corpora/`. Each engine runs in `--fix`
@@ -25,15 +25,14 @@ A reported time is only meaningful for a run that completed, so the benchmark
 aborts (rather than recording a partial time) if any engine crashes - a signal,
 exit 255, or a PHP/Symfony fatal-exception signature in its output.
 
-> Laravel's `tests` dir triggers a pathological php-cs-fixer fix loop, so the
-> laravel run is limited to `src`. php-cs-fixer also aborts on any
+> php-cs-fixer aborts on any
 > `@php-cs-fixer-ignore` annotation for a rule its ruleset does not enable, so
 > those comment lines are stripped from the clone - the same for every engine.
 
 ## PHP engine vs ecs-go vs ecs-rust
 
 ```bash
-bench/engines.sh                                      # laravel, 3 runs
+bench/engines.sh                                      # rector-src, 3 runs
 bench/engines.sh blink/parity/corpora/rector-src.json 5
 ```
 
@@ -71,7 +70,7 @@ alternate between the two builds, and the script fails if their outputs differ.
 ## ecs-rust vs blink
 
 ```bash
-bench/rust-vs-blink.sh                  # laravel, 30 runs
+bench/rust-vs-blink.sh                  # rector-src, 30 runs
 bench/rust-vs-blink.sh ../corpus 50     # any directory
 ```
 

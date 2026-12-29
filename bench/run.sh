@@ -7,10 +7,8 @@
 # Usage:
 #   bench/run.sh [corpus.json] [path ...]
 #
-# Without arguments it runs over laravel's src only (its tests dir triggers a
-# pathological php-cs-fixer fix loop that is not representative), same as
-#   bench/run.sh blink/parity/corpora/laravel.json src
-# Any paths given override the corpus .paths (relative to the clone).
+# corpus.json defaults to blink/parity/corpora/rector-src.json. Any paths given
+# after it override the corpus .paths (relative to the clone).
 #
 # ECS and --blink run in parallel across all cores; the native tools run at
 # their default settings. Numbers are wall-clock seconds and vary with hardware.
@@ -26,10 +24,9 @@ command -v jq >/dev/null || fail "jq is required"
 command -v go >/dev/null || fail "go is required"
 command -v composer >/dev/null || fail "composer is required"
 
-[ $# -gt 0 ] || set -- "$REPO_ROOT/blink/parity/corpora/laravel.json" src
-CORPUS="$1"
+CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/rector-src.json}"
 [ -f "$CORPUS" ] || fail "corpus json not found: $CORPUS"
-shift
+shift || true
 
 name=$(jq -r '.name' "$CORPUS")
 repo=$(jq -r '.repo' "$CORPUS")
