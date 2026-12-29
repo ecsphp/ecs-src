@@ -7,37 +7,42 @@ on:
             - 'rust/**'
             - '.github/workflows/ecs_rust_binaries.yaml'
     workflow_call:
+        inputs:
+            platforms:
+                description: 'regex of the platform names to build'
+                type: string
+                default: '.'
 
 jobs:
+    platforms:
+        runs-on: ubuntu-latest
+        outputs:
+            include: ${{ steps.filter.outputs.include }}
+        steps:
+            # static musl binaries run on any Linux, Alpine too, as the Go ones did;
+            # both macOS builds are on the Intel runner, as the arm64 ones often have no capacity, which cancelled the release build;
+            # "cross" is built on an amd64 runner, so run_darwin_arm64 runs it
+            -
+                id: filter
+                env:
+                    FILTER: ${{ inputs.platforms || '.' }}
+                    PLATFORMS: |
+                        [
+                            {"name": "linux-amd64", "os": "ubuntu-latest", "target": "x86_64-unknown-linux-musl"},
+                            {"name": "linux-arm64", "os": "ubuntu-24.04-arm", "target": "aarch64-unknown-linux-musl"},
+                            {"name": "darwin-amd64", "os": "macos-15-intel", "target": "x86_64-apple-darwin"},
+                            {"name": "darwin-arm64", "os": "macos-15-intel", "target": "aarch64-apple-darwin", "cross": true},
+                            {"name": "windows-amd64", "os": "windows-latest", "target": "x86_64-pc-windows-msvc", "suffix": ".exe"},
+                            {"name": "windows-arm64", "os": "windows-11-arm", "target": "aarch64-pc-windows-msvc", "suffix": ".exe"}
+                        ]
+                run: echo "include=$(jq -c --arg filter "$FILTER" 'map(select(.name | test($filter)))' <<< "$PLATFORMS")" >> "$GITHUB_OUTPUT"
+
     build:
+        needs: platforms
         strategy:
             fail-fast: false
             matrix:
-                include:
-                    # static musl binaries run on any Linux, Alpine too, as the Go ones did
-                    -   name: linux-amd64
-                        os: ubuntu-latest
-                        target: x86_64-unknown-linux-musl
-                    -   name: linux-arm64
-                        os: ubuntu-24.04-arm
-                        target: aarch64-unknown-linux-musl
-                    # both on the Intel runner: the arm64 macOS runners often have no capacity, which cancelled the release build
-                    -   name: darwin-amd64
-                        os: macos-15-intel
-                        target: x86_64-apple-darwin
-                    -   name: darwin-arm64
-                        os: macos-15-intel
-                        target: aarch64-apple-darwin
-                        # built on an amd64 runner, so run_darwin_arm64 runs it
-                        cross: true
-                    -   name: windows-amd64
-                        os: windows-latest
-                        target: x86_64-pc-windows-msvc
-                        suffix: .exe
-                    -   name: windows-arm64
-                        os: windows-11-arm
-                        target: aarch64-pc-windows-msvc
-                        suffix: .exe
+                include: ${{ fromJSON(needs.platforms.outputs.include) }}
 
         runs-on: ${{ matrix.os }}
         defaults:
