@@ -20,8 +20,13 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 (cd "$root/blink" && go build -o "$work/blink" .)
-(cd "$root/rust" && cargo build --release --quiet)
-cp "$root/rust/target/release/ecs-rust" "$work/ecs-rust"
+# CI passes a binary built once for all jobs
+if [ -n "${ECS_RUST_BIN:-}" ]; then
+    cp "$ECS_RUST_BIN" "$work/ecs-rust"
+else
+    (cd "$root/rust" && cargo build --release --quiet)
+    cp "$root/rust/target/release/ecs-rust" "$work/ecs-rust"
+fi
 
 mkdir -p "$work/src"
 for dir in "$@"; do

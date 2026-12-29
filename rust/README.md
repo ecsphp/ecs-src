@@ -29,6 +29,8 @@ target/release/ecs-rust --no-diffs --output-format json src
 target/release/ecs-rust list-checkers
 ```
 
+`--release` is quick to rebuild. The shipped binaries use `cargo build --profile dist`, which takes minutes, and uses about 10 % less CPU time.
+
 It prints ECS's report: a diff per file with the rules that changed it, the errors to fix by hand, and the exit code of ECS. `--output-format json` writes ECS's JSON report. `check` or `fix` as the first argument still works, as no option or `--fix`. `list-checkers --all` lists the rule names alone, one per line.
 
 With `--fix`, each fixed file is linted with `$BLINK_PHP` (default: `php` on `PATH`) and left unchanged, with an error, when it no longer parses but the original does.
@@ -54,7 +56,7 @@ ecs-rust against blink, from the `speed` job of the CI run on main at #473 (`bin
 | 496 that fix | 38.34 s | 3.53 s | 10.87x |
 | 96 that only report | 19.16 s | 0.82 s | 23.31x |
 
-The job fails when ecs-rust is not faster than blink in both groups. Rules that undo a default one are left out, and so is `SyntaxSniff`, which runs `php -l`, so its time is PHP's. CI runners vary, so compare ratios rather than seconds; even the ratio moves by about 1x between runs (blink took 35 to 49 s for the same rules), so read the table below as a trend, not step by step.
+The job now takes the median of 3 runs, with the `--release` build. It fails when ecs-rust is not faster than blink in both groups. Rules that undo a default one are left out, and so is `SyntaxSniff`, which runs `php -l`, so its time is PHP's. CI runners vary, so compare ratios rather than seconds; even the ratio moves by about 1x between runs (blink took 35 to 49 s for the same rules), so read the table below as a trend, not step by step.
 
 The same job on the performance PRs:
 

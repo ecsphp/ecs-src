@@ -33,6 +33,8 @@ trap 'git -C "$REPO_ROOT" worktree remove --force "$WORKDIR/base" 2>/dev/null; r
 echo "==> building ecs-rust at $BASE_REF (before) and this checkout (after)" >&2
 # a worktree, not git archive: rust/ is export-ignore, so an archive leaves it out
 git -C "$REPO_ROOT" worktree add --quiet --detach "$WORKDIR/base" "$BASE_REF"
+# optimized as the shipped binaries, set here as older base refs have no dist profile
+export CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_INCREMENTAL=false
 build() {
     ( cd "$1" && cargo build --quiet --release --target-dir "$WORKDIR/target-$2" ) || fail "$2 build failed"
     cp "$WORKDIR/target-$2/release/ecs-rust" "$WORKDIR/$2"

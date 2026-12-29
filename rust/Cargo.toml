@@ -13,6 +13,14 @@ regex = "1.13.2"
 [target.'cfg(target_env = "musl")'.dependencies]
 mimalloc = { version = "3.7.3", default-features = false }
 
+# for daily work and CI: a rebuild after a change in one rule takes seconds, not minutes
 [profile.release]
+incremental = true
+
+# for the binaries we ship: slow to build, the smallest and fastest
+[profile.dist]
+inherits = "release"
+incremental = false
 lto = true
 codegen-units = 1
+strip = "symbols"
