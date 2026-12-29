@@ -658,6 +658,7 @@ To compare a change with main, `bench/rust-before-after.sh` builds both, runs th
 - `SlevomatCodingStandard\Sniffs\Functions\RequireTrailingCommaInClosureUseSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\RequireTrailingCommaInDeclarationSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\StaticClosureSniff`
+- `SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\UnusedInheritedVariablePassedToClosureSniff`
 - `SlevomatCodingStandard\Sniffs\Functions\UselessParameterDefaultValueSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\AlphabeticallySortedUsesSniff`
@@ -674,6 +675,7 @@ To compare a change with main, `bench/rust-before-after.sh` builds both, runs th
 - `SlevomatCodingStandard\Sniffs\Namespaces\UseSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Namespaces\UselessAliasSniff`
 - `SlevomatCodingStandard\Sniffs\Numbers\DisallowNumericLiteralSeparatorSniff`
+- `SlevomatCodingStandard\Sniffs\Numbers\RequireNumericLiteralSeparatorSniff`
 - `SlevomatCodingStandard\Sniffs\Operators\DisallowEqualOperatorsSniff`
 - `SlevomatCodingStandard\Sniffs\Operators\NegationOperatorSpacingSniff`
 - `SlevomatCodingStandard\Sniffs\Operators\RequireCombinedAssignmentOperatorSniff`

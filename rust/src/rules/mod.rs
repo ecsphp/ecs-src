@@ -541,6 +541,7 @@ mod slevomat_require_multi_line_ternary_operator;
 mod slevomat_require_non_capturing_catch;
 mod slevomat_require_nowdoc;
 mod slevomat_require_null_safe_object_operator;
+mod slevomat_require_numeric_literal_separator;
 mod slevomat_require_one_line_doc_comment;
 mod slevomat_require_one_line_property_doc_comment;
 mod slevomat_require_self_reference;
@@ -557,6 +558,7 @@ mod slevomat_require_yoda_comparison;
 mod slevomat_return_type_hint;
 mod slevomat_short_list;
 mod slevomat_static_closure;
+mod slevomat_strict_call;
 mod slevomat_throws_annotations_order;
 mod slevomat_trait_use_declaration;
 mod slevomat_trait_use_order;
@@ -1209,6 +1211,7 @@ pub use slevomat_require_multi_line_ternary_operator::RequireMultiLineTernaryOpe
 pub use slevomat_require_non_capturing_catch::RequireNonCapturingCatch;
 pub use slevomat_require_nowdoc::RequireNowdoc;
 pub use slevomat_require_null_safe_object_operator::RequireNullSafeObjectOperator;
+pub use slevomat_require_numeric_literal_separator::RequireNumericLiteralSeparator;
 pub use slevomat_require_one_line_doc_comment::RequireOneLineDocComment;
 pub use slevomat_require_one_line_property_doc_comment::RequireOneLinePropertyDocComment;
 pub use slevomat_require_self_reference::RequireSelfReference;
@@ -1225,6 +1228,7 @@ pub use slevomat_require_yoda_comparison::RequireYodaComparison;
 pub use slevomat_return_type_hint::ReturnTypeHint;
 pub use slevomat_short_list::ShortList;
 pub use slevomat_static_closure::StaticClosure;
+pub use slevomat_strict_call::StrictCall;
 pub use slevomat_throws_annotations_order::ThrowsAnnotationsOrder;
 pub use slevomat_trait_use_declaration::SlevomatTraitUseDeclaration;
 pub use slevomat_trait_use_order::TraitUseOrder;
@@ -1819,6 +1823,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ClassKeywordOrder),
         Box::new(ClassStructure),
         Box::new(DeadCatch),
+        Box::new(StrictCall),
         Box::new(DeclareStrictTypesSniff::default()),
         Box::new(DisallowArrayTypeHintSyntax::default()),
         Box::new(DisallowAttributesJoining),
@@ -1829,6 +1834,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DisallowLateStaticBindingForConstants),
         Box::new(DisallowMultipleAttributesPerLine),
         Box::new(DisallowNumericLiteralSeparator),
+        Box::new(RequireNumericLiteralSeparator::default()),
         Box::new(DisallowOneLinePropertyDocComment),
         Box::new(DisallowShortTernaryOperator),
         Box::new(DisallowTrailingCommaInCall::default()),
