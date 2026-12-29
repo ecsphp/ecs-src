@@ -12,7 +12,33 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    # tells whether a pull request changes anything the jobs below read;
+    # a skipped job satisfies a required check, a workflow skipped by "paths" would block the merge
+    changes:
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        permissions:
+            pull-requests: read
+        outputs:
+            blink: ${{ steps.filter.outputs.blink }}
+        steps:
+            - id: filter
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  NUMBER: ${{ github.event.pull_request.number }}
+                  INPUTS: '^(blink/|config/set/|src/Config/Level/|packages/coding-standard/src/Fixer/|\.github/workflows/blink_tests\.yaml$)'
+              run: |
+                  files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[] | .filename, .previous_filename // empty')"
+                  if grep -E "$INPUTS" <<< "$files"; then
+                      echo "blink=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "blink=false" >> "$GITHUB_OUTPUT"
+                  fi
+
     test:
+        needs: changes
+        # runs also when "changes" fails or is skipped on main
+        if: ${{ !cancelled() && needs.changes.outputs.blink != 'false' }}
         runs-on: ubuntu-latest
         defaults:
             run:
@@ -57,6 +83,9 @@ jobs:
                   key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
     windows:
+        needs: changes
+        # runs also when "changes" fails or is skipped on main
+        if: ${{ !cancelled() && needs.changes.outputs.blink != 'false' }}
         runs-on: windows-latest
         defaults:
             run:
@@ -96,6 +125,9 @@ jobs:
                   key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
     quality:
+        needs: changes
+        # runs also when "changes" fails or is skipped on main
+        if: ${{ !cancelled() && needs.changes.outputs.blink != 'false' }}
         runs-on: ubuntu-latest
         defaults:
             run:
