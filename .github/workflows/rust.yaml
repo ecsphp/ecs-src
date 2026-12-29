@@ -149,7 +149,7 @@ jobs:
 
             - run: rust/bin/speed.sh vendor/*/ 1
 
-    # fixes real projects with ecs-rust (--blink) and the PHP engine, fails when more files
+    # fixes a real project with ecs-rust (--blink) and the PHP engine, fails when more files
     # differ than the limit of the corpus in blink/parity/corpora/
     corpora:
         needs: build
@@ -161,7 +161,6 @@ jobs:
             fail-fast: false
             matrix:
                 corpus:
-                    - laravel
                     - rector-src
         name: "ecs-rust parity: ${{ matrix.corpus }}"
         steps:

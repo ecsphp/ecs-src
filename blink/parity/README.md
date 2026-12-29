@@ -26,7 +26,7 @@ Each `corpora/*.json` describes one codebase: `repo`, optional `ref`, the `paths
 to check, ECS `skip` patterns, the prepared `sets`, and the ratchet
 `max_diff_files`. Lower a threshold whenever parity improves; never raise it.
 
-CI runs ecs-rust over the corpora on relevant pull requests
+CI runs ecs-rust over rector-src on relevant pull requests
 (`.github/workflows/rust.yaml`), and blink over laravel
 daily (`.github/workflows/blink_parity_daily.yaml`).
 
