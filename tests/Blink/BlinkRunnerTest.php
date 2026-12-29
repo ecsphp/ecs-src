@@ -6,7 +6,7 @@ namespace Symplify\EasyCodingStandard\Tests\Blink;
 
 use PHPUnit\Framework\TestCase;
 use Symplify\EasyCodingStandard\Blink\BlinkRunner;
-use Symplify\EasyCodingStandard\Blink\EcsGoBinaryLocator;
+use Symplify\EasyCodingStandard\Blink\EcsRustBinaryLocator;
 
 final class BlinkRunnerTest extends TestCase
 {
@@ -14,36 +14,36 @@ final class BlinkRunnerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->blinkRunner = new BlinkRunner(new EcsGoBinaryLocator());
+        $this->blinkRunner = new BlinkRunner(new EcsRustBinaryLocator());
     }
 
     public function testCreateArgumentsInCheckModeReportsOnly(): void
     {
-        $arguments = $this->blinkRunner->createArguments('ecs-go', '/tmp/ecs-blink.json', false);
+        $arguments = $this->blinkRunner->createArguments('ecs-rust', '/tmp/ecs-blink.json', false);
 
-        $this->assertSame(['ecs-go', '--ecs-config', '/tmp/ecs-blink.json'], $arguments);
+        $this->assertSame(['ecs-rust', '--ecs-config', '/tmp/ecs-blink.json'], $arguments);
     }
 
     public function testCreateArgumentsInFixModeRewritesInPlace(): void
     {
-        $arguments = $this->blinkRunner->createArguments('ecs-go', '/tmp/ecs-blink.json', true);
+        $arguments = $this->blinkRunner->createArguments('ecs-rust', '/tmp/ecs-blink.json', true);
 
-        $this->assertSame(['ecs-go', '--ecs-config', '/tmp/ecs-blink.json', '--fix'], $arguments);
+        $this->assertSame(['ecs-rust', '--ecs-config', '/tmp/ecs-blink.json', '--fix'], $arguments);
     }
 
     public function testCreateArgumentsWithoutDiffs(): void
     {
-        $arguments = $this->blinkRunner->createArguments('ecs-go', '/tmp/ecs-blink.json', false, false);
+        $arguments = $this->blinkRunner->createArguments('ecs-rust', '/tmp/ecs-blink.json', false, false);
 
-        $this->assertSame(['ecs-go', '--ecs-config', '/tmp/ecs-blink.json', '--no-diffs'], $arguments);
+        $this->assertSame(['ecs-rust', '--ecs-config', '/tmp/ecs-blink.json', '--no-diffs'], $arguments);
     }
 
     public function testCreateArgumentsWithJsonOutputFormat(): void
     {
-        $arguments = $this->blinkRunner->createArguments('ecs-go', '/tmp/ecs-blink.json', false, true, 'json');
+        $arguments = $this->blinkRunner->createArguments('ecs-rust', '/tmp/ecs-blink.json', false, true, 'json');
 
         $this->assertSame(
-            ['ecs-go', '--ecs-config', '/tmp/ecs-blink.json', '--output-format', 'json'],
+            ['ecs-rust', '--ecs-config', '/tmp/ecs-blink.json', '--output-format', 'json'],
             $arguments
         );
     }

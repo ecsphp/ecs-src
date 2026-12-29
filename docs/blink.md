@@ -29,8 +29,7 @@ The binary ships in `bin/` as `blink-<platform>` for Linux, macOS and Windows, s
 
 1. `ECS_BLINK_BIN` environment variable
 2. bundled `bin/blink-<platform>`
-3. `vendor/bin/ecs-go`
-4. `ecs-go` on the `PATH`
+3. `blink` on the `PATH`
 
 ## Custom fixers
 

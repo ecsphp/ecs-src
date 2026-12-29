@@ -9,7 +9,7 @@ use PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symplify\EasyCodingStandard\Blink\BlinkSupportResolver;
-use Symplify\EasyCodingStandard\Blink\EcsGoBinaryLocator;
+use Symplify\EasyCodingStandard\Blink\EcsRustBinaryLocator;
 use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
 use Symplify\EasyCodingStandard\FixerRunner\WhitespacesFixerConfigFactory;
 use Symplify\EasyCodingStandard\ValueObject\Option;
@@ -26,7 +26,7 @@ final class BlinkSupportResolverTest extends TestCase
         SimpleParameterProvider::setParameter(Option::LINE_ENDING, "\n");
 
         $this->blinkSupportResolver = new BlinkSupportResolver(
-            new EcsGoBinaryLocator(),
+            new EcsRustBinaryLocator(),
             new WhitespacesFixerConfigFactory()
         );
     }
