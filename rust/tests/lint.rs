@@ -16,3 +16,12 @@ fn reports_only_code_the_rules_broke() {
     assert!(lint_fixed(php, VALID, VALID, &[]).is_none());
     assert!(lint_fixed(php, BROKEN, BROKEN, &[]).is_none());
 }
+
+#[test]
+fn reads_a_short_open_tag_as_inline_html() {
+    let valid = b"<?xml version=\"1.0\"?>\n<?php\n$a = 1;\n";
+    let broken = b"<?xml version=\"1.0\"?>\n<?php\n$a = ;\n";
+
+    let error = lint_fixed(Path::new("php"), valid, broken, &["FooFixer"]).unwrap();
+    assert_eq!(error.line, 3);
+}

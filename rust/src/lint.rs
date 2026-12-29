@@ -57,10 +57,11 @@ pub fn is_broken(php: &Path, code: &[u8]) -> bool {
 }
 
 /// The parse error and its line when "php -l" fails; a PHP binary that cannot
-/// run counts as a pass, so it never blocks fixing.
+/// run counts as a pass, so it never blocks fixing. "-n" skips php.ini and the
+/// extensions, which take most of the time; "<?" is inline HTML, as in the lexer.
 fn lint(php: &Path, code: &[u8]) -> Option<(String, usize)> {
     let mut child = Command::new(php)
-        .arg("-l")
+        .args(["-n", "-d", "short_open_tag=0", "-l"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
