@@ -92,3 +92,4 @@ As shipped. The last ecs-go release against the ecs-rust one of 2026-12-27, befo
 | windows-amd64 | 11.11 MB | 8.94 MB | -20 % |
 | windows-arm64 | 10.30 MB | 8.17 MB | -21 % |
 | **total** | **48.75 MB** | **37.26 MB** | **-24 %** |
+
