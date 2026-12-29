@@ -39,12 +39,12 @@ One `php -l` took 0.05 - 0.07 s, `php -n -l`, which skips `php.ini` and extensio
 
 ## Build time
 
-| local build of the shipped binary | ecs-go | ecs-rust |
+| local build | ecs-go | ecs-rust, fat LTO |
 | --- | ---: | ---: |
 | empty cache | 13.6 s | 231.6 s |
 | after a change in one rule | 14.8 s | 255.1 s, 6.3 s without LTO |
 
-| release in CI | ecs-go | ecs-rust |
+| release in CI, before the changes of the `dist` profile | ecs-go | ecs-rust |
 | --- | ---: | ---: |
 | build | 92 s, all 6 platforms in one job, UPX included | 107 - 663 s per platform, in parallel |
 | whole release, binaries rebuilt | ~3 min | ~13 - 21 min |
@@ -63,18 +63,25 @@ The macOS builds are the slowest ones, 265 - 663 s.
 | off, 16 | 57 s | - | 8.7 MB | 14.0 s | 192 s |
 | off, 256, incremental | 55 s | 6.3 s | 8.3 MB | 14.4 s | 222 s |
 
-Changes to the `dist` profile, compared with the linux-amd64 binaries that CI built, median of 6 runs on a busier machine:
+The `dist` profile uses thin LTO with 16 units and `panic = "abort"` since [#518](https://github.com/easy-coding-standard/ecs-src/pull/518) and [#519](https://github.com/easy-coding-standard/ecs-src/pull/519). Against fat LTO with 1 unit, both with `panic = "abort"`, on the linux-amd64 binaries that CI built:
 
-| `dist` with | CI build | size | size, UPX | run, wall | run, CPU |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| fat LTO, 1 unit | 158 s | 9.07 MB | 2.79 MB | 10.3 s | 169 s |
-| `panic = "abort"` ([#518](https://github.com/easy-coding-standard/ecs-src/pull/518)) | 133 s | 8.58 MB | 2.74 MB | 9.9 s | 172 s |
-| `opt-level = 2` ([#517](https://github.com/easy-coding-standard/ecs-src/pull/517)) | 128 s | 8.48 MB | 2.78 MB | 10.9 s | 192 s |
-| thin LTO, 16 units ([#519](https://github.com/easy-coding-standard/ecs-src/pull/519)) | 63 s | 9.86 MB | 2.90 MB | 10.6 s | 179 s |
+| | fat LTO, 1 unit | thin LTO, 16 units |
+| --- | ---: | ---: |
+| CI build | 133 s | 59 s |
+| size | 8.58 MB | 9.19 MB |
+| size, UPX | 2.74 MB | 2.72 MB |
+| check, already fixed code, wall | 0.96 s | 0.99 s |
+| check, already fixed code, CPU | 21.4 s | 22.2 s |
+| check, code with many issues, wall | 1.90 s | 1.91 s |
+| check, code with many issues, CPU | 33.7 s | 34.7 s |
+
+So the binary uses 3 - 4 % more CPU and builds in less than half of the time. Checked 7 Symfony components, 3,308 files, in 24 and 12 alternating pairs of runs. The CI builds are one run each.
+
+`opt-level = 2` was tried in [#517](https://github.com/easy-coding-standard/ecs-src/pull/517) and dropped: 14 % more CPU for builds that were only slightly faster.
 
 ## Binary size
 
-As shipped. The last ecs-go release against the ecs-rust one of 2026-12-27; Linux binaries are compressed with UPX.
+As shipped. The last ecs-go release against the ecs-rust one of 2026-12-27, before the changes of the `dist` profile; Linux binaries are compressed with UPX.
 
 | platform | ecs-go | ecs-rust | change |
 | --- | ---: | ---: | ---: |
