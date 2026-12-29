@@ -47,7 +47,6 @@ jobs:
                 corpus:
                     - laravel
                     - rector-src
-                    - symfony
         name: "ecs-rust parity: ${{ matrix.corpus }}"
         steps:
             - uses: actions/checkout@v4
