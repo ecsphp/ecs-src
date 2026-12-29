@@ -37,6 +37,86 @@ func (SlevomatDisallowNumericLiteralSeparator) Fix(s *tokens.Stream) bool {
 	})
 }
 
+// Slevomat: https://github.com/slevomat/coding-standard/blob/master/SlevomatCodingStandard/Sniffs/Numbers/RequireNumericLiteralSeparatorSniff.php
+//
+// SlevomatRequireNumericLiteralSeparator reports a numeric literal without "_"
+// separators that has minDigitsBeforeDecimalPoint digits at its start or
+// minDigitsAfterDecimalPoint digits after its decimal point.
+type SlevomatRequireNumericLiteralSeparator struct {
+	disabled            bool
+	minDigitsBefore     *int
+	minDigitsAfter      *int
+	includeOctalNumbers bool
+}
+
+var slvOctalNumber = regexp.MustCompile(`^0[0-7]+$`)
+
+// slvStartsWithDigits reports whether s starts with count digits; never for a
+// negative count, as in the regex of the sniff.
+func slvStartsWithDigits(s string, count int) bool {
+	return count >= 0 && len(s)-len(strings.TrimLeft(s, "0123456789")) >= count
+}
+
+func (SlevomatRequireNumericLiteralSeparator) Name() string {
+	return `SlevomatCodingStandard\Sniffs\Numbers\RequireNumericLiteralSeparatorSniff`
+}
+
+func (SlevomatRequireNumericLiteralSeparator) SourceURL() string {
+	return fixer.SourceURLFor(SlevomatRequireNumericLiteralSeparator{}.Name())
+}
+
+// WithConfig reads the options; "enable" is on by default, as on every PHP
+// version ECS runs on.
+func (r SlevomatRequireNumericLiteralSeparator) WithConfig(config map[string]any) fixer.Fixer {
+	if v, ok := config["enable"].(bool); ok {
+		r.disabled = !v
+	}
+	if _, ok := config["minDigitsBeforeDecimalPoint"]; ok {
+		r.minDigitsBefore = new(configInt(config, "minDigitsBeforeDecimalPoint", 4))
+	}
+	if _, ok := config["minDigitsAfterDecimalPoint"]; ok {
+		r.minDigitsAfter = new(configInt(config, "minDigitsAfterDecimalPoint", 4))
+	}
+	if v, ok := config["ignoreOctalNumbers"].(bool); ok {
+		r.includeOctalNumbers = !v
+	}
+	return r
+}
+
+func (SlevomatRequireNumericLiteralSeparator) Fix(*tokens.Stream) bool { return false }
+
+func (r SlevomatRequireNumericLiteralSeparator) Errors(s *tokens.Stream) []fixer.CodingStandardError {
+	if r.disabled {
+		return nil
+	}
+	before, after := 4, 4
+	if r.minDigitsBefore != nil {
+		before = *r.minDigitsBefore
+	}
+	if r.minDigitsAfter != nil {
+		after = *r.minDigitsAfter
+	}
+	var errs []fixer.CodingStandardError
+	for _, t := range newSlvFile(s.Tokens()).toks {
+		if t.kind != token.Number || strings.Contains(t.orig, "_") {
+			continue
+		}
+		if !r.includeOctalNumbers && slvOctalNumber.MatchString(t.orig) {
+			continue
+		}
+		_, fraction, hasPoint := strings.Cut(t.orig, ".")
+		if !slvStartsWithDigits(t.orig, before) && (!hasPoint || !slvStartsWithDigits(fraction, after)) {
+			continue
+		}
+		errs = append(errs, fixer.CodingStandardError{
+			Line:    t.line,
+			Message: "Use of numeric literal separator is required.",
+			Checker: r.Name() + ".RequiredNumericLiteralSeparator",
+		})
+	}
+	return errs
+}
+
 // Slevomat: https://github.com/slevomat/coding-standard/blob/master/SlevomatCodingStandard/Sniffs/Whitespaces/DuplicateSpacesSniff.php
 //
 // SlevomatDuplicateSpaces collapses runs of spaces inside a line into one.

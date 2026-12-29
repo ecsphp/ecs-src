@@ -1,0 +1,7 @@
+3	SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff.StrictParameterMissing	Strict parameter missing in array_search() call.
+4	SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff.StrictParameterMissing	Strict parameter missing in array_keys() call.
+5	SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff.StrictParameterMissing	Strict parameter missing in array_keys() call.
+10	SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff.NonStrictComparison	Strict parameter should be set to true in in_array() call.
+11	SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff.NonStrictComparison	Strict parameter should be set to true in in_array() call.
+16	SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff.NonStrictComparison	Strict parameter should be set to true in base64_decode() call.
+18	SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff.NonStrictComparison	Strict parameter should be set to true in in_array() call.

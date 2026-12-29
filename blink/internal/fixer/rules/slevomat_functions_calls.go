@@ -494,3 +494,86 @@ func slvlCompilePattern(p string) *regexp.Regexp {
 	}
 	return re
 }
+
+// Slevomat: https://github.com/slevomat/coding-standard/blob/master/SlevomatCodingStandard/Sniffs/Functions/StrictCallSniff.php
+//
+// SlevomatStrictCall reports a call of in_array, array_search, base64_decode or
+// array_keys that leaves out its strict parameter or passes false to it.
+type SlevomatStrictCall struct{}
+
+// slvStrictCallParams is the position of the strict parameter of each function.
+var slvStrictCallParams = map[string]int{
+	"in_array":      3,
+	"array_search":  3,
+	"base64_decode": 2,
+	"array_keys":    3,
+}
+
+func (SlevomatStrictCall) Name() string {
+	return `SlevomatCodingStandard\Sniffs\Functions\StrictCallSniff`
+}
+
+func (SlevomatStrictCall) SourceURL() string {
+	return fixer.SourceURLFor(SlevomatStrictCall{}.Name())
+}
+
+func (SlevomatStrictCall) Fix(*tokens.Stream) bool { return false }
+
+func (r SlevomatStrictCall) Errors(s *tokens.Stream) []fixer.CodingStandardError {
+	f := newSlvFile(s.Tokens())
+	var errs []fixer.CodingStandardError
+	for i := range f.toks {
+		if !f.isName(i) {
+			continue
+		}
+		open := f.nextEffective(i+1, len(f.toks))
+		if !f.is(open, "(") || f.toks[open].closer < 0 {
+			continue
+		}
+		closeIdx := f.toks[open].closer
+		name := strings.TrimLeft(strings.ToLower(f.toks[i].orig), `\`)
+		strictParam, ok := slvStrictCallParams[name]
+		if !ok {
+			continue
+		}
+		if p := f.prevEffective(i - 1); f.is(p, "->") || f.is(p, "::") || f.isKeyword(p, "function") {
+			continue
+		}
+		var commas []int
+		for j := open + 1; j < closeIdx; j++ {
+			switch {
+			case f.is(j, "("), f.isShortArrayOpen(j):
+				j = f.toks[j].closer
+			case f.is(j, ","):
+				commas = append(commas, j)
+			}
+		}
+		params := len(commas) + 1
+		trailingComma := len(commas) > 0 && f.nextEffective(commas[len(commas)-1]+1, closeIdx) < 0
+		if trailingComma {
+			params--
+		}
+		switch params {
+		case strictParam:
+			end := closeIdx
+			if trailingComma {
+				end = commas[len(commas)-1]
+			}
+			if !strings.EqualFold(strings.TrimSpace(f.content(commas[strictParam-2]+1, end-1)), "false") {
+				continue
+			}
+			errs = append(errs, fixer.CodingStandardError{
+				Line:    f.toks[i].line,
+				Message: "Strict parameter should be set to true in " + name + "() call.",
+				Checker: r.Name() + ".NonStrictComparison",
+			})
+		case strictParam - 1:
+			errs = append(errs, fixer.CodingStandardError{
+				Line:    f.toks[i].line,
+				Message: "Strict parameter missing in " + name + "() call.",
+				Checker: r.Name() + ".StrictParameterMissing",
+			})
+		}
+	}
+	return errs
+}
