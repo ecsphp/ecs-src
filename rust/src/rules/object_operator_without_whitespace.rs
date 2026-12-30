@@ -19,20 +19,20 @@ impl Fixer for ObjectOperatorWithoutWhitespace {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if s.is_punct(Some(i), b"->") || s.is_punct(Some(i), b"?->") {
-                if i + 1 < s.len() && s.is_inline_space(i + 1) {
-                    s.remove_at(i + 1);
-                    changed = true;
-                }
-                if i > 0 && s.is_inline_space(i - 1) {
-                    s.remove_at(i - 1);
-                    i -= 1;
-                    changed = true;
-                }
+        for i in (1..s.len()).rev() {
+            if !s.is_any_punct(Some(i), &[b"->", b"?->"]) {
+                continue;
             }
-            i += 1;
+            let is_comment = |i: usize| i < s.len() && s.at(i).is_comment();
+            let after = i + 1 < s.len() && s.is_inline_space(i + 1) && !is_comment(i + 2);
+            let before = i > 1 && s.is_inline_space(i - 1) && !is_comment(i - 2);
+            if after {
+                s.remove_at(i + 1);
+            }
+            if before {
+                s.remove_at(i - 1);
+            }
+            changed |= after || before;
         }
         changed
     }

@@ -3248,3 +3248,20 @@ $d = isset($this) ? $this : null;
 "##,
     );
 }
+
+#[test]
+fn object_operator_without_whitespace_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\ObjectOperatorWithoutWhitespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a  ->  b();
+$a /* c */ -> d();
+"##,
+        r##"<?php
+$a->b();
+$a /* c */ ->d();
+"##,
+    );
+}
