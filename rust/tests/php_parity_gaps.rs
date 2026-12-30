@@ -2031,3 +2031,36 @@ try {
 "##,
     );
 }
+
+#[test]
+fn lowercase_keywords_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+EVAL('');
+$a = Foo::CLASS;
+if ($a) {
+    EXIT(1);
+}
+"##,
+        r##"<?php
+eval('');
+$a = Foo::class;
+if ($a) {
+    exit(1);
+}
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a->EXIT();
+"##,
+        r##"<?php
+$a->EXIT();
+"##,
+    );
+}

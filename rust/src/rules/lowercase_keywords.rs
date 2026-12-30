@@ -1,3 +1,4 @@
+use super::no_whitespace_before_comma_in_array::is_construct;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -22,7 +23,7 @@ impl Fixer for LowercaseKeywords {
         let mut changed = false;
         for i in 0..s.len() {
             let t = s.at(i);
-            if t.kind != Kind::Keyword || !t.value.iter().any(u8::is_ascii_uppercase) {
+            if !t.value.iter().any(u8::is_ascii_uppercase) || !is_keyword(s, i) {
                 continue;
             }
             let lower = t.value.to_ascii_lowercase();
@@ -30,5 +31,17 @@ impl Fixer for LowercaseKeywords {
             changed = true;
         }
         changed
+    }
+}
+
+/// The lexer reads eval, exit and die as names, and the name of a namespace as
+/// a keyword.
+fn is_keyword(s: &Stream, i: usize) -> bool {
+    let is_named = |words: &[&[u8]]| words.iter().any(|w| s.at(i).value.eq_ignore_ascii_case(w));
+    match s.kind(i) {
+        Kind::Keyword => !s.is_keyword(s.prev_meaningful(i), b"namespace"),
+        Kind::Ident if is_named(&[b"class"]) => s.is_punct(s.prev_meaningful(i), b"::"),
+        Kind::Ident => is_named(&[b"eval", b"exit", b"die"]) && is_construct(s, i),
+        _ => false,
     }
 }
