@@ -127,6 +127,9 @@ fn joins_types(s: &Stream, i: usize) -> bool {
     while let Some(n) = end.filter(|&n| s.is_type_part(n)) {
         end = s.next_non_whitespace(n);
     }
+    if s.is_punct(end, b"...") {
+        end = end.and_then(|n| s.next_non_whitespace(n));
+    }
     if !end.is_some_and(|n| s.kind(n) == Kind::Variable) {
         return false;
     }
@@ -144,10 +147,7 @@ fn in_return_type(s: &Stream, i: usize) -> bool {
         if s.is_punct(prev, b":") {
             return s.is_return_type_colon(p);
         }
-        let t = s.at(p);
-        let is_part = t.kind == Kind::Ident
-            || (t.kind == Kind::Punct && matches!(t.value.as_slice(), b"?" | b"|" | b"&" | b"\\"));
-        if !is_part {
+        if !s.is_type_part(p) {
             return false;
         }
         prev = s.prev_non_whitespace(p);

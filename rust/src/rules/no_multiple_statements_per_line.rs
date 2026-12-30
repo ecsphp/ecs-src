@@ -1,6 +1,7 @@
+use crate::array_items::ensure_whitespace;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::{Kind, Token};
+use crate::token::Kind;
 
 /// Puts each statement on its own line.
 pub struct NoMultipleStatementsPerLine;
@@ -20,19 +21,18 @@ impl Fixer for NoMultipleStatementsPerLine {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut depth = 0;
-        let mut i = 0;
+        let mut i = 1;
         // the last token is never looked at, as in PHP-CS-Fixer
-        while i + 2 < s.len() {
-            let t = s.at(i);
-            if t.kind == Kind::Punct {
-                match t.value.as_slice() {
-                    b"(" | b"[" => depth += 1,
-                    b")" | b"]" => depth -= 1,
-                    b"{" if s.opens_property_hooks(i, false) => i = s.match_forward(i).unwrap_or(i),
-                    b";" if depth == 0 => changed |= break_line_after(s, i),
-                    _ => {}
-                }
+        while i + 1 < s.len() {
+            if s.is_keyword(Some(i), b"for") {
+                i = s
+                    .next_punct(i, &[b"("])
+                    .and_then(|open| s.match_forward(open))
+                    .unwrap_or(i);
+            } else if s.is_punct(Some(i), b"{") && s.opens_property_hooks(i, false) {
+                i = s.match_forward(i).unwrap_or(i);
+            } else if s.is_punct(Some(i), b";") {
+                changed |= break_line_after(s, i);
             }
             i += 1;
         }
@@ -41,29 +41,37 @@ impl Fixer for NoMultipleStatementsPerLine {
 }
 
 fn break_line_after(s: &mut Stream, semicolon: usize) -> bool {
-    let has_space = s.kind(semicolon + 1) == Kind::Whitespace;
-    if has_space && s.at(semicolon + 1).has_newline() {
+    let is_line_break = |c: &u8| matches!(c, b'\n' | b'\r');
+    let next = (semicolon + 1..s.len() - 1).find(|&j| {
+        let t = s.at(j);
+        !(t.kind == Kind::Whitespace || t.is_comment()) || t.value.iter().any(is_line_break)
+    });
+    let Some(next) = next.filter(|&j| {
+        let t = s.at(j);
+        t.kind != Kind::Whitespace && !t.is_comment()
+    }) else {
+        return false;
+    };
+    let ends_block = s.is_punct(Some(next), b"}")
+        || s.kind(next) == Kind::CloseTag
+        || s.is_any_keyword(
+            Some(next),
+            &[
+                b"endif",
+                b"endfor",
+                b"endswitch",
+                b"endwhile",
+                b"endforeach",
+            ],
+        );
+    if ends_block {
         return false;
     }
-    let next = semicolon + 1 + usize::from(has_space);
-    if next + 1 >= s.len() {
-        return false;
-    }
-    let t = s.at(next);
-    if t.is(Kind::Punct, b"}")
-        || t.is(Kind::Punct, b";")
-        || t.kind == Kind::CloseTag
-        || t.is_comment()
-    {
-        return false;
-    }
+    let space = (semicolon + 1..next)
+        .find(|&j| !s.at(j).is_comment())
+        .unwrap_or(next);
     let line_break = [b"\n", line_indent(s, semicolon)].concat();
-    if has_space {
-        s.set_value(semicolon + 1, line_break);
-    } else {
-        s.insert_at(semicolon + 1, Token::new(Kind::Whitespace, line_break));
-    }
-    true
+    ensure_whitespace(s, space, 0, &line_break)
 }
 
 /// IndentationTrait::getLineIndentation: the indentation after the last line

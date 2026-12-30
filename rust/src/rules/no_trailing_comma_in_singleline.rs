@@ -1,4 +1,5 @@
 use super::native_function_casing::names_attribute;
+use super::no_whitespace_before_comma_in_array::is_construct;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -212,6 +213,12 @@ pub(super) fn category(s: &Stream, open: usize) -> &'static str {
             Kind::Keyword | Kind::Ident if is_word(b"array") => "arrays",
             Kind::Keyword | Kind::Ident if is_word(b"list") => "array_destructuring",
             Kind::Keyword if is_word(b"function") || is_word(b"fn") => "parameters",
+            Kind::Ident
+                if [&b"exit"[..], b"die", b"eval"].iter().any(|w| is_word(w))
+                    && is_construct(s, p) =>
+            {
+                ""
+            }
             Kind::Ident => {
                 let pp = s.prev_meaningful(p);
                 if pp.is_some_and(|pp| s.at(pp).value.eq_ignore_ascii_case(b"function")) {

@@ -1,7 +1,7 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 
 /// Keeps the line breaks before a namespace declaration between the two
 /// limits: exactly one blank line by default.
@@ -56,33 +56,52 @@ impl Fixer for BlankLinesBeforeNamespace {
         // 0 stands for the default, as in blink
         let limit = |n: i64| if n == 0 { 2 } else { n };
         let (min, max) = (limit(self.min_line_breaks), limit(self.max_line_breaks));
+        s.fold_tag_space();
         let mut changed = false;
-        for i in 1..s.len() {
-            if !s.is_keyword(Some(i), b"namespace") || s.is_member_name(i) {
-                continue;
-            }
-            let prev = s.at(i - 1);
-            if prev.kind != Kind::Whitespace || !prev.has_newline() {
-                continue;
-            }
-            let indent = prev
-                .value
-                .iter()
-                .rposition(|&c| c == b'\n')
-                .map_or(0, |p| p + 1);
-            let mut breaks = prev.value.iter().filter(|&&c| c == b'\n').count() as i64;
-            if breaks < min {
-                breaks = min;
-            } else if breaks > max {
-                breaks = max;
-            }
-            let breaks = vec![b'\n'; breaks.max(0) as usize];
-            let want = [&breaks, &prev.value[indent..]].concat();
-            if prev.value != want {
-                s.set_value(i - 1, want);
-                changed = true;
+        for i in (1..s.len()).rev() {
+            if s.is_keyword(Some(i), b"namespace")
+                && !s.is_member_name(i)
+                && !s.is_punct(s.next_non_whitespace(i), b"\\")
+            {
+                changed |= fix_lines_before(s, i, min.max(0) as usize, max.max(0) as usize);
             }
         }
+        s.unfold_tag_space();
         changed
     }
+}
+
+fn fix_lines_before(s: &mut Stream, namespace: usize, min: usize, max: usize) -> bool {
+    let line_breaks = |i: usize| s.at(i).value.iter().filter(|&&c| c == b'\n').count();
+    let space = Some(namespace - 1).filter(|&i| s.kind(i) == Kind::Whitespace);
+    let tag = match space {
+        Some(i) => i.checked_sub(1),
+        None => Some(namespace - 1),
+    }
+    .filter(|&i| s.kind(i) == Kind::OpenTag);
+    let breaks = space.map_or(0, line_breaks) + tag.map_or(0, line_breaks);
+    if (min..=max).contains(&breaks) {
+        return false;
+    }
+    let mut count = if breaks >= max { max } else { breaks.max(min) };
+    if let Some(tag) = tag {
+        s.set_value(tag, [s.at(tag).value.trim_ascii_end(), b"\n"].concat());
+        count -= 1;
+    }
+    let line_breaks = vec![b'\n'; count];
+    match space {
+        Some(space) if count == 0 => s.remove_at(space),
+        Some(space) => {
+            let v = &s.at(space).value;
+            let indent = v
+                .iter()
+                .rposition(|&c| c == b'\n')
+                .map_or(v.len(), |p| p + 1);
+            let v = [&line_breaks, &v[indent..]].concat();
+            s.set_value(space, v);
+        }
+        None if count == 0 => {}
+        None => s.insert_at(namespace, Token::new(Kind::Whitespace, line_breaks)),
+    }
+    true
 }

@@ -35,7 +35,7 @@ impl Fixer for CastSpaces {
         let mut changed = false;
         let mut i = 0;
         while i < s.len() {
-            if let Some(type_idx) = s.cast_type_at(i) {
+            if let Some(type_idx) = s.phpcs_cast_type_at(i) {
                 let inner_space = s.kind(type_idx + 1) == Kind::Whitespace;
                 let close = type_idx + 1 + usize::from(inner_space);
                 if self.none {

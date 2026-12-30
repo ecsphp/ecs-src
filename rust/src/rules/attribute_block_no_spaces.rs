@@ -1,8 +1,7 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::Kind;
 
-/// Trims spaces just inside an attribute: "#[ Foo ]" -> "#[Foo]".
+/// Removes the whitespace just inside an attribute: "#[ Foo ]" -> "#[Foo]".
 pub struct AttributeBlockNoSpaces;
 
 impl Fixer for AttributeBlockNoSpaces {
@@ -20,44 +19,25 @@ impl Fixer for AttributeBlockNoSpaces {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if let Some(end) = s.attribute_end(i) {
-                if end - 1 > i && s.kind(end - 1) == Kind::Whitespace {
-                    let v = &s.at(end - 1).value;
-                    let keep = v.iter().rposition(|c| !is_blank(c)).map_or(0, |p| p + 1);
-                    changed |= keep_part(s, end - 1, 0, keep);
-                }
-                if s.kind(i + 1) == Kind::Whitespace {
-                    let v = &s.at(i + 1).value;
-                    let (from, to) = (
-                        v.iter().position(|c| !is_blank(c)).unwrap_or(v.len()),
-                        v.len(),
-                    );
-                    changed |= keep_part(s, i + 1, from, to);
-                }
+        for start in (0..s.len()).rev() {
+            let Some(end) = s.attribute_end(start) else {
+                continue;
+            };
+            let next = s.next_meaningful(start).unwrap_or(end).min(end);
+            let last = s.prev_meaningful(end).unwrap_or(start).max(start);
+            // PHP-CS-Fixer keeps both spaces when a comment stands before the "]"
+            if s.has_comment(last, end) {
+                continue;
             }
-            i += 1;
+            if last + 1 < end {
+                s.remove_at(last + 1);
+                changed = true;
+            }
+            if start + 2 == next && last > start {
+                s.remove_at(start + 1);
+                changed = true;
+            }
         }
         changed
     }
-}
-
-fn is_blank(c: &u8) -> bool {
-    matches!(c, b' ' | b'\t')
-}
-
-/// Cuts the token at i down to value[from..to], or removes it when that is empty.
-fn keep_part(s: &mut Stream, i: usize, from: usize, to: usize) -> bool {
-    let v = &s.at(i).value;
-    if to - from == v.len() {
-        return false;
-    }
-    let part = v[from..to].to_vec();
-    if part.is_empty() {
-        s.remove_at(i);
-    } else {
-        s.set_value(i, part);
-    }
-    true
 }

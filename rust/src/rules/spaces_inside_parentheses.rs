@@ -43,6 +43,7 @@ impl Fixer for SpacesInsideParentheses {
                 && s.is_inline_space(i + 1)
                 && !s.tokens().get(i + 2).is_some_and(|t| t.is_comment())
                 && !opens_array(s, i)
+                && s.phpcs_cast_type_at(i).is_none()
             {
                 s.remove_at(i + 1);
                 changed = true;
@@ -51,7 +52,9 @@ impl Fixer for SpacesInsideParentheses {
                 && i > 0
                 && s.kind(i - 1) == Kind::Whitespace
                 && !s.at(i - 1).has_newline()
-                && !s.match_backward(i).is_some_and(|open| opens_array(s, open))
+                && !s.match_backward(i).is_some_and(|open| {
+                    opens_array(s, open) || s.phpcs_cast_type_at(open).is_some()
+                })
                 && !s.is_punct(s.prev_meaningful(i), b",")
             {
                 s.remove_at(i - 1);

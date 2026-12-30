@@ -42,7 +42,9 @@ impl Fixer for SwitchCaseSemicolonToColon {
 /// The ";" that ends the case label at i, past ternaries; None when ":" ends it.
 fn terminating_semicolon(s: &Stream, i: usize) -> Option<usize> {
     let mut ternary = 0;
-    for j in i + 1..s.len() {
+    let mut j = i;
+    while j + 1 < s.len() {
+        j += 1;
         let t = s.at(j);
         if t.kind != Kind::Punct {
             continue;
@@ -51,7 +53,8 @@ fn terminating_semicolon(s: &Stream, i: usize) -> Option<usize> {
             b"?" => ternary += 1,
             b":" if ternary > 0 => ternary -= 1,
             b";" if ternary == 0 => return Some(j),
-            b":" | b"{" | b"}" => return None,
+            b":" | b"}" => return None,
+            b"(" | b"[" | b"{" => j = s.match_forward(j)?,
             _ => {}
         }
     }

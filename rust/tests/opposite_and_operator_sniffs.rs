@@ -323,8 +323,12 @@ fn ordered_imports() {
         "<?php\nuse C;\nuse function b;\nuse A\\B;\nuse A;\n",
         "<?php\nuse A;\nuse A\\B;\nuse function b;\nuse C;\n",
     );
-    // a comment stays where it is, and ends the run
-    assert_keeps(f, "<?php\nuse B;\n// c\nuse A;\n");
+    // a comment stays where it is
+    assert_fixes(
+        f,
+        "<?php\nuse B;\n// c\nuse A;\n",
+        "<?php\nuse A;\n// c\nuse B;\n",
+    );
 }
 
 #[test]

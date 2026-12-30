@@ -1,7 +1,8 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
+use crate::token::Kind;
 
-/// Removes single-line whitespace around "::".
+/// Removes the whitespace around "::".
 pub struct NoSpaceAroundDoubleColon;
 
 impl Fixer for NoSpaceAroundDoubleColon {
@@ -19,20 +20,22 @@ impl Fixer for NoSpaceAroundDoubleColon {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if s.is_punct(Some(i), b"::") {
-                if s.is_inline_space(i + 1) {
-                    s.remove_at(i + 1);
-                    changed = true;
-                }
-                if i > 0 && s.is_inline_space(i - 1) {
-                    s.remove_at(i - 1);
-                    i -= 1;
-                    changed = true;
-                }
+        for i in (2..s.len().saturating_sub(1)).rev() {
+            if !s.is_punct(Some(i), b"::") {
+                continue;
             }
-            i += 1;
+            let is_comment = |j: Option<usize>| j.is_some_and(|j| s.at(j).is_comment());
+            let removes_after =
+                s.kind(i + 1) == Kind::Whitespace && !is_comment(s.next_non_whitespace(i));
+            let removes_before =
+                s.kind(i - 1) == Kind::Whitespace && !is_comment(s.prev_non_whitespace(i));
+            if removes_after {
+                s.remove_at(i + 1);
+            }
+            if removes_before {
+                s.remove_at(i - 1);
+            }
+            changed |= removes_after || removes_before;
         }
         changed
     }

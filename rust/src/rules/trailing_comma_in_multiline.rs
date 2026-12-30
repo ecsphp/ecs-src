@@ -57,14 +57,17 @@ impl Fixer for TrailingCommaInMultiline {
             let Some(last) = s.prev_meaningful(close).filter(|&last| last > open) else {
                 continue;
             };
-            let is_multi_line =
-                (last + 1..close).any(|k| s.kind(k) == Kind::Whitespace && s.at(k).has_newline());
+            let is_multi_line = is_block_multi_line(s, open, close)
+                && s.tokens()[last..close].iter().any(|t| t.has_newline());
             // PHP before 7.3 needs the line break after a heredoc
             if is_multi_line
                 && !s.is_any_punct(Some(last), &[b",", b"..."])
                 && (self.after_heredoc || !s.at(last).ends_heredoc())
             {
                 s.insert_at(last + 1, Token::new(Kind::Punct, b","));
+                if last + 1 == close {
+                    s.insert_at(close + 1, Token::new(Kind::Whitespace, b" "));
+                }
                 changed = true;
             }
         }
@@ -86,6 +89,27 @@ impl TrailingCommaInMultiline {
             element => has(element),
         }
     }
+}
+
+/// TokensAnalyzer::isBlockMultiline: a line break directly in the block, but not
+/// one that ends a heredoc.
+fn is_block_multi_line(s: &Stream, open: usize, close: usize) -> bool {
+    let mut i = open + 1;
+    while i < close {
+        if s.is_any_punct(Some(i), &[b"(", b"[", b"{"]) || s.kind(i) == Kind::AttributeStart {
+            i = s
+                .match_forward(i)
+                .or_else(|| s.attribute_end(i))
+                .unwrap_or(i);
+        } else if s.kind(i) == Kind::Whitespace
+            && s.at(i).has_newline()
+            && !s.at(i - 1).ends_heredoc()
+        {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// "[...] =", "as [...]" and "as $key => [...]"

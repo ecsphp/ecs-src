@@ -116,6 +116,8 @@ fn fix_case(s: &mut Stream, colon: usize, text: &[u8]) -> bool {
             if is_no_break(&t.value, text) {
                 comment = Some(i);
             }
+            // a docblock counts as code
+            is_empty &= t.kind == Kind::Comment || comment == Some(i);
         } else if t.kind != Kind::Whitespace {
             is_empty = false;
         }

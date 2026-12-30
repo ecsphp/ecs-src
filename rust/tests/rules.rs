@@ -514,7 +514,11 @@ fn elseif() {
         "<?php if ($a) {} else if ($b) {}",
         "<?php if ($a) {} elseif ($b) {}",
     );
-    assert_keeps(&Elseif, "<?php if ($a) {} else\nif ($b) {}");
+    assert_fixes(
+        &Elseif,
+        "<?php if ($a) {} else\nif ($b) {}",
+        "<?php if ($a) {} elseif ($b) {}",
+    );
 }
 
 #[test]

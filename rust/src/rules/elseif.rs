@@ -20,20 +20,38 @@ impl Fixer for Elseif {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i + 2 < s.len() {
-            let gap = s.at(i + 1);
-            if s.is_keyword(Some(i), b"else")
-                && gap.kind == Kind::Whitespace
-                && !gap.has_newline()
-                && s.is_keyword(Some(i + 2), b"if")
-            {
-                s.set_value(i, b"elseif");
-                s.replace_range(i + 1, i + 2, Vec::new());
-                changed = true;
+        for i in (0..s.len()).rev() {
+            if !s.is_keyword(Some(i), b"else") {
+                continue;
             }
-            i += 1;
+            let Some(keyword) = s
+                .next_meaningful(i)
+                .filter(|&n| s.is_keyword(Some(n), b"if") && !is_alternative(s, n))
+            else {
+                continue;
+            };
+            // the space after a comment and "if" goes with the "if"
+            if s.at(s.prev_non_whitespace(keyword).unwrap_or(i))
+                .is_comment()
+                && s.kind(keyword + 1) == Kind::Whitespace
+            {
+                s.remove_at(keyword + 1);
+            }
+            s.remove_at(keyword);
+            if s.kind(i + 1) == Kind::Whitespace {
+                s.remove_at(i + 1);
+            }
+            s.set_value(i, b"elseif");
+            changed = true;
         }
         changed
     }
+}
+
+/// "if (...):"
+fn is_alternative(s: &Stream, keyword: usize) -> bool {
+    let close = s
+        .next_meaningful(keyword)
+        .and_then(|open| s.match_forward(open));
+    s.is_punct(close.and_then(|close| s.next_meaningful(close)), b":")
 }

@@ -32,58 +32,87 @@ impl Fixer for NoWhitespaceBeforeCommaInArray {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let kinds = square_kinds(s);
-        let mut scopes: Vec<Scope> = Vec::new();
-        let mut spaces = Vec::new();
-        for i in 0..s.len() {
-            let t = s.at(i);
-            if t.kind != Kind::Punct {
+        let mut changed = false;
+        for &comma in array_commas(s).iter().rev() {
+            if comma == 0 || s.kind(comma - 1) != Kind::Whitespace {
                 continue;
             }
-            let top = scopes.last().copied().unwrap_or(Scope::Other);
-            match t.value.as_slice() {
-                b"[" if kinds[i] == Square::Array || top != Scope::Other => {
-                    scopes.push(Scope::Array)
-                }
-                b"[" => scopes.push(Scope::Other),
-                b"(" => {
-                    let prev = s.prev_meaningful(i);
-                    scopes.push(if s.is_keyword(prev, b"array") {
-                        Scope::LongArray
-                    } else if prev.is_some_and(|p| kinds[p] == Square::Array) {
-                        Scope::Array
-                    } else {
-                        Scope::Other
-                    });
-                }
-                b"{" if top != Scope::Other && is_dynamic_brace(s, i) => scopes.push(Scope::Array),
-                b"{" => scopes.push(Scope::Other),
-                b")" | b"]" | b"}" => {
-                    scopes.pop();
-                }
-                b"," if top == Scope::Array && i > 0 && s.is_inline_space(i - 1) => {
-                    // PHP before 7.3 needs the line break after a heredoc
-                    if self.after_heredoc || i < 2 || !s.at(i - 2).ends_heredoc() {
-                        spaces.push(i - 1);
-                    }
-                }
-                _ => {}
+            let keeps_space = s.prev_non_whitespace(comma).is_none_or(|p| {
+                let t = s.at(p);
+                // PHP before 7.3 needs the line break after a heredoc
+                t.is_comment() || (t.ends_heredoc() && !self.after_heredoc)
+            });
+            if !keeps_space {
+                s.remove_at(comma - 1);
+                changed = true;
             }
         }
-        for &i in spaces.iter().rev() {
-            s.remove_at(i);
-        }
-        !spaces.is_empty()
+        changed
     }
 }
 
-/// What an open bracket means for the commas in it. Like blink, the commas of a
-/// long "array(...)" itself are left alone.
-#[derive(Clone, Copy, PartialEq)]
-enum Scope {
-    Array,
-    LongArray,
-    Other,
+/// The commas between the items of arrays, in order. Like in PHP-CS-Fixer, a
+/// "(...)" or "{...}" in an array is skipped, but not a "[...]".
+pub(super) fn array_commas(s: &Stream) -> Vec<usize> {
+    let kinds = square_kinds(s);
+    let mut commas = Vec::new();
+    for (i, &kind) in kinds.iter().enumerate() {
+        let open = if kind == Square::Array {
+            i
+        } else if s.is_keyword(Some(i), b"array")
+            && let Some(open) = s.next_meaningful(i).filter(|&n| s.is_punct(Some(n), b"("))
+        {
+            open
+        } else {
+            continue;
+        };
+        let Some(close) = s.match_forward(open) else {
+            continue;
+        };
+        let mut j = close;
+        while j > open + 1 {
+            j = skip_non_items(s, j - 1);
+            if s.is_punct(Some(j), b",") && j > open {
+                commas.push(j);
+            }
+        }
+    }
+    commas.sort_unstable();
+    commas.dedup();
+    commas
+}
+
+/// The token to go on from when i is read from the end of an array.
+fn skip_non_items(s: &Stream, i: usize) -> usize {
+    if s.is_punct(Some(i), b"}")
+        && let Some(open) = s.match_backward(i)
+        && !is_dynamic_brace(s, open)
+    {
+        return open;
+    }
+    if s.is_punct(Some(i), b")")
+        && let Some(open) = s.match_backward(i)
+        && !opens_instantiation(s, open)
+        && let Some(before) = s.prev_meaningful(open)
+        && !s.is_keyword(Some(before), b"array")
+        && !s.is_punct(Some(before), b"[")
+    {
+        return before;
+    }
+    if s.is_punct(Some(i), b",") && is_in_implements_list(s, i) {
+        return i - 1;
+    }
+    i
+}
+
+fn is_in_implements_list(s: &Stream, comma: usize) -> bool {
+    let mut prev = s.prev_meaningful(comma);
+    while let Some(p) = prev.filter(|&p| {
+        s.kind(p) == Kind::Ident || s.is_punct(Some(p), b",") || s.is_punct(Some(p), b"\\")
+    }) {
+        prev = s.prev_meaningful(p);
+    }
+    s.is_keyword(prev, b"implements")
 }
 
 #[derive(Clone, Copy, PartialEq)]

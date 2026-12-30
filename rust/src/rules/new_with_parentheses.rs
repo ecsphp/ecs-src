@@ -45,7 +45,7 @@ impl Fixer for NewWithParentheses {
             if !s.is_keyword(Some(i), b"new") {
                 continue;
             }
-            let mut class = after_attributes(s, s.next_non_whitespace(i));
+            let mut class = after_attributes(s, s.next_meaningful(i));
             if s.is_keyword(class, b"readonly") {
                 class = class.and_then(|k| s.next_non_whitespace(k));
             }
@@ -62,7 +62,7 @@ impl Fixer for NewWithParentheses {
             }
             if s.is_keyword(Some(i), b"new")
                 && let Some(end) = class.and_then(|class| class_end(s, class))
-                && !s.is_punct(s.next_non_whitespace(end - 1), b"(")
+                && !s.is_punct(s.next_meaningful(end - 1), b"(")
                 // PHP-CS-Fixer reads on behind a pipe
                 && (anonymous || !s.is_punct(s.next_meaningful(end - 1), b"|>"))
             {

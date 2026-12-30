@@ -246,12 +246,29 @@ impl Stream {
         None
     }
 
-    /// The ":" at i follows the parameter list of a function.
+    /// The ":" at i follows the parameter list of a function, or the "use (...)"
+    /// of a closure.
     pub fn is_return_type_colon(&self, i: usize) -> bool {
-        self.prev_non_whitespace(i)
-            .filter(|&close| self.is_punct(Some(close), b")"))
-            .and_then(|close| self.match_backward(close))
-            .is_some_and(|open| self.opens_parameter_list(open))
+        let open_before = |i: usize| {
+            self.prev_meaningful(i)
+                .filter(|&close| self.is_punct(Some(close), b")"))
+                .and_then(|close| self.match_backward(close))
+        };
+        let Some(open) = open_before(i) else {
+            return false;
+        };
+        let parameters = match self.prev_meaningful(open) {
+            Some(p) if self.is_keyword(Some(p), b"use") => open_before(p),
+            _ => Some(open),
+        };
+        parameters.is_some_and(|open| self.opens_parameter_list(open))
+    }
+
+    /// The ":" at i precedes the type of an enum: "enum Suit: string".
+    pub fn is_enum_type_colon(&self, i: usize) -> bool {
+        self.prev_meaningful(i)
+            .filter(|&name| self.kind(name) == Kind::Ident)
+            .is_some_and(|name| self.is_keyword(self.prev_meaningful(name), b"enum"))
     }
 
     /// Tokens::clearTokenAndMergeSurroundingWhitespace
