@@ -49,18 +49,5 @@ fn is_callee(s: &Stream, i: usize) -> bool {
         let prev = s.prev_meaningful(i);
         return !s.is_any_punct(prev, &[b"->", b"?->", b"::"]) && !s.is_keyword(prev, b"new");
     }
-    if s.is_punct(Some(i), b")") {
-        return s.match_backward(i).is_some_and(|open| {
-            let mut name = s.prev_meaningful(open);
-            while let Some(n) = name {
-                if s.kind(n) != Kind::Ident && !s.is_punct(name, b"\\") {
-                    break;
-                }
-                name = s.prev_meaningful(n);
-            }
-            // "new Foo()->__invoke()" has no short form without parentheses
-            !s.is_any_keyword(name, &[b"new", b"class"])
-        });
-    }
-    s.is_punct(Some(i), b"]")
+    s.is_any_punct(Some(i), &[b")", b"]"])
 }

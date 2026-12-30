@@ -127,6 +127,11 @@ fn disallow_direct_magic_invoke_call() {
     assert_fixes(f, "<?php $a->__invoke($b);", "<?php $a($b);");
     assert_fixes(f, "<?php a()\n    ->__INVOKE ();", "<?php a()\n    ();");
     assert_fixes(f, "<?php (new A)->__invoke();", "<?php (new A)();");
+    assert_fixes(
+        f,
+        "<?php new A\\B()->__invoke($c);",
+        "<?php new A\\B()($c);",
+    );
     assert_keeps(f, "<?php $a::__invoke(); parent::__invoke(); $a->__invoke;");
 }
 
@@ -138,7 +143,6 @@ fn magic_invoke_call_that_would_call_something_else() {
     assert_keeps(f, "<?php $this->{'a'}->__invoke();");
     assert_keeps(f, "<?php A::$b->__invoke();");
     assert_keeps(f, "<?php A->__invoke();");
-    assert_keeps(f, "<?php new A\\B()->__invoke();");
 }
 
 #[test]
