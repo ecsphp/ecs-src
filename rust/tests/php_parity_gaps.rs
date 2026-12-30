@@ -2602,3 +2602,18 @@ use /* a */ B\C;
 "##,
     );
 }
+
+#[test]
+fn cast_spaces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\CastNotation\CastSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = ( int ) (string)$b;
+"##,
+        r##"<?php
+$a = (int) (string) $b;
+"##,
+    );
+}

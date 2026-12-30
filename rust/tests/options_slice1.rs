@@ -3461,7 +3461,7 @@ $e = (array)$f;
 $g = (bool)$h;
 $i = (float)$j;
 $l = (object)[1];
-$m = (int)(string) ( BOOL )$n;
+$m = (int)(string)(BOOL)$n;
 "#
     );
 }
