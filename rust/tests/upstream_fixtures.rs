@@ -28,7 +28,7 @@ const NOT_FROM_SOURCE: [&str; 3] = [
 
 /// Test files where ecs-rust still differs from ECS. Fix the rule and remove its
 /// line, never add one.
-const KNOWN: [&str; 38] = [
+const KNOWN: [&str; 36] = [
     "phpcs/Generic/Classes/OpeningBraceSameLineUnitTest.inc",
     "phpcs/Generic/ControlStructures/InlineControlStructureUnitTest.13.inc",
     "phpcs/Generic/Functions/OpeningFunctionBraceBsdAllmanUnitTest.inc",
@@ -63,9 +63,7 @@ const KNOWN: [&str; 38] = [
     "slevomat/ControlStructures/requireNullSafeObjectOperatorErrors",
     "slevomat/ControlStructures/requireShortTernaryOperatorErrors",
     "slevomat/Exceptions/exceptionReferences",
-    "slevomat/Namespaces/fullyQualifiedGlobalConstantsPropertyHooks",
     "slevomat/Namespaces/namespaceDeclarationDisallowedContentBetweenNamespaceNameAndSemicolonErrors",
-    "slevomat/PHP/uselessParenthesesNoErrors",
     "slevomat/TypeHints/nullTypeHintOnLastPositionErrors",
 ];
 

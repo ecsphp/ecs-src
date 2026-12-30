@@ -69,4 +69,4 @@ ECS_BLINK_BIN=target/release/my-ecs vendor/bin/ecs check
 
 A full rule with options is in [`rust/examples/custom_rule.rs`](../rust/examples/custom_rule.rs). The Rust API can change between commits, so pin `rev`.
 
-Do you have rules in Go, built with `blink/extend`? Port them, see [UPGRADE.md](../build/target-repository/UPGRADE.md).
+Rules written in Go for `blink/extend` have to be ported, see [UPGRADE.md](../build/target-repository/UPGRADE.md).
