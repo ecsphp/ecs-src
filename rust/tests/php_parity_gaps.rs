@@ -2540,3 +2540,24 @@ if ($a) {
 "##,
     );
 }
+
+#[test]
+fn switch_case_semicolon_to_colon_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\SwitchCaseSemicolonToColonFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+switch ($a) {
+    case b(function () { return 1; });
+        break;
+}
+"##,
+        r##"<?php
+switch ($a) {
+    case b(function () { return 1; }):
+        break;
+}
+"##,
+    );
+}
