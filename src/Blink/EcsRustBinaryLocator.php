@@ -34,7 +34,7 @@ final readonly class EcsRustBinaryLocator
             $configuredBinary = SimpleParameterProvider::getStringParameter(Option::BLINK_BINARY);
             if (! is_file($configuredBinary)) {
                 throw new EcsRustBinaryNotFoundException(sprintf(
-                    'The blink binary "%s" set by withBlinkBinary() in ecs.php was not found.',
+                    'The blink binary "%s" set by withBlinkBinary() in ecs.php was not found. Build it first, or run with "--no-blink" to use the PHP engine.',
                     $configuredBinary,
                 ));
             }

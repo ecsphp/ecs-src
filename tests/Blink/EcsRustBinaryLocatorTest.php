@@ -64,7 +64,7 @@ final class EcsRustBinaryLocatorTest extends TestCase
         SimpleParameterProvider::setParameter(Option::BLINK_BINARY, __DIR__ . '/Source/bin/missing');
 
         $this->expectException(EcsRustBinaryNotFoundException::class);
-        $this->expectExceptionMessage('set by withBlinkBinary()');
+        $this->expectExceptionMessage('set by withBlinkBinary() in ecs.php was not found. Build it first, or run with "--no-blink"');
 
         new EcsRustBinaryLocator($binDirectory)->locate();
     }

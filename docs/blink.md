@@ -80,6 +80,16 @@ return ECSConfig::configure()
     // ...
 ```
 
+A missing binary is reported as an error. If not everyone builds it, pass `null` to keep the default lookup. On Windows, the file ends with `.exe`:
+
+```php
+$blinkBinary = __DIR__ . '/tools/ecs/target/release/ecs' . (PHP_OS_FAMILY === 'Windows' ? '.exe' : '');
+
+return ECSConfig::configure()
+    ->withBlinkBinary(is_file($blinkBinary) ? $blinkBinary : null)
+    // ...
+```
+
 A full rule with options is in [`rust/examples/custom_rule.rs`](../rust/examples/custom_rule.rs). The Rust API can change between commits, so pin `rev`.
 
 Rules written in Go for `blink/extend` have to be ported, see [UPGRADE.md](../build/target-repository/UPGRADE.md).
