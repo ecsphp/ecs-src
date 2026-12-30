@@ -3265,3 +3265,28 @@ $a /* c */ ->d();
 "##,
     );
 }
+
+#[test]
+fn no_leading_namespace_whitespace_like_php() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\NoLeadingNamespaceWhitespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+  namespace A;
+"##,
+        r##"<?php
+namespace A;
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##" <?php
+$a = 1;    namespace\b();
+"##,
+        r##" <?php
+$a = 1;    namespace\b();
+"##,
+    );
+}

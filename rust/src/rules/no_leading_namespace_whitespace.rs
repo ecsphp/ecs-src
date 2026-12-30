@@ -1,6 +1,6 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 
 /// Removes indentation before a "namespace" declaration.
 pub struct NoLeadingNamespaceWhitespace;
@@ -20,19 +20,25 @@ impl Fixer for NoLeadingNamespaceWhitespace {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in 1..s.len() {
-            if !s.at(i).is(Kind::Keyword, b"namespace") {
+        for i in (1..s.len()).rev() {
+            // not the operator of "namespace\\foo()"
+            if !s.is_keyword(Some(i), b"namespace") || s.is_punct(s.next_meaningful(i), b"\\") {
                 continue;
             }
-            let prev = s.at(i - 1);
-            if prev.kind != Kind::Whitespace {
+            if s.kind(i - 1) != Kind::Whitespace {
+                s.insert_at(i, Token::new(Kind::Whitespace, b"\n"));
+                changed = true;
                 continue;
             }
-            let Some(nl) = prev.value.iter().rposition(|&c| c == b'\n') else {
-                continue;
+            let space = s.space_after_tag(i - 1);
+            let v = &s.at(i - 1).value;
+            let tag_len = v.len() - space.len();
+            let trimmed = match space.iter().rposition(|&c| c == b'\n') {
+                Some(line_break) => v[..tag_len + line_break + 1].to_vec(),
+                None if tag_len > 0 => v[..tag_len].to_vec(),
+                None => b" ".to_vec(),
             };
-            if nl + 1 != prev.value.len() {
-                let trimmed = prev.value[..=nl].to_vec();
+            if *v != trimmed {
                 s.set_value(i - 1, trimmed);
                 changed = true;
             }
