@@ -35,10 +35,10 @@ The binary ships in `bin/` as `blink-<platform>` for Linux, macOS and Windows, s
 
 blink can't run your PHP rules. With one in `ecs.php`, a plain `vendor/bin/ecs check` uses the PHP engine. To keep blink, port the rule to Rust and build your own binary.
 
-Create a small Rust project in your repository, e.g. with `cargo new my-ecs`, and add ecs-rust to it:
+Create a small Rust project in your repository, e.g. with `cargo new tools/ecs`, and add ecs-rust to it:
 
 ```toml
-# my-ecs/Cargo.toml
+# tools/ecs/Cargo.toml
 [dependencies]
 ecs-rust = { git = "https://github.com/ecsphp/ecs-src", rev = "<commit>" }
 ```
@@ -46,7 +46,7 @@ ecs-rust = { git = "https://github.com/ecsphp/ecs-src", rev = "<commit>" }
 Register your rules, much like in `ecs.php`:
 
 ```rust
-// my-ecs/src/main.rs
+// tools/ecs/src/main.rs
 use std::process::ExitCode;
 
 use ecs_rust::extend::{ECSConfig, Fixer};
@@ -67,8 +67,8 @@ fn main() -> ExitCode {
 Build it and point ECS at it:
 
 ```bash
-cargo build --release --manifest-path my-ecs/Cargo.toml
-ECS_BLINK_BIN=my-ecs/target/release/my-ecs vendor/bin/ecs check
+cargo build --release --manifest-path tools/ecs/Cargo.toml
+ECS_BLINK_BIN=tools/ecs/target/release/ecs vendor/bin/ecs check
 ```
 
 A full rule with options is in [`rust/examples/custom_rule.rs`](../rust/examples/custom_rule.rs). The Rust API can change between commits, so pin `rev`.

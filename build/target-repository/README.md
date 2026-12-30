@@ -80,10 +80,10 @@ Different tools apply different rules, so this compares each at a representative
 
 A custom PHP rule in `ecs.php` makes ECS fall back to the PHP engine. To keep the speed, port the rule to Rust and build your own binary with it.
 
-Create a small Rust project in your repository, e.g. with `cargo new my-ecs`. Its `my-ecs/src/main.rs` registers the rules, much like `ecs.php`:
+Create a small Rust project in your repository, e.g. with `cargo new tools/ecs`. Its `tools/ecs/src/main.rs` registers the rules, much like `ecs.php`:
 
 ```rust
-// my-ecs/src/main.rs
+// tools/ecs/src/main.rs
 use std::process::ExitCode;
 
 use ecs_rust::extend::{ECSConfig, Fixer};
@@ -98,8 +98,8 @@ fn main() -> ExitCode {
 Your `ecs.php` stays as it is, with the rules listed there. Build the binary and point ECS at it:
 
 ```bash
-cargo build --release --manifest-path my-ecs/Cargo.toml
-ECS_BLINK_BIN=my-ecs/target/release/my-ecs vendor/bin/ecs check
+cargo build --release --manifest-path tools/ecs/Cargo.toml
+ECS_BLINK_BIN=tools/ecs/target/release/ecs vendor/bin/ecs check
 ```
 
 See [the setup](https://github.com/ecsphp/ecs-src/blob/main/docs/blink.md#custom-rules-in-rust) and [a full rule](https://github.com/ecsphp/ecs-src/blob/main/rust/examples/custom_rule.rs). Do you have custom rules in Go? See [UPGRADE.md](UPGRADE.md).
