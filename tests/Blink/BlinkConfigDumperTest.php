@@ -10,6 +10,7 @@ use PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\GlobalKeywordSniff;
 use PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer;
 use PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer;
 use PhpCsFixer\Fixer\Import\FullyQualifiedStrictTypesFixer;
+use PhpCsFixer\Fixer\Whitespace\TypesSpacesFixer;
 use stdClass;
 use Symplify\CodingStandard\Fixer\LineLength\LineLengthFixer;
 use Symplify\EasyCodingStandard\Blink\BlinkConfigDumper;
@@ -95,6 +96,22 @@ final class BlinkConfigDumperTest extends AbstractTestCase
         // not its resolved default options
         $this->assertArrayHasKey(FullyQualifiedStrictTypesFixer::class, $configByClass);
         $this->assertEquals(new stdClass(), $configByClass[FullyQualifiedStrictTypesFixer::class]);
+    }
+
+    public function testDumpKeepsOptionSetToDefault(): void
+    {
+        $data = $this->blinkConfigDumper->dump([]);
+
+        $configByClass = [];
+        foreach ($data['rules'] as $rule) {
+            $configByClass[$rule['class']] = $rule['config'];
+        }
+
+        // without "space_multiple_catch", ecs-rust would follow "space"
+        $this->assertSame([
+            'space' => 'single',
+            'space_multiple_catch' => 'none',
+        ], $configByClass[TypesSpacesFixer::class]);
     }
 
     public function testDumpReportsPathSkipAndClassSkip(): void
