@@ -392,7 +392,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<?php class A {\n    public function a() {}\n    public function b() {}\n}", b"<?php class A {\n    public function a() {}\n\n    public function b() {}\n}"),
     (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<?php class A {\n    use TraitA;\n\n    use TraitB;\n}", b"<?php class A {\n    use TraitA;\n    use TraitB;\n}"),
     (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<?php class A {\n    use TraitA;\n    use TraitB;\n}", b"<?php class A {\n    use TraitA;\n    use TraitB;\n}"),
-    (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<?php class A { public $a; public $b; }", b"<?php class A { public $a; public $b; }"),
+    (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<?php class A { public $a; public $b; }", b"<?php class A {\n public $a;\n\n public $b;\n }"),
     (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<?php enum Suit {\n    case Hearts;\n\n    case Spades;\n}", b"<?php enum Suit {\n    case Hearts;\n\n    case Spades;\n}"),
     (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<?php enum Suit {\n    case Hearts;\n    case Spades;\n}", b"<?php enum Suit {\n    case Hearts;\n\n    case Spades;\n}"),
     (r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer", b"<p><?php if ($a) { // b ?></p><?php } ?>\n", b"<p><?php if ($a) { // b ?></p><?php } ?>\n"),

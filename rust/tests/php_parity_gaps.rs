@@ -3128,3 +3128,41 @@ $c = /* d */ (bool) $e;
 "##,
     );
 }
+
+#[test]
+fn class_attributes_separation_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    public $b;
+
+
+    public $c;
+    function d() {}
+    function e() {}
+}
+class F { public $g; function h() {} }
+"##,
+        r##"<?php
+class A
+{
+    public $b;
+
+    public $c;
+
+    function d() {}
+
+    function e() {}
+}
+class F {
+ public $g;
+
+ function h() {}
+ }
+"##,
+    );
+}
