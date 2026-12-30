@@ -2561,3 +2561,29 @@ switch ($a) {
 "##,
     );
 }
+
+#[test]
+fn no_break_comment_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\NoBreakCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+switch ($a) {
+    case 1:
+    /** b */
+    case 2:
+        break;
+}
+"##,
+        r##"<?php
+switch ($a) {
+    case 1:
+    /** b */
+    // no break
+    case 2:
+        break;
+}
+"##,
+    );
+}
