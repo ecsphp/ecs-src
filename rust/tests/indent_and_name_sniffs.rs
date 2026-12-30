@@ -758,6 +758,35 @@ class A extends \B\A {} function zed(C $x) {} \Q\zed();
 }
 
 #[test]
+fn reference_used_names_only_in_strings() {
+    // the sniff puts the imported name in the place of the line
+    assert_fixes(
+        ReferenceUsedNamesOnly::default,
+        r"<?php
+
+namespace A;
+
+use B\C;
+
+$a = <<<X
+one \B\C::D
+two
+X;
+",
+        r"<?php
+
+namespace A;
+
+use B\C;
+
+$a = <<<X
+Ctwo
+X;
+",
+    );
+}
+
+#[test]
 fn reference_used_names_only_in_attributes() {
     assert_fixes(
         ReferenceUsedNamesOnly::default,

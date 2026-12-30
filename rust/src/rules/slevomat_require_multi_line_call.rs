@@ -9,7 +9,6 @@ use crate::phpcs_file::{PhpcsFile, trim};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_sniff::ONE_INDENT;
 use crate::stream::Stream;
-use crate::token::Kind;
 use regex::bytes::Regex;
 
 const MIN_LENGTH: i64 = 121;
@@ -118,12 +117,7 @@ impl RequireMultiLineCall {
         lines.extend([f.line(open), f.line(closer)]);
         lines.sort_unstable();
         lines.dedup();
-        // the sniff also indents an empty line in a string, which changes its value
-        let is_empty_line = |i: usize| f.kind(i) == Kind::String && f.content(i) == f.eol;
-        if lines.len() >= arguments.len() + 2
-            || is_skipped(f, name, closer)
-            || f.find(open + 1..closer, is_empty_line).is_some()
-        {
+        if lines.len() >= arguments.len() + 2 || is_skipped(f, name, closer) {
             return;
         }
         let start = line_start(f, open);
@@ -152,8 +146,6 @@ impl RequireMultiLineCall {
                     f.add_before(i, &[f.eol, &indent, ONE_INDENT].concat());
                 } else if f.content(i) == f.eol {
                     f.add(i, ONE_INDENT);
-                } else if f.kind(i) == Kind::String {
-                    f.replace(i, f.orig(i));
                 } else {
                     // claims the token, so the calls in this one wait for the next pass
                     let text = f.content(i).to_vec();

@@ -352,8 +352,7 @@ impl ReferenceUsedNamesOnly {
             let canonical = without_root(name);
             let unqualified = last_part(canonical);
             let lower = unqualified.to_ascii_lowercase();
-            // the sniff puts the name in the place of the string
-            if matches!(lower.as_slice(), b"true" | b"false" | b"null") || reference.in_string {
+            if matches!(lower.as_slice(), b"true" | b"false" | b"null") {
                 continue;
             }
             let import_named = |name: &[u8]| {

@@ -65,20 +65,6 @@ fn uses_variable(s: &Stream, from: usize, to: usize, name: &[u8]) -> bool {
             }
             Kind::String if names_variable(t, name) => return true,
             Kind::Ident if names_scope(s, i, name) => return true,
-            Kind::Keyword
-                if s.is_any_keyword(
-                    Some(i),
-                    &[
-                        b"eval",
-                        b"include",
-                        b"include_once",
-                        b"require",
-                        b"require_once",
-                    ],
-                ) =>
-            {
-                return true;
-            }
             // parameters are other variables, and so is all in the body of a function
             Kind::Keyword if s.is_any_keyword(Some(i), &[b"function", b"fn"]) => {
                 let open = s.next_punct(i, &[b"(", b"{", b";"]);

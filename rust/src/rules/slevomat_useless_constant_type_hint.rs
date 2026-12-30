@@ -54,12 +54,14 @@ impl Fixer for UselessConstantTypeHint {
     }
 }
 
-/// The lines of the first "@var", or None when the comment has nothing else.
+/// The lines of the first "@var", or None when the comment has no description and no other "@var".
 #[allow(clippy::option_option)]
 fn useless_lines(doc: &[u8], eol: &[u8]) -> Option<Option<Range<usize>>> {
     let tags = tags(doc)?;
-    let var = tags.iter().find(|tag| doc[tag.name.clone()] == *b"@var")?;
-    if tags.len() == 1 && !has_description(doc) {
+    let mut vars = tags.iter().filter(|tag| doc[tag.name.clone()] == *b"@var");
+    let var = vars.next()?;
+    // as in the sniff, other tags go with the comment
+    if vars.next().is_none() && !has_description(doc) {
         return Some(None);
     }
     let mut start = doc[..var.name.start].iter().rposition(|&c| c == b'\n')?;

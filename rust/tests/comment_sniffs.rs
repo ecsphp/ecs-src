@@ -168,7 +168,12 @@ fn type_of_a_constant() {
     assert_fixes(
         f,
         "<?php class A {\n    /**\n     * @var int\n     * @deprecated\n     */\n    const A = 1;\n}",
-        "<?php class A {\n    /**\n     * @deprecated\n     */\n    const A = 1;\n}",
+        "<?php class A {\n    const A = 1;\n}",
+    );
+    assert_fixes(
+        f,
+        "<?php class A {\n    /**\n     * Text\n     * @var int\n     * @see B\n     */\n    const A = 1;\n}",
+        "<?php class A {\n    /**\n     * Text\n     * @see B\n     */\n    const A = 1;\n}",
     );
 }
 
@@ -203,15 +208,16 @@ fn array_types() {
     fixes("@param A<b,c>[] $a", "@param array<A<b, c>> $a", plain);
     fixes(
         "@param array{a: int[]} $a",
-        "@param array{a: array<int>} $a",
-        "function a(array $a)",
+        "@param array{a: ?array<int>} $a",
+        "function a(?array $a)",
     );
     fixes("@return A[]", "@return B<A>", "function a(): B");
-    fixes("@return A[]", "@return array<A>", "function a(): B|null");
-    fixes("@return C<A[]>", "@return C<array<A>>", "function a(): C");
+    // the sniff takes the native type for any array type, whatever it is
+    fixes("@return A[]", "@return B|null<A>", "function a(): B|null");
+    fixes("@return C<A[]>", "@return C<C<A>>", "function a(): C");
     fixes(
         "@param A[] $a",
-        "@param array<A> $a",
+        "@param mixed<A> $a",
         "function a(mixed $a)",
     );
 }

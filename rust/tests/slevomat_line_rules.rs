@@ -157,15 +157,25 @@ $result = someFunctionWithAVeryLongName(
 foo($a, $b);
 "##,
     );
-    // the empty line would get an indentation, which changes the text
-    assert_keeps(
-        RequireMultiLineCall::default(),
+    // the sniff indents the lines of a string as well
+    assert_fixes(
+        RequireMultiLineCall::default,
         r##"<?php
 foo('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', <<<X
     a
 
     b
     X);
+"##,
+        r##"<?php
+foo(
+	'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+	<<<X
+	a
+
+		b
+	X
+);
 "##,
     );
 }
