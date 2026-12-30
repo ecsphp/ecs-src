@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 regex = "1.13.2"
+toml = { version = "1.2.3", default-features = false, features = ["std", "parse", "serde", "preserve_order"] }
 
 # musl's allocator serializes the worker threads; the static Linux release build uses this one
 [target.'cfg(target_env = "musl")'.dependencies]
