@@ -2807,3 +2807,18 @@ function a((A&B)|null $a): (A&B)|null {}
 "##,
     );
 }
+
+#[test]
+fn ordered_types_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\OrderedTypesFixer";
+    assert_fixes(
+        rule,
+        r#"{"null_adjustment":"always_last","sort_algorithm":"none"}"#,
+        r##"<?php
+function a(null|(A&B) $a) {}
+"##,
+        r##"<?php
+function a((A&B)|null $a) {}
+"##,
+    );
+}

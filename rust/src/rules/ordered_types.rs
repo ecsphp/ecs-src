@@ -1,3 +1,4 @@
+use crate::analysis::TypeOwner;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -71,7 +72,7 @@ fn fix_with(o: &Options, s: &mut Stream) -> bool {
         if s.is_any_punct(Some(i), &[b"|", b"&"])
             && let Some((start, end)) = type_around(s, i)
         {
-            changed |= sort_members(o, s, start, end, i);
+            changed |= sort_members(o, s, start, end);
             // PHP-CS-Fixer sorts a type once, at its first glue
             i = end;
         }
@@ -82,100 +83,101 @@ fn fix_with(o: &Options, s: &mut Stream) -> bool {
 
 /// First and last token of the declared type that the glue at i is in.
 fn type_around(s: &Stream, i: usize) -> Option<(usize, usize)> {
-    let previous = s.prev_non_whitespace(i)?;
-    let next = s.next_non_whitespace(i)?;
-    let is_glue = s.is_type_name(previous)
-        && (s.is_type_name(next) || s.is_any_punct(Some(next), &[b"?", b"\\"]));
-    if !is_glue {
-        return None;
-    }
-    let before = s.before_type(i)?;
-    let mut last = i;
-    let mut after = next;
-    while s.is_type_part(after) {
-        last = after;
-        after = s.next_non_whitespace(after)?;
-    }
-    if s.is_punct(Some(after), b"...") {
-        after = s.next_non_whitespace(after)?;
-    }
-    // the "&" of a by-reference parameter
-    if s.is_punct(Some(last), b"&") {
-        last = s.prev_non_whitespace(last)?;
-    }
-    if last < i {
-        return None;
-    }
-    let mut first = s.next_non_whitespace(before)?;
-    let mut has_modifier = s.is_property_modifier(before);
-    // "static" is a modifier in "private static null|int $a", but a type in "static|null"
-    if s.is_keyword(Some(first), b"static")
-        && let Some(after) = s
-            .next_non_whitespace(first)
-            .filter(|&n| s.is_type_name(n) || s.is_punct(Some(n), b"\\"))
-    {
-        first = after;
-        has_modifier = true;
-    }
-    let is_declared = if s.is_punct(Some(before), b":") {
-        s.is_return_type_colon(before)
-    } else if s.is_punct(Some(before), b"(") && s.is_keyword(s.prev_meaningful(before), b"catch") {
-        true
-    } else {
-        s.kind(after) == Kind::Variable
-            && (has_modifier
-                || (s.is_any_punct(Some(before), &[b"(", b","])
-                    && s.enclosing_parameter_list(i).is_some()))
-    };
-    is_declared.then_some((first, last))
+    let (first, last, owner) = s.declared_type(i)?;
+    (owner != TypeOwner::Constant).then_some((first, last))
 }
 
-/// Leaves a type with both glues, "?", comments or line breaks alone.
-fn sort_members(o: &Options, s: &mut Stream, start: usize, end: usize, glue: usize) -> bool {
-    let glue = s.at(glue).clone();
-    let mut members: Vec<(Vec<u8>, Vec<Token>)> = vec![Default::default()];
-    for t in &s.tokens()[start..=end] {
-        if t.is(Kind::Punct, &glue.value) {
-            members.push(Default::default());
-        } else if t.is_comment() || t.has_newline() || (t.kind == Kind::Punct && t.value != b"\\") {
-            return false;
-        } else if t.kind != Kind::Whitespace
-            && let Some((name, tokens)) = members.last_mut()
-        {
-            name.extend(&t.value);
-            tokens.push(t.clone());
-        }
-    }
-    let key = |name: &[u8]| {
-        let name = name.strip_prefix(b"\\").unwrap_or(name);
-        if o.case_sensitive {
-            name.to_vec()
-        } else {
-            name.to_ascii_lowercase()
-        }
-    };
-    let mut sorted = members.clone();
-    if o.sorts {
-        sorted.sort_by_key(|(name, _)| key(name));
-    }
-    if o.null != Null::Keep {
-        let is_null = |name: &[u8]| {
-            name.strip_prefix(b"\\")
-                .unwrap_or(name)
-                .eq_ignore_ascii_case(b"null")
-        };
-        let (nulls, rest): (Vec<_>, Vec<_>) =
-            sorted.into_iter().partition(|(name, _)| is_null(name));
-        sorted = if o.null == Null::First {
-            [nulls, rest].concat()
-        } else {
-            [rest, nulls].concat()
-        };
-    }
-    if sorted == members {
+/// A type between two glues: its name to sort by, and its tokens.
+#[derive(Clone)]
+struct Member {
+    name: Vec<u8>,
+    tokens: Vec<Token>,
+}
+
+/// Leaves a type with comments alone, as PHP-CS-Fixer would remove them.
+fn sort_members(o: &Options, s: &mut Stream, start: usize, end: usize) -> bool {
+    let tokens = &s.tokens()[start..=end];
+    if tokens.iter().any(Token::is_comment) {
         return false;
     }
-    let tokens: Vec<Vec<Token>> = sorted.into_iter().map(|(_, tokens)| tokens).collect();
-    s.replace_range(start, end, tokens.join(&glue));
+    let tokens: Vec<Token> = tokens
+        .iter()
+        .filter(|t| t.kind != Kind::Whitespace)
+        .cloned()
+        .collect();
+    let glue: &[u8] = if tokens.iter().any(|t| t.is(Kind::Punct, b"|")) {
+        b"|"
+    } else {
+        b"&"
+    };
+    let members: Vec<Member> = split_members(&tokens, glue);
+    let mut sorted: Vec<Member> = members.iter().map(|member| sort_group(o, member)).collect();
+    sort(o, &mut sorted);
+    if sorted
+        .iter()
+        .map(|m| &m.name)
+        .eq(members.iter().map(|m| &m.name))
+    {
+        return false;
+    }
+    let sorted: Vec<Vec<Token>> = sorted.into_iter().map(|member| member.tokens).collect();
+    s.replace_range(start, end, sorted.join(&Token::new(Kind::Punct, glue)));
     true
+}
+
+fn split_members(tokens: &[Token], glue: &[u8]) -> Vec<Member> {
+    tokens
+        .split(|t| t.is(Kind::Punct, glue))
+        .map(|tokens| Member {
+            name: tokens.iter().flat_map(|t| t.value.clone()).collect(),
+            tokens: tokens.to_vec(),
+        })
+        .collect()
+}
+
+/// Sorts the types in "(A&B)".
+fn sort_group(o: &Options, member: &Member) -> Member {
+    let [open, inner @ .., close] = member.tokens.as_slice() else {
+        return member.clone();
+    };
+    if !open.is(Kind::Punct, b"(") {
+        return member.clone();
+    }
+    let mut types = split_members(inner, b"&");
+    sort(o, &mut types);
+    let glue = Token::new(Kind::Punct, b"&");
+    let types: Vec<Vec<Token>> = types.into_iter().map(|member| member.tokens).collect();
+    let mut tokens = vec![open.clone()];
+    tokens.extend(types.join(&glue));
+    tokens.push(close.clone());
+    Member {
+        name: tokens.iter().flat_map(|t| t.value.clone()).collect(),
+        tokens,
+    }
+}
+
+fn sort(o: &Options, members: &mut [Member]) {
+    // the name without the leading "\\", and without the "(" of a group
+    let bare = |member: &Member| {
+        let name = member.name.as_slice();
+        let name = name.strip_prefix(b"(").unwrap_or(name);
+        let name = name.strip_suffix(b")").unwrap_or(name);
+        name.strip_prefix(b"\\").unwrap_or(name).to_vec()
+    };
+    if o.sorts {
+        members.sort_by_key(|member| {
+            let name = bare(member);
+            if o.case_sensitive {
+                name
+            } else {
+                name.to_ascii_lowercase()
+            }
+        });
+    }
+    let is_null = |member: &Member| bare(member).eq_ignore_ascii_case(b"null");
+    match o.null {
+        Null::First => members.sort_by_key(|member| !is_null(member)),
+        Null::Last => members.sort_by_key(is_null),
+        Null::Keep => {}
+    }
 }
