@@ -2740,3 +2740,18 @@ bar();
 "##,
     );
 }
+
+#[test]
+fn no_space_around_double_colon_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = B :: c() /* d */ :: e();
+"##,
+        r##"<?php
+$a = B::c() /* d */ ::e();
+"##,
+    );
+}

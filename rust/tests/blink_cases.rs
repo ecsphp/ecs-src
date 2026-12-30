@@ -5465,7 +5465,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\FunctionNotation\NativeFunctionInvocationFixer", b"<?php strlen($x);", b"<?php \\strlen($x);"),
     (r"PhpCsFixer\Fixer\FunctionNotation\NativeFunctionInvocationFixer", b"<?php strpos($a, $b);", b"<?php strpos($a, $b);"),
     (r"PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer", b"<?php Foo :: bar(); Baz ::CONST;", b"<?php Foo::bar(); Baz::CONST;"),
-    (r"PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer", b"<?php Foo::\n    bar();", b"<?php Foo::\n    bar();"),
+    (r"PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer", b"<?php Foo::\n    bar();", b"<?php Foo::bar();"),
     (r"PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer", b"<?php Foo::bar();", b"<?php Foo::bar();"),
     (r"PhpCsFixer\Fixer\Operator\NoSpaceAroundDoubleColonFixer", b"<?php Foo::bar(); Baz::CONST;", b"<?php Foo::bar(); Baz::CONST;"),
     (r"PhpCsFixer\Fixer\Import\NoUnneededImportAliasFixer", b"<?php $f = function () use ($a) {};", b"<?php $f = function () use ($a) {};"),
