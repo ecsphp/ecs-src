@@ -95,18 +95,21 @@ fn is_test(s: &Stream, method: usize, name: usize) -> bool {
     }
     let is_modifier =
         |i: usize| s.is_property_modifier(i) || s.is_any_keyword(Some(i), &[b"final", b"abstract"]);
-    let mut before = s.prev_non_whitespace(method);
+    let mut before = s.prev_meaningful(method);
     while let Some(i) = before {
         let mut from = i;
         if let Some(start) = s.attribute_start_of(i) {
-            if attribute_names(s, start, i).iter().any(|n| n == b"Test") {
+            if attribute_names(s, start, i)
+                .iter()
+                .any(|n| n.eq_ignore_ascii_case(b"Test"))
+            {
                 return true;
             }
             from = start;
         } else if !is_modifier(i) {
             break;
         }
-        before = s.prev_non_whitespace(from);
+        before = s.prev_meaningful(from);
     }
     doc_comment_place(s, method).is_some_and(|doc| {
         s.kind(doc) == Kind::DocComment && s.at(doc).value.windows(5).any(|part| part == b"@test")
@@ -147,6 +150,9 @@ fn rename_depends(doc: &[u8], case: fn(&[u8]) -> Vec<u8>) -> Vec<u8> {
             };
             let start = count(at + TAG.len(), true);
             let end = count(start, false);
+            // the class of "Foo_Test::test_a" stays
+            let class = line[start..end].windows(2).rposition(|part| part == b"::");
+            let start = class.map_or(start, |at| start + at + 2);
             [&line[..start], &case(&line[start..end]), &line[end..]].concat()
         })
         .collect();

@@ -3652,3 +3652,38 @@ final readonly class F
 "##,
     );
 }
+
+#[test]
+fn php_unit_method_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\PhpUnit\PhpUnitMethodCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class ATest extends TestCase
+{
+    /**
+     * @depends Foo_Test::test_b
+     */
+    public function test_a() {}
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    /** c */
+    public function it_d() {}
+}
+"##,
+        r##"<?php
+class ATest extends TestCase
+{
+    /**
+     * @depends Foo_Test::testB
+     */
+    public function testA() {}
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    /** c */
+    public function itD() {}
+}
+"##,
+    );
+}
