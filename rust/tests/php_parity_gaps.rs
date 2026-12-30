@@ -3720,3 +3720,30 @@ $h = new class { function i() { return self::J; } };
 "##,
     );
 }
+
+#[test]
+fn function_to_constant_like_php() {
+    let rule = r"PhpCsFixer\Fixer\LanguageConstruct\FunctionToConstantFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    function b()
+    {
+        return [\get_class((($this))), get_class(/* c */), \phpversion(/* d */)];
+    }
+}
+"##,
+        r##"<?php
+class A
+{
+    function b()
+    {
+        return [static::class, self::class/* c */, \PHP_VERSION/* d */];
+    }
+}
+"##,
+    );
+}
