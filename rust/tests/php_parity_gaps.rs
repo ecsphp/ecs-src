@@ -2955,3 +2955,26 @@ namespace D;
 "##,
     );
 }
+
+#[test]
+fn type_declaration_spaces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    public  int   $b;
+    function c(string   $d) {}
+}
+"##,
+        r##"<?php
+class A
+{
+    public  int $b;
+    function c(string $d) {}
+}
+"##,
+    );
+}

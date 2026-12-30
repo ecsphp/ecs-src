@@ -9520,7 +9520,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(Foo$x){}", b"<?php function f(Foo $x){}"),
     (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(array $x){}", b"<?php function f(array $x){}"),
     (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(array$x){}", b"<?php function f(array $x){}"),
-    (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(int\n$x){}", b"<?php function f(int\n$x){}"),
+    (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(int\n$x){}", b"<?php function f(int $x){}"),
     (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(int  $x){}", b"<?php function f(int $x){}"),
     (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(int $a = null) {}", b"<?php function f(int $a = null) {}"),
     (r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer", b"<?php function f(int $a = null, int|string $b = null) {}", b"<?php function f(int $a = null, int|string $b = null) {}"),

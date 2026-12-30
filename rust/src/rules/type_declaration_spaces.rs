@@ -1,7 +1,7 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
-use crate::token::{Kind, Token};
+use crate::token::Kind;
 
 /// Puts a single space between the type of a parameter or property and its
 /// variable: "int  $x" -> "int $x". The elements "function", "property" and
@@ -81,74 +81,79 @@ impl Fixer for TypeDeclarationSpacesInFunctions {
 
 fn fix_spaces(s: &mut Stream, elements: &TypeDeclarationSpaces) -> bool {
     let mut changed = false;
-    let mut i = 0;
-    while i < s.len() {
-        if elements.constant && s.is_keyword(Some(i), b"const") {
-            changed |= fix_constant(s, i);
-            i += 1;
-            continue;
-        }
-        if s.kind(i) != Kind::Variable {
-            i += 1;
-            continue;
-        }
-        let Some(p) = s
-            .prev_non_whitespace(i)
-            .filter(|&p| s.is_type_name(p) && declares_type(s, i, p))
-            .filter(|_| match s.enclosing_parameter_list(i) {
-                Some(_) => elements.function,
-                None => elements.property,
-            })
-        else {
-            i += 1;
-            continue;
+    for i in (1..s.len()).rev() {
+        let type_end = if elements.constant && s.is_keyword(Some(i), b"const") {
+            constant_type_end(s, i)
+        } else if s.kind(i) == Kind::Variable {
+            variable_type_end(s, i, elements)
+        } else {
+            None
         };
-        if p + 1 == i {
-            s.insert_at(i, Token::new(Kind::Whitespace, b" "));
-            i += 1;
-            changed = true;
-        } else if s.is_inline_space(i - 1) && s.at(i - 1).value != b" " {
-            s.set_value(i - 1, b" ");
-            changed = true;
+        if let Some(type_end) = type_end {
+            changed |= s.ensure_blank_at(type_end + 1);
         }
-        i += 1;
     }
     changed
 }
 
-fn declares_type(s: &Stream, variable: usize, type_end: usize) -> bool {
-    s.enclosing_parameter_list(variable).is_some()
-        || s.before_type(type_end)
-            .is_some_and(|b| s.is_property_modifier(b))
+/// The last token of the type of the parameter or property at i.
+fn variable_type_end(s: &Stream, i: usize, elements: &TypeDeclarationSpaces) -> Option<usize> {
+    let mut end = s.prev_meaningful(i)?;
+    let is_typed = |end: usize| {
+        s.is_type_name(end)
+            || (s.is_punct(Some(end), b")")
+                && s.match_backward(end)
+                    .is_some_and(|open| s.is_intersection_group(open)))
+    };
+    if s.is_any_punct(Some(end), &[b"&", b"...", b")"]) || is_typed(end) {
+        while s.is_any_punct(Some(end), &[b"&", b"..."]) {
+            end = s.prev_meaningful(end)?;
+        }
+        if is_typed(end) && s.enclosing_parameter_list(i).is_some() {
+            return elements.function.then_some(end);
+        }
+    }
+    if !elements.property || !s.in_class_like_body(i) {
+        return None;
+    }
+    if s.is_punct(Some(end), b",") && s.enclosing_parameter_list(i).is_none() {
+        // "public $a, $b": the "$a," is the type for PHP-CS-Fixer
+        return is_property_list(s, end).then_some(end);
+    }
+    if s.is_keyword(Some(end), b"static") && !s.is_punct(s.prev_meaningful(end), b"|") {
+        return None;
+    }
+    let mut start = end;
+    while s.is_type_part(start) || is_typed(start) {
+        start = if s.is_punct(Some(start), b")") {
+            s.match_backward(start)?
+        } else {
+            start
+        };
+        start = s.prev_meaningful(start)?;
+    }
+    let is_modifier = s.is_property_modifier(start) || s.is_keyword(Some(start), b"final");
+    (start != end && is_modifier).then_some(end)
 }
 
-/// The space between the type and the name of the constant declared at i.
-fn fix_constant(s: &mut Stream, i: usize) -> bool {
-    let Some(eq) = s
-        .next_punct(i, &[b"=", b";"])
-        .filter(|&j| s.is_punct(Some(j), b"="))
-    else {
-        return false;
-    };
-    let Some(name) = s
-        .prev_non_whitespace(eq)
-        .filter(|&n| s.kind(n) == Kind::Ident)
-    else {
-        return false;
-    };
-    let Some(type_end) = s
-        .prev_non_whitespace(name)
-        .filter(|&t| t != i && s.is_type_name(t))
-    else {
-        return false;
-    };
-    if type_end + 1 == name {
-        s.insert_at(name, Token::new(Kind::Whitespace, b" "));
-        return true;
+/// The "," at i separates properties of one statement.
+fn is_property_list(s: &Stream, i: usize) -> bool {
+    let mut start = i;
+    while let Some(prev) = s.prev_meaningful(start) {
+        if s.is_any_punct(Some(prev), &[b";", b"{", b"}"]) {
+            break;
+        }
+        start = s.match_backward(prev).unwrap_or(prev);
     }
-    if type_end + 2 == name && s.is_inline_space(name - 1) && s.at(name - 1).value != b" " {
-        s.set_value(name - 1, b" ");
-        return true;
-    }
-    false
+    s.is_property_modifier(start) || s.is_keyword(Some(start), b"final")
+}
+
+/// The last token of the type of the constant declared at i.
+fn constant_type_end(s: &Stream, i: usize) -> Option<usize> {
+    let eq = s.next_punct(i, &[b"="])?;
+    let name = s
+        .prev_meaningful(eq)
+        .filter(|&name| s.kind(name) == Kind::Ident)?;
+    s.prev_meaningful(name)
+        .filter(|&end| end != i && s.is_type_name(end))
 }
