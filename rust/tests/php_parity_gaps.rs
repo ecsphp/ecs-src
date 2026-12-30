@@ -2755,3 +2755,21 @@ $a = B::c() /* d */ ::e();
 "##,
     );
 }
+
+#[test]
+fn no_whitespace_in_blank_line_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\NoWhitespaceInBlankLineFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = 1;\n    \n$b = 2;\n?>\n    <?php\n\n  ",
+        r##"<?php
+$a = 1;
+
+$b = 2;
+?>
+    <?php
+
+"##,
+    );
+}
