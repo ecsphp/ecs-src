@@ -31,6 +31,34 @@ See [full benchmark](#blazing-fast-with---blink).
 composer require symplify/easy-coding-standard --dev
 ```
 
+### On PHP 5.3 - 7.3
+
+ECS itself needs PHP 7.4+. On older PHP, install [blink](https://github.com/TomasVotruba/blink). It is the Rust engine of ECS as a standalone binary for Linux and macOS, so it does not need PHP to run:
+
+```bash
+composer config repositories.blink vcs https://github.com/TomasVotruba/blink
+composer require --dev tomasvotruba/blink:dev-main
+```
+
+There is no `ecs.php` here, the rules are in `blink.json`:
+
+```json
+{
+    "paths": ["src", "tests"],
+    "rules": [
+        {"class": "PhpCsFixer\\Fixer\\Basic\\BracesPositionFixer"},
+        {"class": "PhpCsFixer\\Fixer\\Whitespace\\StatementIndentationFixer"}
+    ]
+}
+```
+
+```bash
+vendor/bin/blink --ecs-config blink.json        # check
+vendor/bin/blink --ecs-config blink.json --fix  # fix
+```
+
+Always pass a config, as some of the default rules write PHP 7 syntax. The [blink README](https://github.com/TomasVotruba/blink#configure) has a list of rules safe for PHP 5.3+.
+
 <br>
 
 ## Usage
