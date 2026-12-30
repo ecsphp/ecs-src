@@ -59,6 +59,13 @@ pub trait Fixer: Send + Sync {
     }
     /// Mutates the stream and reports whether it changed anything.
     fn fix(&self, s: &mut Stream) -> bool;
+    /// Lists the rule in ECSConfig::with_rules(), like MyFixer::class in ecs.php.
+    fn class() -> Box<dyn Fixer>
+    where
+        Self: Default + Sized + 'static,
+    {
+        Box::new(Self::default())
+    }
 }
 
 /// Runs fixers in the given order and returns the names of those that changed

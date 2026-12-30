@@ -2003,6 +2003,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ZendClosingTag),
         Box::new(ZendValidVariableNameSniff),
     ];
+    fixers.extend(crate::extend::custom());
     // like in ECS, sniffs and Symplify rules go first among those of the same
     // priority, by full name
     fixers.sort_by_key(|f| {

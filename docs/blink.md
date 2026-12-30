@@ -31,22 +31,42 @@ The binary ships in `bin/` as `blink-<platform>` for Linux, macOS and Windows, s
 2. bundled `bin/blink-<platform>`
 3. `blink` on the `PATH`
 
-## Custom fixers
+## Custom rules in Rust
 
-blink can't run PHP fixers. The Go port in [`blink/`](../blink) still takes custom fixers: port yours to Go and build your own binary with the `github.com/ecsphp/ecs-src/blink/extend` package:
+blink can't run your PHP rules. With one in `ecs.php`, a plain `vendor/bin/ecs check` uses the PHP engine. To keep blink, port the rule to Rust and build your own binary:
 
-```go
-package main
+```toml
+# Cargo.toml
+[dependencies]
+ecs-rust = { git = "https://github.com/ecsphp/ecs-src", rev = "<commit>" }
+```
 
-import "github.com/ecsphp/ecs-src/blink/extend"
+Register your rules, much like in `ecs.php`:
 
-func main() {
-	extend.Register(MyFixer{}, 0) // the PHP fixer's getPriority()
-	extend.Main()
+```rust
+use std::process::ExitCode;
+
+use ecs_rust::extend::{ECSConfig, Fixer};
+
+fn main() -> ExitCode {
+    ECSConfig::configure()
+        .with_rules([MyFixer::class, AnotherFixer::class])
+        .run()
 }
 ```
 
-- `Name()` returns the PHP fixer's class name; keep the rule in `ecs.php`.
-- `WithConfig` gets only options that differ from the PHP defaults.
+- `with_rules()` only makes the rules available. Keep them in `ecs.php` too, that is what turns them on.
+- `MyFixer::class` needs `#[derive(Default)]` on the struct, and `Fixer` imported.
+- `name()` returns the class name of the PHP rule.
+- `priority()` returns its `getPriority()`.
+- `with_config()` gets only the options that differ from the PHP defaults.
 
-Point ECS at it with `ECS_BLINK_BIN`. See [`blink/examples/customfixer`](../blink/examples/customfixer/main.go).
+Build it with `cargo build --release` and point ECS at it:
+
+```bash
+ECS_BLINK_BIN=target/release/my-ecs vendor/bin/ecs check
+```
+
+A full rule with options is in [`rust/examples/custom_rule.rs`](../rust/examples/custom_rule.rs). The Rust API can change between commits, so pin `rev`.
+
+Do you have rules in Go, built with `blink/extend`? Port them, see [UPGRADE.md](../build/target-repository/UPGRADE.md).
