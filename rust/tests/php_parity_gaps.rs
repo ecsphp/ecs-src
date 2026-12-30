@@ -1936,3 +1936,68 @@ $a = array(1, [2, 3], foo(4 , 5));
 "##,
     );
 }
+
+#[test]
+fn blank_line_between_import_groups_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\BlankLineBetweenImportGroupsFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use A;
+use function b;
+use B\{C, D};
+use const E;
+"##,
+        r##"<?php
+use A;
+
+use function b;
+
+use B\{C, D};
+
+use const E;
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+namespace A {
+    use B;
+    use const C;
+}
+namespace D {
+    use E;
+    use function f;
+}
+"##,
+        r##"<?php
+namespace A {
+    use B;
+
+    use const C;
+}
+namespace D {
+    use E;
+
+    use function f;
+}
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use A;
+/* b */
+use function c;
+"##,
+        r##"<?php
+use A;
+
+/* b */
+use function c;
+"##,
+    );
+}
