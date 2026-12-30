@@ -2822,3 +2822,22 @@ function a((A&B)|null $a) {}
 "##,
     );
 }
+
+#[test]
+fn spaces_inside_parentheses_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\SpacesInsideParenthesesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo( $a );
+if ( $b ) {
+}
+"##,
+        r##"<?php
+foo($a);
+if ($b) {
+}
+"##,
+    );
+}

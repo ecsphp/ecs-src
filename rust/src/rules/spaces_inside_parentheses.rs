@@ -38,6 +38,11 @@ impl Fixer for SpacesInsideParentheses {
         let mut changed = false;
         let mut i = 0;
         while i < s.len() {
+            // PHP-CS-Fixer has other tokens for the "(A&B)" in a type
+            if is_type_group(s, i) {
+                i = s.match_forward(i).unwrap_or(i) + 1;
+                continue;
+            }
             // the space before a trailing comment stays
             if s.is_punct(Some(i), b"(")
                 && s.is_inline_space(i + 1)
@@ -65,6 +70,12 @@ impl Fixer for SpacesInsideParentheses {
         }
         changed
     }
+}
+
+fn is_type_group(s: &Stream, open: usize) -> bool {
+    s.is_intersection_group(open)
+        && s.next_punct(open, &[b"&"])
+            .is_some_and(|glue| s.declared_type(glue).is_some())
 }
 
 fn opens_array(s: &Stream, open: usize) -> bool {
