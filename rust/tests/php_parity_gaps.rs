@@ -2773,3 +2773,22 @@ $b = 2;
 "##,
     );
 }
+
+#[test]
+fn include_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\IncludeFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+require_once('a.php');
+include   'b.php';
+$c = (include 'd.php');
+"##,
+        r##"<?php
+require_once 'a.php';
+include 'b.php';
+$c = (include 'd.php');
+"##,
+    );
+}
