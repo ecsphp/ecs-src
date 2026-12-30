@@ -3313,3 +3313,28 @@ fn single_line_comment_spacing_like_php() {
 "##,
     );
 }
+
+#[test]
+fn magic_method_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\MagicMethodCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    function __TOSTRING() {}
+}
+function __GET() {}
+$a->__INVOKE();
+"##,
+        r##"<?php
+class A
+{
+    function __toString() {}
+}
+function __GET() {}
+$a->__invoke();
+"##,
+    );
+}
