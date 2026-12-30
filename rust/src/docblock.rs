@@ -13,6 +13,15 @@ pub struct DocLine {
 }
 
 impl DocLine {
+    /// A line whose "*" and the space after it are left out.
+    pub fn new(content: &[u8]) -> Self {
+        Self {
+            prefix: Vec::new(),
+            content: content.to_vec(),
+            is_empty_as_written: content.is_empty(),
+        }
+    }
+
     pub fn is_blank(&self) -> bool {
         trim_space(&self.content).is_empty()
     }

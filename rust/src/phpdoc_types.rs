@@ -1,8 +1,9 @@
 //! Rewrites type names inside the types of phpdoc tags.
 
-use crate::docblock::{DocLine, edit_docblocks};
+use crate::docblock::DocLine;
 use crate::stream::Stream;
 use crate::text::is_space;
+use crate::token::Kind;
 
 /// Annotation::TAGS_WITH_TYPES, without the type aliases PHP-CS-Fixer keeps.
 const TYPED_TAGS: &[&[u8]] = &[
@@ -26,20 +27,51 @@ const TYPED_TAGS: &[&[u8]] = &[
 
 /// Replaces each type name that rename gives a new name for.
 pub fn rename_types(s: &mut Stream, rename: impl Fn(&[u8]) -> Option<Vec<u8>>) -> bool {
-    edit_docblocks(s, |doc| {
-        let mut changed = false;
-        for line in &mut doc.lines {
-            changed |= rename_in_line(line, &rename);
+    let mut changed = false;
+    for i in 0..s.len() {
+        if s.kind(i) == Kind::DocComment
+            && let Some(v) = renamed_doc(&s.at(i).value, &rename)
+        {
+            s.set_value(i, v);
+            changed = true;
         }
-        changed
-    })
+    }
+    changed
+}
+
+/// The doc comment with new type names, also on the lines of its "/**" and "*/".
+/// None without any, or when a line lacks the "*".
+fn renamed_doc(v: &[u8], rename: &impl Fn(&[u8]) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
+    let text = v.strip_prefix(b"/**")?.strip_suffix(b"*/")?;
+    let count = text.split(|&c| c == b'\n').count();
+    let mut lines = Vec::with_capacity(count);
+    let mut changed = false;
+    for (n, line) in text.split(|&c| c == b'\n').enumerate() {
+        let star = if n == 0 {
+            0
+        } else {
+            match line.iter().position(|&c| c == b'*') {
+                Some(star) => star + 1,
+                // only the "*/" is on the last line
+                None if n + 1 == count && line.trim_ascii().is_empty() => line.len(),
+                None => return None,
+            }
+        };
+        let blanks = line[star..].iter().take_while(|&&c| is_blank(c)).count();
+        let start = star + if n == 0 { blanks } else { blanks.min(1) };
+        let (prefix, content) = line.split_at(start);
+        let mut line = DocLine::new(content);
+        changed |= rename_in_line(&mut line, rename);
+        lines.push([prefix, &line.content].concat());
+    }
+    changed.then(|| [b"/**", lines.join(&b'\n').as_slice(), b"*/"].concat())
 }
 
 fn rename_in_line(line: &mut DocLine, rename: &impl Fn(&[u8]) -> Option<Vec<u8>>) -> bool {
     let Some((tag, start)) = line.tag() else {
         return false;
     };
-    if !TYPED_TAGS.iter().any(|name| name.eq_ignore_ascii_case(tag)) {
+    if !TYPED_TAGS.iter().any(|name| **name == *tag) {
         return false;
     }
     let end = start + type_len(&line.content[start..]);

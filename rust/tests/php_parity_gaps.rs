@@ -3822,3 +3822,25 @@ trigger_error /* b */ ('c');
 "##,
     );
 }
+
+#[test]
+fn phpdoc_scalar_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocScalarFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n/** @a\n * @var boolean b */\n$a = 1;\n/** @var integer\n */\n$b = 1;\n/**\n * @Param boolean $f\n */\nfunction g($f) {}\n",
+        "<?php\n/** @a\n * @var bool b */\n$a = 1;\n/** @var int\n */\n$b = 1;\n/**\n * @Param boolean $f\n */\nfunction g($f) {}\n",
+    );
+}
+
+#[test]
+fn phpdoc_types_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocTypesFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n/** @param INT $c\n * @param Array $d\n * @return INT|null */\nfunction e($c, $d) {}\n",
+        "<?php\n/** @param int $c\n * @param array $d\n * @return int|null */\nfunction e($c, $d) {}\n",
+    );
+}
