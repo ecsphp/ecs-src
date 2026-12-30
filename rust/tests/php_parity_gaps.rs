@@ -3805,3 +3805,20 @@ $c = print 'd';
 "##,
     );
 }
+
+#[test]
+fn native_function_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeFunctionCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+fileSize($a);
+Trigger_Error /* b */ ('c');
+"##,
+        r##"<?php
+filesize($a);
+trigger_error /* b */ ('c');
+"##,
+    );
+}
