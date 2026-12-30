@@ -6,7 +6,7 @@ ECS has three engines that run the same rules and are checked for the same outpu
 | --- | --- | --- |
 | ECS (PHP) | [`src/`](../src) | the reference, runs any rule |
 | ecs-rust | [`rust/`](../rust) | shipped in `bin/blink-<platform>`, used by [`--blink`](blink.md) |
-| ecs-go | [`blink/`](../blink) | no longer shipped, parity reference and custom fixers |
+| ecs-go | [`blink/`](../blink) | no longer shipped, parity reference |
 
 ecs-rust replaced ecs-go in the release on 2026-12-23 ([#482](https://github.com/easy-coding-standard/ecs-src/pull/482)).
 
