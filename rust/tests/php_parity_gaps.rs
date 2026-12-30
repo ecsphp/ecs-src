@@ -3187,3 +3187,30 @@ fn align_multiline_comment_like_php() {
 "##,
     );
 }
+
+#[test]
+fn phpdoc_line_span_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocLineSpanFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    /** @var int */
+    private $b;
+}
+$c = [/** d */ function () {}];
+"##,
+        r##"<?php
+class A
+{
+    /**
+     * @var int
+     */
+    private $b;
+}
+$c = [/** d */ function () {}];
+"##,
+    );
+}

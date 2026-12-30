@@ -2152,13 +2152,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /**
@@ -2293,13 +2289,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /**
@@ -2589,13 +2581,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /** interface */
@@ -2716,13 +2704,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /** interface */

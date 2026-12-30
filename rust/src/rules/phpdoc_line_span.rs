@@ -165,7 +165,14 @@ fn element(s: &Stream, i: usize) -> Option<usize> {
                 if s.is_class_like(j) {
                     return Some(CLASS);
                 }
-                if s.is_any_keyword(at, &[b"function", b"fn"]) {
+                if s.is_keyword(at, b"function") {
+                    let mut name = s.next_meaningful(j);
+                    if s.is_punct(name, b"&") {
+                        name = name.and_then(|amp| s.next_meaningful(amp));
+                    }
+                    if s.is_punct(name, b"(") {
+                        return None;
+                    }
                     return Some(if has_modifier { METHOD } else { FUNCTION });
                 }
                 for (keyword, element) in [
@@ -195,7 +202,10 @@ fn single_line(v: &[u8]) -> Option<Vec<u8>> {
         .iter()
         .map(|line| crate::text::trim_space(&line.content))
         .filter(|text| !text.is_empty());
-    let text = texts.next().filter(|_| texts.next().is_none())?;
+    let text = texts.next().unwrap_or_default();
+    if texts.next().is_some() {
+        return None;
+    }
     Some([b"/** ", text, b" */"].concat())
 }
 
