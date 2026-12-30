@@ -20,33 +20,38 @@ impl Fixer for TernaryToNullCoalescing {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in 0.. {
-            if i >= s.len() {
-                break;
-            }
-            let Some((value, mut end)) = isset_ternary(s, i) else {
+        for i in (0..s.len()).rev() {
+            let Some((first, colon)) = isset_ternary(s, i) else {
                 continue;
             };
-            let mut tokens = value;
-            tokens.push(Token::new(Kind::Whitespace, b" "));
-            tokens.push(Token::new(Kind::Punct, b"??"));
-            tokens.push(Token::new(Kind::Whitespace, b" "));
-            if s.kind(end + 1) == Kind::Whitespace {
-                end += 1;
-            }
-            s.replace_range(i, end, tokens);
+            s.set_value(colon, b"??");
+            // comments stay, each with the space after it
+            let kept: Vec<Token> = (i..first)
+                .filter(|&j| {
+                    s.at(j).is_comment()
+                        || (j > i && s.kind(j) == Kind::Whitespace && s.at(j - 1).is_comment())
+                })
+                .map(|j| s.at(j).clone())
+                .collect();
+            s.replace_range(i, first - 1, kept);
             changed = true;
         }
         changed
     }
 }
 
-/// The checked value and the ":" of "isset($a) ? $a :" at i.
-fn isset_ternary(s: &Stream, i: usize) -> Option<(Vec<Token>, usize)> {
-    if !s.is_keyword(Some(i), b"isset")
-        || s.prev_meaningful(i).is_some_and(|p| binds_tighter(s.at(p)))
-    {
+/// The value after the "?" and the ":" of "isset($a) ? $a : ..." at i.
+fn isset_ternary(s: &Stream, i: usize) -> Option<(usize, usize)> {
+    if !s.is_keyword(Some(i), b"isset") {
         return None;
+    }
+    if let Some(prev) = s.prev_meaningful(i) {
+        let is_cast = s
+            .match_backward(prev)
+            .is_some_and(|open| s.is_punct(Some(prev), b")") && s.is_cast_paren(open));
+        if is_cast || binds_tighter(s.at(prev)) {
+            return None;
+        }
     }
     let open = s
         .next_meaningful(i)
@@ -55,23 +60,26 @@ fn isset_ternary(s: &Stream, i: usize) -> Option<(Vec<Token>, usize)> {
     let question = s
         .next_meaningful(close)
         .filter(|&n| s.is_punct(Some(n), b"?"))?;
-    let colon = ternary_colon(s, question)?;
-    s.next_meaningful(colon)?;
-    if s.has_comment(i, colon) || has_comma(s, open, close) {
-        return None;
-    }
+    let colon = s.next_punct(question, &[b":"])?;
     let checked = significant(s, open, close);
-    let is_same = checked.len() == significant(s, question, colon).len()
+    // "$this ?? $a" does not compile
+    let is_this = checked.len() == 1 && checked[0].value == b"$this";
+    let is_changing = checked.iter().any(|t| {
+        t.is(Kind::Punct, b"(")
+            || t.is(Kind::Punct, b"++")
+            || t.is(Kind::Punct, b"--")
+            || (t.kind == Kind::Keyword && t.value.to_ascii_lowercase().starts_with(b"yield"))
+    });
+    let value = significant(s, question, colon);
+    let is_same = checked.len() == value.len()
         && checked
             .iter()
-            .zip(significant(s, question, colon))
+            .zip(value)
             .all(|(a, b)| a.kind == b.kind && a.value == b.value);
-    if checked.is_empty() || !is_same {
+    if checked.is_empty() || is_this || is_changing || !is_same {
         return None;
     }
-    let first = s.next_non_whitespace(open)?;
-    let last = s.prev_non_whitespace(close)?;
-    Some((s.tokens()[first..=last].to_vec(), colon))
+    Some((s.next_meaningful(question)?, colon))
 }
 
 fn significant(s: &Stream, open: usize, close: usize) -> Vec<&Token> {
@@ -115,45 +123,4 @@ pub(super) fn binds_tighter(t: &Token) -> bool {
                 | b"~"
                 | b"."
         )
-}
-
-/// The ":" of the ternary whose "?" is at question.
-fn ternary_colon(s: &Stream, question: usize) -> Option<usize> {
-    let (mut depth, mut nested) = (0, 0);
-    for j in question + 1..s.len() {
-        let t = s.at(j);
-        if t.kind != Kind::Punct {
-            continue;
-        }
-        match t.value.as_slice() {
-            b"(" | b"[" | b"{" => depth += 1,
-            b")" | b"]" | b"}" if depth == 0 => return None,
-            b")" | b"]" | b"}" => depth -= 1,
-            _ if depth > 0 => {}
-            b"?" => nested += 1,
-            b":" if nested == 0 => return Some(j),
-            b":" => nested -= 1,
-            b";" => return None,
-            _ => {}
-        }
-    }
-    None
-}
-
-/// "isset($a, $b)" cannot be converted.
-fn has_comma(s: &Stream, open: usize, close: usize) -> bool {
-    let mut depth = 0;
-    for j in open + 1..close {
-        let t = s.at(j);
-        if t.kind != Kind::Punct {
-            continue;
-        }
-        match t.value.as_slice() {
-            b"(" | b"[" | b"{" => depth += 1,
-            b")" | b"]" | b"}" => depth -= 1,
-            b"," if depth == 0 => return true,
-            _ => {}
-        }
-    }
-    false
 }

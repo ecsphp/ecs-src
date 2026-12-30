@@ -3231,3 +3231,20 @@ $d = function () use ($e) { eval('f'); };
 "##,
     );
 }
+
+#[test]
+fn ternary_to_null_coalescing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\TernaryToNullCoalescingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = isset($b[1]) /* c */ ? $b[1] : null;
+$d = isset($this) ? $this : null;
+"##,
+        r##"<?php
+$a = /* c */ $b[1] ?? null;
+$d = isset($this) ? $this : null;
+"##,
+    );
+}
