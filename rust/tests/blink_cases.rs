@@ -2999,7 +2999,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $a = `ls $b $c->d {$e}`;\n$f = `ls {$b[\"x $c\"]}` . \"{$d}\";\n$g = \"{$h[`ls $i`]} {$j}\";\n", b"<?php $a = `ls $b $c->d {$e}`;\n$f = `ls {$b[\"x $c\"]}` . \"{$d}\";\n$g = \"{$h[`ls $i`]} {$j}\";\n"),
     (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $a+=1;", b"<?php $a+=1;"),
     (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $a::$b = $a::$b + 1;", b"<?php $a::$b = $a::$b + 1;"),
-    (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $a=$a+1;", b"<?php $a+=1;"),
+    (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $a=$a+1;", b"<?php $a += 1;"),
     (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $arr[$k] += $b;", b"<?php $arr[$k] += $b;"),
     (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $arr[$k] = $arr[$j] + 1;", b"<?php $arr[$k] = $arr[$j] + 1;"),
     (r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer", b"<?php $arr[$k] = $arr[$k] + $b;", b"<?php $arr[$k] += $b;"),

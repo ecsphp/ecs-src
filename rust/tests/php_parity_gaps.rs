@@ -3510,3 +3510,24 @@ $d = $d ?? $e ? 1 : 2;
 "##,
     );
 }
+
+#[test]
+fn long_to_shorthand_operator_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a->b = $a->b + 1;
+$c = 2 * $c;
+$d = 1 - $d;
+foo($e = $e . 'f');
+"##,
+        r##"<?php
+$a->b += 1;
+$c *= 2  ;
+$d = 1 - $d;
+foo($e .= 'f');
+"##,
+    );
+}
