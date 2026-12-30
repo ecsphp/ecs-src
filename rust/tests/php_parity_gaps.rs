@@ -3493,3 +3493,20 @@ class A
 "##,
     );
 }
+
+#[test]
+fn assign_null_coalescing_to_coalesce_equal_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\AssignNullCoalescingToCoalesceEqualFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a->b['c'] = $a->b['c'] ?? 1;
+$d = $d ?? $e ? 1 : 2;
+"##,
+        r##"<?php
+$a->b['c'] ??= 1;
+$d = $d ?? $e ? 1 : 2;
+"##,
+    );
+}
