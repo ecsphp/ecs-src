@@ -3,6 +3,15 @@
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
+/// What a declared type belongs to; Variable is a parameter or a property.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TypeOwner {
+    Catch,
+    Constant,
+    Return,
+    Variable,
+}
+
 impl Stream {
     /// Whitespace without a line break.
     pub fn is_inline_space(&self, i: usize) -> bool {
@@ -211,6 +220,95 @@ impl Stream {
         prev
     }
 
+    /// The "(" at open groups an intersection in a union: "(A&B)|null".
+    pub fn is_intersection_group(&self, open: usize) -> bool {
+        if !self.is_punct(Some(open), b"(") {
+            return false;
+        }
+        let Some(close) = self.match_forward(open) else {
+            return false;
+        };
+        let is_name = |i: usize| self.is_type_name(i) || self.is_punct(Some(i), b"\\");
+        let inner = open + 1..close;
+        inner.clone().any(|i| self.is_punct(Some(i), b"&"))
+            && inner
+                .clone()
+                .all(|i| self.at(i).is_trivia() || is_name(i) || self.is_punct(Some(i), b"&"))
+            && self.prev_meaningful(close).is_some_and(is_name)
+            && (self.is_punct(self.next_meaningful(close), b"|")
+                || self.is_punct(self.prev_meaningful(open), b"|"))
+    }
+
+    /// The first and last token of the declared type with the "|" or "&" at glue,
+    /// and what the type belongs to. None for an operator between values.
+    pub fn declared_type(&self, glue: usize) -> Option<(usize, usize, TypeOwner)> {
+        let mut first = glue;
+        let before = loop {
+            let p = self.prev_meaningful(first)?;
+            if self.is_type_part(p) || self.is_intersection_group(p) {
+                first = p;
+            } else if self.is_punct(Some(p), b")")
+                && let Some(open) = self.match_backward(p)
+                && self.is_intersection_group(open)
+            {
+                first = open;
+            } else {
+                break p;
+            }
+        };
+        let mut last = glue;
+        let mut after = loop {
+            let n = self.next_meaningful(last)?;
+            let is_group_end = self.is_punct(Some(n), b")")
+                && self
+                    .match_backward(n)
+                    .is_some_and(|open| self.is_intersection_group(open));
+            if self.is_type_part(n) || self.is_intersection_group(n) || is_group_end {
+                last = n;
+            } else {
+                break n;
+            }
+        };
+        // the "&" of a by-reference parameter
+        if self.is_punct(Some(last), b"&") {
+            last = self.prev_meaningful(last)?;
+        }
+        if self.is_punct(Some(after), b"...") {
+            after = self.next_meaningful(after)?;
+        }
+        // "static" is a modifier in "static null|int $a", but a type in "static|null"
+        let mut has_modifier = self.is_property_modifier(before);
+        if self.is_keyword(Some(first), b"static")
+            && let Some(next) = self.next_meaningful(first)
+            && !self.is_any_punct(Some(next), &[b"|", b"&"])
+        {
+            first = next;
+            has_modifier = true;
+        }
+        if first >= glue || last <= glue {
+            return None;
+        }
+        let is_listed = || {
+            (self.is_any_punct(Some(before), &[b"(", b","])
+                || self.kind(before) == Kind::AttributeEnd)
+                && self.enclosing_parameter_list(first).is_some()
+        };
+        let owner = if self.is_punct(Some(before), b":") && self.is_return_type_colon(before) {
+            TypeOwner::Return
+        } else if self.is_punct(Some(before), b"(")
+            && self.is_keyword(self.prev_meaningful(before), b"catch")
+        {
+            TypeOwner::Catch
+        } else if self.is_keyword(Some(before), b"const") {
+            TypeOwner::Constant
+        } else if self.kind(after) == Kind::Variable && (has_modifier || is_listed()) {
+            TypeOwner::Variable
+        } else {
+            return None;
+        };
+        Some((first, last, owner))
+    }
+
     /// The "(" at i opens the parameters of a function, closure or arrow function.
     fn opens_parameter_list(&self, open: usize) -> bool {
         let Some(name) = self.prev_non_whitespace(open) else {
@@ -351,6 +449,43 @@ impl Stream {
             }
         }
         self.is_keyword(Some(i), b"class") && self.is_keyword(prev, b"new")
+    }
+
+    /// The whitespace at i, without the blank or line break that PHP lexes as part
+    /// of the "<?php" before it.
+    pub fn space_after_tag(&self, i: usize) -> &[u8] {
+        let v = self.at(i).value.as_slice();
+        if i == 0 || self.kind(i - 1) != Kind::OpenTag || self.at(i - 1).value == b"<?=" {
+            v
+        } else if v.starts_with(b"\r\n") {
+            &v[2..]
+        } else {
+            &v[v.len().min(1)..]
+        }
+    }
+
+    /// Makes the space at i one blank, or adds it there.
+    pub fn ensure_blank_at(&mut self, i: usize) -> bool {
+        if i < self.len() && self.kind(i) == Kind::Whitespace {
+            if self.at(i).value == b" " {
+                return false;
+            }
+            self.set_value(i, b" ");
+        } else {
+            self.insert_at(i, Token::new(Kind::Whitespace, b" "));
+        }
+        true
+    }
+
+    /// The "{" at i opens a block: not the one of "$a->{$b}", "${$a}", a group
+    /// import or property hooks.
+    pub fn is_block_open(&self, i: usize) -> bool {
+        self.is_punct(Some(i), b"{")
+            && !self.prev_meaningful(i).is_some_and(|p| {
+                self.at(p).is(Kind::Variable, b"$")
+                    || self.is_any_punct(Some(p), &[b"->", b"?->", b"::", b"\\"])
+            })
+            && !self.opens_property_hooks(i, false)
     }
 
     /// Gives each tag the line break or blank that PHP lexes as part of it, so

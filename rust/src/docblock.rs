@@ -8,6 +8,8 @@ pub struct DocLine {
     /// Indentation and "*", with the space after it.
     prefix: Vec<u8>,
     pub content: Vec<u8>,
+    /// Nothing but the "*" and blanks from the start; these stay as written.
+    is_empty_as_written: bool,
 }
 
 impl DocLine {
@@ -40,14 +42,17 @@ impl Docblock {
         }
         let parts: Vec<&[u8]> = v.split(|&c| c == b'\n').collect();
         if let [line] = parts[..] {
-            let content = trim_space(&line[3..line.len() - 2]).to_vec();
+            let body = &line[3..line.len() - 2];
+            let content = trim_space(body).to_vec();
+            let start = body.len() - body.trim_ascii_start().len();
             return Some(Self {
-                open: Vec::new(),
+                open: line[..3 + start].to_vec(),
+                close: line[3 + start + content.len()..].to_vec(),
                 lines: vec![DocLine {
                     prefix: Vec::new(),
                     content,
+                    is_empty_as_written: false,
                 }],
-                close: Vec::new(),
                 single_line: true,
             });
         }
@@ -65,6 +70,7 @@ impl Docblock {
                 Some(DocLine {
                     prefix: line[..end].to_vec(),
                     content: line[end..].to_vec(),
+                    is_empty_as_written: line[end..].is_empty(),
                 })
             })
             .collect::<Option<_>>()?;
@@ -120,7 +126,7 @@ impl Docblock {
         if self.single_line {
             return match self.lines.first() {
                 Some(line) if !line.content.is_empty() => {
-                    [b"/** ", line.content.as_slice(), b" */"].concat()
+                    [&self.open, line.content.as_slice(), &self.close].concat()
                 }
                 _ => b"/** */".to_vec(),
             };
@@ -128,7 +134,7 @@ impl Docblock {
         let mut out = self.open.clone();
         for line in &self.lines {
             out.push(b'\n');
-            if line.content.is_empty() {
+            if line.content.is_empty() && !line.is_empty_as_written {
                 let end = line
                     .prefix
                     .iter()
@@ -146,9 +152,11 @@ impl Docblock {
     }
 }
 
-/// Runs edit over each doc comment and writes back those it reports changed.
+/// Runs edit over each doc comment and writes back those it reports changed. One
+/// on a single line goes away with its last content.
 pub fn edit_docblocks(s: &mut Stream, edit: impl Fn(&mut Docblock) -> bool) -> bool {
     let mut changed = false;
+    let mut has_removed = false;
     for i in 0..s.len() {
         if s.kind(i) != Kind::DocComment {
             continue;
@@ -156,9 +164,17 @@ pub fn edit_docblocks(s: &mut Stream, edit: impl Fn(&mut Docblock) -> bool) -> b
         if let Some(mut doc) = Docblock::parse(&s.at(i).value)
             && edit(&mut doc)
         {
-            s.set_value(i, doc.render());
+            if doc.is_single_line() && doc.lines.is_empty() {
+                s.clear_and_merge_space(i);
+                has_removed = true;
+            } else {
+                s.set_value(i, doc.render());
+            }
             changed = true;
         }
+    }
+    if has_removed {
+        s.clear_empty_tokens();
     }
     changed
 }
