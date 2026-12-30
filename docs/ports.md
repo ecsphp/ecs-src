@@ -26,6 +26,26 @@ Fixing a fresh clone of symfony/symfony `src`, Xdebug off:
 
 Memory is the peak of the whole process tree, PHP workers included. Reproduce with [`bench/engines.sh`](../bench/engines.sh).
 
+### Last ecs-go release against ecs-rust
+
+The whole `vendor/bin/ecs check` on Mautic, PHP start and config included. ECS 13.3.28 is the last tag with ecs-go, ecs-rust is `dev-main` at `d49c5b9f`. Measured on 2026-12-30:
+
+| | 13.3.28, ecs-go | `dev-main`, ecs-rust |
+| --- | ---: | ---: |
+| clean check, median of 9 | 1.68 s (1.61 - 2.84) | 1.01 s (0.54 - 2.80) |
+| clean check, CPU | 11.8 s | 6.6 s |
+| clean check, peak memory | 203 MB | 242 MB |
+| check, 500 broken files, median of 7 | 1.77 s (1.67 - 1.88) | 0.59 s (0.57 - 0.61) |
+| check, 500 broken files, CPU | 12.7 s | 7.4 s |
+| check, 500 broken files, peak memory | 419 MB | 282 MB |
+| `--fix`, 500 broken files, median of 4 | 3.56 s (3.25 - 11.79) | 1.28 s (1.25 - 2.39) |
+| `--fix`, 500 broken files, CPU | 49.4 s | 22.3 s |
+| `--fix`, 500 broken files, peak memory | 961 MB | 721 MB |
+
+Both engines read the same 4,875 PHP files with 633,373 lines, 531,805 of them not blank, at `55d79495`. The footer says 5,071 files, as it also counts 196 skipped ones. Spacing was broken on purpose in 500 files; both engines reported the same 499 with the same findings, and fixed them to the same code.
+
+Other work on the machine slowed some runs, the clean check of ecs-rust the most. Memory is the sampled sum over the process tree, so shared pages count more than once; `--fix` includes the `php -l` processes. The two versions also differ in more than the language, e.g. in the guard below.
+
 ### The `php -l` guard
 
 The table leaves out the guard that `--blink --fix` has on top: each fixed file is checked with `php -l` before it is written. That starts PHP once per fixed file, about 9,000 times here, and takes most of the time when many files need fixing. On a clean project it costs nothing.
@@ -87,6 +107,8 @@ So the binary uses 3 - 4 % more CPU and builds in less than half of the time. Ch
 ## Binary size
 
 As shipped. The last ecs-go release against the ecs-rust one of 2026-12-27, before the changes of the `dist` profile; Linux binaries are compressed with UPX.
+
+UPX is gone since [#540](https://github.com/easy-coding-standard/ecs-src/pull/540), as unpacking added about 350 ms to every start: linux-amd64 now has 9.19 MB and linux-arm64 7.87 MB.
 
 | platform | ecs-go | ecs-rust | change |
 | --- | ---: | ---: | ---: |
