@@ -3084,3 +3084,30 @@ foo();
 "##,
     );
 }
+
+#[test]
+fn no_empty_comment_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Comment\NoEmptyCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+//
+$a = 1;
+/* */
+#
+# b
+#
+foo();
+"##,
+        r##"<?php
+
+$a = 1;
+
+#
+# b
+#
+foo();
+"##,
+    );
+}
