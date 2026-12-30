@@ -3747,3 +3747,42 @@ class A
 "##,
     );
 }
+
+#[test]
+fn class_reference_name_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use A\runtimeexception;
+
+new exception();
+new runtimeexception();
+class B extends logicexception {}
+"##,
+        r##"<?php
+use A\runtimeexception;
+
+new Exception();
+new runtimeexception();
+class B extends LogicException {}
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+namespace A;
+
+new exception();
+new \exception();
+"##,
+        r##"<?php
+namespace A;
+
+new exception();
+new \Exception();
+"##,
+    );
+}

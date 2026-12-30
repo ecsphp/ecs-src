@@ -6290,7 +6290,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<?php new \\MyException();", b"<?php new \\MyException();"),
     (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<?php new \\exception();", b"<?php new \\Exception();"),
     (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<?php new \\exception\\Foo();", b"<?php new \\exception\\Foo();"),
-    (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<?php new exception();", b"<?php new exception();"),
+    (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<?php new exception();", b"<?php new Exception();"),
     (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<?php throw new \\RuntimeException('x');", b"<?php throw new \\RuntimeException('x');"),
     (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<?php throw new \\runtimeexception('x');", b"<?php throw new \\RuntimeException('x');"),
     (r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer", b"<p><?php if ($a) { // b ?></p><?php } ?>\n", b"<p><?php if ($a) { // b ?></p><?php } ?>\n"),
