@@ -2001,3 +2001,33 @@ use function c;
 "##,
     );
 }
+
+#[test]
+fn control_structure_continuation_position_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\ControlStructureContinuationPositionFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+do {
+    a();
+}while ($b);
+try {
+    a();
+}
+finally {
+    b();
+}
+"##,
+        r##"<?php
+do {
+    a();
+} while ($b);
+try {
+    a();
+} finally {
+    b();
+}
+"##,
+    );
+}
