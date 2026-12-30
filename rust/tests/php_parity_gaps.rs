@@ -2148,3 +2148,18 @@ namespace A {
 "##,
     );
 }
+
+#[test]
+fn whitespace_after_comma_in_array_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ArrayNotation\WhitespaceAfterCommaInArrayFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = array(1,[2,3], foo(4,5));
+"##,
+        r##"<?php
+$a = array(1, [2, 3], foo(4,5));
+"##,
+    );
+}

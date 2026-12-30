@@ -2213,7 +2213,7 @@ fn whitespace_after_comma_in_array_1() {
         ),
         r#"<?php
 $a = [1, 2, 3, 4 , 5 , 6];
-$b = array(1,2,   3);
+$b = array(1, 2, 3);
 $c = [
     1,   // c
     2, /* d */  3,
