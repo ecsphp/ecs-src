@@ -3468,3 +3468,28 @@ ${$e} += 1 ?>
 "##,
     );
 }
+
+#[test]
+fn native_type_declaration_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeTypeDeclarationCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    const INT B = 1;
+    private ?String $c;
+    function d(Bool|NULL $e): Void {}
+}
+"##,
+        r##"<?php
+class A
+{
+    const int B = 1;
+    private ?string $c;
+    function d(bool|null $e): void {}
+}
+"##,
+    );
+}
