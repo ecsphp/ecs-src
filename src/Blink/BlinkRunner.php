@@ -39,10 +39,7 @@ final readonly class BlinkRunner
         $configPath = $this->writeConfig($configData);
 
         try {
-            $arguments = $this->createArguments($binary, $configPath, $isFixMode, $showDiffs, $outputFormat);
-
-            // string command, as the array form needs PHP 7.4 and the release is downgraded to 7.2
-            $command = implode(' ', array_map(escapeshellarg(...), $arguments));
+            $command = $this->createArguments($binary, $configPath, $isFixMode, $showDiffs, $outputFormat);
 
             // blink lints each fixed file with this PHP before writing it
             putenv('BLINK_PHP=' . PHP_BINARY);
@@ -60,7 +57,7 @@ final readonly class BlinkRunner
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function createArguments(
         string $binary,

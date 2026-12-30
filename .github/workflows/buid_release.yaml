@@ -71,7 +71,7 @@ jobs:
             -   run: rsync --exclude ecs-build -av * ecs-build --quiet
 
             # get rector to "rector-local" directory, to avoid downgrading itself in the /vendor
-            # downgrade to PHP 7.2
+            # downgrade to PHP 7.4
             -   run: mkdir rector-local
             -   run: composer require rector/rector --working-dir rector-local
 
@@ -107,7 +107,7 @@ jobs:
             -
                 uses: "shivammathur/setup-php@v2"
                 with:
-                    php-version: 7.2
+                    php-version: 7.4
                     coverage: none
             -   run: mkdir linter-local
             -   run: composer require php-parallel-lint/php-parallel-lint --ansi --working-dir linter-local --dev
@@ -115,7 +115,7 @@ jobs:
             -   run: ../linter-local/vendor/bin/parallel-lint . --exclude vendor/symfony/dependency-injection/Attribute/Autowire.php --exclude vendor/symfony/config/Definition/Dumper/XmlReferenceDumper.php --exclude vendor/symfony/console/Debug/CliRequest.php --exclude vendor/squizlabs/php_codesniffer/tests --exclude vendor/friendsofphp/php-cs-fixer/src/Runner/Runner.php --exclude vendor/friendsofphp/php-cs-fixer/src/Console/Command
                 working-directory: ecs-prefixed-downgraded
 
-            # 5. copy repository metafiles, composer.json with PHP 7.2, Github Workflows
+            # 5. copy repository metafiles, composer.json with PHP 7.4, Github Workflows
             -   run: |
                     cp -R build/target-repository/. ecs-prefixed-downgraded
                     cp LICENSE ecs-prefixed-downgraded/
