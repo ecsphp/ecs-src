@@ -3409,3 +3409,20 @@ function a(?int /* b */ $c = /* d */ null, $e = null) {}
 "##,
     );
 }
+
+#[test]
+fn concat_space_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = 1 . 2;
+$b = 1.5 . $c . 'd' . /* e */ $f;
+"##,
+        r##"<?php
+$a = 1 . 2;
+$b = 1.5.$c.'d'. /* e */ $f;
+"##,
+    );
+}

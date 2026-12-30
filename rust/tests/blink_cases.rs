@@ -6345,7 +6345,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $a = 'a'   .   'b';", b"<?php $a = 'a'.'b';"),
     (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $a = 'a' .     // c\n    'b';", b"<?php $a = 'a'.     // c\n    'b';"),
     (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $a = 'a' . 'b';", b"<?php $a = 'a'.'b';"),
-    (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $a = 'a' /* c */   . 'b';", b"<?php $a = 'a' /* c */   .'b';"),
+    (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $a = 'a' /* c */   . 'b';", b"<?php $a = 'a' /* c */.'b';"),
     (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $a = 'a'.'b';", b"<?php $a = 'a'.'b';"),
     (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $s = 'a' . 'b' . $c;", b"<?php $s = 'a'.'b'.$c;"),
     (r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer", b"<?php $s = 'a'.'b'. $c;", b"<?php $s = 'a'.'b'.$c;"),

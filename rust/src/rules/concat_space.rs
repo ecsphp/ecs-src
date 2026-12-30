@@ -47,12 +47,17 @@ impl Fixer for ConcatSpace {
                 continue;
             }
             // "1 . 2" without the space is a float
-            let needs_space = |operand: Option<usize>| {
-                operand.is_some_and(|o| s.at(o).is_comment() || s.kind(o) == Kind::Number)
-            };
-            let after = s.is_inline_space(i + 1) && !needs_space(s.next_non_whitespace(i));
-            let before =
-                i > 0 && s.is_inline_space(i - 1) && !needs_space(s.prev_non_whitespace(i));
+            let is_integer =
+                |i: usize| s.kind(i) == Kind::Number && s.at(i).value.iter().all(|&c| c != b'.');
+            let after = s.is_inline_space(i + 1)
+                && !s
+                    .next_non_whitespace(i)
+                    .is_some_and(|n| is_integer(n) || s.at(n).is_comment());
+            let before = i > 0
+                && s.is_inline_space(i - 1)
+                && !s
+                    .prev_non_whitespace(i)
+                    .is_some_and(|p| is_integer(p) || s.at(p).is_line_comment());
             if after {
                 s.remove_at(i + 1);
             }
