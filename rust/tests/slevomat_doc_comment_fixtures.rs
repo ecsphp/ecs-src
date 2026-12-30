@@ -57,8 +57,7 @@ fn fix(f: &dyn Fixer, src: &[u8]) -> (String, bool) {
 
 #[test]
 fn fixes_like_ecs() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../blink/internal/fixer/rules/testdata/slevomat");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/slevomat");
     for (f, file) in cases() {
         let src = std::fs::read(dir.join(format!("{file}.php"))).unwrap();
         // there is none when nothing changes
@@ -72,8 +71,7 @@ fn fixes_like_ecs() {
 
 #[test]
 fn spacing_is_stable() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../blink/internal/fixer/rules/testdata/slevomat");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/slevomat");
     let file = "Commenting/docCommentSpacingDefaultSettingsErrors.fixed.php";
     let src = std::fs::read(dir.join(file)).unwrap();
     let (got, changed) = fix(&DocCommentSpacing, &src);

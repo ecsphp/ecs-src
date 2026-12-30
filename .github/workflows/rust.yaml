@@ -4,7 +4,7 @@ on:
     pull_request:
         paths:
             - 'rust/**'
-            - 'blink/**'
+            - 'tests/Blink/Fixture/UpstreamBug/**'
             - 'src/**'
             - 'config/**'
             - '.github/workflows/rust.yaml'
@@ -12,8 +12,8 @@ on:
         branches:
             - main
     schedule:
-        # weekly, checks all of the mutated code
-        - cron: '0 3 * * 1'
+        # daily, rector-src changes on its own
+        - cron: '0 3 * * *'
     workflow_dispatch: null
 
 concurrency:
@@ -44,11 +44,9 @@ jobs:
 
             - run: cargo test
 
-    # one build, shared by the jobs below
     build:
         runs-on: ubuntu-latest
         outputs:
-            engines: ${{ steps.changes.outputs.engines }}
             corpora: ${{ steps.changes.outputs.corpora }}
         steps:
             - uses: actions/checkout@v4
@@ -64,8 +62,7 @@ jobs:
                   changed() {
                       [ "$EVENT" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- .github/workflows/rust.yaml rust "$@"
                   }
-                  if changed blink; then echo "engines=true" >> "$GITHUB_OUTPUT"; fi
-                  if [ "$EVENT" != push ] && changed src config blink/parity; then echo "corpora=true" >> "$GITHUB_OUTPUT"; fi
+                  if [ "$EVENT" != push ] && changed src config; then echo "corpora=true" >> "$GITHUB_OUTPUT"; fi
 
             # the Rust of the runner image, installing the latest one takes 10 s
             - uses: Swatinem/rust-cache@v2
@@ -81,96 +78,8 @@ jobs:
                   path: rust/target/release/ecs-rust
                   retention-days: 1
 
-    build-blink:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/setup-go@v5
-              with:
-                  go-version: "1.26.12"
-                  cache-dependency-path: blink/go.mod
-
-            - run: go build -o blink-bin .
-              working-directory: blink
-
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: blink
-                  path: blink/blink-bin
-                  retention-days: 1
-
-    # fixes composer vendor packages with blink and ecs-rust, fails on any byte difference
-    parity:
-        needs: [build, build-blink]
-        if: needs.build.outputs.engines == 'true'
-        runs-on: ubuntu-latest
-        strategy:
-            fail-fast: false
-            matrix:
-                flags: ["", "--mutate"]
-                shard: ["1/3", "2/3", "3/3"]
-        name: "parity ${{ matrix.flags }} ${{ matrix.shard }}"
-        env:
-            ECS_RUST_BIN: ${{ github.workspace }}/engines/ecs-rust/ecs-rust
-            BLINK_BIN: ${{ github.workspace }}/engines/blink/blink-bin
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/download-artifact@v4
-              with:
-                  path: engines
-
-            # artifacts lose the executable bit
-            - run: chmod +x "$ECS_RUST_BIN" "$BLINK_BIN"
-
-            - uses: shivammathur/setup-php@v2
-              with:
-                  php-version: "8.4"
-                  coverage: none
-
-            - uses: "ramsey/composer-install@v4"
-
-            # the mutated code is slow, so only the schedule and a manual run take all packages;
-            # the ones here have small files and give most rules work
-            - run: rust/bin/parity.sh ${{ matrix.flags }} --shard ${{ matrix.shard }} $DIRS
-              env:
-                  DIRS: ${{ matrix.flags && contains(fromJSON('["pull_request", "push"]'), github.event_name) && 'vendor/rector/rector/rules/ vendor/tracy/ vendor/react/ vendor/fidry/ vendor/symfony/' || 'vendor/*/' }}
-
-    # times blink and ecs-rust on composer vendor packages, fails when ecs-rust is not faster
-    speed:
-        needs: build
-        if: github.event_name != 'pull_request'
-        runs-on: ubuntu-latest
-        env:
-            ECS_RUST_BIN: ${{ github.workspace }}/ecs-rust-bin/ecs-rust
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/download-artifact@v4
-              with:
-                  name: ecs-rust
-                  path: ecs-rust-bin
-
-            # artifacts lose the executable bit
-            - run: chmod +x "$ECS_RUST_BIN"
-
-            - uses: actions/setup-go@v5
-              with:
-                  go-version: "1.26.12"
-                  cache-dependency-path: blink/go.mod
-
-            - uses: shivammathur/setup-php@v2
-              with:
-                  php-version: "8.4"
-                  coverage: none
-
-            - uses: "ramsey/composer-install@v4"
-
-            - run: rust/bin/speed.sh vendor/*/ 1
-
     # fixes a real project with ecs-rust (--blink) and the PHP engine, fails when more files
-    # differ than the limit of the corpus in blink/parity/corpora/
+    # differ than the limit of the corpus in rust/parity/corpora/
     corpora:
         needs: build
         if: needs.build.outputs.corpora == 'true'
@@ -202,4 +111,4 @@ jobs:
             - uses: "ramsey/composer-install@v4"
 
             - name: "ecs-rust parity ${{ matrix.corpus }}"
-              run: blink/parity/run.sh "blink/parity/corpora/${{ matrix.corpus }}.json" --rust
+              run: rust/parity/run.sh "rust/parity/corpora/${{ matrix.corpus }}.json"

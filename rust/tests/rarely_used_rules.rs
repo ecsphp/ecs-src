@@ -89,8 +89,7 @@ fn ereg_to_preg() {
 /// it is without one. ECS generated them in 2026.
 #[test]
 fn squiz_file_comment_fixtures() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../blink/internal/fixer/rules/testdata/phpcs/Squiz/Commenting");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/phpcs/Squiz/Commenting");
     for n in 1..=10 {
         let input = dir.join(format!("FileCommentUnitTest.{n}.inc"));
         let src = fs::read(&input).unwrap();

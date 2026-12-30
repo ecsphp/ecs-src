@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Wall-clock benchmark: ECS (PHP engine) and --blink (Go engine) against the
+# Wall-clock benchmark: ECS (PHP engine) and --blink (ecs-rust) against the
 # native tools they wrap - php-cs-fixer and PHP_CodeSniffer (phpcbf) - over the
 # same real-world corpus, each in --fix mode on a fresh copy.
 #
 # Usage:
 #   bench/run.sh [corpus.json] [path ...]
 #
-# corpus.json defaults to blink/parity/corpora/rector-src.json. Any paths given
+# corpus.json defaults to rust/parity/corpora/rector-src.json. Any paths given
 # after it override the corpus .paths (relative to the clone).
 #
 # ECS and --blink run in parallel across all cores; the native tools run at
@@ -21,10 +21,10 @@ fail() { echo "bench: $*" >&2; exit 2; }
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ -x "$REPO_ROOT/bin/ecs" ] || fail "bin/ecs not found at $REPO_ROOT"
 command -v jq >/dev/null || fail "jq is required"
-command -v go >/dev/null || fail "go is required"
+command -v cargo >/dev/null || fail "cargo is required"
 command -v composer >/dev/null || fail "composer is required"
 
-CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/rector-src.json}"
+CORPUS="${1:-$REPO_ROOT/rust/parity/corpora/rector-src.json}"
 [ -f "$CORPUS" ] || fail "corpus json not found: $CORPUS"
 shift || true
 
@@ -41,10 +41,11 @@ fi
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-# 1. build blink from this checkout
-echo "==> building blink" >&2
-blink_bin="$WORKDIR/blink"
-( cd "$REPO_ROOT/blink" && go build -o "$blink_bin" . ) || fail "blink build failed"
+# 1. build ecs-rust from this checkout, as shipped
+echo "==> building ecs-rust" >&2
+( cd "$REPO_ROOT/rust" && cargo build --profile dist --locked --quiet ) || fail "ecs-rust build failed"
+blink_bin="$WORKDIR/ecs-rust"
+cp "$REPO_ROOT/rust/target/dist/ecs-rust" "$blink_bin"
 
 # 2. install the native tools in isolation - ECS scopes its own vendored
 #    php-cs-fixer, so it cannot be run standalone from the repo vendor
@@ -123,7 +124,7 @@ tree="$WORKDIR/tree"
 echo "==> $name @ $rev: $file_count PHP files in ${paths[*]}" >&2
 
 measure "ECS (PHP)"      "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar --no-diffs --no-blink --memory-limit=1G --config "$ecs_php" $(abs "$tree" "${paths[@]}")
-ECS_BLINK_BIN="$blink_bin" measure "--blink (Go)" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar --no-diffs --config "$ecs_php" --blink $(abs "$tree" "${paths[@]}")
+ECS_BLINK_BIN="$blink_bin" measure "--blink (Rust)" "$REPO_ROOT/bin/ecs" check --fix --no-progress-bar --no-diffs --config "$ecs_php" --blink $(abs "$tree" "${paths[@]}")
 measure "php-cs-fixer (@PER-CS,@Symfony)" "$pcf" fix $(abs "$tree" "${paths[@]}") --rules=@PER-CS,@Symfony --using-cache=no --no-interaction -q
 measure "phpcbf (PSR12)" "$phpcbf" --standard=PSR12 --parallel="$(nproc)" $(abs "$tree" "${paths[@]}")
 
@@ -133,7 +134,7 @@ echo "## $name @ $rev - $file_count PHP files (${paths[*]})"
 echo
 echo "| engine | time |"
 echo "| --- | ---: |"
-for label in "ECS (PHP)" "--blink (Go)" "php-cs-fixer (@PER-CS,@Symfony)" "phpcbf (PSR12)"; do
+for label in "ECS (PHP)" "--blink (Rust)" "php-cs-fixer (@PER-CS,@Symfony)" "phpcbf (PSR12)"; do
     echo "| ${label} | ${SECONDS_BY[$label]:-?} s |"
 done
 
@@ -142,7 +143,7 @@ run_date=$(date -u +%Y-%m-%d)
 results_dir="$REPO_ROOT/bench/results/$run_date"
 mkdir -p "$results_dir"
 timings='{}'
-for label in "ECS (PHP)" "--blink (Go)" "php-cs-fixer (@PER-CS,@Symfony)" "phpcbf (PSR12)"; do
+for label in "ECS (PHP)" "--blink (Rust)" "php-cs-fixer (@PER-CS,@Symfony)" "phpcbf (PSR12)"; do
     timings=$(jq --arg k "$label" --arg v "${SECONDS_BY[$label]:-}" '. + {($k): (if $v == "" then null else ($v | tonumber) end)}' <<<"$timings")
 done
 jq -n \

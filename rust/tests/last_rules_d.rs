@@ -51,8 +51,7 @@ fn fix(class: &str, config: &str, code: &[u8]) -> (String, bool) {
 
 #[test]
 fn fixes_like_blink() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../blink/internal/fixer/rules/testdata/slevomat");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/slevomat");
     for (class, file, config) in CASES {
         let src = std::fs::read(dir.join(format!("{file}.php"))).unwrap();
         let want = std::fs::read(dir.join(format!("{file}.fixed.php")));

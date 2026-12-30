@@ -21,7 +21,7 @@ use SplFileInfo;
  */
 final class UpstreamBugFixtureTest extends TestCase
 {
-    private const string CASES_DIRECTORY = __DIR__ . '/../../blink/internal/upstreambug/testdata/cases';
+    private const string CASES_DIRECTORY = __DIR__ . '/Fixture/UpstreamBug';
 
     #[DataProvider('provideData')]
     public function test(string $caseDirectory): void

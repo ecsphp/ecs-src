@@ -7,6 +7,6 @@ phpunit.xml export-ignore
 /docs export-ignore
 /rust export-ignore
 # byte-exact PHP_CodeSniffer fixtures: never convert their line endings
-/blink/internal/fixer/rules/testdata/phpcs/** -text
-/blink/internal/fixer/rules/testdata/phpcs_operator/** -text
-/blink/internal/fixer/rules/testdata/slevomat/**/*.errors -text
+/rust/tests/fixtures/phpcs/** -text
+/rust/tests/fixtures/phpcs_operator/** -text
+/rust/tests/fixtures/slevomat/**/*.errors -text

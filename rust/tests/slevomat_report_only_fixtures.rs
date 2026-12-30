@@ -73,8 +73,7 @@ fn cases() -> Vec<(Box<dyn Fixer>, &'static str, &'static str, &'static str)> {
 
 #[test]
 fn reports_like_ecs() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../blink/internal/fixer/rules/testdata/slevomat");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/slevomat");
     for (f, options, file, errors) in cases() {
         let f = f.with_config(&Value::parse(options).unwrap()).unwrap_or(f);
         let src = std::fs::read(dir.join(format!("{file}.php"))).unwrap();
