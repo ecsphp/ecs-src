@@ -77,7 +77,9 @@ pub(super) fn is_predecessor(s: &Stream, i: usize) -> bool {
     let v = s.at(i).value.as_slice();
     match v {
         b"++" | b"--" => return !is_successor(s, i),
-        b"!" | b"~" | b"@" | b"..." => return true,
+        b"!" | b"~" | b"@" => return true,
+        // "strlen(...)" has no operand
+        b"..." => return !s.is_punct(s.next_meaningful(i), b")"),
         b"+" | b"-" | b"&" => {}
         _ => return false,
     }
@@ -102,7 +104,12 @@ pub(super) fn is_predecessor(s: &Stream, i: usize) -> bool {
     if !ends_operand {
         return true;
     }
-    v == b"&" && prev.kind == Kind::Ident && is_in_function_header(s, i)
+    // "A & B" is a type, "A &$b" a parameter
+    v == b"&"
+        && prev.kind == Kind::Ident
+        && s.next_meaningful(i)
+            .is_some_and(|n| s.kind(n) == Kind::Variable || s.is_punct(Some(n), b"..."))
+        && is_in_function_header(s, i)
 }
 
 /// "Type & $param": a by-reference parameter after its type.

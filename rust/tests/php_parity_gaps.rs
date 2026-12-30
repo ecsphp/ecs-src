@@ -2467,3 +2467,22 @@ if ($a) {
 "##,
     );
 }
+
+#[test]
+fn unary_operator_spaces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\UnaryOperatorSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = strlen( ... );
+function b(): A & B {}
+$c = ! $a;
+"##,
+        r##"<?php
+$a = strlen( ... );
+function b(): A & B {}
+$c = !$a;
+"##,
+    );
+}
