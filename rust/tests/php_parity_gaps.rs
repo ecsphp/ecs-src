@@ -2330,3 +2330,26 @@ $a = 1;
 "##,
     );
 }
+
+#[test]
+fn no_closing_tag_like_php() {
+    let rule = r"PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use A\{B, C} ?>
+"##,
+        r##"<?php
+use A\{B, C};"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo(); // a ?>
+"##,
+        r##"<?php
+foo(); // a"##,
+    );
+}

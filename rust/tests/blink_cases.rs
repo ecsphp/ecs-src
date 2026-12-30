@@ -7840,7 +7840,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\ControlStructure\NoBreakCommentFixer", b"<?php while ($a) { continue; }", b"<?php while ($a) { continue; }"),
     (r"PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer", b"<?php echo $a; ?> <?php echo $b; ?>", b"<?php echo $a; ?> <?php echo $b; ?>"),
     (r"PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer", b"<?php echo 1;\n", b"<?php echo 1;\n"),
-    (r"PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer", b"<?php echo 1;\n?>\n", b"<?php echo 1;\n"),
+    (r"PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer", b"<?php echo 1;\n?>\n", b"<?php echo 1;"),
     (r"PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer", b"<?php if ($a): ?>\n<div></div>\n<?php endif; ?>\n", b"<?php if ($a): ?>\n<div></div>\n<?php endif; ?>\n"),
     (r"PhpCsFixer\Fixer\Naming\NoHomoglyphNamesFixer", b"<?php $a = new Broken();", b"<?php $a = new Broken();"),
     (r"PhpCsFixer\Fixer\Naming\NoHomoglyphNamesFixer", b"<?php $a = new \xd0\x92roken();", b"<?php $a = new Broken();"),
