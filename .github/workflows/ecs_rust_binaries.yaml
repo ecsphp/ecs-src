@@ -46,12 +46,12 @@ jobs:
                 shell: bash
 
         steps:
-            -   uses: actions/checkout@v4
+            -   uses: actions/checkout@v7
 
             # a binary built from the same sources is reused
             -
                 id: cache
-                uses: actions/cache@v4
+                uses: actions/cache@v6
                 with:
                     path: dist
                     key: ecs-rust-${{ matrix.name }}-${{ hashFiles('rust/Cargo.toml', 'rust/Cargo.lock', 'rust/src/**') }}
@@ -84,7 +84,7 @@ jobs:
                     dist/blink-${{ matrix.name }}${{ matrix.suffix }} --fix smoke
                     grep -q '\[1, 2\]' smoke/a.php
 
-            -   uses: actions/upload-artifact@v4
+            -   uses: actions/upload-artifact@v7
                 with:
                     name: ecs-rust-${{ matrix.name }}
                     path: dist/blink-${{ matrix.name }}${{ matrix.suffix }}

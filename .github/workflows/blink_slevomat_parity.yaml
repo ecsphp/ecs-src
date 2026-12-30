@@ -23,7 +23,7 @@ jobs:
                     - 'Namespaces|Attributes|Operators|PHP'
         name: "slevomat parity: ${{ matrix.sniffs }}"
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             # the Rust of the runner image, installing the latest one takes 10 s
             - uses: Swatinem/rust-cache@v2
