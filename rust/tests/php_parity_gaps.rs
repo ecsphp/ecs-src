@@ -2295,3 +2295,23 @@ fn method_argument_space_like_php() {
 "##,
     );
 }
+
+#[test]
+fn function_declaration_like_php() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function
+foo ($a){}
+$b = function()use($a){};
+$c = static  fn ($a) => 1;
+"##,
+        r##"<?php
+function foo($a) {}
+$b = function () use ($a) {};
+$c = static fn ($a) => 1;
+"##,
+    );
+}

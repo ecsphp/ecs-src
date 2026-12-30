@@ -1,3 +1,4 @@
+use crate::array_items::ensure_whitespace;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -59,10 +60,7 @@ impl Fixer for FunctionDeclaration {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in 0.. {
-            if i >= s.len() {
-                break;
-            }
+        for i in (0..s.len()).rev() {
             if s.is_keyword(Some(i), b"function") {
                 changed |= fix_function(self, s, i);
             } else if s.is_keyword(Some(i), b"fn") {
@@ -81,11 +79,11 @@ fn fix_arrow_function(f: &FunctionDeclaration, s: &mut Stream, i: usize) -> bool
     let Some(open) = open.filter(|_| s.is_punct(open, b"(")) else {
         return false;
     };
-    let changed = fix_parentheses(f, s, i, open);
+    let changed = space_before_body(s, open) | fix_parentheses(f, s, i, open);
     if f.closure_fn_spacing_none {
-        return remove_space(s, i + 1) || changed;
+        return remove_whitespace(s, i + 1) | fix_static(s, i) | changed;
     }
-    ensure_space(s, i + 1, i + 1) || changed
+    ensure_whitespace(s, i + 1, 0, b" ") | fix_static(s, i) | changed
 }
 
 /// Fixes from the end, so the indexes before stay valid.
@@ -102,15 +100,12 @@ fn fix_function(f: &FunctionDeclaration, s: &mut Stream, i: usize) -> bool {
     let parts: Vec<usize> = (i + 1..open)
         .filter(|&j| s.kind(j) != Kind::Whitespace)
         .collect();
-    let reference = parts
-        .first()
-        .copied()
-        .filter(|&j| s.is_punct(Some(j), b"&"));
-    let name = parts.get(usize::from(reference.is_some())).copied();
-    let is_known = parts.len() == usize::from(reference.is_some()) + usize::from(name.is_some())
+    let has_reference = parts.first().is_some_and(|&j| s.is_punct(Some(j), b"&"));
+    let name = parts.get(usize::from(has_reference)).copied();
+    let is_known = parts.len() == usize::from(has_reference) + usize::from(name.is_some())
         && name.is_none_or(|name| s.kind(name) == Kind::Ident);
 
-    let mut changed = false;
+    let mut changed = space_before_body(s, open);
     if is_known && name.is_none() {
         changed |= fix_closure_use(f, s, i, open);
     }
@@ -119,24 +114,47 @@ fn fix_function(f: &FunctionDeclaration, s: &mut Stream, i: usize) -> bool {
         return changed;
     }
     if let Some(name) = name {
-        changed |= remove_space(s, name + 1);
-        if let Some(reference) = reference {
-            changed |= remove_space(s, reference + 1);
-        }
+        changed |= remove_whitespace(s, name + 1);
     }
     if name.is_none() && f.closure_function_spacing_none {
-        changed |= remove_space(s, i + 1);
+        changed |= remove_whitespace(s, i + 1);
     } else {
-        changed |= ensure_space(s, i + 1, i + 1);
+        changed |= ensure_whitespace(s, i + 1, 0, b" ");
     }
-    if name.is_none()
-        && i > 0
-        && s.kind(i - 1) == Kind::Whitespace
-        && s.is_keyword(s.prev_non_whitespace(i), b"static")
-    {
-        changed |= ensure_space(s, i - 1, i);
+    if name.is_none() {
+        changed |= fix_static(s, i);
     }
     changed
+}
+
+/// One space after the "static" of the closure at i.
+fn fix_static(s: &mut Stream, i: usize) -> bool {
+    match s.prev_meaningful(i) {
+        Some(prev) if s.is_keyword(Some(prev), b"static") => {
+            ensure_whitespace(s, prev + 1, 0, b" ")
+        }
+        _ => false,
+    }
+}
+
+fn remove_whitespace(s: &mut Stream, i: usize) -> bool {
+    let is_space = i < s.len() && s.kind(i) == Kind::Whitespace;
+    if is_space {
+        s.remove_at(i);
+    }
+    is_space
+}
+
+/// One space before the "{" or "=>" after the parameters at open, unless it is
+/// on a line of its own.
+fn space_before_body(s: &mut Stream, open: usize) -> bool {
+    let body = s
+        .match_forward(open)
+        .and_then(|close| s.next_punct(close, &[b";", b"{", b"=>"]));
+    let Some(body) = body.filter(|_| !s.is_punct(body, b";")) else {
+        return false;
+    };
+    ensure_space(s, body - 1, body)
 }
 
 /// Spaces around the "use" of the closure with parameters at open.
@@ -154,7 +172,7 @@ fn fix_closure_use(f: &FunctionDeclaration, s: &mut Stream, function: usize, ope
     {
         changed |= fix_parentheses(f, s, function, open);
     }
-    changed |= ensure_space(s, keyword + 1, keyword + 1);
+    changed |= ensure_whitespace(s, keyword + 1, 0, b" ");
     ensure_space(s, keyword - 1, keyword) || changed
 }
 
