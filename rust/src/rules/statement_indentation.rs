@@ -212,7 +212,7 @@ impl Walk {
                 self.push(ScopeKind::Signature, end, is_indented);
                 return Step::Next;
             }
-            if s.is_keyword(Some(i), b"function") {
+            if s.is_keyword(Some(i), b"function") && !is_import_kind(s, i) {
                 self.push(ScopeKind::Signature, function_signature_end(s, i), false);
                 return Step::Next;
             }
@@ -225,6 +225,11 @@ impl Walk {
                 true => Step::Indent,
                 false => Step::Next,
             };
+        }
+        // PHP looks for a line break in "<?php " then and does not end a scope here
+        if i > 1 && s.kind(i - 2) == Kind::OpenTag && matches!(&s.at(i - 1).value[..], b" " | b"\t")
+        {
+            return Step::Next;
         }
         // in PHP the line break after "?>" is part of the close tag, not HTML
         let is_close_tag_newline = t.kind == Kind::InlineHtml
@@ -282,6 +287,9 @@ impl Walk {
         }
         match s.kind(i) {
             Kind::AttributeStart => Some((s.attribute_end(i), false)),
+            Kind::Keyword if s.is_keyword(Some(i), b"use") && s.in_class_like_body(i) => {
+                Some((s.next_punct(i, &[b";"]), false))
+            }
             Kind::Punct => {
                 let opens_block = match s.at(i).value.as_slice() {
                     b"{" => !is_dynamic_member(s, i),
@@ -524,7 +532,27 @@ fn starts_signature(s: &Stream, i: usize) -> bool {
         b"match",
         b"enum",
     ];
-    s.is_any_keyword(Some(i), SIGNATURES) && !is_name(s, i)
+    s.is_any_keyword(Some(i), SIGNATURES) && !is_name(s, i) && !is_import_kind(s, i)
+}
+
+/// The "function" or "const" at i is in "use const A" or "use A\{function b}".
+fn is_import_kind(s: &Stream, i: usize) -> bool {
+    let prev = s.prev_meaningful(i);
+    let is_after_brace =
+        s.is_punct(prev, b"{") && s.is_punct(prev.and_then(|open| s.prev_meaningful(open)), b"\\");
+    s.is_any_keyword(Some(i), &[b"function", b"const"])
+        && (is_after_brace
+            || s.is_keyword(prev, b"use")
+            || (s.is_punct(prev, b",") && s.is_any_punct(following_name_end(s, i), &[b",", b"}"])))
+}
+
+/// The token after the name that follows the keyword at i.
+fn following_name_end(s: &Stream, i: usize) -> Option<usize> {
+    let mut next = s.next_meaningful(i);
+    while let Some(n) = next.filter(|&n| s.kind(n) == Kind::Ident || s.is_punct(next, b"\\")) {
+        next = s.next_meaningful(n);
+    }
+    next
 }
 
 /// The keyword at i names something: "new Match", "foo(default: 1)", "Enum::A".

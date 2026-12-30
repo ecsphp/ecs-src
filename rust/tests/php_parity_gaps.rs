@@ -2209,3 +2209,70 @@ foo(
 "##,
     );
 }
+
+#[test]
+fn statement_indentation_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\StatementIndentationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    use B,
+    C;
+}
+"##,
+        r##"<?php
+class A
+{
+    use B,
+        C;
+}
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php if ($a) { ?>
+    <ul>
+        <?php if ($b) { ?>
+            b
+        <?php }
+        if ($c) { ?>
+            c
+        <?php } ?>
+    </ul>
+<?php } ?>
+"##,
+        r##"<?php if ($a) { ?>
+    <ul>
+        <?php if ($b) { ?>
+            b
+        <?php }
+        if ($c) { ?>
+            c
+        <?php } ?>
+    </ul>
+<?php } ?>
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use A\{
+    B,
+    function c,
+    const D
+};
+"##,
+        r##"<?php
+use A\{
+    B,
+    function c,
+    const D
+};
+"##,
+    );
+}
