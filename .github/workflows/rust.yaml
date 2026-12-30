@@ -28,7 +28,7 @@ jobs:
             run:
                 working-directory: rust
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - uses: dtolnay/rust-toolchain@stable
               with:
@@ -49,7 +49,7 @@ jobs:
         outputs:
             corpora: ${{ steps.changes.outputs.corpora }}
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   # the merge commit of a pull request and its base
                   fetch-depth: 2
@@ -72,7 +72,7 @@ jobs:
             - run: cargo build --release --locked
               working-directory: rust
 
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v7
               with:
                   name: ecs-rust
                   path: rust/target/release/ecs-rust
@@ -93,9 +93,9 @@ jobs:
                     - rector-src
         name: "ecs-rust parity: ${{ matrix.corpus }}"
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
-            - uses: actions/download-artifact@v4
+            - uses: actions/download-artifact@v8
               with:
                   name: ecs-rust
                   path: ecs-rust-bin
