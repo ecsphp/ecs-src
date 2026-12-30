@@ -21,13 +21,15 @@ Please make sure `composer lint` and `composer test` pass before sending a pull 
 
 | `--fix` on a fresh clone | Symfony `src` (13,103 files) | Laravel `src` (1,749 files) |
 | --- | ---: | ---: |
-| **ECS** | **2.9 s** | **1.0 s** |
+| **ECS** | **3.3 s** | **1.0 s** |
 | php-cs-fixer (`@PER-CS`, `@Symfony`) | 141.6 s | 25.8 s |
 | PHP_CodeSniffer (`phpcbf`, PSR-12) | 133.7 s | 26.7 s |
 
 Speed, memory, build time and binary size of the engines: [docs/ports.md](docs/ports.md).
 
 If every rule in `ecs.php` is available in ecs-rust, a plain `vendor/bin/ecs check` runs blink instead of the PHP engine automatically - no `--blink` needed. Otherwise it falls back to PHP. Use `--no-blink` to force the PHP engine, e.g. to compare the speed.
+
+## Parity
 
 Rules ecs-rust runs natively, per source. Regenerate with `rust/bin/rule-parity.sh`; CI fails when the table is stale or a rule is missing.
 
