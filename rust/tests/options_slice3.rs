@@ -9884,7 +9884,7 @@ class X {
     private A & B $b;
     protected int | string $c;
     public function m(int
-        | string $p, self | static | null $q): static|	null {}
+        | string $p, self | static | null $q): static | null {}
 }
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
@@ -9918,7 +9918,7 @@ class X {
     private A&B $b;
     protected int|string $c;
     public function m(int
-        |string $p, self|static|null $q): static|	null {}
+        |string $p, self|static|null $q): static|null {}
 }
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
@@ -9952,7 +9952,7 @@ class X {
     private A & B $b;
     protected int | string $c;
     public function m(int
-        | string $p, self | static | null $q): static|	null {}
+        | string $p, self | static | null $q): static | null {}
 }
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
@@ -9986,7 +9986,7 @@ class X {
     private A&B $b;
     protected int|string $c;
     public function m(int
-        |string $p, self|static|null $q): static|	null {}
+        |string $p, self|static|null $q): static|null {}
 }
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
@@ -10020,7 +10020,7 @@ class X {
     private A&B $b;
     protected int|string $c;
     public function m(int
-        |string $p, self|static|null $q): static|	null {}
+        |string $p, self|static|null $q): static|null {}
 }
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
@@ -10054,7 +10054,7 @@ class X {
     private A & B $b;
     protected int | string $c;
     public function m(int
-        | string $p, self | static | null $q): static|	null {}
+        | string $p, self | static | null $q): static | null {}
 }
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
@@ -10088,7 +10088,7 @@ class X {
     private A&B $b;
     protected int|string $c;
     public function m(int
-        |string $p, self|static|null $q): static|	null {}
+        |string $p, self|static|null $q): static|null {}
 }
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
@@ -10122,7 +10122,7 @@ class X {
     private A&B $b;
     protected int|string $c;
     public function m(int
-        |string $p, self|static|null $q): static|	null {}
+        |string $p, self|static|null $q): static|null {}
 }
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};

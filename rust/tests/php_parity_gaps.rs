@@ -2406,3 +2406,20 @@ class B
 "##,
     );
 }
+
+#[test]
+fn types_spaces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\TypesSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function a(A | B ...$c): A | B {}
+$d = function () use ($a): A & B {};
+"##,
+        r##"<?php
+function a(A|B ...$c): A|B {}
+$d = function () use ($a): A&B {};
+"##,
+    );
+}
