@@ -3548,3 +3548,34 @@ fn no_extra_blank_lines_like_php() {
         "<?php\n$a = 1;\n    \n    $b = 2;\n",
     );
 }
+
+#[test]
+fn heredoc_to_nowdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\StringNotation\HeredocToNowdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = <<<A
+b \$c \\ d
+A;
+$e = <<<"F"
+5$
+F;
+$g = <<<H
+\n
+H;
+"##,
+        r##"<?php
+$a = <<<'A'
+b $c \ d
+A;
+$e = <<<'F'
+5$
+F;
+$g = <<<H
+\n
+H;
+"##,
+    );
+}
