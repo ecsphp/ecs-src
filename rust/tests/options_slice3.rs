@@ -9084,7 +9084,7 @@ fn spaces_inside_parentheses_none() {
         r#"<?php
 if ($a) { foo($b); }
 function bar($x,$y) {}
-$a = (int) $b; $c = (string)$d; $e = ($f);
+$a = (int) $b; $c = ( string )$d; $e = ($f);
 foo(); foo(); foo(
     $a,
     $b
@@ -9115,7 +9115,7 @@ fn spaces_inside_parentheses_unknown_value() {
         r#"<?php
 if ($a) { foo($b); }
 function bar($x,$y) {}
-$a = (int) $b; $c = (string)$d; $e = ($f);
+$a = (int) $b; $c = ( string )$d; $e = ($f);
 foo(); foo(); foo(
     $a,
     $b
@@ -9146,7 +9146,7 @@ fn spaces_inside_parentheses_not_a_string() {
         r#"<?php
 if ($a) { foo($b); }
 function bar($x,$y) {}
-$a = (int) $b; $c = (string)$d; $e = ($f);
+$a = (int) $b; $c = ( string )$d; $e = ($f);
 foo(); foo(); foo(
     $a,
     $b

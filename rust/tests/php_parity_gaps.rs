@@ -2486,3 +2486,18 @@ $c = !$a;
 "##,
     );
 }
+
+#[test]
+fn spaces_inside_parentheses_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\SpacesInsideParenthesesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = ( string ) foo( $b );
+"##,
+        r##"<?php
+$a = ( string ) foo($b);
+"##,
+    );
+}
