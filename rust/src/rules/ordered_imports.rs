@@ -1,8 +1,9 @@
-use super::blank_line_between_import_groups::{ImportKind, import};
+use super::blank_line_between_import_groups::{Import, ImportKind, namespace_imports};
+use crate::array_items::ensure_whitespace;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
-use crate::token::Token;
+use crate::token::{Kind, Token};
 use crate::with_options::with_options;
 
 /// Sorts imports by name, whether they are of classes, functions or constants.
@@ -82,114 +83,207 @@ const DEFAULT: Options = Options {
 };
 
 fn fix_with(o: &Options, s: &mut Stream) -> bool {
-    let mut changed = false;
-    let mut i = 0;
-    while i < s.len() {
-        let mut run = import_run(s, i, o.case_sensitive);
-        i = run.last().map_or(i, |import| import.end) + 1;
-        if run.len() < 2 {
-            continue;
+    let mut changed = space_after_kinds(s);
+    for uses in namespace_imports(s).iter().rev() {
+        // imports with code between them are sorted apart
+        for run in uses
+            .chunk_by(|a, b| s.next_meaningful(a.end) == Some(b.start))
+            .map(<[_]>::to_vec)
+            .collect::<Vec<_>>()
+            .iter()
+            .rev()
+        {
+            changed |= sort_run(o, s, run);
         }
-        let rank = |import: &Import| {
-            let kind = match import.kind {
-                ImportKind::Class => "class",
-                ImportKind::Function => "function",
-                ImportKind::Const => "const",
-            };
-            o.kinds.as_ref().map_or(0, |kinds| {
-                kinds.iter().position(|k| k == kind).unwrap_or(kinds.len())
-            })
-        };
-        for import in &mut run {
-            import.rank = rank(import);
-            if o.algorithm != Algorithm::Length {
-                import.length = 0;
-            }
-            if o.algorithm == Algorithm::None {
-                import.name.clear();
-            }
-        }
-        changed |= sort(s, &run);
     }
     changed
 }
 
-struct Import {
+/// One space after the "function" or "const" of an import.
+fn space_after_kinds(s: &mut Stream) -> bool {
+    let mut changed = false;
+    for import in namespace_imports(s).concat().iter().rev() {
+        if import.kind != ImportKind::Class
+            && let Some(kind) = s.next_meaningful(import.start)
+        {
+            changed |= ensure_whitespace(s, kind + 1, 0, b" ");
+        }
+    }
+    changed
+}
+
+fn sort_run(o: &Options, s: &mut Stream, run: &[Import]) -> bool {
+    if run
+        .iter()
+        .any(|import| s.kind(import.end) == Kind::CloseTag)
+    {
+        return false;
+    }
+    let mut changed = false;
+    let mut run = run.to_vec();
+    if o.algorithm != Algorithm::None {
+        for k in (0..run.len()).rev() {
+            let count = s.len();
+            changed |= sort_group(s, run[k]);
+            let added = s.len() as isize - count as isize;
+            run[k].end = run[k].end.wrapping_add_signed(added);
+            for import in &mut run[k + 1..] {
+                import.start = import.start.wrapping_add_signed(added);
+                import.end = import.end.wrapping_add_signed(added);
+            }
+        }
+    }
+    let rank = |kind: ImportKind| {
+        let kind = match kind {
+            ImportKind::Class => "class",
+            ImportKind::Function => "function",
+            ImportKind::Const => "const",
+        };
+        o.kinds.as_ref().map_or(0, |kinds| {
+            kinds.iter().position(|k| k == kind).unwrap_or(kinds.len())
+        })
+    };
+    let run: Vec<Entry> = run
+        .iter()
+        .map(|&import| {
+            let (name, length) = sort_name(s, import, o.case_sensitive);
+            Entry {
+                rank: rank(import.kind),
+                length: if o.algorithm == Algorithm::Length {
+                    length
+                } else {
+                    0
+                },
+                name: if o.algorithm == Algorithm::None {
+                    Vec::new()
+                } else {
+                    name
+                },
+                start: import.start,
+                end: import.end,
+            }
+        })
+        .collect();
+    sort(s, &run) || changed
+}
+
+struct Entry {
     rank: usize,
     length: usize,
     name: Vec<u8>,
-    kind: ImportKind,
     start: usize,
     end: usize,
 }
 
-/// The imports from i on that have only whitespace between them.
-fn import_run(s: &Stream, i: usize, case_sensitive: bool) -> Vec<Import> {
-    let mut run = Vec::new();
-    let mut next = Some(i);
-    while let Some(start) = next
-        && let Some((end, kind)) = import(s, start)
+/// Sorts the names inside the "{...}" of a group import. A comment goes after
+/// its name.
+fn sort_group(s: &mut Stream, import: Import) -> bool {
+    let Some(open) = (import.start..import.end).find(|&i| s.is_punct(Some(i), b"{")) else {
+        return false;
+    };
+    let Some(close) = s.match_forward(open).filter(|&close| close < import.end) else {
+        return false;
+    };
+    let mut names: Vec<Vec<Token>> = Vec::new();
+    let mut is_multi_line = false;
+    let mut trailing_comma = false;
+    for part in s.tokens()[open + 1..close].split(|t| t.is(Kind::Punct, b",")) {
+        is_multi_line |= part
+            .iter()
+            .any(|t| t.kind == Kind::Whitespace && t.has_newline());
+        let (comments, mut name): (Vec<Token>, Vec<Token>) =
+            part.iter().cloned().partition(Token::is_comment);
+        let is_space = |t: Option<&Token>| t.is_some_and(|t| t.kind == Kind::Whitespace);
+        while is_space(name.first()) {
+            name.remove(0);
+        }
+        while is_space(name.last()) {
+            name.pop();
+        }
+        if name.is_empty() {
+            trailing_comma = true;
+            continue;
+        }
+        if !comments.is_empty() {
+            name.push(Token::new(Kind::Whitespace, b" "));
+            name.extend(comments);
+        }
+        names.push(name);
+    }
+    let code = |name: &[Token]| -> Vec<u8> { name.iter().flat_map(|t| t.value.to_vec()).collect() };
+    let mut sorted = names.clone();
+    sorted.sort_by_key(|name| code(name));
+    if sorted
+        .iter()
+        .map(|n| code(n))
+        .eq(names.iter().map(|n| code(n)))
     {
-        let (name, length) = sort_name(s, start, end, kind, case_sensitive);
-        run.push(Import {
-            rank: 0,
-            length,
-            name,
-            kind,
-            start,
-            end,
-        });
-        next = s.next_non_whitespace(end);
+        return false;
     }
-    run
+    let line_break = [b"\n", s.indent().as_bytes()].concat();
+    let mut tokens = Vec::new();
+    if is_multi_line {
+        tokens.push(Token::new(Kind::Whitespace, line_break.clone()));
+    }
+    let count = sorted.len();
+    for (n, name) in sorted.into_iter().enumerate() {
+        tokens.extend(name);
+        if n + 1 < count {
+            tokens.push(Token::new(Kind::Punct, b","));
+            let space = if is_multi_line {
+                line_break.clone()
+            } else {
+                b" ".to_vec()
+            };
+            tokens.push(Token::new(Kind::Whitespace, space));
+        } else if trailing_comma {
+            tokens.push(Token::new(Kind::Punct, b","));
+        }
+    }
+    if is_multi_line {
+        tokens.push(Token::new(Kind::Whitespace, b"\n"));
+    }
+    s.replace_range(open + 1, close - 1, tokens);
+    true
 }
 
-/// The name in lower case, with separators that come before any letter, and
-/// its length for the "length" algorithm.
-fn sort_name(
-    s: &Stream,
-    start: usize,
-    end: usize,
-    kind: ImportKind,
-    case_sensitive: bool,
-) -> (Vec<u8>, usize) {
-    let mut first = s.next_non_whitespace(start).unwrap_or(end);
-    if kind != ImportKind::Class {
-        first = s.next_non_whitespace(first).unwrap_or(end);
+/// The name to compare, with "\\" as a space and without the "{" of a group,
+/// and its length for the "length" algorithm.
+fn sort_name(s: &Stream, import: Import, case_sensitive: bool) -> (Vec<u8>, usize) {
+    let mut first = s.next_meaningful(import.start).unwrap_or(import.end);
+    if import.kind != ImportKind::Class {
+        first = s.next_non_whitespace(first).unwrap_or(import.end);
     }
-    let tokens = s.tokens()[first..end].iter();
-    let name: Vec<u8> = tokens
+    let name: Vec<u8> = s.tokens()[first..import.end]
+        .iter()
         .filter(|t| !t.is_comment())
         .flat_map(|t| t.value.iter().copied())
         .collect();
-    let mut length = name.trim_ascii().len();
-    if kind != ImportKind::Class {
-        length += if kind == ImportKind::Function { 9 } else { 6 };
-    }
-    let name = String::from_utf8_lossy(name.trim_ascii());
-    let name = if case_sensitive {
-        name.into_owned()
-    } else {
-        name.to_lowercase()
-    };
-    let separators = |c: char| {
-        if c == '\\' || c.is_ascii_whitespace() {
-            '\0'
-        } else {
-            c
-        }
-    };
+    let name = name.trim_ascii();
+    let length = name.len()
+        + match import.kind {
+            ImportKind::Class => 0,
+            ImportKind::Function => 9,
+            ImportKind::Const => 6,
+        };
     let name = name
-        .chars()
-        .map(separators)
-        .collect::<String>()
-        .into_bytes();
+        .iter()
+        .filter(|&&c| c != b'{')
+        .map(|&c| if c == b'\\' { b' ' } else { c })
+        .map(|c| {
+            if case_sensitive {
+                c
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
+        .collect();
     (name, length)
 }
 
 /// Comments and whitespace between the imports stay where they are.
-fn sort(s: &mut Stream, run: &[Import]) -> bool {
-    let mut sorted: Vec<&Import> = run.iter().collect();
+fn sort(s: &mut Stream, run: &[Entry]) -> bool {
+    let mut sorted: Vec<&Entry> = run.iter().collect();
     sorted.sort_by(|a, b| (a.rank, a.length, &a.name).cmp(&(b.rank, b.length, &b.name)));
     let mut tokens: Vec<Token> = Vec::new();
     for (n, import) in sorted.iter().enumerate() {

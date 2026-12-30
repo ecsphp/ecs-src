@@ -2064,3 +2064,38 @@ $a->EXIT();
 "##,
     );
 }
+
+#[test]
+fn ordered_imports_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Import\OrderedImportsFixer";
+    assert_fixes(
+        rule,
+        r#"{"sort_algorithm":"alpha","imports_order":["class","function","const"]}"#,
+        r##"<?php
+use const A\B;
+use D\{F, E};
+use function A\{d, c};
+use C;
+"##,
+        r##"<?php
+use C;
+use D\{E, F};
+use function A\{c, d};
+use const A\B;
+"##,
+    );
+    assert_fixes(
+        rule,
+        r#"{"sort_algorithm":"alpha","imports_order":["class","function","const"]}"#,
+        r##"<?php
+use B;
+// c
+use A;
+"##,
+        r##"<?php
+use A;
+// c
+use B;
+"##,
+    );
+}
