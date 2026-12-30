@@ -2440,3 +2440,14 @@ class D { static int|null $e; }
 "##,
     );
 }
+
+#[test]
+fn line_ending_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\LineEndingFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n$a = 1;\r\n?>\r\nb\r\n",
+        "<?php\n$a = 1;\n?>\nb\r\n",
+    );
+}
