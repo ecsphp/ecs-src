@@ -44,7 +44,7 @@ Memory limit for PHPStan and Rector is `1G` (already set in composer scripts).
 
 ## Ports
 
-- `rust/` (ecs-rust) is the engine the release ships, as `bin/blink-<platform>`. `blink/` (ecs-go) is no longer shipped; it stays as parity reference and for custom fixers.
+- `rust/` (ecs-rust) is the engine the release ships, as `bin/blink-<platform>`.
 - Build times, binary sizes and speed of all engines live in `docs/ports.md`. Update them there, not in `README.md`.
 - Build ecs-rust with `cargo build --release` for daily work, `--profile dist` only to get the slow, optimized build we ship.
 - Measure time and memory with `bench/engines.sh`. Turn Xdebug off and run no builds next to it.

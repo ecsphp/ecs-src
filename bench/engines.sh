@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 #
-# The three ECS engines over the same corpus: PHP, ecs-go (blink/) and ecs-rust
-# (rust/). Each run fixes a fresh copy of the corpus with the same ecs.php.
+# The two ECS engines over the same corpus: PHP and ecs-rust (rust/). Each run fixes a fresh copy of the corpus with the same ecs.php.
 # Prints median wall time and peak memory as a markdown table.
 #
-# ecs-go and ecs-rust are called directly, without the "php -l" that --blink runs
-# on each fixed file: that would time PHP starting, not the engine.
+# ecs-rust is called directly, without the "php -l" that --blink runs on each
+# fixed file: that would time PHP starting, not the engine.
 #
 # Memory is the peak sum over the whole process tree (PHP workers included),
 # sampled every 50 ms as PSS, so pages shared between processes count once.
@@ -14,26 +13,25 @@
 # Usage:
 #   bench/engines.sh [corpus.json] [runs]
 #
-# Defaults: blink/parity/corpora/rector-src.json, 3 runs.
+# Defaults: rust/parity/corpora/rector-src.json, 3 runs.
 set -euo pipefail
 
 fail() { echo "bench: $*" >&2; exit 2; }
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CORPUS="${1:-$REPO_ROOT/blink/parity/corpora/rector-src.json}"
+CORPUS="${1:-$REPO_ROOT/rust/parity/corpora/rector-src.json}"
 RUNS="${2:-3}"
 
 [ -f "$CORPUS" ] || fail "corpus json not found: $CORPUS"
 [ -d "$REPO_ROOT/vendor" ] || fail "run composer install first"
-for tool in go cargo jq python3; do
+for tool in cargo jq python3; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
 
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-echo "==> building ecs-go and ecs-rust" >&2
-( cd "$REPO_ROOT/blink" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$WORKDIR/ecs-go" . ) || fail "ecs-go build failed"
+echo "==> building ecs-rust" >&2
 ( cd "$REPO_ROOT/rust" && cargo build --profile dist --locked --quiet ) || fail "ecs-rust build failed"
 cp "$REPO_ROOT/rust/target/dist/ecs-rust" "$WORKDIR/ecs-rust"
 
@@ -64,7 +62,6 @@ root, workdir, runs, paths = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.arg
 tree = f"{workdir}/tree"
 engines = {
     "ECS (PHP)": None,
-    "ecs-go": f"{workdir}/ecs-go",
     "ecs-rust": f"{workdir}/ecs-rust",
 }
 

@@ -1,14 +1,13 @@
 # Engines and ports
 
-ECS has three engines that run the same rules and are checked for the same output:
+ECS has two engines that run the same rules and are checked for the same output:
 
 | engine | source | role |
 | --- | --- | --- |
 | ECS (PHP) | [`src/`](../src) | the reference, runs any rule |
 | ecs-rust | [`rust/`](../rust) | shipped in `bin/blink-<platform>`, used by [`--blink`](blink.md) |
-| ecs-go | [`blink/`](../blink) | no longer shipped, parity reference |
 
-ecs-rust replaced ecs-go in the release on 2026-12-23 ([#482](https://github.com/easy-coding-standard/ecs-src/pull/482)).
+ecs-rust replaced ecs-go, a Go port, in the release on 2026-12-23 ([#482](https://github.com/easy-coding-standard/ecs-src/pull/482)). The Go code was removed later; the ecs-go numbers below are from before that.
 
 All local numbers are from one laptop with 24 threads, also used for other work at the time, so read them as rough. Measured on 2026-12-29.
 

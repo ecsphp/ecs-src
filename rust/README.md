@@ -1,14 +1,14 @@
 # ecs-rust
 
-Rust port of ECS fixers, modeled 1:1 after [blink](../blink), the Go port.
+Rust port of ECS fixers. It started as a 1:1 port of blink, a Go port that is gone since; ECS still calls this engine `--blink`.
 
-Fixers work on a flat token stream shaped like PHP's `token_get_all`, the same model PHP-CS-Fixer uses, so rules port mechanically from blink and stay byte-exact with ECS.
+Fixers work on a flat token stream shaped like PHP's `token_get_all`, the same model PHP-CS-Fixer uses, so rules port mechanically from PHP and stay byte-exact with ECS.
 
 ## Layout
 
 - `src/token.rs` - `Token` (`kind`, `part`, byte `value`, `pos`)
-- `src/lexer.rs` - lossless PHP tokenizer, port of `blink/internal/lexer`
-- `src/stream.rs` - mutable token stream, port of `blink/internal/tokens`
+- `src/lexer.rs` - lossless PHP tokenizer
+- `src/stream.rs` - mutable token stream
 - `src/fixer.rs` - `Fixer` trait and priority-ordered `apply`
 - `src/config.rs` - the rules to run
 - `src/rules/` - ported fixers, registered in `rules::all()`
@@ -17,7 +17,7 @@ Token values are bytes, not `String`, so non-UTF-8 files round-trip unchanged.
 
 ## Usage
 
-The command line is blink's, so ECS can run ecs-rust in place of blink:
+ECS runs it for `--blink`, and it works on its own:
 
 ```bash
 cargo build --release
@@ -35,7 +35,7 @@ It prints ECS's report: a diff per file with the rules that changed it, the erro
 
 With `--fix`, each fixed file is linted with `$BLINK_PHP` (default: `php` on `PATH`) and left unchanged, with an error, when it no longer parses but the original does.
 
-With a config, only the rules it lists run. It is blink's format, but any key other than `rules` is an error:
+With a config, only the rules it lists run. Any key other than `rules` is an error:
 
 ```json
 {"rules": ["PhpCsFixer\\Fixer\\Strict\\StrictComparisonFixer"]}
@@ -43,47 +43,9 @@ With a config, only the rules it lists run. It is blink's format, but any key ot
 
 Without one, all rules run except the risky ones, which can change what code does, and those that undo another rule, like `DisallowShortArraySyntaxSniff`.
 
-`--ecs-config` reads what `vendor/bin/ecs dump-config` writes, as blink does: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have, and options a rule does not take yet, are listed on stderr; such a rule runs with its default options. The indent can be four spaces, two spaces or a tab, as in blink.
+`--ecs-config` reads what `vendor/bin/ecs dump-config` writes: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have, and options a rule does not take yet, are listed on stderr; such a rule runs with its default options. The indent can be four spaces, two spaces or a tab, as in blink.
 
 Some sniffs fix nothing. They run only when a config lists them and report what they find in ECS's errors table; the run then exits with 1.
-
-## Speed
-
-ecs-rust against blink, from the `speed` job of the CI run on main at #473 (`bin/speed.sh vendor/*/`, the median of 5 runs each, check mode on copies already fixed):
-
-| rules | blink | ecs-rust | faster |
-|---|---|---|---|
-| 496 that fix | 38.34 s | 3.53 s | 10.87x |
-| 96 that only report | 19.16 s | 0.82 s | 23.31x |
-
-The job now takes the median of 3 runs, with the `--release` build. It fails when ecs-rust is not faster than blink in both groups. Rules that undo a default one are left out, and so is `SyntaxSniff`, which runs `php -l`, so its time is PHP's. CI runners vary, so compare ratios rather than seconds; even the ratio moves by about 1x between runs (blink took 35 to 49 s for the same rules), so read the table below as a trend, not step by step.
-
-The same job on the performance PRs:
-
-| PR | change | fix | report |
-|---|---|---|---|
-| #463 | before the performance work | 8.43x | 24.02x |
-| #464 | the lexer skips the operator scan for punctuation that starts no operator | 9.57x | 21.71x |
-| #465 | the largest files go first | 8.86x | 24.45x |
-| #466 | token text shares the source instead of copying it | 10.12x | 26.15x |
-| #468 | the lexer lowercases keywords on the stack | 10.40x | 23.20x |
-| #469 | blink's word index and candidate checks skip rules a file cannot concern | 11.31x | 24.59x |
-| #470 | a write that changes nothing keeps the stream caches | 11.54x | 24.67x |
-| #471 | Doctrine rules skip doc comments without annotations | 11.27x | 24.63x |
-| #472 | four slow sniffs skip files without their trigger word | 10.64x | 23.48x |
-| main at #473 | all of the above | 10.87x | 23.31x |
-
-Locally, `bench/rust-before-after.sh` with #463 as base and main at #473, on this repo's `vendor/` (5235 files), 9 runs each, 24 threads of a Ryzen AI 9 HX 370, outputs identical:
-
-| rules | wall | CPU |
-|---|---|---|
-| one cheap rule (`ElseifFixer`) | 0.08 -> 0.06 s (-26%) | 0.91 -> 0.34 s (-63%) |
-| the 394 rules of ECS's prepared sets | 0.58 -> 0.51 s (-12%) | 10.95 -> 10.10 s (-8%) |
-| all 648 rules of #463, risky and opposite ones included | 29.17 -> 27.56 s (-6%) | 667 -> 637 s (-5%) |
-
-The less work the rules do, the more lexing and per-file overhead count, which is where most of the gains are.
-
-To compare a change with main, `bench/rust-before-after.sh` builds both, runs them on the same corpus and fails if their outputs differ.
 
 ## Ported fixers
 
@@ -742,10 +704,10 @@ To compare a change with main, `bench/rust-before-after.sh` builds both, runs th
 
 ## Adding a fixer
 
-1. Port the blink rule from `blink/internal/fixer/rules/` to `src/rules/<name>.rs`, implementing `Fixer` with the priority from blink's `priorities.go`.
+1. Port the PHP rule to `src/rules/<name>.rs`, implementing `Fixer` with the value of its `getPriority()`.
 2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true. If it undoes what a default rule does, let `is_opposite` return true. If it only reports, implement `ReportOnly` from `src/phpcs_report.rs` instead.
-3. Run `bin/blink-cases.sh` (needs `go` and `jq`): it adds every source in blink's tests for the rule, with blink's result, to `tests/blink_cases.rs`.
-4. Extend the mutation in `bin/parity.sh` so the rule has work to do.
+3. Add tests to `tests/`. For a sniff, `tests/upstream_fixtures.rs` picks up the test files of its own project.
+4. Regenerate `ecs-all-fixers.txt` and `ecs-fixer-priorities.txt` with `bin/all-fixers.php` and `bin/fixer-priorities.php`.
 
 ## Checks
 
@@ -753,5 +715,5 @@ To compare a change with main, `bench/rust-before-after.sh` builds both, runs th
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
-bin/parity.sh [--mutate] <dir>...   # blink vs ecs-rust, byte-exact
+parity/run.sh parity/corpora/rector-src.json   # ecs-rust vs the PHP engine
 ```

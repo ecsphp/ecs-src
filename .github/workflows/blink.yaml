@@ -1,8 +1,8 @@
 name: Blink
 
 # End-to-end check of --blink: ECS dumps the resolved ecs.php config to JSON and
-# hands it to the blink binary, which maps the rules and rewrites the code. This
-# builds blink from the local blink/ module, runs --blink --fix over a golden
+# hands it to ecs-rust, which maps the rules and rewrites the code. This
+# builds ecs-rust from rust/, runs --blink --fix over a golden
 # fixture, and asserts the output matches the expected result.
 
 on:
@@ -31,21 +31,22 @@ jobs:
 
             -   run: composer install --no-progress --ansi
 
+            # the Rust of the runner image, installing the latest one takes 10 s
             -
-                uses: actions/setup-go@v5
+                uses: Swatinem/rust-cache@v2
                 with:
-                    go-version: "1.26.12"
-                    cache-dependency-path: blink/go.mod
+                    workspaces: rust
 
             -
-                name: "Build the blink binary from the local blink/ module"
-                run: go build -C blink -o /tmp/blink-bin .
+                name: "Build ecs-rust"
+                run: cargo build --release --locked
+                working-directory: rust
 
             -
                 name: "Run --blink --fix over the golden fixture"
                 run: |
                     cp -r tests/Blink/Fixture/input /tmp/blink-work
-                    ECS_BLINK_BIN=/tmp/blink-bin bin/ecs check /tmp/blink-work --blink --fix \
+                    ECS_BLINK_BIN="$PWD/rust/target/release/ecs-rust" bin/ecs check /tmp/blink-work --blink --fix \
                         --config=tests/Blink/Fixture/ecs.php --no-progress-bar --ansi || true
 
             -

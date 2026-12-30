@@ -31,8 +31,7 @@ fn fix(f: &dyn Fixer, src: &[u8]) -> (String, bool) {
 
 #[test]
 fn fixes_like_ecs() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../blink/internal/fixer/rules/testdata/slevomat");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/slevomat");
     let cases = std::fs::read_to_string(dir.join("cases.json")).unwrap();
     let cases = Value::parse(&cases).unwrap();
     let mut count = 0;

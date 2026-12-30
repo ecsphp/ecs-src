@@ -25,24 +25,24 @@ Please make sure `composer lint` and `composer test` pass before sending a pull 
 | php-cs-fixer (`@PER-CS`, `@Symfony`) | 141.6 s | 25.8 s |
 | PHP_CodeSniffer (`phpcbf`, PSR-12) | 133.7 s | 26.7 s |
 
-Speed, memory, build time and binary size of the PHP, Go and Rust engines: [docs/ports.md](docs/ports.md).
+Speed, memory, build time and binary size of the engines: [docs/ports.md](docs/ports.md).
 
 If every rule in `ecs.php` is available in ecs-rust, a plain `vendor/bin/ecs check` runs blink instead of the PHP engine automatically - no `--blink` needed. Otherwise it falls back to PHP. Use `--no-blink` to force the PHP engine, e.g. to compare the speed.
 
-Rules blink (Go) and ecs-rust run natively, per source. Regenerate with `rust/bin/rule-parity.sh`; CI fails when the table is stale or a rule is missing.
+Rules ecs-rust runs natively, per source. Regenerate with `rust/bin/rule-parity.sh`; CI fails when the table is stale or a rule is missing.
 
 <!-- parity-counts:start -->
-| source | rules | in blink | coverage | in ecs-rust | coverage |
-|---|---:|---:|---:|---:|---:|
-| PHP-CS-Fixer | 282 | 282 | 100% | 282 | 100% |
-| Symplify | 34 | 34 | 100% | 34 | 100% |
-| PHP_CodeSniffer | 203 | 203 | 100% | 203 | 100% |
-| slevomat | 132 | 132 | 100% | 132 | 100% |
-| **total** | **651** | **651** | **100%** | **651** | **100%** |
+| source | rules | in ecs-rust | coverage |
+|---|---:|---:|---:|
+| PHP-CS-Fixer | 282 | 282 | 100% |
+| Symplify | 35 | 35 | 100% |
+| PHP_CodeSniffer | 203 | 203 | 100% |
+| slevomat | 132 | 132 | 100% |
+| **total** | **652** | **652** | **100%** |
 <!-- parity-counts:end -->
 
-Fixed output compared with the PHP engine, on a real project: the number of files where the result differs. Measured with [`blink/parity/run.sh`](blink/parity) at `0b50b633` (2026-12-25); CI allows 0.
+Fixed output compared with the PHP engine, on a real project: the number of files where the result differs. Measured with [`rust/parity/run.sh`](rust/parity) at `0b50b633` (2026-12-25); CI allows 0.
 
-| corpus | files | blink differs | ecs-rust differs |
-|---|---:|---:|---:|
-| rectorphp/rector-src | 1,527 | 0 | 0 |
+| corpus | files | ecs-rust differs |
+|---|---:|---:|
+| rectorphp/rector-src | 1,527 | 0 |
