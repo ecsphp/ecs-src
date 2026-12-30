@@ -3125,7 +3125,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $a = $i++;\n$o->x += 1;\n$a = $a - $b - $c;\n", b"<?php $a = $i++;\n++$o->x;\n$a = $a - $b - $c;\n"),
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $a = [$i += 1, 2];", b"<?php $a = [++$i, 2];"),
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $a = [++$i, 2];", b"<?php $a = [++$i, 2];"),
-    (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $a::$b += 1;", b"<?php $a::$b += 1;"),
+    (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $a::$b += 1;", b"<?php ++$a::$b;"),
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $arr[$k] += 1;", b"<?php ++$arr[$k];"),
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $arr[0] += 1;", b"<?php ++$arr[0];"),
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php $i += 1 + 2;", b"<?php $i += 1 + 2;"),

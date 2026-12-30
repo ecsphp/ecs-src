@@ -3447,3 +3447,24 @@ class A
 "##,
     );
 }
+
+#[test]
+fn standardize_increment_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a += 1;
+$$b -= 1;
+$c::$d += 1;
+${$e} += 1 ?>
+"##,
+        r##"<?php
+++$a;
+--$$b;
+++$c::$d;
+++${$e} ?>
+"##,
+    );
+}
