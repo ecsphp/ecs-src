@@ -108,6 +108,26 @@ final class BlinkSupportResolverTest extends TestCase
         $this->assertFalse($this->blinkSupportResolver->isFullySupported($configData));
     }
 
+    public function testRulesMissingInConfiguredBinary(): void
+    {
+        $configData = $this->createPortedConfigData();
+        $configData['rules'][] = [
+            'class' => 'App\Custom\MyCustomSniff',
+            'config' => new stdClass(),
+        ];
+
+        // only a binary set in ecs.php is reported
+        $this->assertSame([], $this->blinkSupportResolver->resolveRulesMissingInConfiguredBinary($configData));
+
+        putenv('ECS_BLINK_BIN');
+        SimpleParameterProvider::setParameter(Option::BLINK_BINARY, __DIR__ . '/Source/bin/list-checkers-stub');
+
+        $this->assertSame(
+            ['App\Custom\MyCustomSniff'],
+            $this->blinkSupportResolver->resolveRulesMissingInConfiguredBinary($configData)
+        );
+    }
+
     public function testEmptyRulesAreNotSupported(): void
     {
         $this->assertFalse($this->blinkSupportResolver->isFullySupported([

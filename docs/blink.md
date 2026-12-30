@@ -80,7 +80,7 @@ return ECSConfig::configure()
     // ...
 ```
 
-A missing binary is reported as an error. If not everyone builds it, pass `null` to keep the default lookup. On Windows, the file ends with `.exe`:
+A missing or failing binary is reported as an error, and rules it does not know as a warning. If not everyone builds it, pass `null` to keep the default lookup. On Windows, the file ends with `.exe`:
 
 ```php
 $blinkBinary = __DIR__ . '/tools/ecs/target/release/ecs' . (PHP_OS_FAMILY === 'Windows' ? '.exe' : '');

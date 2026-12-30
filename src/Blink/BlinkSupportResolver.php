@@ -48,6 +48,23 @@ final readonly class BlinkSupportResolver
         return array_diff($ruleClasses, $supportedCheckerClasses) === [];
     }
 
+    /**
+     * Rules the binary set in ecs.php does not know, e.g. as it was built before they were added
+     *
+     * @param array{rules: array<array{class: string, config: object|array<string, mixed>}>} $configData
+     * @return string[]
+     */
+    public function resolveRulesMissingInConfiguredBinary(array $configData): array
+    {
+        if (! SimpleParameterProvider::hasParameter(Option::BLINK_BINARY)) {
+            return [];
+        }
+
+        $ruleClasses = array_column($configData['rules'], 'class');
+
+        return array_values(array_diff($ruleClasses, $this->resolveSupportedCheckerClasses()));
+    }
+
     private function hasDefaultLineEnding(): bool
     {
         return $this->whitespacesFixerConfigFactory->create()
