@@ -1114,10 +1114,10 @@ fn align_multiline_comment_phpdocs_like() {
 $a = 1; /*
  * inline
    */
-	/*
-	 * tab\r
-	 *\r
-	 */
+\t/*
+\t * tab
+\t *
+\t */
     /* single */
     /** single */
 "
@@ -1144,17 +1144,17 @@ fn align_multiline_comment_all_multiline() {
      *
      */
     /*
-     * plain
-     *
+  plain
+
      * star
      */
 $a = 1; /*
  * inline
    */
-	/*
-	 * tab\r
-	 *\r
-	 */
+\t/*
+\t * tab
+\t *
+\t */
     /* single */
     /** single */
 "

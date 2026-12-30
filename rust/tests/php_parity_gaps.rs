@@ -3166,3 +3166,24 @@ class F {
 "##,
     );
 }
+
+#[test]
+fn align_multiline_comment_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\AlignMultilineCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+/**
+* a
+    * b
+ */
+"##,
+        r##"<?php
+/**
+ * a
+ * b
+ */
+"##,
+    );
+}

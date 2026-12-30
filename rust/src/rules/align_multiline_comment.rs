@@ -62,7 +62,11 @@ impl Fixer for AlignMultilineComment {
             let Some(line_break) = space.iter().rposition(|c| matches!(c, b'\n' | b'\r')) else {
                 continue;
             };
-            let v = align(&s.at(i).value, &space[line_break + 1..]);
+            let v = align(
+                &s.at(i).value,
+                &space[line_break + 1..],
+                s.kind(i) == Kind::DocComment,
+            );
             if v != s.at(i).value {
                 s.set_value(i, v);
                 changed = true;
@@ -81,17 +85,21 @@ fn is_doc_like(v: &[u8]) -> bool {
     })
 }
 
-fn align(v: &[u8], indent: &[u8]) -> Vec<u8> {
-    let mut lines = v.split(|&c| c == b'\n');
+/// Aligns each line after the first, and ends them all with "\n". In a plain
+/// comment only the lines that start with "*".
+fn align(v: &[u8], indent: &[u8], is_doc: bool) -> Vec<u8> {
+    let mut lines = v
+        .split(|&c| c == b'\n')
+        .map(|line| line.strip_suffix(b"\r").unwrap_or(line))
+        .flat_map(|line| line.split(|&c| c == b'\r'));
     let mut out = lines.next().unwrap_or_default().to_vec();
     for line in lines {
-        let start = line
-            .iter()
-            .take_while(|c| matches!(c, b' ' | b'\t'))
-            .count();
-        let end = line.iter().rposition(|&c| c != b'\r').map_or(0, |p| p + 1);
-        let text = &line[start.min(end)..end];
+        let text = line.trim_ascii_start();
         out.push(b'\n');
+        if !is_doc && !text.starts_with(b"*") {
+            out.extend_from_slice(line);
+            continue;
+        }
         out.extend_from_slice(indent);
         out.extend_from_slice(match text.first() {
             Some(b'*') => b" ",
@@ -99,9 +107,6 @@ fn align(v: &[u8], indent: &[u8]) -> Vec<u8> {
             None => b" *",
         });
         out.extend_from_slice(text);
-        if line.ends_with(b"\r") {
-            out.push(b'\r');
-        }
     }
     out
 }
