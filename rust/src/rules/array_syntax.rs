@@ -65,14 +65,12 @@ pub(super) fn to_brackets(s: &mut Stream, word: &[u8]) -> bool {
             break;
         }
         if s.is_keyword(Some(i), word)
-            && let Some(open) = s
-                .next_non_whitespace(i)
-                .filter(|&n| s.is_punct(Some(n), b"("))
+            && let Some(open) = s.next_meaningful(i).filter(|&n| s.is_punct(Some(n), b"("))
             && let Some(close) = s.match_forward(open)
         {
             s.set_value(close, b"]");
             s.set_value(open, b"[");
-            s.replace_range(i, open - 1, Vec::new());
+            s.remove_and_merge_space(i);
             changed = true;
         }
     }

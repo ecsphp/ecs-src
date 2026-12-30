@@ -2163,3 +2163,18 @@ $a = array(1, [2, 3], foo(4,5));
 "##,
     );
 }
+
+#[test]
+fn array_syntax_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = array (1, 2);
+"##,
+        r##"<?php
+$a =  [1, 2];
+"##,
+    );
+}
