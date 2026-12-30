@@ -2423,3 +2423,20 @@ $d = function () use ($a): A&B {};
 "##,
     );
 }
+
+#[test]
+fn ordered_types_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\OrderedTypesFixer";
+    assert_fixes(
+        rule,
+        r#"{"null_adjustment":"always_last","sort_algorithm":"none"}"#,
+        r##"<?php
+function a(null|string &$b, null|int ...$c) {}
+class D { static null|int $e; }
+"##,
+        r##"<?php
+function a(string|null &$b, int|null ...$c) {}
+class D { static int|null $e; }
+"##,
+    );
+}

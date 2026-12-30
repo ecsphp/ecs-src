@@ -96,7 +96,18 @@ fn type_around(s: &Stream, i: usize) -> Option<(usize, usize)> {
         last = after;
         after = s.next_non_whitespace(after)?;
     }
+    if s.is_punct(Some(after), b"...") {
+        after = s.next_non_whitespace(after)?;
+    }
+    // the "&" of a by-reference parameter
+    if s.is_punct(Some(last), b"&") {
+        last = s.prev_non_whitespace(last)?;
+    }
+    if last < i {
+        return None;
+    }
     let mut first = s.next_non_whitespace(before)?;
+    let mut has_modifier = s.is_property_modifier(before);
     // "static" is a modifier in "private static null|int $a", but a type in "static|null"
     if s.is_keyword(Some(first), b"static")
         && let Some(after) = s
@@ -104,13 +115,15 @@ fn type_around(s: &Stream, i: usize) -> Option<(usize, usize)> {
             .filter(|&n| s.is_type_name(n) || s.is_punct(Some(n), b"\\"))
     {
         first = after;
+        has_modifier = true;
     }
     let is_declared = if s.is_punct(Some(before), b":") {
-        // blink leaves return types that start with a keyword like static alone
-        s.kind(first) != Kind::Keyword && s.is_return_type_colon(before)
+        s.is_return_type_colon(before)
+    } else if s.is_punct(Some(before), b"(") && s.is_keyword(s.prev_meaningful(before), b"catch") {
+        true
     } else {
         s.kind(after) == Kind::Variable
-            && (s.is_property_modifier(before)
+            && (has_modifier
                 || (s.is_any_punct(Some(before), &[b"(", b","])
                     && s.enclosing_parameter_list(i).is_some()))
     };
