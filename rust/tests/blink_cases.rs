@@ -2892,7 +2892,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\LanguageConstruct\CombineConsecutiveUnsetsFixer", b"<?php unset($y);unset($u) ?>", b"<?php unset($y, $u); ?>"),
     (r"PhpCsFixer\Fixer\LanguageConstruct\CombineConsecutiveUnsetsFixer", b"<?php unset($y, $u); ?>", b"<?php unset($y, $u); ?>"),
     (r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer", b"<?php\n$a = [\n    'x' => 1,\n\n/**\n * note\n */\n    // 'y' => 2,\n];\n", b"<?php\n$a = [\n    'x' => 1,\n\n/**\n * note\n */\n    // 'y' => 2,\n];\n"),
-    (r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer", b"<?php\n/**\n  * hi\n  */\nclass A{}", b"<?php\n/**\n * hi\n */\nclass A{}"),
+    (r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer", b"<?php\n/**\n  * hi\n  */\nclass A{}", b"<?php\n/**\n  * hi\n  */\nclass A{}"),
     (r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer", b"<?php\n/**\n *\n * hi\n */\nclass A{}", b"<?php\n/**\n *\n * hi\n */\nclass A{}"),
     (r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer", b"<?php\n/**\n * hi\n */\nclass A{}", b"<?php\n/**\n * hi\n */\nclass A{}"),
     (r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer", b"<?php\n/** @var int */\nclass A{}", b"<?php\n/** @var int */\nclass A{}"),

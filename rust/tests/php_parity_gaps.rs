@@ -3036,3 +3036,30 @@ class C extends D
 "##,
     );
 }
+
+#[test]
+fn phpdoc_indent_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+/**
+ * b
+ */
+    function c() {}
+}
+"##,
+        r##"<?php
+class A
+{
+    /**
+     * b
+     */
+    function c() {}
+}
+"##,
+    );
+}
