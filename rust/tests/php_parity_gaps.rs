@@ -3579,3 +3579,37 @@ H;
 "##,
     );
 }
+
+#[test]
+fn no_superfluous_phpdoc_tags_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\NoSuperfluousPhpdocTagsFixer";
+    assert_fixes(
+        rule,
+        r#"{"remove_inheritdoc":true}"#,
+        r##"<?php
+/**
+ * @final
+ */
+final class A
+{
+    /** {@inheritdoc} */
+    public function b() {}
+}
+/** @return int */
+fn (): int => 1;
+/** {@inheritdoc} */
+"##,
+        r##"<?php
+/**
+ */
+final class A
+{
+    /** */
+    public function b() {}
+}
+/**  */
+fn (): int => 1;
+/** {@inheritdoc} */
+"##,
+    );
+}

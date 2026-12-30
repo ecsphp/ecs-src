@@ -85,11 +85,12 @@ impl Fixer for NoSuperfluousPhpdocTags {
             } else if s.kind(i) == Kind::DocComment
                 && let Some(mut doc) = Docblock::parse(&s.at(i).value)
             {
+                let Some((documented, modifiers)) = documented_at(s, i) else {
+                    continue;
+                };
                 let mut doc_changed = self.remove_inheritdoc && remove_inheritdoc(&mut doc);
                 let mut is_empty = false;
-                if let Some(documented) = documented_at(s, i)
-                    && self.remove_tags(&mut doc, &documented, &names)
-                {
+                if self.remove_tags(&mut doc, &documented, &modifiers, &names) {
                     doc_changed = true;
                     is_empty = doc.is_single_line() && doc.lines.is_empty();
                 }
@@ -118,6 +119,7 @@ enum Documented {
         returns: Vec<u8>,
     },
     Property(Vec<u8>),
+    Class,
 }
 
 /// What class names mean. All names are lowercase.
@@ -243,16 +245,24 @@ fn class_at(s: &Stream, i: usize) -> Option<(Vec<u8>, usize)> {
     ))
 }
 
-fn documented_at(s: &Stream, doc: usize) -> Option<Documented> {
-    let mut has_modifier = false;
+/// The documented element and the tags that its modifiers make superfluous.
+fn documented_at(s: &Stream, doc: usize) -> Option<(Documented, Vec<&'static [u8]>)> {
+    let mut modifiers: Vec<&'static [u8]> = Vec::new();
     let mut i = doc + 1;
     while i < s.len() {
         let at = Some(i);
-        match s.kind(i) {
-            Kind::Whitespace | Kind::Comment | Kind::DocComment => {}
-            Kind::AttributeStart => i = s.attribute_end(i)?,
-            Kind::Keyword if s.is_keyword(at, b"function") => return signature(s, i),
-            Kind::Keyword if s.is_any_keyword(at, &[b"const", b"var"]) => return None,
+        let element = match s.kind(i) {
+            Kind::Whitespace | Kind::Comment | Kind::DocComment => {
+                i += 1;
+                continue;
+            }
+            Kind::AttributeStart => {
+                i = s.attribute_end(i)? + 1;
+                continue;
+            }
+            _ if s.is_class_like(i) => Some(Documented::Class),
+            Kind::Keyword if s.is_any_keyword(at, &[b"function", b"fn"]) => signature(s, i),
+            Kind::Keyword if s.is_any_keyword(at, &[b"const", b"var"]) => None,
             Kind::Keyword
                 if s.is_property_modifier(i) || s.is_any_keyword(at, &[b"final", b"abstract"]) =>
             {
@@ -260,13 +270,18 @@ fn documented_at(s: &Stream, doc: usize) -> Option<Documented> {
                 if is_visibility && is_constructor_parameter(s, i) {
                     return None;
                 }
-                has_modifier = true;
+                if s.is_keyword(at, b"final") {
+                    modifiers.push(b"final");
+                } else if s.is_keyword(at, b"abstract") {
+                    modifiers.push(b"abstract");
+                }
+                i += 1;
+                continue;
             }
-            Kind::Keyword | Kind::Ident | Kind::Punct => return property(s, i),
-            Kind::Variable if has_modifier => return property(s, i),
-            _ => return None,
-        }
-        i += 1;
+            Kind::Keyword | Kind::Ident | Kind::Punct | Kind::Variable => property(s, i),
+            _ => None,
+        };
+        return element.map(|element| (element, modifiers));
     }
     None
 }
@@ -296,26 +311,26 @@ fn property(s: &Stream, start: usize) -> Option<Documented> {
 }
 
 fn signature(s: &Stream, function: usize) -> Option<Documented> {
-    let mut open = s.next_non_whitespace(function)?;
+    let mut open = s.next_meaningful(function)?;
     while s.kind(open) != Kind::Punct {
-        open = s.next_non_whitespace(open)?;
+        open = s.next_meaningful(open)?;
     }
     if s.is_punct(Some(open), b"&") {
-        open = s.next_non_whitespace(open)?;
+        open = s.next_meaningful(open)?;
     }
     if !s.is_punct(Some(open), b"(") {
         return None;
     }
     let close = s.match_forward(open)?;
     let colon = s
-        .next_non_whitespace(close)
+        .next_meaningful(close)
         .filter(|&colon| s.is_punct(Some(colon), b":"));
     let mut returns = Vec::new();
     if let Some(colon) = colon {
-        let end = s.next_punct(colon, &[b"{", b";"]).unwrap_or(s.len());
+        let end = s.next_punct(colon, &[b"{", b";", b"=>"]).unwrap_or(s.len());
         let tokens = s.tokens()[colon + 1..end].iter();
         returns = tokens
-            .filter(|t| t.kind != Kind::Whitespace)
+            .filter(|t| !t.is_trivia())
             .flat_map(|t| t.value.to_vec())
             .collect();
     }
@@ -452,7 +467,13 @@ fn is_inheritdoc(text: &str) -> bool {
 }
 
 impl NoSuperfluousPhpdocTags {
-    fn remove_tags(&self, doc: &mut Docblock, documented: &Documented, names: &Names) -> bool {
+    fn remove_tags(
+        &self,
+        doc: &mut Docblock,
+        documented: &Documented,
+        modifiers: &[&[u8]],
+        names: &Names,
+    ) -> bool {
         let mut keeps: Vec<bool> = (0..doc.lines.len())
             .map(|i| {
                 !self.is_superfluous(&doc.lines[i].content, documented, names)
@@ -461,6 +482,16 @@ impl NoSuperfluousPhpdocTags {
             .collect();
         for (start, end) in self.unused_params(doc, documented) {
             keeps[start..=end].fill(false);
+        }
+        if !modifiers.is_empty() && !matches!(documented, Documented::Property(_)) {
+            let raws: Vec<Vec<u8>> = (0..doc.lines.len())
+                .filter_map(|i| doc.raw_line(i))
+                .collect();
+            for annotation in annotations(&raws) {
+                if modifiers.contains(&tag_of(&raws[annotation.start])) {
+                    keeps[annotation.start..=annotation.end].fill(false);
+                }
+            }
         }
         let mut keeps = keeps.into_iter();
         let count = doc.lines.len();
