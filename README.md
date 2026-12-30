@@ -17,13 +17,15 @@ composer lint.fix     # auto-fix rector + coding standard
 
 Please make sure `composer lint` and `composer test` pass before sending a pull request.
 
-[`--blink` mode](docs/blink.md) runs the bundled blink binary, built from [`rust/`](rust), instead of the PHP engine - out of the box, no Rust toolchain needed:
+[`--blink` mode](docs/blink.md) runs the bundled blink binary, built from [`rust/`](rust), instead of the PHP engine - out of the box, no Rust toolchain needed.
 
-| `--fix` on a fresh clone | Symfony `src` (13,103 files) | Laravel `src` (1,749 files) |
+Fixing Symfony `src`, 13,852 files, without the `php -l` check of fixed files, from the [ECS 13.4.0 release](https://github.com/ecsphp/ecs/releases/tag/13.4.0):
+
+| engine | time | peak memory |
 | --- | ---: | ---: |
-| **ECS** | **2.9 s** | **1.0 s** |
-| php-cs-fixer (`@PER-CS`, `@Symfony`) | 141.6 s | 25.8 s |
-| PHP_CodeSniffer (`phpcbf`, PSR-12) | 133.7 s | 26.7 s |
+| PHP | 490.0 s | 1,141 MB |
+| Go, before 13.4 | 9.1 s | 1,789 MB |
+| **Rust, since 13.4** | **3.3 s** | **85 MB** |
 
 Speed, memory, build time and binary size of the engines: [docs/ports.md](docs/ports.md).
 
