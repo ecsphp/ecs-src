@@ -2697,3 +2697,26 @@ namespace A;
 "##,
     );
 }
+
+#[test]
+fn compact_nullable_type_declaration_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\CompactNullableTypeDeclarationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+interface A
+{
+    function b($c): ?  \B;
+    function d(?   int $e): ? \C\D;
+}
+"##,
+        r##"<?php
+interface A
+{
+    function b($c): ?\B;
+    function d(?int $e): ?\C\D;
+}
+"##,
+    );
+}

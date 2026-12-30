@@ -23,7 +23,7 @@ impl Fixer for CompactNullableTypeDeclaration {
         let mut i = 0;
         while i + 2 < s.len() {
             if s.is_punct(Some(i), b"?")
-                && s.is_inline_space(i + 1)
+                && s.kind(i + 1) == Kind::Whitespace
                 && is_type_name(s, i + 2)
                 && is_nullable_position(s, i)
             {
@@ -63,6 +63,7 @@ fn is_nullable_position(s: &Stream, i: usize) -> bool {
 
 fn is_type_name(s: &Stream, i: usize) -> bool {
     s.kind(i) == Kind::Ident
+        || s.is_punct(Some(i), b"\\")
         || [&b"array"[..], b"callable", b"static"]
             .iter()
             .any(|word| s.is_keyword(Some(i), word))
