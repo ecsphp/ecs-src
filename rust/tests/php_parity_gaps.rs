@@ -2518,3 +2518,25 @@ $e = new F /* g */ ($c);
 "##,
     );
 }
+
+#[test]
+fn elseif_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\ElseifFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+if ($a) {
+} else
+if ($b) {
+} else /* c */ if ($d) {
+}
+"##,
+        r##"<?php
+if ($a) {
+} elseif ($b) {
+} elseif/* c */ ($d) {
+}
+"##,
+    );
+}
