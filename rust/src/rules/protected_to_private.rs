@@ -22,8 +22,8 @@ impl Fixer for ProtectedToPrivate {
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
         for i in 0..s.len() {
-            if !s.is_keyword(Some(i), b"class") || !s.is_keyword(s.prev_non_whitespace(i), b"final")
-            {
+            let is_enum = s.is_class_like(i) && s.is_keyword(Some(i), b"enum");
+            if !is_enum && !(s.is_class_like(i) && is_final_class(s, i)) {
                 continue;
             }
             let Some(open) = s
@@ -34,23 +34,44 @@ impl Fixer for ProtectedToPrivate {
             };
             let has_parent = (i..open).any(|j| s.is_keyword(Some(j), b"extends"));
             if let Some(close) = s.match_forward(open).filter(|_| !has_parent) {
-                changed |= fix_class(s, open, close);
+                changed |= fix_class(s, open, close, is_enum);
             }
         }
         changed
     }
 }
 
-fn fix_class(s: &mut Stream, open: usize, close: usize) -> bool {
+fn is_final_class(s: &Stream, class: usize) -> bool {
+    let mut prev = s.prev_meaningful(class);
+    while s.is_any_keyword(prev, &[b"abstract", b"readonly"]) {
+        prev = prev.and_then(|p| s.prev_meaningful(p));
+    }
+    s.is_keyword(Some(class), b"class") && s.is_keyword(prev, b"final")
+}
+
+/// A final constant can not be private.
+fn is_final_constant(s: &Stream, visibility: usize) -> bool {
+    let is_final = |i: Option<usize>| s.is_keyword(i, b"final");
+    let next = s.next_meaningful(visibility);
+    let (is_final, keyword) = if is_final(next) {
+        (true, next.and_then(|next| s.next_meaningful(next)))
+    } else {
+        (is_final(s.prev_meaningful(visibility)), next)
+    };
+    is_final && s.is_keyword(keyword, b"const")
+}
+
+fn fix_class(s: &mut Stream, open: usize, close: usize, is_enum: bool) -> bool {
     let mut members = Vec::new();
     let mut i = open + 1;
     while i < close {
         if s.is_punct(Some(i), b"{") {
             i = s.match_forward(i).unwrap_or(close);
-        } else if s.is_keyword(Some(i), b"use") {
+        } else if s.is_keyword(Some(i), b"use") && !is_enum {
             return false;
         } else if s.is_any_keyword(Some(i), &[b"protected", b"protected(set)"])
             && !names_constant(s, i)
+            && !is_final_constant(s, i)
         {
             members.push(i);
         }

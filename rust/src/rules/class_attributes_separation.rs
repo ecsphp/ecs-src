@@ -12,20 +12,21 @@ pub struct ClassAttributesSeparation {
 }
 
 impl ClassAttributesSeparation {
-    fn spacing(&self, member: Member) -> Option<&str> {
+    fn spacing(&self, member: MemberKind) -> Option<&str> {
         let name = match member {
-            Member::Const => "const",
-            Member::Method => "method",
-            Member::Property => "property",
-            Member::TraitImport => "trait_import",
-            Member::Case => "case",
+            MemberKind::Const => "const",
+            MemberKind::Method => "method",
+            MemberKind::Property => "property",
+            MemberKind::PromotedProperty => "promoted_property",
+            MemberKind::TraitImport => "trait_import",
+            MemberKind::Case => "case",
         };
         match &self.elements {
-            None => Some(if member == Member::TraitImport {
-                "none"
-            } else {
-                "one"
-            }),
+            None => match member {
+                MemberKind::PromotedProperty => None,
+                MemberKind::TraitImport => Some("none"),
+                _ => Some("one"),
+            },
             Some(elements) => Self::element(elements, name),
         }
     }
@@ -65,102 +66,107 @@ impl Fixer for ClassAttributesSeparation {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        // from the end, as it adds and removes tokens
-        for i in (0..s.len()).rev() {
-            if !s.is_punct(Some(i), b"{")
-                || !s.brace_owner(i).is_some_and(|owner| s.is_class_like(owner))
-            {
-                continue;
+        let mut members = Vec::new();
+        let mut i = 0;
+        while i < s.len() {
+            if is_class_keyword(s, i) {
+                i = find_members(s, i, i, &mut members);
             }
-            // PHP-CS-Fixer takes the first "{" after "class" for the body, which
-            // is in the arguments of "new class(...)" when they have one
-            let owner = s.brace_owner(i).unwrap_or(i);
-            let is_misread = (owner..i).any(|j| is_block_open(s, j));
-            if is_misread && php_misses_body(s, i) {
-                continue;
-            }
-            let starts = member_starts(s, i);
-            if let Some(&last) = starts.last()
-                && !is_misread
-            {
-                changed |= self.fix_gap_after_last(s, last);
-            }
-            // from the end, so that the other starts stay valid
-            for (k, &start) in starts.iter().enumerate().rev() {
-                let (start, is_fixed) = self.fix_gap_below_doc(s, start);
-                changed |= is_fixed;
-                if k > 0 {
-                    changed |= self.fix_gap_between(s, starts[k - 1], start);
-                } else if is_misread {
-                    changed |= self.fix_gap_after_misread_open(s, i, start);
-                }
-            }
+            i += 1;
+        }
+        members.sort_by_key(|member| std::cmp::Reverse(member.at));
+        // from the end, so that the indexes before stay valid; the members around
+        // an anonymous class are separate groups
+        for group in members.chunk_by(|a, b| a.class == b.class) {
+            changed |= self.fix_group(s, group);
         }
         changed
     }
-}
-
-/// A "{" that is not the one of "$a->{$b}" or "${$a}".
-fn is_block_open(s: &Stream, i: usize) -> bool {
-    s.is_punct(Some(i), b"{")
-        && !s.prev_meaningful(i).is_some_and(|p| {
-            s.at(p).is(Kind::Variable, b"$") || s.is_any_punct(Some(p), &[b"->", b"?->", b"::"])
-        })
 }
 
 fn is_class_keyword(s: &Stream, i: usize) -> bool {
     s.is_class_like(i) && !s.is_any_punct(s.prev_meaningful(i), &[b"::", b"->", b"?->"])
 }
 
-/// PHP-CS-Fixer looks for the members of a class from its keyword to the "}" of
-/// the first block. For a "new class(...)" that no other class is around, that
-/// block is in the arguments, and the body at open has no members to separate.
-fn php_misses_body(s: &Stream, open: usize) -> bool {
-    let mut bodies = Vec::new();
-    let mut i = 0;
-    while i < s.len() {
-        if is_class_keyword(s, i) {
-            i = members_scan_end(s, i, &mut bodies);
-        }
-        i += 1;
-    }
-    !bodies.contains(&open)
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MemberKind {
+    Const,
+    Method,
+    Property,
+    PromotedProperty,
+    TraitImport,
+    Case,
 }
 
-/// Where the search for members after from ends; bodies gets the block it takes
-/// for the body. The arguments of a "new class(...)" on the way are passed over,
-/// with the classes in them.
-fn members_scan_end(s: &Stream, from: usize, bodies: &mut Vec<usize>) -> usize {
-    let mut depth = 0;
-    let mut i = from + 1;
-    while i < s.len() {
-        if s.is_keyword(Some(i), b"class") && is_class_keyword(s, i) {
-            let arguments = s.next_meaningful(i).filter(|&k| s.is_punct(Some(k), b"("));
+/// The "const", "function", "use", "case" or variable at index at.
+#[derive(Clone, Copy)]
+struct Member {
+    class: usize,
+    at: usize,
+    kind: MemberKind,
+}
+
+/// A member with its modifiers, and with the comments after it on its line.
+#[derive(Clone, Copy)]
+struct Bounds {
+    kind: MemberKind,
+    start: usize,
+    end: usize,
+}
+
+/// Like TokensAnalyzer::findClassyElements(): adds the members of the class, that
+/// are searched after from. Returns where its body ends.
+fn find_members(s: &Stream, class: usize, from: usize, members: &mut Vec<Member>) -> usize {
+    let mut braces = 0;
+    let mut parentheses = 0;
+    let mut i = from;
+    while i + 1 < s.len() {
+        i += 1;
+        let at = Some(i);
+        if s.is_keyword(at, b"class") && is_class_keyword(s, i) {
+            let arguments = s
+                .next_meaningful(i)
+                .filter(|&open| s.is_punct(Some(open), b"("));
             i = match arguments {
-                Some(open) => arguments_scan_end(s, open, bodies),
-                None => members_scan_end(s, i, bodies),
+                Some(open) => find_members_after_arguments(s, i, open, members),
+                None => find_members(s, i, i, members),
             };
-        } else if s.is_punct(Some(i), b"{") {
-            if !is_block_open(s, i) {
-                i = s.match_forward(i).unwrap_or(i);
+        } else if s.is_punct(at, b"(") {
+            parentheses += 1;
+        } else if s.is_punct(at, b")") {
+            parentheses -= 1;
+        } else if s.is_punct(at, b"{") {
+            if s.is_block_open(i) {
+                braces += 1;
             } else {
-                if depth == 0 {
-                    bodies.push(i);
-                }
-                depth += 1;
+                i = s.match_forward(i).unwrap_or(i);
             }
-        } else if s.is_punct(Some(i), b"}") {
-            depth -= 1;
-            if depth == 0 {
+        } else if s.is_punct(at, b"}") {
+            braces -= 1;
+            if braces == 0 {
                 break;
             }
+        } else if braces != 1 {
+            continue;
+        } else if s.kind(i) == Kind::AttributeStart {
+            i = s.attribute_end(i).unwrap_or(i);
+        } else if let Some(kind) = member_kind(s, i, parentheses) {
+            members.push(Member { class, at: i, kind });
+            if kind == MemberKind::Method {
+                add_promoted_properties(s, class, i, members);
+            }
         }
-        i += 1;
     }
     i
 }
 
-fn arguments_scan_end(s: &Stream, open: usize, bodies: &mut Vec<usize>) -> usize {
+/// The members of "new class(...) {...}", and of the classes in its arguments.
+fn find_members_after_arguments(
+    s: &Stream,
+    class: usize,
+    open: usize,
+    members: &mut Vec<Member>,
+) -> usize {
     let mut depth = 1;
     let mut i = open + 1;
     while i < s.len() {
@@ -169,248 +175,275 @@ fn arguments_scan_end(s: &Stream, open: usize, bodies: &mut Vec<usize>) -> usize
         } else if s.is_punct(Some(i), b")") {
             depth -= 1;
             if depth == 0 {
-                return members_scan_end(s, i, bodies);
+                return find_members(s, class, i, members);
             }
         } else if s.is_keyword(Some(i), b"class") && is_class_keyword(s, i) {
-            i = members_scan_end(s, i, bodies);
+            i = find_members(s, i, i, members);
         }
         i += 1;
     }
     i
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Member {
-    Const,
-    Method,
-    Property,
-    TraitImport,
-    Case,
+fn member_kind(s: &Stream, i: usize, parentheses: i32) -> Option<MemberKind> {
+    if s.kind(i) == Kind::Variable {
+        return (parentheses == 0).then_some(MemberKind::Property);
+    }
+    if s.kind(i) != Kind::Keyword {
+        return None;
+    }
+    let is_call = s.is_punct(s.next_meaningful(i), b"(");
+    match s.at(i).value.to_ascii_lowercase().as_slice() {
+        b"function" if !is_call => Some(MemberKind::Method),
+        b"const" => Some(MemberKind::Const),
+        b"use" if !is_call => Some(MemberKind::TraitImport),
+        b"case" => Some(MemberKind::Case),
+        _ => None,
+    }
 }
 
-/// The first token of each member of the body opened at open.
-fn member_starts(s: &Stream, open: usize) -> Vec<usize> {
-    let mut starts = Vec::new();
-    let Some(close) = s.match_forward(open) else {
-        return starts;
+fn add_promoted_properties(s: &Stream, class: usize, i: usize, members: &mut Vec<Member>) {
+    let parameters = s
+        .next_meaningful(i)
+        .filter(|&name| s.at(name).value == b"__construct")
+        .and_then(|name| s.next_meaningful(name))
+        .and_then(|open| Some(open..s.match_forward(open)?));
+    let Some(parameters) = parameters else {
+        return;
     };
-    let mut is_start = true;
-    let mut i = open;
-    while i + 1 < close {
-        i += 1;
-        if s.at(i).is_trivia() {
-            continue;
+    let mut is_promoted = false;
+    for j in parameters {
+        if s.is_property_modifier(j) || s.is_keyword(Some(j), b"final") {
+            is_promoted = true;
+        } else if is_promoted && s.kind(j) == Kind::Variable {
+            is_promoted = false;
+            members.push(Member {
+                class,
+                at: j,
+                kind: MemberKind::PromotedProperty,
+            });
         }
-        if s.kind(i) == Kind::AttributeStart {
-            i = s.attribute_end(i).unwrap_or(i);
-            continue;
-        }
-        if is_start {
-            starts.push(i);
-            is_start = false;
-        }
-        if s.is_any_punct(Some(i), &[b"{", b"(", b"["]) {
-            is_start = s.is_punct(Some(i), b"{");
-            i = s.match_forward(i).unwrap_or(i);
-        } else if s.is_punct(Some(i), b";") {
-            is_start = true;
-        }
-    }
-    starts
-}
-
-/// The ";" or "}" of the member.
-fn member_end(s: &Stream, start: usize) -> Option<usize> {
-    let mut i = start;
-    while i < s.len() {
-        let at = Some(i);
-        if s.is_any_punct(at, &[b"(", b"["]) {
-            i = s.match_forward(i)?;
-        } else if s.is_punct(at, b"{") {
-            return s.match_forward(i);
-        } else if s.is_punct(at, b";") {
-            return at;
-        } else if s.is_punct(at, b"}") {
-            return None;
-        }
-        i += 1;
-    }
-    None
-}
-
-fn member_kind(s: &Stream, start: usize) -> Option<Member> {
-    let end = member_end(s, start)?;
-    let mut i = start;
-    while s.is_property_modifier(i) || s.is_any_keyword(Some(i), &[b"abstract", b"final"]) {
-        i = s.next_non_whitespace(i)?;
-    }
-    let words: [(&[u8], Member); 4] = [
-        (b"use", Member::TraitImport),
-        (b"const", Member::Const),
-        (b"function", Member::Method),
-        (b"case", Member::Case),
-    ];
-    for (word, member) in words {
-        if s.is_keyword(Some(i), word) {
-            return Some(member);
-        }
-    }
-    while i <= end {
-        if s.kind(i) == Kind::Variable {
-            return Some(Member::Property);
-        }
-        if s.is_any_punct(Some(i), &[b"(", b"[", b"{"]) {
-            i = s.match_forward(i).unwrap_or(i);
-        }
-        i += 1;
-    }
-    None
-}
-
-fn has_doc_or_attribute_above(s: &Stream, start: usize) -> bool {
-    s.prev_non_whitespace(start)
-        .is_some_and(|p| matches!(s.kind(p), Kind::DocComment | Kind::AttributeEnd))
-}
-
-impl ClassAttributesSeparation {
-    /// One line break between the member and a docblock or attribute right above it.
-    fn fix_gap_below_doc(&self, s: &mut Stream, start: usize) -> (usize, bool) {
-        if !has_doc_or_attribute_above(s, start)
-            || member_kind(s, start)
-                .and_then(|kind| self.spacing(kind))
-                .is_none()
-        {
-            return (start, false);
-        }
-        if s.kind(start - 1) != Kind::Whitespace {
-            s.insert_at(start, Token::new(Kind::Whitespace, b"\n"));
-            return (start + 1, true);
-        }
-        (start, set_line_breaks(s, start - 1, 1))
-    }
-
-    fn fix_gap_between(&self, s: &mut Stream, previous: usize, start: usize) -> bool {
-        let (Some(end), Some(kind)) = (member_end(s, previous), member_kind(s, start)) else {
-            return false;
-        };
-        let Some(spacing) = self.spacing(kind) else {
-            return false;
-        };
-        let space = with_trailing_comment(s, previous, end) + 1;
-        if space >= start || s.kind(space) != Kind::Whitespace || !s.at(space).has_newline() {
-            return false;
-        }
-        if space + 1 < start {
-            return Self::is_attached(s, space + 1, start) && set_line_breaks(s, space, 2);
-        }
-        let line_breaks = match spacing {
-            "one" => 2,
-            "only_if_meta" => 1,
-            _ if member_kind(s, previous) == Some(kind)
-                && !has_doc_or_attribute_above(s, previous) =>
-            {
-                1
-            }
-            _ => 2,
-        };
-        set_line_breaks(s, space, line_breaks)
-    }
-
-    /// The first member of a body that PHP-CS-Fixer does not see open gets
-    /// the gap it puts between two members.
-    fn fix_gap_after_misread_open(&self, s: &mut Stream, open: usize, start: usize) -> bool {
-        let Some(spacing) = member_kind(s, start).and_then(|kind| self.spacing(kind)) else {
-            return false;
-        };
-        let line_breaks = match spacing {
-            _ if has_doc_or_attribute_above(s, start) => 2,
-            "one" => 2,
-            "only_if_meta" => 1,
-            _ => return false,
-        };
-        let space = open + 1;
-        space < start
-            && s.kind(space) == Kind::Whitespace
-            && s.at(space).has_newline()
-            && set_line_breaks(s, space, line_breaks)
-    }
-
-    /// Only comments and attributes are in from..member, without a blank line.
-    fn is_attached(s: &Stream, from: usize, member: usize) -> bool {
-        let mut i = from;
-        while i < member {
-            match s.kind(i) {
-                Kind::AttributeStart => i = s.attribute_end(i).unwrap_or(i),
-                Kind::Comment | Kind::DocComment => {}
-                Kind::Whitespace => {
-                    let breaks = s.at(i).value.iter().filter(|&&c| c == b'\n').count();
-                    if breaks > 1 || (breaks == 0 && i + 1 == member) {
-                        return false;
-                    }
-                }
-                _ => return false,
-            }
-            i += 1;
-        }
-        true
-    }
-
-    /// One line break between the last member and the "}".
-    fn fix_gap_after_last(&self, s: &mut Stream, start: usize) -> bool {
-        let (Some(end), Some(kind)) = (member_end(s, start), member_kind(s, start)) else {
-            return false;
-        };
-        if self.spacing(kind).is_none() {
-            return false;
-        }
-        // a promoted property is the last element for PHP-CS-Fixer, which it skips
-        // unless configured
-        let targets_promoted = self
-            .elements
-            .as_ref()
-            .is_some_and(|elements| Self::element(elements, "promoted_property").is_some());
-        if kind == Member::Method && promotes_property(s, start, end) && !targets_promoted {
-            return false;
-        }
-        let end = with_trailing_comment(s, start, end);
-        let space = end + 1;
-        space + 1 < s.len()
-            && s.kind(space) == Kind::Whitespace
-            && s.at(space).has_newline()
-            && s.is_punct(Some(space + 1), b"}")
-            && set_line_breaks(s, space, 1)
     }
 }
 
-/// A member on one line ends with the comment after it on that line.
-fn with_trailing_comment(s: &Stream, start: usize, mut end: usize) -> usize {
-    if (start + 1..end).any(|i| s.at(i).has_newline()) {
-        return end;
-    }
-    while end + 1 < s.len()
-        && (s.is_inline_space(end + 1)
-            || (s.kind(end + 1) == Kind::Comment && !s.at(end + 1).has_newline()))
+fn bounds(s: &Stream, open: usize, member: &Member) -> Option<Bounds> {
+    let mut start = member.at;
+    while start > open
+        && let Some(prev) = s.prev_meaningful(start).filter(|&p| is_modifier(s, p))
     {
+        start = prev;
+    }
+    Some(Bounds {
+        kind: member.kind,
+        start,
+        end: member_end(s, member)?,
+    })
+}
+
+/// A modifier or a part of the type.
+fn is_modifier(s: &Stream, i: usize) -> bool {
+    s.is_property_modifier(i)
+        || s.is_any_keyword(Some(i), &[b"abstract", b"final"])
+        || (s.is_type_part(i) && !s.is_keyword(Some(i), b"callable"))
+        || s.is_intersection_group(i)
+        || (s.is_punct(Some(i), b")")
+            && s.match_backward(i)
+                .is_some_and(|open| s.is_intersection_group(open)))
+}
+
+/// The ";" or "}" of the member, or the last comment after it on its line.
+fn member_end(s: &Stream, member: &Member) -> Option<usize> {
+    let find = |values: &[&[u8]]| {
+        (member.at + 1..s.len()).find(|&i| {
+            s.is_any_punct(Some(i), values) && (!s.is_punct(Some(i), b"{") || s.is_block_open(i))
+        })
+    };
+    let body_end = || s.match_forward(find(&[b"{"])?);
+    let mut end = match member.kind {
+        MemberKind::Method if !s.is_keyword(Some(member.class), b"interface") => {
+            if is_abstract(s, member.at) {
+                find(&[b";"])?
+            } else {
+                body_end()?
+            }
+        }
+        MemberKind::TraitImport => {
+            let mut end = s.next_meaningful(member.at)?;
+            while s.kind(end) == Kind::Ident || s.is_any_punct(Some(end), &[b"\\", b","]) {
+                end = s.next_meaningful(end)?;
+            }
+            if s.is_punct(Some(end), b";") {
+                end
+            } else {
+                body_end()?
+            }
+        }
+        MemberKind::Property => {
+            let end = (member.at + 1..s.len()).find(|&i| {
+                s.is_punct(Some(i), b";")
+                    || (s.is_punct(Some(i), b"{") && s.opens_property_hooks(i, false))
+            })?;
+            s.match_forward(end)
+                .filter(|_| s.is_punct(Some(end), b"{"))
+                .unwrap_or(end)
+        }
+        _ => find(&[b";", b"{"])?,
+    };
+    if (member.at + 1..end).any(|i| s.at(i).has_newline()) {
+        return Some(end);
+    }
+    while end + 1 < s.len() && s.at(end + 1).is_trivia() && !s.at(end + 1).has_newline() {
         end += 1;
     }
     if s.kind(end) == Kind::Whitespace {
-        end -= 1;
+        end = s.prev_non_whitespace(end)?;
     }
-    end
+    Some(end)
 }
 
-fn promotes_property(s: &Stream, start: usize, end: usize) -> bool {
-    let function = (start..end).find(|&i| s.is_keyword(Some(i), b"function"));
-    let parameters = function
-        .and_then(|f| s.next_non_whitespace(f))
-        .filter(|&name| s.at(name).value == b"__construct")
-        .and_then(|name| s.next_non_whitespace(name))
-        .and_then(|open| Some((open, s.match_forward(open)?)));
-    parameters.is_some_and(|(open, close)| {
-        (open..close).any(|i| {
-            s.is_property_modifier(i) || s.is_any_keyword(Some(i), &[b"final", b"abstract"])
-        })
-    })
+fn is_abstract(s: &Stream, function: usize) -> bool {
+    let mut i = function;
+    while let Some(prev) = s.prev_meaningful(i) {
+        if s.is_keyword(Some(prev), b"abstract") {
+            return true;
+        }
+        if !s.is_property_modifier(prev) && !s.is_keyword(Some(prev), b"final") {
+            return false;
+        }
+        i = prev;
+    }
+    false
+}
+
+fn is_doc_or_attribute(s: &Stream, i: usize) -> bool {
+    matches!(s.kind(i), Kind::DocComment | Kind::AttributeEnd)
+}
+
+impl ClassAttributesSeparation {
+    /// Fixes the members of one class, the last one first.
+    fn fix_group(&self, s: &mut Stream, group: &[Member]) -> bool {
+        let open =
+            (group[0].class..s.len()).find(|&i| s.is_punct(Some(i), b"{") && s.is_block_open(i));
+        let Some((open, close)) = open.and_then(|open| Some((open, s.match_forward(open)?))) else {
+            return false;
+        };
+        let members: Option<Vec<Bounds>> =
+            group.iter().map(|member| bounds(s, open, member)).collect();
+        let Some(members) = members else {
+            return false;
+        };
+        let last = members[0];
+        let mut changed = self.spacing(last.kind).is_some()
+            && s.next_non_whitespace(last.end) == Some(close)
+            && set_gap(s, last.end, close, 1);
+        for (k, member) in members.iter().enumerate() {
+            if let Some(spacing) = self.spacing(member.kind) {
+                changed |= fix_gap_above(s, open, member, members.get(k + 1), spacing);
+            }
+        }
+        changed
+    }
+}
+
+/// Like ClassAttributesSeparationFixer::fixSpaceAboveClassElement().
+fn fix_gap_above(
+    s: &mut Stream,
+    open: usize,
+    member: &Bounds,
+    previous: Option<&Bounds>,
+    spacing: &str,
+) -> bool {
+    let Some(above) = s.prev_non_whitespace(member.start) else {
+        return false;
+    };
+    let start = member.start;
+    if above == open {
+        return set_gap(s, above, start, 1);
+    }
+    let previous_end = previous.map_or(0, |previous| previous.end);
+    if s.kind(above) == Kind::Comment && above != previous_end {
+        let breaks_at =
+            |i: usize| line_breaks(s, i, i + 1) * usize::from(s.kind(i) == Kind::Whitespace);
+        let belongs_to_member =
+            above + 1 == start || breaks_at(above - 1) > 0 || breaks_at(above + 1) > 0;
+        if breaks_at(above + 1) > 1 || !belongs_to_member {
+            return set_gap(s, above, start, 2);
+        }
+        let mut changed = set_gap(s, above, start, 1);
+        let block = comment_block_start(s, above, previous_end);
+        let Some(above) = s.prev_non_whitespace(block) else {
+            return changed;
+        };
+        if above != open {
+            changed |= set_gap(s, above, block, 2);
+        } else if s.kind(above - 1) == Kind::Whitespace && s.at(above - 1).has_newline() {
+            changed |= set_gap(s, above, block, 1);
+        }
+        return changed;
+    }
+    if is_doc_or_attribute(s, above) {
+        let changed = set_gap(s, above, start, 1);
+        let block = comment_block_start(s, above, previous_end);
+        let Some(above) = s.prev_non_whitespace(block) else {
+            return changed;
+        };
+        return set_gap(s, above, block, if above == open { 1 } else { 2 }) || changed;
+    }
+    let is_single = match spacing {
+        "one" => false,
+        "none" => previous.is_some_and(|previous| {
+            previous.kind == member.kind
+                && !s
+                    .prev_non_whitespace(previous.start)
+                    .is_some_and(|i| is_doc_or_attribute(s, i))
+        }),
+        _ => true,
+    };
+    set_gap(s, above, start, if is_single { 1 } else { 2 })
+}
+
+/// The first of the comments and attributes above a member, without a blank line
+/// between them.
+fn comment_block_start(s: &Stream, from: usize, previous_end: usize) -> usize {
+    let mut start = from;
+    let mut i = from;
+    while i > previous_end {
+        if let Some(attribute) = s.attribute_start_of(i) {
+            start = attribute;
+            i = attribute;
+        } else if s.at(i).is_comment() {
+            start = i;
+        } else if s.kind(i) != Kind::Whitespace || line_breaks(s, i, i + 1) > 1 {
+            break;
+        }
+        i -= 1;
+    }
+    start
+}
+
+fn line_breaks(s: &Stream, from: usize, to: usize) -> usize {
+    let bytes = s.tokens()[from..to].iter().flat_map(|t| t.value.iter());
+    bytes.filter(|&&c| c == b'\n').count()
+}
+
+/// Leaves count line breaks between the tokens at from and to.
+fn set_gap(s: &mut Stream, from: usize, to: usize, count: usize) -> bool {
+    let space = from + 1;
+    let breaks = line_breaks(s, space, to);
+    if space < to && breaks == count {
+        return false;
+    }
+    if space == to || (breaks < count && s.kind(space) != Kind::Whitespace) {
+        let missing = vec![b'\n'; count - breaks];
+        s.insert_at(space, Token::new(Kind::Whitespace, missing));
+        return true;
+    }
+    if breaks < count {
+        let v = [vec![b'\n'; count - breaks], s.at(space).value.to_vec()].concat();
+        s.set_value(space, v);
+        return true;
+    }
+    space + 1 == to && set_line_breaks(s, space, count)
 }
 
 /// Adds line breaks to the space at i, or removes its first ones.

@@ -2773,3 +2773,1052 @@ $b = 2;
 "##,
     );
 }
+
+#[test]
+fn include_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\IncludeFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+require_once('a.php');
+include   'b.php';
+$c = (include 'd.php');
+"##,
+        r##"<?php
+require_once 'a.php';
+include 'b.php';
+$c = (include 'd.php');
+"##,
+    );
+}
+
+#[test]
+fn types_spaces_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\TypesSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function a((A & B) | null $a): (A & B) | null {}
+"##,
+        r##"<?php
+function a((A&B)|null $a): (A&B)|null {}
+"##,
+    );
+}
+
+#[test]
+fn ordered_types_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\OrderedTypesFixer";
+    assert_fixes(
+        rule,
+        r#"{"null_adjustment":"always_last","sort_algorithm":"none"}"#,
+        r##"<?php
+function a(null|(A&B) $a) {}
+"##,
+        r##"<?php
+function a((A&B)|null $a) {}
+"##,
+    );
+}
+
+#[test]
+fn spaces_inside_parentheses_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\SpacesInsideParenthesesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo( $a );
+if ( $b ) {
+}
+"##,
+        r##"<?php
+foo($a);
+if ($b) {
+}
+"##,
+    );
+}
+
+#[test]
+fn control_structure_braces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\ControlStructureBracesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+if ($a)
+    foreach ($b as $c):
+        d();
+    endforeach;
+"##,
+        r##"<?php
+if ($a) {
+    foreach ($b as $c):
+        d();
+    endforeach; }
+"##,
+    );
+}
+
+#[test]
+fn no_singleline_whitespace_before_semicolons_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo() ;
+$a = 1 /* b */ ;
+"##,
+        r##"<?php
+foo();
+$a = 1 /* b */ ;
+"##,
+    );
+}
+
+#[test]
+fn linebreak_after_opening_tag_like_php() {
+    let rule = r"PhpCsFixer\Fixer\PhpTag\LinebreakAfterOpeningTagFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php $a = 1;
+$b = 2;
+"##,
+        r##"<?php
+$a = 1;
+$b = 2;
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php foo(); ?>
+"##,
+        r##"<?php foo(); ?>
+"##,
+    );
+}
+
+#[test]
+fn no_empty_statement_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Semicolon\NoEmptyStatementFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo();;
+class A {};
+if ($a) {
+};
+for (;;) {
+}
+"##,
+        r##"<?php
+foo();
+class A {}
+if ($a) {
+}
+for (;;) {
+}
+"##,
+    );
+}
+
+#[test]
+fn no_blank_lines_after_phpdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\NoBlankLinesAfterPhpdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+/** a */
+
+
+function b() {}
+
+/** c */
+
+namespace D;
+"##,
+        r##"<?php
+/** a */
+function b() {}
+
+/** c */
+
+namespace D;
+"##,
+    );
+}
+
+#[test]
+fn type_declaration_spaces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    public  int   $b;
+    function c(string   $d) {}
+}
+"##,
+        r##"<?php
+class A
+{
+    public  int $b;
+    function c(string $d) {}
+}
+"##,
+    );
+}
+
+#[test]
+fn trailing_comma_in_multiline_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = [
+    1
+];
+foo(
+    1
+);
+"##,
+        r##"<?php
+$a = [
+    1,
+];
+foo(
+    1
+);
+"##,
+    );
+}
+
+#[test]
+fn phpdoc_no_useless_inheritdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocNoUselessInheritdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    /** @inheritdoc */
+    function b() {}
+}
+class C extends D
+{
+    /** {@inheritdoc} */
+    function b() {}
+}
+"##,
+        r##"<?php
+class A
+{
+    /** */
+    function b() {}
+}
+class C extends D
+{
+    /** {@inheritdoc} */
+    function b() {}
+}
+"##,
+    );
+}
+
+#[test]
+fn phpdoc_indent_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocIndentFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+/**
+ * b
+ */
+    function c() {}
+}
+"##,
+        r##"<?php
+class A
+{
+    /**
+     * b
+     */
+    function c() {}
+}
+"##,
+    );
+}
+
+#[test]
+fn no_empty_phpdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\NoEmptyPhpdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+/** */
+$a = 1;
+/**
+ *
+ */
+foo();
+"##,
+        r##"<?php
+$a = 1;
+foo();
+"##,
+    );
+}
+
+#[test]
+fn no_empty_comment_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Comment\NoEmptyCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+//
+$a = 1;
+/* */
+#
+# b
+#
+foo();
+"##,
+        r##"<?php
+
+$a = 1;
+
+#
+# b
+#
+foo();
+"##,
+    );
+}
+
+#[test]
+fn no_short_bool_cast_like_php() {
+    let rule = r"PhpCsFixer\Fixer\CastNotation\NoShortBoolCastFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = !!$b;
+$c = ! /* d */ ! $e;
+"##,
+        r##"<?php
+$a = (bool)$b;
+$c = /* d */ (bool) $e;
+"##,
+    );
+}
+
+#[test]
+fn class_attributes_separation_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    public $b;
+
+
+    public $c;
+    function d() {}
+    function e() {}
+}
+class F { public $g; function h() {} }
+"##,
+        r##"<?php
+class A
+{
+    public $b;
+
+    public $c;
+
+    function d() {}
+
+    function e() {}
+}
+class F {
+ public $g;
+
+ function h() {}
+ }
+"##,
+    );
+}
+
+#[test]
+fn align_multiline_comment_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\AlignMultilineCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+/**
+* a
+    * b
+ */
+"##,
+        r##"<?php
+/**
+ * a
+ * b
+ */
+"##,
+    );
+}
+
+#[test]
+fn phpdoc_line_span_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocLineSpanFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    /** @var int */
+    private $b;
+}
+$c = [/** d */ function () {}];
+"##,
+        r##"<?php
+class A
+{
+    /**
+     * @var int
+     */
+    private $b;
+}
+$c = [/** d */ function () {}];
+"##,
+    );
+}
+
+#[test]
+fn lambda_not_used_import_like_php() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\LambdaNotUsedImportFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = function () use ($b, $c) { return $c; };
+$d = function () use ($e) { eval('f'); };
+"##,
+        r##"<?php
+$a = function () use ( $c) { return $c; };
+$d = function () use ($e) { eval('f'); };
+"##,
+    );
+}
+
+#[test]
+fn ternary_to_null_coalescing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\TernaryToNullCoalescingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = isset($b[1]) /* c */ ? $b[1] : null;
+$d = isset($this) ? $this : null;
+"##,
+        r##"<?php
+$a = /* c */ $b[1] ?? null;
+$d = isset($this) ? $this : null;
+"##,
+    );
+}
+
+#[test]
+fn object_operator_without_whitespace_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\ObjectOperatorWithoutWhitespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a  ->  b();
+$a /* c */ -> d();
+"##,
+        r##"<?php
+$a->b();
+$a /* c */ ->d();
+"##,
+    );
+}
+
+#[test]
+fn no_leading_namespace_whitespace_like_php() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\NoLeadingNamespaceWhitespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+  namespace A;
+"##,
+        r##"<?php
+namespace A;
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##" <?php
+$a = 1;    namespace\b();
+"##,
+        r##" <?php
+$a = 1;    namespace\b();
+"##,
+    );
+}
+
+#[test]
+fn single_line_comment_spacing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Comment\SingleLineCommentSpacingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+//a
+#b
+/*c*/
+/*  d   */
+//
+"##,
+        r##"<?php
+// a
+# b
+/* c */
+/*  d */
+//
+"##,
+    );
+}
+
+#[test]
+fn magic_method_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\MagicMethodCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    function __TOSTRING() {}
+}
+function __GET() {}
+$a->__INVOKE();
+"##,
+        r##"<?php
+class A
+{
+    function __toString() {}
+}
+function __GET() {}
+$a->__invoke();
+"##,
+    );
+}
+
+#[test]
+fn switch_continue_to_break_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\SwitchContinueToBreakFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+while ($a) {
+    switch ($b) {
+        case 1:
+            continue;
+        case 2:
+            if ($c) {
+                continue 1;
+            }
+            continue 2;
+    }
+}
+"##,
+        r##"<?php
+while ($a) {
+    switch ($b) {
+        case 1:
+            break;
+        case 2:
+            if ($c) {
+                break 1;
+            }
+            continue 2;
+    }
+}
+"##,
+    );
+}
+
+#[test]
+fn no_useless_return_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ReturnNotation\NoUselessReturnFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function a()
+{
+    b();
+    return;
+}
+function c()
+{
+    if ($d) return;
+}
+"##,
+        "<?php\nfunction a()\n{\n    b();\n    \n}\nfunction c()\n{\n    if ($d) return;\n}\n",
+    );
+}
+
+#[test]
+fn nullable_type_declaration_for_default_null_value_like_php() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\NullableTypeDeclarationForDefaultNullValueFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function a(int /* b */ $c = /* d */ null, $e = null) {}
+"##,
+        r##"<?php
+function a(?int /* b */ $c = /* d */ null, $e = null) {}
+"##,
+    );
+}
+
+#[test]
+fn concat_space_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\ConcatSpaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = 1 . 2;
+$b = 1.5 . $c . 'd' . /* e */ $f;
+"##,
+        r##"<?php
+$a = 1 . 2;
+$b = 1.5.$c.'d'. /* e */ $f;
+"##,
+    );
+}
+
+#[test]
+fn no_null_property_initialization_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\NoNullPropertyInitializationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    public $a = 1, $b = null, $c = 'd', $e = NULL;
+}
+"##,
+        r##"<?php
+class A
+{
+    public $a = 1, $b, $c = 'd', $e;
+}
+"##,
+    );
+}
+
+#[test]
+fn standardize_increment_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a += 1;
+$$b -= 1;
+$c::$d += 1;
+${$e} += 1 ?>
+"##,
+        r##"<?php
+++$a;
+--$$b;
+++$c::$d;
+++${$e} ?>
+"##,
+    );
+}
+
+#[test]
+fn native_type_declaration_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeTypeDeclarationCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    const INT B = 1;
+    private ?String $c;
+    function d(Bool|NULL $e): Void {}
+}
+"##,
+        r##"<?php
+class A
+{
+    const int B = 1;
+    private ?string $c;
+    function d(bool|null $e): void {}
+}
+"##,
+    );
+}
+
+#[test]
+fn assign_null_coalescing_to_coalesce_equal_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\AssignNullCoalescingToCoalesceEqualFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a->b['c'] = $a->b['c'] ?? 1;
+$d = $d ?? $e ? 1 : 2;
+"##,
+        r##"<?php
+$a->b['c'] ??= 1;
+$d = $d ?? $e ? 1 : 2;
+"##,
+    );
+}
+
+#[test]
+fn long_to_shorthand_operator_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\LongToShorthandOperatorFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a->b = $a->b + 1;
+$c = 2 * $c;
+$d = 1 - $d;
+foo($e = $e . 'f');
+"##,
+        r##"<?php
+$a->b += 1;
+$c *= 2  ;
+$d = 1 - $d;
+foo($e .= 'f');
+"##,
+    );
+}
+
+#[test]
+fn no_extra_blank_lines_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n$a = 1;\r\n\r\n\r\n$b = 2;\r\n",
+        "<?php\r\n$a = 1;\r\n\r\n$b = 2;\r\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = 1;\n    \n    \n$b = 2;\n",
+        "<?php\n$a = 1;\n    \n    $b = 2;\n",
+    );
+}
+
+#[test]
+fn heredoc_to_nowdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\StringNotation\HeredocToNowdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = <<<A
+b \$c \\ d
+A;
+$e = <<<"F"
+5$
+F;
+$g = <<<H
+\n
+H;
+"##,
+        r##"<?php
+$a = <<<'A'
+b $c \ d
+A;
+$e = <<<'F'
+5$
+F;
+$g = <<<H
+\n
+H;
+"##,
+    );
+}
+
+#[test]
+fn no_superfluous_phpdoc_tags_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\NoSuperfluousPhpdocTagsFixer";
+    assert_fixes(
+        rule,
+        r#"{"remove_inheritdoc":true}"#,
+        r##"<?php
+/**
+ * @final
+ */
+final class A
+{
+    /** {@inheritdoc} */
+    public function b() {}
+}
+/** @return int */
+fn (): int => 1;
+/** {@inheritdoc} */
+"##,
+        r##"<?php
+/**
+ */
+final class A
+{
+    /** */
+    public function b() {}
+}
+/**  */
+fn (): int => 1;
+/** {@inheritdoc} */
+"##,
+    );
+}
+
+#[test]
+fn protected_to_private_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\ProtectedToPrivateFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+enum A
+{
+    protected const B = 1;
+}
+final class C
+{
+    final protected const D = 1;
+    protected $e;
+}
+final readonly class F
+{
+    protected int $g;
+}
+"##,
+        r##"<?php
+enum A
+{
+    private const B = 1;
+}
+final class C
+{
+    final protected const D = 1;
+    private $e;
+}
+final readonly class F
+{
+    private int $g;
+}
+"##,
+    );
+}
+
+#[test]
+fn php_unit_method_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\PhpUnit\PhpUnitMethodCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class ATest extends TestCase
+{
+    /**
+     * @depends Foo_Test::test_b
+     */
+    public function test_a() {}
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    /** c */
+    public function it_d() {}
+}
+"##,
+        r##"<?php
+class ATest extends TestCase
+{
+    /**
+     * @depends Foo_Test::testB
+     */
+    public function testA() {}
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    /** c */
+    public function itD() {}
+}
+"##,
+    );
+}
+
+#[test]
+fn self_static_accessor_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\SelfStaticAccessorFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+final class A
+{
+    function b($c)
+    {
+        $d = function () { return static::class; };
+
+        return $c instanceof static ? new /* e */ static() : static /* f */ ::G;
+    }
+}
+$h = new class { function i() { return static::J; } };
+"##,
+        r##"<?php
+final class A
+{
+    function b($c)
+    {
+        $d = function () { return static::class; };
+
+        return $c instanceof self ? new /* e */ self() : self /* f */ ::G;
+    }
+}
+$h = new class { function i() { return self::J; } };
+"##,
+    );
+}
+
+#[test]
+fn function_to_constant_like_php() {
+    let rule = r"PhpCsFixer\Fixer\LanguageConstruct\FunctionToConstantFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    function b()
+    {
+        return [\get_class((($this))), get_class(/* c */), \phpversion(/* d */)];
+    }
+}
+"##,
+        r##"<?php
+class A
+{
+    function b()
+    {
+        return [static::class, self::class/* c */, \PHP_VERSION/* d */];
+    }
+}
+"##,
+    );
+}
+
+#[test]
+fn class_reference_name_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use A\runtimeexception;
+
+new exception();
+new runtimeexception();
+class B extends logicexception {}
+"##,
+        r##"<?php
+use A\runtimeexception;
+
+new Exception();
+new runtimeexception();
+class B extends LogicException {}
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+namespace A;
+
+new exception();
+new \exception();
+"##,
+        r##"<?php
+namespace A;
+
+new exception();
+new \Exception();
+"##,
+    );
+}
+
+#[test]
+fn no_mixed_echo_print_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Alias\NoMixedEchoPrintFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+// a
+print 'b';
+$c = print 'd';
+"##,
+        r##"<?php
+// a
+echo 'b';
+$c = print 'd';
+"##,
+    );
+}
+
+#[test]
+fn native_function_casing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeFunctionCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+fileSize($a);
+Trigger_Error /* b */ ('c');
+"##,
+        r##"<?php
+filesize($a);
+trigger_error /* b */ ('c');
+"##,
+    );
+}

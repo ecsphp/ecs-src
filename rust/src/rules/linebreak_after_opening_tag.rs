@@ -19,21 +19,26 @@ impl Fixer for LinebreakAfterOpeningTag {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        if s.len() < 3
+        if s.len() < 2
             || s.kind(0) != Kind::OpenTag
             || !s.at(0).value.eq_ignore_ascii_case(b"<?php")
-        {
-            return false;
-        }
-        let next = s.at(1);
-        if next.kind != Kind::Whitespace
-            || next.value.contains(&b'\n')
-            || s.kind(2) == Kind::CloseTag
+            || s.kind(1) != Kind::Whitespace
+            || s.at(1).value.starts_with(b"\n")
+            || s.at(1).value.starts_with(b"\r\n")
             || !s.is_monolithic_php()
         {
             return false;
         }
-        s.set_value(1, b"\n");
+        // one-line files stay
+        if !s
+            .tokens()
+            .iter()
+            .any(|t| t.kind == Kind::Whitespace && t.value.contains(&b'\n'))
+        {
+            return false;
+        }
+        let rest = s.space_after_tag(1).to_vec();
+        s.set_value(1, [b"\n".as_slice(), &rest].concat());
         true
     }
 }

@@ -21,8 +21,21 @@ impl Fixer for ClassReferenceNameCasing {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
+        let mut is_global = true;
+        let mut imported: Vec<Vec<u8>> = Vec::new();
         for i in 0..s.len() {
-            if s.kind(i) != Kind::Ident || !is_global_class(s, i) {
+            if s.is_keyword(Some(i), b"namespace") && !s.is_punct(s.next_meaningful(i), b"\\") {
+                is_global = s.is_punct(s.next_meaningful(i), b"{");
+                imported.clear();
+            } else if s.is_keyword(Some(i), b"use") && !s.in_class_like_body(i) {
+                imported.extend(short_names(s, i));
+            }
+            if s.kind(i) != Kind::Ident
+                || !is_global_class(s, i, is_global)
+                || imported
+                    .iter()
+                    .any(|name| s.at(i).value.eq_ignore_ascii_case(name))
+            {
                 continue;
             }
             let v = &s.at(i).value;
@@ -40,16 +53,44 @@ impl Fixer for ClassReferenceNameCasing {
 }
 
 /// The name at i is all of "\Name" and stands where a class does.
-fn is_global_class(s: &Stream, i: usize) -> bool {
-    let Some(separator) = s
-        .prev_non_whitespace(i)
-        .filter(|&p| s.is_punct(Some(p), b"\\"))
-    else {
+/// The names that the import at i adds.
+fn short_names(s: &Stream, i: usize) -> Vec<Vec<u8>> {
+    let end = s.next_punct(i, &[b";"]).unwrap_or(s.len());
+    (i + 1..end)
+        .filter(|&name| s.kind(name) == Kind::Ident)
+        .filter(|&name| s.is_any_punct(s.next_meaningful(name), &[b",", b";", b"}"]))
+        .map(|name| s.at(name).value.to_vec())
+        .collect()
+}
+
+fn is_global_class(s: &Stream, i: usize, is_global: bool) -> bool {
+    let next = s.next_meaningful(i);
+    if s.is_punct(next, b"\\") {
         return false;
-    };
-    let before = s.prev_non_whitespace(separator);
-    let next = s.next_non_whitespace(i);
-    if s.is_punct(next, b"\\") || before.is_some_and(|b| s.kind(b) == Kind::Ident) {
+    }
+    let mut before = s.prev_meaningful(i);
+    if let Some(separator) = before.filter(|_| s.is_punct(before, b"\\")) {
+        before = s.prev_meaningful(separator);
+        if before.is_some_and(|b| s.kind(b) == Kind::Ident) {
+            return false;
+        }
+    } else if !is_global
+        || s.is_any_punct(before, &[b"=>", b"::", b"->", b"?->"])
+        || s.is_any_keyword(
+            before,
+            &[
+                b"as",
+                b"case",
+                b"class",
+                b"const",
+                b"function",
+                b"interface",
+                b"trait",
+                b"enum",
+            ],
+        )
+        || (s.is_keyword(before, b"use") && s.in_class_like_body(i))
+    {
         return false;
     }
     let is_any = |i: Option<usize>, values: [&[u8]; 4]| values.iter().any(|v| s.is_punct(i, v));

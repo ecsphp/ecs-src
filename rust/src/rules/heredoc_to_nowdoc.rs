@@ -40,19 +40,52 @@ fn to_nowdoc(value: &[u8]) -> Option<Vec<u8>> {
         .iter()
         .take_while(|c| matches!(c, b' ' | b'\t'))
         .count();
-    let label_len = rest[blanks..]
-        .iter()
-        .take_while(|&&c| c == b'_' || c.is_ascii_alphanumeric())
-        .count();
-    // a quoted label has no length here
-    if label_len == 0 {
+    let (opening, body) = rest[blanks..].split_at(rest[blanks..].iter().position(|&c| c == b'\n')?);
+    let line_end = opening.strip_suffix(b"\r").unwrap_or(opening);
+    let label = line_end
+        .strip_prefix(b"\"")
+        .and_then(|label| label.strip_suffix(b"\""))
+        .unwrap_or(line_end);
+    let is_label = |&c: &u8| c == b'_' || c >= 0x80 || c.is_ascii_alphanumeric();
+    if label.is_empty() || !label.iter().all(is_label) {
         return None;
     }
-    let body = &v[v.iter().position(|&c| c == b'\n')?..];
-    if body.iter().any(|c| matches!(c, b'$' | b'\\' | b'{')) {
-        return None;
+    Some(
+        [
+            prefix,
+            &v[..3 + blanks],
+            b"'",
+            label,
+            b"'",
+            &opening[line_end.len()..],
+            &unescape(body)?,
+        ]
+        .concat(),
+    )
+}
+
+/// The text without the escapes of "\\" and "$", None with any other escape or
+/// a variable.
+fn unescape(body: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(body.len());
+    let mut i = 0;
+    while i < body.len() {
+        let next = body.get(i + 1);
+        match body[i] {
+            b'\\' => {
+                out.push(*next.filter(|c| matches!(c, b'\\' | b'$'))?);
+                i += 1;
+            }
+            b'$' if next.is_some_and(|&c| {
+                c == b'_' || c == b'{' || c >= 0x80 || c.is_ascii_alphabetic()
+            }) =>
+            {
+                return None;
+            }
+            b'{' if next == Some(&b'$') => return None,
+            c => out.push(c),
+        }
+        i += 1;
     }
-    let (start, after) = v.split_at(3 + blanks);
-    let (label, tail) = after.split_at(label_len);
-    Some([prefix, start, b"'", label, b"'", tail].concat())
+    Some(out)
 }

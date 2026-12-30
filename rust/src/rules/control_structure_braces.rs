@@ -1,3 +1,4 @@
+use super::statement_indentation::alternative_end;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -31,16 +32,21 @@ impl Fixer for ControlStructureBraces {
             let Some(body) = s.next_meaningful(header_end) else {
                 continue;
             };
-            let is_alternative = |i: usize| {
-                is_control(s, i) && s.is_punct(s.next_meaningful(self::header_end(s, i)), b":")
-            };
-            if s.is_any_punct(Some(body), &[b";", b"{", b":"])
-                || s.kind(body) == Kind::CloseTag
-                || is_alternative(body)
-            {
+            if s.is_any_punct(Some(body), &[b";", b"{", b":"]) || s.kind(body) == Kind::CloseTag {
                 continue;
             }
-            let Some(end) = statement_end(s, header_end) else {
+            let is_alternative = s.is_any_keyword(Some(body), ALTERNATIVES)
+                && s.is_punct(s.next_meaningful(self::header_end(s, body)), b":");
+            let end = if is_alternative {
+                alternative_end(s, body).map(|end| {
+                    s.next_meaningful(end)
+                        .filter(|&n| s.is_punct(Some(n), b";"))
+                        .unwrap_or(end)
+                })
+            } else {
+                statement_end(s, header_end)
+            };
+            let Some(end) = end else {
                 continue;
             };
             let mut closing = vec![
@@ -68,6 +74,8 @@ const CONTROLS: &[&[u8]] = &[
     b"foreach", b"if", b"while", b"try", b"catch", b"switch",
 ];
 
+const ALTERNATIVES: &[&[u8]] = &[b"if", b"for", b"foreach", b"switch", b"while"];
+
 fn is_control(s: &Stream, i: usize) -> bool {
     s.is_any_keyword(Some(i), CONTROLS)
 }
@@ -91,6 +99,9 @@ fn names_constant(s: &Stream, i: usize) -> bool {
 
 /// The ")" of the condition, or the keyword itself when it has none.
 fn header_end(s: &Stream, i: usize) -> usize {
+    if s.is_any_keyword(Some(i), &[b"do", b"else", b"finally", b"try"]) {
+        return i;
+    }
     s.next_meaningful(i)
         .filter(|&open| s.is_punct(Some(open), b"("))
         .and_then(|open| s.match_forward(open))

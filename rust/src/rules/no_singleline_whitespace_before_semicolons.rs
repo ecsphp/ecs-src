@@ -30,8 +30,15 @@ impl Fixer for NoSinglelineWhitespaceBeforeSemicolons {
             {
                 continue;
             }
-            // keep the space in an empty for() condition: "for ($i = 0; ; ++$i)"
-            if s.is_punct(s.prev_non_whitespace(i - 1), b";") {
+            // the space after another ";" stays: "for ($i = 0; ; ++$i)"
+            if i > 1 && s.is_punct(Some(i - 2), b";") {
+                if s.at(i - 1).value != b" " {
+                    s.set_value(i - 1, b" ");
+                    changed = true;
+                }
+                continue;
+            }
+            if i > 1 && s.at(i - 2).is_comment() {
                 continue;
             }
             s.remove_at(i - 1);

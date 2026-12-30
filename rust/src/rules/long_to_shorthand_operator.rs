@@ -1,4 +1,5 @@
 use super::binary_operator_spaces::is_binary_operator;
+use super::short_operator::shorten;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -24,46 +25,11 @@ impl Fixer for LongToShorthandOperator {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if s.is_punct(Some(i), b"=")
-                && let Some(operator) = repeated_operator(s, i)
-            {
-                let assignment = [s.at(operator).value.as_slice(), b"="].concat();
-                s.set_value(i, assignment);
-                s.replace_range(i + 1, operator, Vec::new());
-                changed = true;
-            }
-            i += 1;
-        }
-        changed
+        const OPERATORS: &[&[u8]] = &[b"+", b"-", b"*", b"/", b".", b"%", b"&", b"|", b"^"];
+        shorten(s, |s, i| {
+            s.is_any_punct(Some(i), OPERATORS) && ends_statement(s, i)
+        })
     }
-}
-
-/// The operator in "$a = $a + 1;", for the "=" at i.
-fn repeated_operator(s: &Stream, i: usize) -> Option<usize> {
-    const OPERATORS: &[&[u8]] = &[b"+", b"-", b"*", b"/", b".", b"%", b"&", b"|", b"^"];
-    let target_end = s.prev_meaningful(i)?;
-    let target = target_start(s, target_end)?;
-    let source = s.next_meaningful(i)?;
-    let source_end = chain_end(s, source)?;
-    let meaningful = |from: usize, to: usize| {
-        let tokens = s.tokens()[from..=to].iter();
-        tokens
-            .filter(|t| !t.is_trivia())
-            .map(|t| (t.kind, &t.value))
-    };
-    if chain_end(s, target) != Some(target_end)
-        || !meaningful(target, target_end).eq(meaningful(source, source_end))
-    {
-        return None;
-    }
-    let operator = s.next_meaningful(source_end)?;
-    let is_short = s.is_any_punct(Some(operator), OPERATORS)
-        && ends_statement(s, operator)
-        && !s.has_comment(i, operator);
-    is_short.then_some(operator)
 }
 
 /// Like LongToShorthandOperatorFixer::isOperatorTokenCandidate(): nothing
@@ -87,48 +53,4 @@ fn ends_statement(s: &Stream, i: usize) -> bool {
         next = s.next_meaningful(k);
     }
     false
-}
-
-/// The variable that starts the assigned "$a->b['c']" ending at end.
-fn target_start(s: &Stream, end: usize) -> Option<usize> {
-    let mut start = end;
-    let mut next = Some(end);
-    while let Some(i) = next {
-        if s.kind(i) == Kind::OpenTag
-            || s.is_keyword(next, b"return")
-            || s.is_any_punct(next, &[b";", b"{", b"}", b"(", b"[", b",", b":"])
-        {
-            break;
-        }
-        if s.is_punct(next, b")") {
-            return None;
-        }
-        start = if s.is_punct(next, b"]") {
-            s.match_backward(i)?
-        } else {
-            i
-        };
-        next = s.prev_meaningful(start);
-    }
-    (s.kind(start) == Kind::Variable).then_some(start)
-}
-
-/// The end of "$a->b['c']" that starts at start.
-fn chain_end(s: &Stream, start: usize) -> Option<usize> {
-    if s.kind(start) != Kind::Variable {
-        return None;
-    }
-    let mut end = start;
-    while let Some(next) = s.next_meaningful(end) {
-        if s.is_any_punct(Some(next), &[b"->", b"?->"]) {
-            end = s
-                .next_meaningful(next)
-                .filter(|&member| matches!(s.kind(member), Kind::Ident | Kind::Variable))?;
-        } else if s.is_punct(Some(next), b"[") {
-            end = s.match_forward(next)?;
-        } else {
-            break;
-        }
-    }
-    Some(end)
 }

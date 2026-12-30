@@ -45,27 +45,33 @@ impl Fixer for MagicMethodCasing {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        for i in 0..s.len() {
+        let mut class_end = 0;
+        for i in 1..s.len() {
+            if i >= class_end && s.is_class_like(i) && !s.is_member_name(i) {
+                class_end = s
+                    .next_punct(i, &[b"{"])
+                    .and_then(|open| s.match_forward(open))
+                    .unwrap_or(i);
+            }
             let t = s.at(i);
-            if t.kind != Kind::Ident {
+            if t.kind != Kind::Ident || !t.value.starts_with(b"__") {
                 continue;
             }
-            let Some(canonical) = MAGIC_METHODS
+            let canonical = MAGIC_METHODS
                 .iter()
-                .find(|m| t.value.eq_ignore_ascii_case(m))
-            else {
+                .find(|name| t.value.eq_ignore_ascii_case(name));
+            let Some(canonical) = canonical.filter(|name| t.value != **name) else {
                 continue;
             };
-            // a declaration or a call; a constant named "__SET" stays
-            if t.value == *canonical
-                || !s
-                    .next_non_whitespace(i)
-                    .is_some_and(|n| s.at(n).value == b"(")
-            {
-                continue;
+            let prev = s.prev_meaningful(i);
+            let is_method = (s.is_keyword(prev, b"function") && i < class_end)
+                || s.is_any_punct(prev, &[b"->", b"?->"])
+                || (s.is_punct(prev, b"::")
+                    && (*canonical == b"__callStatic" || *canonical == b"__set_state"));
+            if is_method && s.is_punct(s.next_meaningful(i), b"(") {
+                s.set_value(i, *canonical);
+                changed = true;
             }
-            s.set_value(i, *canonical);
-            changed = true;
         }
         changed
     }

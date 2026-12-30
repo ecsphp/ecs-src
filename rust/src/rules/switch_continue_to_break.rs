@@ -25,57 +25,120 @@ impl Fixer for SwitchContinueToBreak {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
-        for i in 0..s.len() {
-            if s.is_keyword(Some(i), b"continue")
-                && let Some(level) = continue_level(s, i)
-                && targets_switch(s, i, level)
-            {
-                s.set_value(i, b"break");
-                changed = true;
-            }
+        if !s
+            .tokens()
+            .iter()
+            .any(|t| t.kind == Kind::Keyword && t.value.eq_ignore_ascii_case(b"switch"))
+        {
+            return false;
         }
-        changed
+        let mut search = Search {
+            s,
+            switch_levels: Vec::new(),
+            found: Vec::new(),
+        };
+        let mut i = 1;
+        while i < search.s.len() {
+            i = search.visit(i, 0, false) + 1;
+        }
+        let found = search.found;
+        for &i in &found {
+            s.set_value(i, b"break");
+        }
+        !found.is_empty()
     }
 }
 
-/// The level of "continue;" or "continue 2;".
-fn continue_level(s: &Stream, i: usize) -> Option<i64> {
-    let next = s.next_meaningful(i)?;
-    if s.is_punct(Some(next), b";") {
-        return Some(1);
-    }
-    if s.kind(next) != Kind::Number || !s.is_punct(s.next_meaningful(next), b";") {
-        return None;
-    }
-    // "continue 0" acts like "continue 1"
-    parse_integer(&s.at(next).value).map(|level| level.max(1))
+/// Like SwitchContinueToBreakFixer::doFix(): each visit returns the last token
+/// it has looked at.
+struct Search<'a> {
+    s: &'a Stream,
+    switch_levels: Vec<i64>,
+    /// Each "continue" that acts like "break".
+    found: Vec<usize>,
 }
 
-/// The level-th loop or switch around i is a switch.
-fn targets_switch(s: &Stream, i: usize, mut level: i64) -> bool {
-    let mut depth = 0;
-    for j in (0..i).rev() {
-        if s.is_punct(Some(j), b"}") {
-            depth += 1;
-        } else if s.is_punct(Some(j), b"{") {
-            if depth > 0 {
-                depth -= 1;
-                continue;
-            }
-            let Some(owner) = s.brace_owner(j) else {
-                continue;
+impl Search<'_> {
+    fn visit(&mut self, i: usize, depth: i64, is_in_switch: bool) -> usize {
+        let s = self.s;
+        let at = Some(i);
+        if s.is_any_keyword(at, &[b"foreach", b"for", b"while"]) {
+            let end = s
+                .next_punct(i, &[b"("])
+                .and_then(|open| s.match_forward(open))
+                .unwrap_or(i);
+            let body = (end..s.len())
+                .find(|&j| s.is_any_punct(Some(j), &[b"{", b";"]) || s.kind(j) == Kind::CloseTag);
+            return match body {
+                Some(open) if s.is_punct(body, b"{") => self.visit_loop(open, depth + 1),
+                Some(end) => end,
+                None => i,
             };
-            match s.at(owner).value.to_ascii_lowercase().as_slice() {
-                b"class" | b"interface" | b"trait" | b"enum" | b"function" => return false,
-                b"switch" if level == 1 => return true,
-                b"switch" | b"for" | b"foreach" | b"while" | b"do" => level -= 1,
-                _ => {}
-            }
-            if level == 0 {
-                return false;
-            }
         }
+        if s.is_keyword(at, b"do") {
+            return match s.next_punct(i, &[b"{"]) {
+                Some(open) => self.visit_loop(open, depth + 1),
+                None => i,
+            };
+        }
+        if s.is_keyword(at, b"switch") {
+            return self.visit_switch(i, depth + 1);
+        }
+        if s.is_keyword(at, b"continue") {
+            return self.visit_continue(i, depth, is_in_switch);
+        }
+        i
     }
-    false
+
+    fn visit_loop(&mut self, open: usize, depth: i64) -> usize {
+        let Some(close) = self.s.match_forward(open) else {
+            return open;
+        };
+        let mut i = open + 1;
+        while i < close {
+            i = self.visit(i, depth, false) + 1;
+        }
+        close.max(i - 1)
+    }
+
+    fn visit_switch(&mut self, i: usize, depth: i64) -> usize {
+        let body = self.s.next_punct(i, &[b"{"]);
+        let Some((open, close)) = body.and_then(|open| Some((open, self.s.match_forward(open)?)))
+        else {
+            return i;
+        };
+        self.switch_levels.push(depth);
+        let mut i = open + 1;
+        while i < close {
+            i = self.visit(i, depth, true) + 1;
+        }
+        self.switch_levels.pop();
+        close
+    }
+
+    fn visit_continue(&mut self, i: usize, depth: i64, is_in_switch: bool) -> usize {
+        let s = self.s;
+        let Some(next) = s.next_meaningful(i) else {
+            return i;
+        };
+        if s.is_punct(Some(next), b";") {
+            if is_in_switch {
+                self.found.push(i);
+            }
+            return next;
+        }
+        if s.kind(next) != Kind::Number {
+            return next;
+        }
+        let Some(after) = s.next_meaningful(next) else {
+            return next;
+        };
+        if let Some(level) = parse_integer(&s.at(next).value)
+            && s.is_punct(Some(after), b";")
+            && ((is_in_switch && level <= 1) || self.switch_levels.contains(&(depth - level + 1)))
+        {
+            self.found.push(i);
+        }
+        after
+    }
 }

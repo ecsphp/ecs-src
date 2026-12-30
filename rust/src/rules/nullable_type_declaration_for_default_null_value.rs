@@ -53,9 +53,9 @@ impl Fixer for NullableTypeDeclarationForDefaultNullValue {
             {
                 continue;
             }
-            let mut end = s.prev_non_whitespace(i);
+            let mut end = s.prev_meaningful(i);
             if let Some(reference) = end.filter(|_| s.is_punct(end, b"&")) {
-                end = s.prev_non_whitespace(reference);
+                end = s.prev_meaningful(reference);
             }
             let Some((start, end)) = end.and_then(|end| Some((type_start(s, end)?, end))) else {
                 continue;
@@ -199,14 +199,14 @@ pub(super) fn make_nullable(s: &mut Stream, start: usize, end: usize) -> bool {
 }
 
 fn defaults_to_null(s: &Stream, variable: usize) -> bool {
-    let equals = s.next_non_whitespace(variable);
+    let equals = s.next_meaningful(variable);
     let null = equals
         .filter(|_| s.is_punct(equals, b"="))
-        .and_then(|equals| s.next_non_whitespace(equals));
+        .and_then(|equals| s.next_meaningful(equals));
     null.is_some_and(|null| {
         s.kind(null) == Kind::Ident
             && s.at(null).value.eq_ignore_ascii_case(b"null")
-            && s.is_any_punct(s.next_non_whitespace(null), &[b",", b")"])
+            && s.is_any_punct(s.next_meaningful(null), &[b",", b")"])
     })
 }
 

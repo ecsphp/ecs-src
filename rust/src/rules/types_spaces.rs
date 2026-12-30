@@ -1,3 +1,4 @@
+use crate::analysis::TypeOwner;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -41,30 +42,16 @@ impl Fixer for TypesSpaces {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut catch_end: Option<usize> = None;
         let mut i = 0;
         while i < s.len() {
-            if s.is_keyword(Some(i), b"catch") {
-                catch_end = s
-                    .next_non_whitespace(i)
-                    .filter(|&open| s.is_punct(Some(open), b"("))
-                    .and_then(|open| (open..s.len()).find(|&j| s.is_punct(Some(j), b")")));
-            }
-            let in_catch = catch_end.is_some_and(|end| i < end);
-            let is_type_operator = if in_catch {
-                s.is_punct(Some(i), b"|")
-            } else {
-                (s.is_punct(Some(i), b"|") || s.is_punct(Some(i), b"&")) && joins_types(s, i)
-            };
-            if is_type_operator {
-                let single = if in_catch {
-                    self.catch_single
-                } else {
-                    self.single
+            if s.is_any_punct(Some(i), &[b"|", b"&"])
+                && let Some((_, _, owner)) = s.declared_type(i)
+            {
+                let single = match owner {
+                    TypeOwner::Catch => self.catch_single,
+                    _ => self.single,
                 };
-                let len = s.len();
                 let (at, spaced) = space_operator(s, i, single);
-                catch_end = catch_end.map(|end| (end + s.len()).saturating_sub(len));
                 i = at;
                 changed |= spaced;
             }
@@ -107,50 +94,4 @@ fn space_operator(s: &mut Stream, mut i: usize, single: bool) -> (usize, bool) {
         changed = true;
     }
     (i, changed)
-}
-
-/// The "|" or "&" at i stands in a return, parameter or property type, and is
-/// not a bitwise operator.
-fn joins_types(s: &Stream, i: usize) -> bool {
-    let next = s.next_non_whitespace(i);
-    if !s.prev_non_whitespace(i).is_some_and(|p| s.is_type_name(p))
-        || !(next.is_some_and(|n| s.is_type_name(n))
-            || s.is_punct(next, b"?")
-            || s.is_punct(next, b"\\"))
-    {
-        return false;
-    }
-    if in_return_type(s, i) {
-        return true;
-    }
-    let mut end = next;
-    while let Some(n) = end.filter(|&n| s.is_type_part(n)) {
-        end = s.next_non_whitespace(n);
-    }
-    if s.is_punct(end, b"...") {
-        end = end.and_then(|n| s.next_non_whitespace(n));
-    }
-    if !end.is_some_and(|n| s.kind(n) == Kind::Variable) {
-        return false;
-    }
-    let Some(start) = s.before_type(i) else {
-        return false;
-    };
-    s.is_property_modifier(start)
-        || ((s.is_punct(Some(start), b"(") || s.is_punct(Some(start), b","))
-            && s.enclosing_parameter_list(i).is_some())
-}
-
-fn in_return_type(s: &Stream, i: usize) -> bool {
-    let mut prev = s.prev_non_whitespace(i);
-    while let Some(p) = prev {
-        if s.is_punct(prev, b":") {
-            return s.is_return_type_colon(p);
-        }
-        if !s.is_type_part(p) {
-            return false;
-        }
-        prev = s.prev_non_whitespace(p);
-    }
-    false
 }

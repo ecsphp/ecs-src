@@ -590,7 +590,10 @@ enum I
 }
 class L
 {
-    public function __construct(private int $m) {}
+    public function __construct(
+
+private int $m) {}
+
 }
 "#,
     );

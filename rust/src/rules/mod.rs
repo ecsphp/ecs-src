@@ -448,6 +448,7 @@ mod semicolon_after_instruction;
 mod semicolon_spacing_sniff;
 mod set_type_to_cast;
 mod short_form_type_keywords_sniff;
+mod short_operator;
 mod short_scalar_cast;
 mod side_effects_sniff;
 mod simple_to_complex_string_variable;

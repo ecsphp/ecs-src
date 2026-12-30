@@ -86,7 +86,7 @@ fn has_single_argument(s: &Stream, i: usize) -> bool {
 
 /// "$x = print 'a'" uses print as an expression.
 fn starts_statement(s: &Stream, i: usize) -> bool {
-    s.prev_non_whitespace(i).is_some_and(|p| {
+    s.prev_meaningful(i).is_some_and(|p| {
         let t = s.at(p);
         t.kind == Kind::OpenTag
             || (t.kind == Kind::Punct && matches!(t.value.as_slice(), b";" | b"{" | b"}" | b")"))

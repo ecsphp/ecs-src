@@ -1,3 +1,4 @@
+use super::ternary_operator_spaces::is_nullable_type;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -22,21 +23,38 @@ impl Fixer for NativeTypeDeclarationCasing {
         let mut changed = false;
         for i in 0..s.len() {
             let t = s.at(i);
-            if !matches!(t.kind, Kind::Ident | Kind::Keyword) {
+            if !matches!(t.kind, Kind::Ident | Kind::Keyword) || !t.names_native_type() {
                 continue;
             }
             let lower = t.value.to_ascii_lowercase();
-            if t.value != lower
-                && t.names_native_type()
-                && follows_type_boundary(s, i)
-                && precedes_type_boundary(s, i)
-            {
+            if t.value != lower && is_type(s, i) {
                 s.set_value(i, lower);
                 changed = true;
             }
         }
         changed
     }
+}
+
+/// Like NativeTypeDeclarationCasingFixer, which looks at the tokens around only.
+fn is_type(s: &Stream, i: usize) -> bool {
+    let (prev, next) = (s.prev_meaningful(i), s.next_meaningful(i));
+    if s.is_any_punct(prev, &[b"=", b"->", b"::", b"\\"])
+        || s.is_keyword(prev, b"case")
+        || s.is_any_punct(next, &[b"=", b"\\"])
+    {
+        return false;
+    }
+    let is_glue = |at: Option<usize>| {
+        s.is_punct(at, b"|") && at.is_some_and(|at| s.declared_type(at).is_some())
+    };
+    s.is_keyword(prev, b"const")
+        || (s.is_punct(prev, b"?") && prev.is_some_and(|p| is_nullable_type(s, p)))
+        || (s.is_punct(prev, b":")
+            && prev.is_some_and(|p| s.is_return_type_colon(p) || s.is_enum_type_colon(p)))
+        || is_glue(prev)
+        || is_glue(next)
+        || next.is_some_and(|n| s.kind(n) == Kind::Variable)
 }
 
 pub(super) fn follows_type_boundary(s: &Stream, i: usize) -> bool {

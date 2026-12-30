@@ -19,25 +19,39 @@ impl Fixer for NoUselessReturn {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if s.is_keyword(Some(i), b"return")
-                && !s.is_member_name(i)
-                && let Some(semicolon) = s
-                    .next_non_whitespace(i)
-                    .filter(|&n| s.is_punct(Some(n), b";"))
-                && let Some(close) = s
-                    .next_non_whitespace(semicolon)
-                    .filter(|&n| s.is_punct(Some(n), b"}"))
-                && s.match_backward(close)
-                    .is_some_and(|open| s.is_keyword(s.brace_owner(open), b"function"))
-            {
-                s.replace_range(i, semicolon, Vec::new());
-                changed = true;
+        for i in 0..s.len() {
+            if !s.is_keyword(Some(i), b"function") || s.is_member_name(i) {
                 continue;
             }
-            i += 1;
+            let body = s
+                .next_punct(i, &[b";", b"{"])
+                .filter(|&open| s.is_punct(Some(open), b"{"))
+                .and_then(|open| s.match_forward(open));
+            let Some(close) = body else {
+                continue;
+            };
+            while let Some((keyword, semicolon)) = last_return(s, close) {
+                s.clear_and_merge_space(keyword);
+                s.clear_and_merge_space(semicolon);
+                changed = true;
+            }
+        }
+        if changed {
+            s.clear_empty_tokens();
         }
         changed
     }
+}
+
+/// The "return" and ";" right before the "}" at close, unless the return is the
+/// body of a control structure without braces.
+fn last_return(s: &Stream, close: usize) -> Option<(usize, usize)> {
+    let semicolon = s
+        .prev_meaningful(close)
+        .filter(|&i| s.is_punct(Some(i), b";"))?;
+    let keyword = s
+        .prev_meaningful(semicolon)
+        .filter(|&i| s.is_keyword(Some(i), b"return"))?;
+    let before = s.prev_meaningful(keyword);
+    (!s.is_keyword(before, b"else") && !s.is_punct(before, b")")).then_some((keyword, semicolon))
 }

@@ -43,7 +43,7 @@ impl Fixer for NoBlankLinesAfterPhpdoc {
 /// The docblock does not document what follows: a comment or a statement.
 fn keeps_blank_line(s: &Stream, doc: usize) -> bool {
     let Some(next) = s.next_non_whitespace(doc).map(|n| s.at(n)) else {
-        return false;
+        return true;
     };
     next.is_comment()
         || (next.kind == Kind::Keyword

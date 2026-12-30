@@ -1114,10 +1114,10 @@ fn align_multiline_comment_phpdocs_like() {
 $a = 1; /*
  * inline
    */
-	/*
-	 * tab\r
-	 *\r
-	 */
+\t/*
+\t * tab
+\t *
+\t */
     /* single */
     /** single */
 "
@@ -1144,17 +1144,17 @@ fn align_multiline_comment_all_multiline() {
      *
      */
     /*
-     * plain
-     *
+  plain
+
      * star
      */
 $a = 1; /*
  * inline
    */
-	/*
-	 * tab\r
-	 *\r
-	 */
+\t/*
+\t * tab
+\t *
+\t */
     /* single */
     /** single */
 "
@@ -2152,13 +2152,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /**
@@ -2293,13 +2289,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /**
@@ -2589,13 +2581,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /** interface */
@@ -2716,13 +2704,9 @@ $x = 1;
 /**
  * other multi
  */
-$y = /**
- * inline
- */ fn () => 1;
+$y = /** inline */ fn () => 1;
 
-/**
- * fn
- */
+/** fn */
 fn () => 1;
 
 /** interface */
@@ -9555,9 +9539,8 @@ class Foo
     public const string|int Y = 'a', Z = 'b';
     const   W = 2;
     final protected const \Foo\Bar V = null;
-    const ?array
-        U = [];
-    const int/* c */T = 1;
+    const ?array U = [];
+    const int /* c */T = 1;
     const LIST = 1;
     const int ARRAY = 1;
     public function baz(string     $a, array$b, callable   ...$c): void
@@ -9586,36 +9569,35 @@ fn type_declaration_spaces_function() {
             r#"{"elements": ["function"]}"#,
             TYPE_DECLARATION_SPACES_CONSTANT_INPUT,
         ),
-        r#"<?php
+        "<?php
 class Foo
 {
     public int  $bar;
     protected ?string$baz;
     private static A|B   $q;
     const int   X = 1;
-    public const string|int	Y = 'a', Z = 'b';
+    public const string|int\tY = 'a', Z = 'b';
     const   W = 2;
-    final protected const \Foo\Bar  V = null;
+    final protected const \\Foo\\Bar  V = null;
     const ?array
         U = [];
     const int/* c */T = 1;
     const LIST = 1;
     const int   ARRAY = 1;
-    public function baz(string $a, array $b, callable   ...$c): void
+    public function baz(string $a, array $b, callable ...$c): void
     {
         $f = function (int $x) use ($a) {};
-        $g = fn (?Foo  &$y) => 1;
+        $g = fn (?Foo &$y) => 1;
     }
     public function __construct(private readonly int $p, public array|null $r = null) {}
 }
 function foo(bool $flag,
-    int
-    $n) {}
+    int $n) {}
 const   GLOBAL_ONE = 1;
-use const A\B;
+use const A\\B;
 enum E { const self   F = self::G; case G; }
-interface I { const int	J = 1; }
-"#
+interface I { const int\tJ = 1; }
+"
     );
 }
 
@@ -9678,21 +9660,19 @@ class Foo
     public const string|int Y = 'a', Z = 'b';
     const   W = 2;
     final protected const \Foo\Bar V = null;
-    const ?array
-        U = [];
-    const int/* c */T = 1;
+    const ?array U = [];
+    const int /* c */T = 1;
     const LIST = 1;
     const int ARRAY = 1;
-    public function baz(string $a, array $b, callable   ...$c): void
+    public function baz(string $a, array $b, callable ...$c): void
     {
         $f = function (int $x) use ($a) {};
-        $g = fn (?Foo  &$y) => 1;
+        $g = fn (?Foo &$y) => 1;
     }
     public function __construct(private readonly int $p, public array|null $r = null) {}
 }
 function foo(bool $flag,
-    int
-    $n) {}
+    int $n) {}
 const   GLOBAL_ONE = 1;
 use const A\B;
 enum E { const self F = self::G; case G; }
@@ -9731,21 +9711,19 @@ class Foo
     public const string|int Y = 'a', Z = 'b';
     const   W = 2;
     final protected const \Foo\Bar V = null;
-    const ?array
-        U = [];
-    const int/* c */T = 1;
+    const ?array U = [];
+    const int /* c */T = 1;
     const LIST = 1;
     const int ARRAY = 1;
-    public function baz(string $a, array $b, callable   ...$c): void
+    public function baz(string $a, array $b, callable ...$c): void
     {
         $f = function (int $x) use ($a) {};
-        $g = fn (?Foo  &$y) => 1;
+        $g = fn (?Foo &$y) => 1;
     }
     public function __construct(private readonly int $p, public array|null $r = null) {}
 }
 function foo(bool $flag,
-    int
-    $n) {}
+    int $n) {}
 const   GLOBAL_ONE = 1;
 use const A\B;
 enum E { const self F = self::G; case G; }
@@ -9762,36 +9740,35 @@ fn type_declaration_spaces_not_a_list() {
             r#"{"elements": "constant"}"#,
             TYPE_DECLARATION_SPACES_CONSTANT_INPUT,
         ),
-        r#"<?php
+        "<?php
 class Foo
 {
     public int $bar;
     protected ?string $baz;
     private static A|B $q;
     const int   X = 1;
-    public const string|int	Y = 'a', Z = 'b';
+    public const string|int\tY = 'a', Z = 'b';
     const   W = 2;
-    final protected const \Foo\Bar  V = null;
+    final protected const \\Foo\\Bar  V = null;
     const ?array
         U = [];
     const int/* c */T = 1;
     const LIST = 1;
     const int   ARRAY = 1;
-    public function baz(string $a, array $b, callable   ...$c): void
+    public function baz(string $a, array $b, callable ...$c): void
     {
         $f = function (int $x) use ($a) {};
-        $g = fn (?Foo  &$y) => 1;
+        $g = fn (?Foo &$y) => 1;
     }
     public function __construct(private readonly int $p, public array|null $r = null) {}
 }
 function foo(bool $flag,
-    int
-    $n) {}
+    int $n) {}
 const   GLOBAL_ONE = 1;
-use const A\B;
+use const A\\B;
 enum E { const self   F = self::G; case G; }
-interface I { const int	J = 1; }
-"#
+interface I { const int\tJ = 1; }
+"
     );
 }
 
@@ -9803,36 +9780,35 @@ fn type_declaration_spaces_object() {
             r#"{"elements": {"0": "constant"}}"#,
             TYPE_DECLARATION_SPACES_CONSTANT_INPUT,
         ),
-        r#"<?php
+        "<?php
 class Foo
 {
     public int $bar;
     protected ?string $baz;
     private static A|B $q;
     const int   X = 1;
-    public const string|int	Y = 'a', Z = 'b';
+    public const string|int\tY = 'a', Z = 'b';
     const   W = 2;
-    final protected const \Foo\Bar  V = null;
+    final protected const \\Foo\\Bar  V = null;
     const ?array
         U = [];
     const int/* c */T = 1;
     const LIST = 1;
     const int   ARRAY = 1;
-    public function baz(string $a, array $b, callable   ...$c): void
+    public function baz(string $a, array $b, callable ...$c): void
     {
         $f = function (int $x) use ($a) {};
-        $g = fn (?Foo  &$y) => 1;
+        $g = fn (?Foo &$y) => 1;
     }
     public function __construct(private readonly int $p, public array|null $r = null) {}
 }
 function foo(bool $flag,
-    int
-    $n) {}
+    int $n) {}
 const   GLOBAL_ONE = 1;
-use const A\B;
+use const A\\B;
 enum E { const self   F = self::G; case G; }
-interface I { const int	J = 1; }
-"#
+interface I { const int\tJ = 1; }
+"
     );
 }
 
@@ -9868,17 +9844,17 @@ fn types_spaces_single() {
             r#"{"space": "single"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int | string $x, A & B $y, (A & B)|null $z, ?int $n): int | null {}
+function foo(int | string $x, A & B $y, (A & B) | null $z, ?int $n): int | null {}
 class X {
     public int | string $a;
     private A & B $b;
@@ -9889,8 +9865,8 @@ class X {
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable | \Traversable; }
-"#
+abstract class Y { abstract function n(): iterable | \\Traversable; }
+"
     );
 }
 
@@ -9902,17 +9878,17 @@ fn types_spaces_none() {
             r#"{"space": "none"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -9923,8 +9899,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -9936,17 +9912,17 @@ fn types_spaces_single_catch_none() {
             r#"{"space": "single", "space_multiple_catch": "none"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int | string $x, A & B $y, (A & B)|null $z, ?int $n): int | null {}
+function foo(int | string $x, A & B $y, (A & B) | null $z, ?int $n): int | null {}
 class X {
     public int | string $a;
     private A & B $b;
@@ -9957,8 +9933,8 @@ class X {
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable | \Traversable; }
-"#
+abstract class Y { abstract function n(): iterable | \\Traversable; }
+"
     );
 }
 
@@ -9970,17 +9946,17 @@ fn types_spaces_none_catch_single() {
             r#"{"space": "none", "space_multiple_catch": "single"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -9991,8 +9967,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -10004,17 +9980,17 @@ fn types_spaces_catch_single_only() {
             r#"{"space_multiple_catch": "single"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -10025,8 +10001,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -10038,17 +10014,17 @@ fn types_spaces_catch_null() {
             r#"{"space": "single", "space_multiple_catch": null}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int | string $x, A & B $y, (A & B)|null $z, ?int $n): int | null {}
+function foo(int | string $x, A & B $y, (A & B) | null $z, ?int $n): int | null {}
 class X {
     public int | string $a;
     private A & B $b;
@@ -10059,8 +10035,8 @@ class X {
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable | \Traversable; }
-"#
+abstract class Y { abstract function n(): iterable | \\Traversable; }
+"
     );
 }
 
@@ -10072,17 +10048,17 @@ fn types_spaces_catch_none_only() {
             r#"{"space_multiple_catch": "none"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -10093,8 +10069,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -10106,17 +10082,17 @@ fn types_spaces_odd_values() {
             r#"{"space": 1, "space_multiple_catch": "other"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -10127,7 +10103,7 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }

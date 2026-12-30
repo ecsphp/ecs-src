@@ -20,48 +20,62 @@ impl Fixer for StandardizeIncrement {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if let Some((start, end, one)) = increment_by_one(s, i) {
-                let operator = if s.at(i).value == b"+=" { b"++" } else { b"--" };
-                s.replace_range(i, one, Vec::new());
-                if s.is_inline_space(end + 1) {
-                    s.remove_at(end + 1);
-                }
-                s.insert_at(start, Token::new(Kind::Punct, operator));
-                changed = true;
-                i = start;
+        for i in (1..s.len()).rev() {
+            if !ends_expression(s, i) {
+                continue;
             }
-            i += 1;
+            let Some((start, end, one)) = increment_by_one(s, i) else {
+                continue;
+            };
+            let is_plus = (end..one).any(|j| s.is_punct(Some(j), b"+="));
+            for j in end + 1..=one {
+                let t = s.at(j);
+                let is_line_break = t.kind == Kind::Whitespace
+                    && t.value.iter().all(|c| matches!(c, b'\n' | b'\r'));
+                if !t.is_comment() && !is_line_break {
+                    s.clear(j);
+                }
+            }
+            s.insert_at(
+                start,
+                Token::new(Kind::Punct, if is_plus { b"++" } else { b"--" }),
+            );
+            changed = true;
+        }
+        if changed {
+            s.clear_empty_tokens();
         }
         changed
     }
 }
 
-/// Start and end of the target, and the "1", when the operator at i adds or
-/// subtracts one.
+fn ends_expression(s: &Stream, i: usize) -> bool {
+    s.kind(i) == Kind::CloseTag
+        || s.is_any_punct(Some(i), &[b";", b")", b"]", b",", b":"])
+        || (s.is_punct(Some(i), b"}")
+            && s.match_backward(i)
+                .is_some_and(|open| !s.is_block_open(open) && !s.opens_property_hooks(open, false)))
+}
+
+/// Start and end of the target, and the "1", when "+= 1" or "-= 1" stands
+/// before the token at i.
 fn increment_by_one(s: &Stream, i: usize) -> Option<(usize, usize, usize)> {
-    if !s.is_punct(Some(i), b"+=") && !s.is_punct(Some(i), b"-=") {
-        return None;
-    }
-    let end = s.prev_meaningful(i)?;
-    let (start, variable) = target_start(s, i)?;
-    if target_end(s, variable) != Some(end) {
-        return None;
-    }
     let one = s
-        .next_meaningful(i)
-        .filter(|&n| s.at(n).is(Kind::Number, b"1"))?;
-    let after = s.next_meaningful(one).map(|n| s.at(n))?;
-    let ends = after.kind == Kind::Punct
-        && matches!(after.value.as_slice(), b";" | b")" | b"]" | b"," | b":");
-    (ends && !s.has_comment(start, one)).then_some((start, end, one))
+        .prev_meaningful(i)
+        .filter(|&one| s.at(one).is(Kind::Number, b"1"))?;
+    let operator = s
+        .prev_meaningful(one)
+        .filter(|&operator| s.is_any_punct(Some(operator), &[b"+=", b"-="]))?;
+    Some((
+        target_start(s, operator)?,
+        s.prev_meaningful(operator)?,
+        one,
+    ))
 }
 
 /// AbstractIncrementOperatorFixer::findStart: where the target before the
-/// operator at i starts, and the variable that starts its chain, like "$a" of
-/// "$a->b[$c]" or of "Foo::$a->b".
-fn target_start(s: &Stream, i: usize) -> Option<(usize, usize)> {
+/// operator at i starts.
+fn target_start(s: &Stream, i: usize) -> Option<usize> {
     let mut index = i;
     loop {
         index = s.prev_meaningful(index)?;
@@ -73,11 +87,14 @@ fn target_start(s: &Stream, i: usize) -> Option<(usize, usize)> {
         }
     }
     let prev = s.prev_meaningful(index)?;
-    if s.at(prev).is(Kind::Variable, b"$") || s.is_any_punct(Some(prev), &[b"->", b"?->"]) {
+    if s.at(prev).is(Kind::Variable, b"$") {
+        return target_start(s, index);
+    }
+    if s.is_any_punct(Some(prev), &[b"->", b"?->"]) {
         return target_start(s, prev);
     }
     if !s.is_punct(Some(prev), b"::") {
-        return Some((index, index));
+        return Some(index);
     }
     let class = s.prev_meaningful(prev)?;
     if s.kind(class) != Kind::Ident && !s.is_keyword(Some(class), b"static") {
@@ -92,22 +109,5 @@ fn target_start(s: &Stream, i: usize) -> Option<(usize, usize)> {
     {
         start -= 1;
     }
-    Some((start, index))
-}
-
-/// The last token of the "->" and "[...]" chain that starts at start.
-fn target_end(s: &Stream, start: usize) -> Option<usize> {
-    let mut end = start;
-    while let Some(next) = s.next_meaningful(end) {
-        if s.is_punct(Some(next), b"->") || s.is_punct(Some(next), b"?->") {
-            end = s
-                .next_meaningful(next)
-                .filter(|&n| matches!(s.kind(n), Kind::Ident | Kind::Variable))?;
-        } else if s.is_punct(Some(next), b"[") {
-            end = s.match_forward(next)?;
-        } else {
-            break;
-        }
-    }
-    Some(end)
+    Some(start)
 }

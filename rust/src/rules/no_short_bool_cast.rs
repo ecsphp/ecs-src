@@ -26,23 +26,32 @@ impl Fixer for NoShortBoolCast {
             if !s.is_punct(Some(i), b"!") {
                 continue;
             }
-            let Some(j) = s
-                .prev_non_whitespace(i)
-                .filter(|&j| s.is_punct(Some(j), b"!"))
-            else {
+            let Some(start) = s.prev_meaningful(i) else {
                 continue;
             };
-            let mut cast = vec![
+            // PHP-CS-Fixer does not look at the first token after the opening tag
+            let is_first =
+                start == 2 && s.kind(0) == Kind::OpenTag && s.space_after_tag(1).is_empty();
+            if !s.is_punct(Some(start), b"!") || is_first {
+                i = start + 1;
+                continue;
+            }
+            // comments stay, with the space after them
+            let mut cast: Vec<Token> = (start..=i)
+                .filter(|&j| {
+                    s.at(j).is_comment()
+                        || (s.kind(j) == Kind::Whitespace && s.at(j - 1).is_comment())
+                })
+                .map(|j| s.at(j).clone())
+                .collect();
+            cast.extend([
                 Token::new(Kind::Punct, b"("),
                 Token::new(Kind::Ident, b"bool"),
                 Token::new(Kind::Punct, b")"),
-            ];
-            if i + 1 < s.len() && s.kind(i + 1) != Kind::Whitespace {
-                cast.push(Token::new(Kind::Whitespace, b" "));
-            }
-            s.replace_range(j, i, cast);
+            ]);
+            s.replace_range(start, i, cast);
             changed = true;
-            i = j;
+            i = start;
         }
         changed
     }

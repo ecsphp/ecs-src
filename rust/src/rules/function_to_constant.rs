@@ -52,10 +52,26 @@ impl Fixer for FunctionToConstant {
         let mut changed = false;
         // a call gets shorter or is left alone
         for i in called(s, |_| true).into_iter().rev() {
-            if let Some((start, end, constant)) = self.constant_call(s, i) {
-                s.replace_range(start, end, constant);
-                changed = true;
+            let Some((open, close, constant)) = self.constant_call(s, i) else {
+                continue;
+            };
+            // comments stay
+            for j in (open..=close).rev() {
+                if !s.at(j).is_trivia() {
+                    s.clear_and_merge_space(j);
+                }
             }
+            if constant.len() > 1
+                && let Some(separator) =
+                    s.prev_meaningful(i).filter(|&p| s.is_punct(Some(p), b"\\"))
+            {
+                s.clear(separator);
+            }
+            s.replace_range(i, i, constant);
+            changed = true;
+        }
+        if changed {
+            s.clear_empty_tokens();
         }
         changed
     }
@@ -87,26 +103,26 @@ impl FunctionToConstant {
         if !is_global_call(s, i) {
             return None;
         }
-        let open = s.next_non_whitespace(i)?;
-        let mut close = s.next_non_whitespace(open)?;
-        if name == b"get_class" {
-            if s.is_punct(Some(close), b")") {
-                if !self.replaces("get_class") {
-                    return None;
-                }
-                constant[0] = ident(b"self");
-            } else if !self.replaces("get_class_this") {
-                return None;
-            } else if s.at(close).value.eq_ignore_ascii_case(b"$this") {
-                close = s.next_non_whitespace(close)?;
-            } else {
-                return None;
-            }
+        let open = s
+            .next_meaningful(i)
+            .filter(|&n| s.is_punct(Some(n), b"("))?;
+        let close = s.match_forward(open)?;
+        let (mut first, mut last) = (s.next_meaningful(open)?, s.prev_meaningful(close)?);
+        let is_empty = first == close;
+        if name != b"get_class" {
+            return is_empty.then_some((open, close, constant));
         }
-        let start = s
-            .prev_non_whitespace(i)
-            .filter(|&p| s.is_punct(Some(p), b"\\"));
-        s.is_punct(Some(close), b")")
-            .then_some((start.unwrap_or(i), close, constant))
+        if is_empty {
+            constant[0] = ident(b"self");
+            return self
+                .replaces("get_class")
+                .then_some((open, close, constant));
+        }
+        // "get_class((($this)))"
+        while first < last && s.is_punct(Some(first), b"(") && s.is_punct(Some(last), b")") {
+            (first, last) = (s.next_meaningful(first)?, s.prev_meaningful(last)?);
+        }
+        let is_this = first == last && s.at(first).value.eq_ignore_ascii_case(b"$this");
+        (is_this && self.replaces("get_class_this")).then_some((open, close, constant))
     }
 }

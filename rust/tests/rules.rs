@@ -1051,7 +1051,7 @@ fn get_class_without_arguments_is_self() {
     assert_fixes(
         &FunctionToConstant::default(),
         "<?php class A { function b() { return get_class() . \\get_class( ); } }",
-        "<?php class A { function b() { return self::class . self::class; } }",
+        r##"<?php class A { function b() { return self::class . self::class ; } }"##,
     );
 }
 
