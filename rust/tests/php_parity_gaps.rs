@@ -2276,3 +2276,22 @@ use A\{
 "##,
     );
 }
+
+#[test]
+fn method_argument_space_like_php() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\MethodArgumentSpaceFixer";
+    assert_fixes(
+        rule,
+        r#"{"on_multiline":"ensure_fully_multiline"}"#,
+        r##"<?php
+    foo($a,
+        $b);
+"##,
+        r##"<?php
+    foo(
+    $a,
+    $b
+);
+"##,
+    );
+}

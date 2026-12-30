@@ -94,7 +94,8 @@ impl Fixer for MethodArgumentSpace {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let changed = match self.on_multiline {
+        s.fold_tag_space();
+        let mut changed = match self.on_multiline {
             OnMultiline::Ignore => false,
             OnMultiline::EnsureSingleLine => {
                 join_lists(s, self.keep_multiple_spaces_after_comma)
@@ -109,7 +110,9 @@ impl Fixer for MethodArgumentSpace {
                 break_lists(s) | place_attributes(s, self.attribute_placement)
             }
         };
-        changed | self.fix_commas(s)
+        changed |= self.fix_commas(s);
+        s.unfold_tag_space();
+        changed
     }
 }
 
