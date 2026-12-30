@@ -28,8 +28,9 @@ vendor/bin/ecs dump-config
 The binary ships in `bin/` as `blink-<platform>` for Linux, macOS and Windows, so no Rust toolchain is needed and nothing is downloaded at runtime. Lookup order:
 
 1. `ECS_BLINK_BIN` environment variable
-2. bundled `bin/blink-<platform>`
-3. `blink` on the `PATH`
+2. `withBlinkBinary()` in `ecs.php`
+3. bundled `bin/blink-<platform>`
+4. `blink` on the `PATH`
 
 ## Custom rules in Rust
 
@@ -69,6 +70,24 @@ Build it and point ECS at it:
 ```bash
 cargo build --release --manifest-path tools/ecs/Cargo.toml
 ECS_BLINK_BIN=tools/ecs/target/release/ecs vendor/bin/ecs check
+```
+
+Or set it in `ecs.php`, so every run uses it, also from an IDE or a git hook:
+
+```php
+return ECSConfig::configure()
+    ->withBlinkBinary(__DIR__ . '/tools/ecs/target/release/ecs')
+    // ...
+```
+
+A missing or failing binary is reported as an error, and rules it does not know as a warning. If not everyone builds it, pass `null` to keep the default lookup. On Windows, the file ends with `.exe`:
+
+```php
+$blinkBinary = __DIR__ . '/tools/ecs/target/release/ecs' . (PHP_OS_FAMILY === 'Windows' ? '.exe' : '');
+
+return ECSConfig::configure()
+    ->withBlinkBinary(is_file($blinkBinary) ? $blinkBinary : null)
+    // ...
 ```
 
 A full rule with options is in [`rust/examples/custom_rule.rs`](../rust/examples/custom_rule.rs). The Rust API can change between commits, so pin `rev`.

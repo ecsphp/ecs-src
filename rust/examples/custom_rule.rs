@@ -1,4 +1,4 @@
-//! ecs-rust with one custom rule. Point ECS at the built binary with ECS_BLINK_BIN.
+//! ecs-rust with one custom rule. Point ECS at the built binary with ECS_BLINK_BIN or withBlinkBinary() in ecs.php.
 
 use std::process::ExitCode;
 

@@ -86,4 +86,9 @@ final class Option
      * @see \Symplify\EasyCodingStandard\Config\ECSConfig::parallel()
      */
     public const string PARALLEL_TIMEOUT_IN_SECONDS = 'parallel-timeout-in-seconds';
+
+    /**
+     * @see \Symplify\EasyCodingStandard\Config\ECSConfig::blinkBinary()
+     */
+    public const string BLINK_BINARY = 'blink_binary';
 }
