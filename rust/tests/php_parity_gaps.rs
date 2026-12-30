@@ -2638,3 +2638,35 @@ class D {}
 "##,
     );
 }
+
+#[test]
+fn blank_line_after_namespace_like_php() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\BlankLineAfterNamespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+namespace A;
+
+
+use B;
+"##,
+        r##"<?php
+namespace A;
+
+use B;
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+namespace A; use B;
+"##,
+        r##"<?php
+namespace A;
+
+use B;
+"##,
+    );
+}
