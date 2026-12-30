@@ -3214,3 +3214,20 @@ $c = [/** d */ function () {}];
 "##,
     );
 }
+
+#[test]
+fn lambda_not_used_import_like_php() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\LambdaNotUsedImportFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = function () use ($b, $c) { return $c; };
+$d = function () use ($e) { eval('f'); };
+"##,
+        r##"<?php
+$a = function () use ( $c) { return $c; };
+$d = function () use ($e) { eval('f'); };
+"##,
+    );
+}

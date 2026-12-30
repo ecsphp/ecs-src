@@ -103,7 +103,9 @@ fn used_variables(s: &Stream, open: usize) -> Option<Vec<Vec<u8>>> {
             Kind::Variable if t.value == b"$" => return None,
             Kind::Variable => names.push(t.value.to_vec()),
             Kind::Ident
-                if t.value.eq_ignore_ascii_case(b"compact")
+                if [&b"compact"[..], b"eval"]
+                    .iter()
+                    .any(|name| t.value.eq_ignore_ascii_case(name))
                     && s.is_punct(s.next_meaningful(i), b"(")
                     && !s.is_member_name(i) =>
             {
