@@ -3111,3 +3111,20 @@ foo();
 "##,
     );
 }
+
+#[test]
+fn no_short_bool_cast_like_php() {
+    let rule = r"PhpCsFixer\Fixer\CastNotation\NoShortBoolCastFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = !!$b;
+$c = ! /* d */ ! $e;
+"##,
+        r##"<?php
+$a = (bool)$b;
+$c = /* d */ (bool) $e;
+"##,
+    );
+}
