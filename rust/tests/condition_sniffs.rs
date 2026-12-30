@@ -168,6 +168,9 @@ fn useless_parentheses() {
         "$a = 1 << ($b . $c);",
         "$a = $b ? 1 : (true === $c ? 2 : d($e));",
         "$a = (!b($c)) instanceof D;",
+        "$a = (yield b()) ?? $a;",
+        "$a = (yield from b()) ?? $a;",
+        "$a = (YIELD  from b()) ?? $a;",
         "\"{$a[($b)]}\";",
     ] {
         assert_keeps(f, &format!("<?php {src}"));

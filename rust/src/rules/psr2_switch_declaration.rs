@@ -271,7 +271,9 @@ fn ends_case(s: &Stream, i: usize) -> bool {
     let t = s.at(i);
     let is_exit = t.kind == Kind::Ident
         && (t.value.eq_ignore_ascii_case(b"exit") || t.value.eq_ignore_ascii_case(b"die"));
-    s.is_any_keyword(Some(i), ENDS) || is_exit && !s.is_member_name(i)
+    // PHP makes one name of "\exit", which ends no case
+    let is_qualified = i > 0 && s.is_punct(Some(i - 1), b"\\");
+    s.is_any_keyword(Some(i), ENDS) || is_exit && !s.is_member_name(i) && !is_qualified
 }
 
 const ALTERNATIVES: &[(&[u8], &[u8])] = &[

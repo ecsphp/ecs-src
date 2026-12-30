@@ -166,6 +166,11 @@ fn psr2_switch_declaration() {
         "<?php\nswitch ($a) {\n    case 1:\n        if ($b) { break; }\n        c(function () { return 1; }); break;\n}",
         "<?php\nswitch ($a) {\n    case 1:\n        if ($b) { break; }\n        c(function () { return 1; });\n        break;\n}",
     );
+    // "\" on a line of its own would be a syntax error
+    assert_keeps(
+        f,
+        "<?php\nswitch ($a) {\n    case 1:\n        b();\n        \\exit();\n    case 2:\n        c();\n        break;\n}",
+    );
     assert_keeps(
         f,
         "<?php\nswitch ($a) {\n    case 1: {\n        b(); break;\n    }\n}\nmatch ($a) { DEFAULT => 1 };",

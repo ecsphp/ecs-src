@@ -1,3 +1,4 @@
+use super::yield_from_array_to_yields::is_yield_from;
 use crate::array_items::opens_array;
 use crate::calls::relex;
 use crate::fixer::{Fixer, SLEVOMAT_SOURCE_BASE};
@@ -224,6 +225,7 @@ impl<'a> Parentheses<'a> {
         });
         if first >= close
             || s.is_any_keyword(Some(first), starters)
+            || is_yield_from(s, first)
             || casts_array
             || (open..close).any(|i| s.is_punct(Some(i), b"="))
             || s.is_punct(after, b"(")
