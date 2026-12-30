@@ -2501,3 +2501,20 @@ $a = ( string ) foo($b);
 "##,
     );
 }
+
+#[test]
+fn new_with_parentheses_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = new class /* b */ ($c) extends D {};
+$e = new F /* g */ ($c);
+"##,
+        r##"<?php
+$a = new class /* b */ ($c) extends D {};
+$e = new F /* g */ ($c);
+"##,
+    );
+}
