@@ -19,51 +19,22 @@ impl Fixer for IndentationType {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        if s.indent() == "\t" {
-            return indent_with_tabs(s);
-        }
-        let mut changed = false;
-        for i in 0..s.len() {
-            let t = s.at(i);
-            if !t.value.contains(&b'\t') || !t.is_trivia() {
-                continue;
-            }
-            let v = expand_tabs(&t.value, t.kind == Kind::Whitespace);
-            if v != t.value {
-                s.set_value(i, v);
-                changed = true;
-            }
-        }
-        changed
+        normalize_indents(s, s.indent() == "\t")
     }
 }
 
-/// Expands the leading tabs of each line but the first, or all tabs of it.
-fn expand_tabs(v: &[u8], all: bool) -> Vec<u8> {
-    let mut out = Vec::with_capacity(v.len());
-    let (mut in_first_line, mut in_indent) = (true, false);
-    for &c in v {
-        in_indent = c == b'\n' || (in_indent && matches!(c, b' ' | b'\t'));
-        in_first_line &= c != b'\n';
-        if c == b'\t' && !in_first_line && (in_indent || all) {
-            out.extend_from_slice(b"    ");
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// Tabs in an indent are normalized to four spaces, then every four spaces become one tab.
-fn indent_with_tabs(s: &mut Stream) -> bool {
+/// Tabs in an indent become four spaces, then with tabs every four spaces become one tab.
+fn normalize_indents(s: &mut Stream, with_tabs: bool) -> bool {
     let mut changed = false;
     for i in 0..s.len() {
         let t = s.at(i);
         let v = match t.kind {
-            Kind::Whitespace => {
-                tab_indent_whitespace(&t.value, i > 0 && s.at(i - 1).value.contains(&b'\n'))
-            }
-            Kind::Comment | Kind::DocComment => tab_indent_comment(&t.value),
+            Kind::Whitespace => indent_whitespace(
+                &t.value,
+                i > 0 && s.at(i - 1).value.contains(&b'\n'),
+                with_tabs,
+            ),
+            Kind::Comment | Kind::DocComment => indent_comment(&t.value, with_tabs),
             _ => continue,
         };
         if v != s.at(i).value {
@@ -76,7 +47,7 @@ fn indent_with_tabs(s: &mut Stream) -> bool {
 
 /// Rewrites the indent after each line break; the first segment is an indent too
 /// when the previous token ended the line.
-fn tab_indent_whitespace(v: &[u8], after_line_break: bool) -> Vec<u8> {
+fn indent_whitespace(v: &[u8], after_line_break: bool, with_tabs: bool) -> Vec<u8> {
     let start = usize::from(!after_line_break);
     let parts: Vec<Vec<u8>> = v
         .split(|&c| c == b'\n')
@@ -86,7 +57,10 @@ fn tab_indent_whitespace(v: &[u8], after_line_break: bool) -> Vec<u8> {
             if k < start || j == 0 {
                 return part.to_vec();
             }
-            let mut out = replace_spaces(&normalize_indent_tabs(&part[..j]));
+            let mut out = normalize_indent_tabs(&part[..j]);
+            if with_tabs {
+                out = replace_spaces(&out);
+            }
             out.extend_from_slice(&part[j..]);
             out
         })
@@ -123,7 +97,7 @@ fn normalize_indent_tabs(indent: &[u8]) -> Vec<u8> {
 
 /// Ports fixIndentInComment: tabs in each line's leading whitespace become four
 /// spaces, then each leading run of four spaces a tab.
-fn tab_indent_comment(v: &[u8]) -> Vec<u8> {
+fn indent_comment(v: &[u8], with_tabs: bool) -> Vec<u8> {
     let lines: Vec<Vec<u8>> = v
         .split(|&c| c == b'\n')
         .map(|line| {
@@ -147,6 +121,9 @@ fn tab_indent_comment(v: &[u8]) -> Vec<u8> {
                 }
             }
             expanded.extend_from_slice(&line[j..]);
+            if !with_tabs {
+                return expanded;
+            }
             // '/^(?:    )+/m' to tabs
             let mut j = 0;
             while expanded[j..].starts_with(b"    ") {

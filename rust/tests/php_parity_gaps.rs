@@ -2451,3 +2451,19 @@ fn line_ending_like_php() {
         "<?php\n$a = 1;\n?>\nb\r\n",
     );
 }
+
+#[test]
+fn indentation_type_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\IndentationTypeFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nif ($a) {\n  \tb();\n      c();\n}\n",
+        r##"<?php
+if ($a) {
+    b();
+      c();
+}
+"##,
+    );
+}
