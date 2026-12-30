@@ -6,6 +6,7 @@ namespace Symplify\EasyCodingStandard\Blink;
 
 use Symplify\EasyCodingStandard\Blink\Exception\EcsRustBinaryNotFoundException;
 use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
+use Symplify\EasyCodingStandard\Exception\ShouldNotHappenException;
 use Symplify\EasyCodingStandard\FixerRunner\WhitespacesFixerConfigFactory;
 use Symplify\EasyCodingStandard\ValueObject\Option;
 
@@ -73,6 +74,14 @@ final readonly class BlinkSupportResolver
 
         exec($command, $outputLines, $exitCode);
         if ($exitCode !== 0) {
+            if (SimpleParameterProvider::hasParameter(Option::BLINK_BINARY)) {
+                throw new ShouldNotHappenException(sprintf(
+                    'The blink binary "%s" failed to list its rules, exit code %d. Check that it is executable and built for this platform, or run with "--no-blink" to use the PHP engine.',
+                    $binary,
+                    $exitCode,
+                ));
+            }
+
             return [];
         }
 

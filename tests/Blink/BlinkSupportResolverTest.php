@@ -12,6 +12,7 @@ use Symplify\EasyCodingStandard\Blink\BlinkSupportResolver;
 use Symplify\EasyCodingStandard\Blink\EcsRustBinaryLocator;
 use Symplify\EasyCodingStandard\Blink\Exception\EcsRustBinaryNotFoundException;
 use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
+use Symplify\EasyCodingStandard\Exception\ShouldNotHappenException;
 use Symplify\EasyCodingStandard\FixerRunner\WhitespacesFixerConfigFactory;
 use Symplify\EasyCodingStandard\ValueObject\Option;
 
@@ -56,6 +57,17 @@ final class BlinkSupportResolverTest extends TestCase
                 ],
             ],
         ]);
+    }
+
+    public function testFailingConfiguredBinaryIsReported(): void
+    {
+        putenv('ECS_BLINK_BIN');
+        SimpleParameterProvider::setParameter(Option::BLINK_BINARY, __DIR__ . '/Source/bin/failing-stub');
+
+        $this->expectException(ShouldNotHappenException::class);
+        $this->expectExceptionMessage('failed to list its rules, exit code 1');
+
+        $this->blinkSupportResolver->isFullySupported($this->createPortedConfigData());
     }
 
     public function testEveryRulePortedIsSupported(): void
