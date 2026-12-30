@@ -157,19 +157,12 @@ jobs:
                 run: |
                     blink_version="ecs-rust-$(git rev-parse --short=12 HEAD:rust)"
 
-                    if [ "$(cat remote-repository/bin/blink.version 2>/dev/null)" = "$blink_version" ] && ls remote-repository/bin/blink-*-* > /dev/null 2>&1; then
+                    # never reuse Linux binaries packed with UPX: unpacking adds about 350 ms to every start
+                    if [ "$(cat remote-repository/bin/blink.version 2>/dev/null)" = "$blink_version" ] && ls remote-repository/bin/blink-*-* > /dev/null 2>&1 && ! grep -qF 'UPX!' remote-repository/bin/blink-linux-*; then
                         echo "Reusing blink binaries for $blink_version"
                         cp -a remote-repository/bin/blink-linux-* remote-repository/bin/blink-windows-* ecs-prefixed-downgraded/bin/
                     else
-                        sudo apt-get update && sudo apt-get install -y upx-ucl
-
                         cp ecs-rust-binaries/blink-linux-* ecs-rust-binaries/blink-windows-* ecs-prefixed-downgraded/bin/
-
-                        # artifacts lose the executable bit, and UPX refuses a file without it
-                        chmod 755 ecs-prefixed-downgraded/bin/blink-*-*
-
-                        # compress Linux binaries only; UPX is reliable there, but breaks code-signing on macOS and trips antivirus on Windows
-                        upx --best --lzma ecs-prefixed-downgraded/bin/blink-linux-amd64 ecs-prefixed-downgraded/bin/blink-linux-arm64
                     fi
 
                     # a push to main keeps the macOS binaries of the last release until publish_macos replaces them
