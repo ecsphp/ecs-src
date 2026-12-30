@@ -714,7 +714,7 @@ fn alternative_ends(s: &Stream, i: usize) -> Option<&'static [&'static [u8]]> {
 }
 
 /// AlternativeSyntaxAnalyzer::findAlternativeSyntaxBlockEnd
-fn alternative_end(s: &Stream, keyword: usize) -> Option<usize> {
+pub(super) fn alternative_end(s: &Stream, keyword: usize) -> Option<usize> {
     let ends = alternative_ends(s, keyword)?;
     let word = &s.at(keyword).value;
     let mut j = keyword + 1;

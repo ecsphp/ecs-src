@@ -2841,3 +2841,24 @@ if ($b) {
 "##,
     );
 }
+
+#[test]
+fn control_structure_braces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\ControlStructureBracesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+if ($a)
+    foreach ($b as $c):
+        d();
+    endforeach;
+"##,
+        r##"<?php
+if ($a) {
+    foreach ($b as $c):
+        d();
+    endforeach; }
+"##,
+    );
+}
