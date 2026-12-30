@@ -2670,3 +2670,30 @@ use B;
 "##,
     );
 }
+
+#[test]
+fn blank_lines_before_namespace_like_php() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\BlankLinesBeforeNamespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php namespace A;
+"##,
+        r##"<?php
+
+namespace A;
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+/** a */ namespace A;
+"##,
+        r##"<?php
+/** a */
+
+namespace A;
+"##,
+    );
+}
