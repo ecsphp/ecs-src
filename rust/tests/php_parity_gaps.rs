@@ -2375,3 +2375,34 @@ class A { public $b; public $c;
 "##,
     );
 }
+
+#[test]
+fn lowercase_static_reference_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Casing\LowercaseStaticReferenceFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+namespace A\Parent;
+
+class B
+{
+    function c(): SELF
+    {
+        return new STATIC;
+    }
+}
+"##,
+        r##"<?php
+namespace A\Parent;
+
+class B
+{
+    function c(): self
+    {
+        return new static;
+    }
+}
+"##,
+    );
+}
