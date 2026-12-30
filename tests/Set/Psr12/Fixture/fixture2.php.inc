@@ -248,10 +248,14 @@ $closureWithArgsAndVars = function ($arg1, $arg2) use ($var1, $var2) {
 };
 
 /** Anonymous Classes */
-new class($a, $b, $c) extends SomeExtendedClass implements
+new class (
+    $a,
+    $b,
+    $c
+) extends SomeExtendedClass implements
     \ArrayAccess,
     \Countable {
     // Body
 };
 
-$instance = new class() {};
+$instance = new class () {};

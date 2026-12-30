@@ -72,6 +72,10 @@ return ECSConfig::configure()
     ->withConfiguredRule(SingleClassElementPerStatementFixer::class, [
         'elements' => ['property'],
     ])
+    ->withConfiguredRule(ClassDefinitionFixer::class, [
+        'inline_constructor_arguments' => false,
+        'space_before_parenthesis' => true,
+    ])
     ->withConfiguredRule(ConcatSpaceFixer::class, [
         'spacing' => 'one',
     ])
@@ -88,7 +92,6 @@ return ECSConfig::configure()
         BinaryOperatorSpacesFixer::class,
         BlankLineAfterNamespaceFixer::class,
         BlankLineAfterOpeningTagFixer::class,
-        ClassDefinitionFixer::class,
         ConstantCaseFixer::class,
         ElseifFixer::class,
         EncodingFixer::class,
