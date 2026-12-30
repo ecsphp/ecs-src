@@ -2178,3 +2178,34 @@ $a =  [1, 2];
 "##,
     );
 }
+
+#[test]
+fn trailing_comma_in_multiline_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer";
+    assert_fixes(
+        rule,
+        r#"{"elements":["arguments","arrays"]}"#,
+        r##"<?php
+eval(
+    $a
+);
+exit(
+    $a
+);
+foo(
+    $a
+);
+"##,
+        r##"<?php
+eval(
+    $a
+);
+exit(
+    $a
+);
+foo(
+    $a,
+);
+"##,
+    );
+}
