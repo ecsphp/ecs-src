@@ -28,11 +28,11 @@ pub(super) fn remove_import_slashes(s: &mut Stream) -> bool {
     while i < s.len() {
         // a trait use keeps its backslash
         if s.is_keyword(Some(i), b"use") && !s.in_class_like_body(i) {
-            let mut next = s.next_non_whitespace(i);
+            let mut next = s.next_meaningful(i);
             if let Some(n) = next
                 && (s.is_keyword(next, b"function") || s.is_keyword(next, b"const"))
             {
-                next = s.next_non_whitespace(n);
+                next = s.next_meaningful(n);
             }
             if let Some(n) = next
                 && s.is_punct(next, b"\\")

@@ -2587,3 +2587,18 @@ switch ($a) {
 "##,
     );
 }
+
+#[test]
+fn no_leading_import_slash_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use /* a */ \B\C;
+"##,
+        r##"<?php
+use /* a */ B\C;
+"##,
+    );
+}
