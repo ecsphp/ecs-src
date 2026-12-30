@@ -2199,7 +2199,7 @@ fn no_whitespace_before_comma_in_array_1() {
             r#"{"after_heredoc": true}"#,
             WC1,
         ),
-        "<?php\n$a = [1,2,  3,\t4, 5,6];\n$b = array(1,2,   3);\n$c = [\n    1,   // c\n    2,  /* d */  3,\n    4,   /* e */\n    5,\n];\n[$d,$e,   $f] = $a;\n$g = foo(1,2,   3);\n$h = [1,  [2,3,   4],  5];\n$i = [<<<EOT\nx\nEOT\n  , 2,   3];\n$j = [<<<'EOT'\nx\nEOT, 2];\n$k = array(1 , 2);\nforeach ($x as [$l ,  $m]) {}\n$n = [foo(1 , 2), fn($a , $b) => 1, 3];\n"
+        "<?php\n$a = [1,2,  3,\t4, 5,6];\n$b = array(1,2,   3);\n$c = [\n    1,   // c\n    2,  /* d */  3,\n    4,   /* e */\n    5,\n];\n[$d,$e,   $f] = $a;\n$g = foo(1,2,   3);\n$h = [1,  [2,3,   4],  5];\n$i = [<<<EOT\nx\nEOT, 2,   3];\n$j = [<<<'EOT'\nx\nEOT, 2];\n$k = array(1, 2);\nforeach ($x as [$l ,  $m]) {}\n$n = [foo(1 , 2), fn($a , $b) => 1, 3];\n"
     );
 }
 

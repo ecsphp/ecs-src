@@ -1921,3 +1921,18 @@ $a = function () use ($b): int { return 1; };
 "##,
     );
 }
+
+#[test]
+fn no_whitespace_before_comma_in_array_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceBeforeCommaInArrayFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = array(1 , [2 , 3], foo(4 , 5));
+"##,
+        r##"<?php
+$a = array(1, [2, 3], foo(4 , 5));
+"##,
+    );
+}
