@@ -3687,3 +3687,36 @@ class ATest extends TestCase
 "##,
     );
 }
+
+#[test]
+fn self_static_accessor_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\SelfStaticAccessorFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+final class A
+{
+    function b($c)
+    {
+        $d = function () { return static::class; };
+
+        return $c instanceof static ? new /* e */ static() : static /* f */ ::G;
+    }
+}
+$h = new class { function i() { return static::J; } };
+"##,
+        r##"<?php
+final class A
+{
+    function b($c)
+    {
+        $d = function () { return static::class; };
+
+        return $c instanceof self ? new /* e */ self() : self /* f */ ::G;
+    }
+}
+$h = new class { function i() { return self::J; } };
+"##,
+    );
+}
