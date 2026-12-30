@@ -3338,3 +3338,38 @@ $a->__invoke();
 "##,
     );
 }
+
+#[test]
+fn switch_continue_to_break_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\SwitchContinueToBreakFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+while ($a) {
+    switch ($b) {
+        case 1:
+            continue;
+        case 2:
+            if ($c) {
+                continue 1;
+            }
+            continue 2;
+    }
+}
+"##,
+        r##"<?php
+while ($a) {
+    switch ($b) {
+        case 1:
+            break;
+        case 2:
+            if ($c) {
+                break 1;
+            }
+            continue 2;
+    }
+}
+"##,
+    );
+}
