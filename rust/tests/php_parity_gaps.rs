@@ -3613,3 +3613,42 @@ fn (): int => 1;
 "##,
     );
 }
+
+#[test]
+fn protected_to_private_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\ProtectedToPrivateFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+enum A
+{
+    protected const B = 1;
+}
+final class C
+{
+    final protected const D = 1;
+    protected $e;
+}
+final readonly class F
+{
+    protected int $g;
+}
+"##,
+        r##"<?php
+enum A
+{
+    private const B = 1;
+}
+final class C
+{
+    final protected const D = 1;
+    private $e;
+}
+final readonly class F
+{
+    private int $g;
+}
+"##,
+    );
+}
