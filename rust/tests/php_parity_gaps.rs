@@ -3786,3 +3786,22 @@ new \Exception();
 "##,
     );
 }
+
+#[test]
+fn no_mixed_echo_print_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Alias\NoMixedEchoPrintFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+// a
+print 'b';
+$c = print 'd';
+"##,
+        r##"<?php
+// a
+echo 'b';
+$c = print 'd';
+"##,
+    );
+}
