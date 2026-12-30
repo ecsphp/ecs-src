@@ -52,18 +52,24 @@ fn clear_defaults(s: &mut Stream, first: usize) -> bool {
     let mut changed = false;
     let mut next = Some(first);
     while let Some(variable) = next.filter(|&i| s.kind(i) == Kind::Variable) {
-        let Some(null) = null_default(s, variable) else {
-            break;
-        };
-        for i in variable + 1..=null {
-            let t = s.at(i);
-            if !t.is_comment() && !(t.kind == Kind::Whitespace && t.has_newline()) {
-                s.clear(i);
+        let mut end = variable;
+        if let Some(null) = null_default(s, variable) {
+            for i in variable + 1..=null {
+                let t = s.at(i);
+                if !t.is_comment() && !(t.kind == Kind::Whitespace && t.has_newline()) {
+                    s.clear(i);
+                }
             }
+            changed = true;
+            end = null;
+        } else if let Some(equals) = s
+            .next_meaningful(variable)
+            .filter(|&i| s.is_punct(Some(i), b"="))
+        {
+            end = s.next_meaningful(equals).unwrap_or(equals);
         }
-        changed = true;
         next = s
-            .next_meaningful(null)
+            .next_meaningful(end)
             .filter(|&comma| s.is_punct(Some(comma), b","))
             .and_then(|comma| s.next_meaningful(comma));
     }

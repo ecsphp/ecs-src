@@ -3426,3 +3426,24 @@ $b = 1.5.$c.'d'. /* e */ $f;
 "##,
     );
 }
+
+#[test]
+fn no_null_property_initialization_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\NoNullPropertyInitializationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    public $a = 1, $b = null, $c = 'd', $e = NULL;
+}
+"##,
+        r##"<?php
+class A
+{
+    public $a = 1, $b, $c = 'd', $e;
+}
+"##,
+    );
+}
