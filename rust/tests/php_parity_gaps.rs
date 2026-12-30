@@ -3373,3 +3373,24 @@ while ($a) {
 "##,
     );
 }
+
+#[test]
+fn no_useless_return_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ReturnNotation\NoUselessReturnFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function a()
+{
+    b();
+    return;
+}
+function c()
+{
+    if ($d) return;
+}
+"##,
+        "<?php\nfunction a()\n{\n    b();\n    \n}\nfunction c()\n{\n    if ($d) return;\n}\n",
+    );
+}
