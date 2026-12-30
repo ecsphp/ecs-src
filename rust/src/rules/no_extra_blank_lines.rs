@@ -87,12 +87,14 @@ fn fix_extra(s: &mut Stream) -> bool {
             s.set_value(i, merged);
             s.remove_at(i + 1);
         }
-        let mut line_breaks = 0;
-        let mut v = s.at(i).value.to_vec();
-        v.retain(|&c| {
-            line_breaks = if c == b'\n' { line_breaks + 1 } else { 0 };
-            line_breaks < 3
-        });
+        let v = &s.at(i).value;
+        let lines: Vec<&[u8]> = v.split_inclusive(|&c| c == b'\n').collect();
+        if lines.len() < 3 {
+            continue;
+        }
+        let last = lines[lines.len() - 1];
+        let kept = last.iter().rposition(|c| !matches!(c, b'\n' | b'\r'));
+        let v = [lines[0], lines[1], &last[..kept.map_or(0, |end| end + 1)]].concat();
         if v != s.at(i).value {
             s.set_value(i, v);
             changed = true;

@@ -3531,3 +3531,20 @@ foo($e .= 'f');
 "##,
     );
 }
+
+#[test]
+fn no_extra_blank_lines_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n$a = 1;\r\n\r\n\r\n$b = 2;\r\n",
+        "<?php\r\n$a = 1;\r\n\r\n$b = 2;\r\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = 1;\n    \n    \n$b = 2;\n",
+        "<?php\n$a = 1;\n    \n    $b = 2;\n",
+    );
+}
