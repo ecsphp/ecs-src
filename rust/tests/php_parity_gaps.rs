@@ -2617,3 +2617,24 @@ $a = (int) (string) $b;
 "##,
     );
 }
+
+#[test]
+fn attribute_block_no_spaces_like_php() {
+    let rule = r"PhpCsFixer\Fixer\AttributeNotation\AttributeBlockNoSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+#[ A, B ]
+class C {}
+#[ /* a */ A ]
+class D {}
+"##,
+        r##"<?php
+#[A, B]
+class C {}
+#[ /* a */ A]
+class D {}
+"##,
+    );
+}
