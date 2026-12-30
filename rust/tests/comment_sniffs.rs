@@ -258,4 +258,18 @@ fn global_constants() {
     assert_keeps(f, "<?php namespace A; use const B\\C; echo C;");
     assert_keeps(f, "<?php namespace A; use const B as C; echo C;");
     assert_keeps(f, "<?php namespace A; const B = 1; echo B;");
+    // the names of property hooks are no constants, what they return is
+    assert_fixes(
+        f,
+        "<?php namespace A; class B { public int $a { get => FOO; final set { $this->a = BAR; } } }",
+        "<?php namespace A; class B { public int $a { get => \\FOO; final set { $this->a = \\BAR; } } }",
+    );
+    assert_keeps(
+        f,
+        "<?php namespace A; class B { public $a { #[C] &get => $this->a; set($v) => $v; } }",
+    );
+    assert_keeps(
+        f,
+        "<?php namespace A; interface B { public int $a { get; set; } }",
+    );
 }
