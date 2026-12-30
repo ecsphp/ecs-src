@@ -28,27 +28,21 @@ impl Fixer for SingleLineCommentSpacing {
             }
             let v = t.value.as_slice();
             let fixed = if v.starts_with(b"/*") {
-                if v.starts_with(b"/**") || v.len() < 4 || !v.ends_with(b"*/") || t.has_newline() {
+                if v.len() < 5 || v[2] == b'*' || v.contains(&b'\n') || !v.ends_with(b"*/") {
                     continue;
                 }
-                let inner = &v[2..v.len() - 2];
-                let left: &[u8] = if inner.first().is_some_and(|&c| !is_blank(c)) {
-                    b" "
-                } else {
-                    b""
-                };
-                let right: &[u8] = if inner.last().is_some_and(|&c| !is_blank(c)) {
-                    b" "
-                } else {
-                    b""
-                };
-                [b"/*", left, inner, right, b"*/"].concat()
+                let text = v[..v.len() - 2].trim_ascii_end();
+                with_leading_space(&[text, b" */"].concat(), 2)
+            } else if v.starts_with(b"//") {
+                if v.len() < 3 {
+                    continue;
+                }
+                with_leading_space(v, 2)
             } else {
-                let (marker, rest) = v.split_at(if v.starts_with(b"//") { 2 } else { 1 });
-                if rest.first().is_none_or(|&c| is_blank(c)) {
+                if v.len() < 2 || v[1] == b'[' {
                     continue;
                 }
-                [marker, b" ", rest].concat()
+                with_leading_space(v, 1)
             };
             if fixed != v {
                 s.set_value(i, fixed);
@@ -59,6 +53,10 @@ impl Fixer for SingleLineCommentSpacing {
     }
 }
 
-fn is_blank(c: u8) -> bool {
-    matches!(c, b' ' | b'\t')
+/// Adds a space after the "//", "/*" or "#", which is as long as marker.
+fn with_leading_space(comment: &[u8], marker: usize) -> Vec<u8> {
+    let (marker, text) = comment.split_at(marker);
+    let has_space = matches!(text.first(), Some(b' ' | b'\t'));
+    let space: &[u8] = if has_space { b"" } else { b" " };
+    [marker, space, text].concat()
 }

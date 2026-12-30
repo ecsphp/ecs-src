@@ -3290,3 +3290,26 @@ $a = 1;    namespace\b();
 "##,
     );
 }
+
+#[test]
+fn single_line_comment_spacing_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Comment\SingleLineCommentSpacingFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+//a
+#b
+/*c*/
+/*  d   */
+//
+"##,
+        r##"<?php
+// a
+# b
+/* c */
+/*  d */
+//
+"##,
+    );
+}
