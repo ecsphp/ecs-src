@@ -2353,3 +2353,25 @@ foo(); // a ?>
 foo(); // a"##,
     );
 }
+
+#[test]
+fn single_class_element_per_statement_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\SingleClassElementPerStatementFixer";
+    assert_fixes(
+        rule,
+        r#"{"elements":["property"]}"#,
+        r##"<?php
+class A { public $b, $c;
+
+    public $d, $e;
+}
+"##,
+        r##"<?php
+class A { public $b; public $c;
+
+    public $d;
+    public $e;
+}
+"##,
+    );
+}

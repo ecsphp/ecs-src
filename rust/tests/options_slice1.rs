@@ -4116,8 +4116,7 @@ class A
     var $f, $g;
     public function m() { $x = 1; }
 }
-interface I { const A = 1;
-const B = 2; }
+interface I { const A = 1; const B = 2; }
 "#
     );
 }

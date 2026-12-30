@@ -1,4 +1,3 @@
-use super::no_multiple_statements_per_line::line_indent;
 use super::single_import_per_statement::trim;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
@@ -140,11 +139,11 @@ impl SingleClassElementPerStatement {
         let Some(first) = first.filter(|_| ends.len() > 1) else {
             return false;
         };
-        let line_break = [b"\n", line_indent(s, member)].concat();
+        let line_break = division(s, member);
         let mut out = Vec::new();
         let mut start = first;
         for end in ends {
-            if start != first {
+            if start != first && !line_break.is_empty() {
                 out.push(Token::new(Kind::Whitespace, line_break.clone()));
             }
             out.extend_from_slice(&s.tokens()[member..first]);
@@ -155,4 +154,25 @@ impl SingleClassElementPerStatement {
         s.replace_range(member, k, out);
         true
     }
+}
+
+/// What separates the new statements: the whitespace before the first one, with
+/// one line break at most.
+fn division(s: &Stream, member: usize) -> Vec<u8> {
+    let mut first = member;
+    while let Some(p) = s.prev_non_whitespace(first)
+        && let Some(start) = s.attribute_start_of(p)
+    {
+        first = start;
+    }
+    if first == 0 || s.kind(first - 1) != Kind::Whitespace {
+        return Vec::new();
+    }
+    let v = s.at(first - 1).value.as_slice();
+    let Some(line) = v.iter().position(|&c| c == b'\n') else {
+        return v.to_vec();
+    };
+    let is_crlf = line > 0 && v[line - 1] == b'\r';
+    let indent = v.iter().rposition(|&c| c == b'\n').map_or(0, |p| p + 1);
+    [if is_crlf { &b"\r\n"[..] } else { b"\n" }, &v[indent..]].concat()
 }
