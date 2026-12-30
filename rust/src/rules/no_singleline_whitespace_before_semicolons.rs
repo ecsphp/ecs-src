@@ -20,6 +20,7 @@ impl Fixer for NoSinglelineWhitespaceBeforeSemicolons {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
+        s.fold_tag_space();
         for i in (1..s.len()).rev() {
             if !s.at(i).is(Kind::Punct, b";") {
                 continue;
@@ -36,6 +37,7 @@ impl Fixer for NoSinglelineWhitespaceBeforeSemicolons {
             s.remove_at(i - 1);
             changed = true;
         }
+        s.unfold_tag_space();
         changed
     }
 }

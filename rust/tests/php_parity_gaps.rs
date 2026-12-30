@@ -2315,3 +2315,18 @@ $c = static fn ($a) => 1;
 "##,
     );
 }
+
+#[test]
+fn no_singleline_whitespace_before_semicolons_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php ;
+$a = 1 ;
+"##,
+        r##"<?php ;
+$a = 1;
+"##,
+    );
+}
