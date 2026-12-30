@@ -77,7 +77,8 @@ jobs:
               run: bin/rule-counts.sh --check
 
             - uses: actions/cache/save@v4
-              if: steps.go-cache.outputs.cache-hit != 'true'
+              # a pull request restores the cache of main, its own would only fill the storage
+              if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
               with:
                   path: ~/.cache/go-build
                   key: ${{ steps.go-cache.outputs.cache-primary-key }}
@@ -119,7 +120,8 @@ jobs:
                   grep -q '\$values = \[1, 2\];' sample/Sample.php
 
             - uses: actions/cache/save@v4
-              if: steps.go-cache.outputs.cache-hit != 'true'
+              # a pull request restores the cache of main, its own would only fill the storage
+              if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
               with:
                   path: ~\AppData\Local\go-build
                   key: ${{ steps.go-cache.outputs.cache-primary-key }}
