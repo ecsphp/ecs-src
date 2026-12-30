@@ -2879,3 +2879,27 @@ $a = 1 /* b */ ;
 "##,
     );
 }
+
+#[test]
+fn linebreak_after_opening_tag_like_php() {
+    let rule = r"PhpCsFixer\Fixer\PhpTag\LinebreakAfterOpeningTagFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php $a = 1;
+$b = 2;
+"##,
+        r##"<?php
+$a = 1;
+$b = 2;
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php foo(); ?>
+"##,
+        r##"<?php foo(); ?>
+"##,
+    );
+}
