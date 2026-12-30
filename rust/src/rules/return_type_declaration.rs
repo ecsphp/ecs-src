@@ -1,7 +1,8 @@
+use crate::array_items::ensure_whitespace;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
-use crate::token::{Kind, Token};
+use crate::token::Kind;
 
 /// Normalizes the return type colon: "function f() :int" -> "function f(): int",
 /// or with space_before "one" to "function f() : int".
@@ -33,34 +34,25 @@ impl Fixer for ReturnTypeDeclaration {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            if s.is_punct(Some(i), b":") && s.is_return_type_colon(i) {
-                if i + 1 < s.len() {
-                    if s.kind(i + 1) != Kind::Whitespace {
-                        s.insert_at(i + 1, Token::new(Kind::Whitespace, b" "));
-                        changed = true;
-                    } else if s.is_inline_space(i + 1) && s.at(i + 1).value != b" " {
-                        s.set_value(i + 1, b" ");
-                        changed = true;
-                    }
-                }
+        for i in (1..s.len()).rev() {
+            if !s.is_punct(Some(i), b":") || !(s.is_return_type_colon(i) || s.is_enum_type_colon(i))
+            {
+                continue;
+            }
+            changed |= ensure_whitespace(s, i + 1, 0, b" ");
+            if s.kind(i - 1) != Kind::Whitespace {
+                changed |= self.space_before_one && ensure_whitespace(s, i, 0, b" ");
+            } else if !s
+                .prev_non_whitespace(i)
+                .is_some_and(|p| s.at(p).is_comment())
+            {
                 if self.space_before_one {
-                    if s.kind(i - 1) != Kind::Whitespace {
-                        s.insert_at(i, Token::new(Kind::Whitespace, b" "));
-                        i += 1;
-                        changed = true;
-                    } else if s.is_inline_space(i - 1) && s.at(i - 1).value != b" " {
-                        s.set_value(i - 1, b" ");
-                        changed = true;
-                    }
-                } else if s.is_inline_space(i - 1) {
+                    changed |= ensure_whitespace(s, i - 1, 0, b" ");
+                } else {
                     s.remove_at(i - 1);
-                    i -= 1;
                     changed = true;
                 }
             }
-            i += 1;
         }
         changed
     }

@@ -9887,7 +9887,7 @@ class X {
         | string $p, self | static | null $q): static|	null {}
 }
 $f = fn (int | string $a): A | B => $a | $b & $c;
-$g = function (A | B &$r) use ($x): X&Y {};
+$g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
 abstract class Y { abstract function n(): iterable | \Traversable; }
 "#
@@ -9955,7 +9955,7 @@ class X {
         | string $p, self | static | null $q): static|	null {}
 }
 $f = fn (int | string $a): A | B => $a | $b & $c;
-$g = function (A | B &$r) use ($x): X&Y {};
+$g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
 abstract class Y { abstract function n(): iterable | \Traversable; }
 "#
@@ -10057,7 +10057,7 @@ class X {
         | string $p, self | static | null $q): static|	null {}
 }
 $f = fn (int | string $a): A | B => $a | $b & $c;
-$g = function (A | B &$r) use ($x): X&Y {};
+$g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
 abstract class Y { abstract function n(): iterable | \Traversable; }
 "#

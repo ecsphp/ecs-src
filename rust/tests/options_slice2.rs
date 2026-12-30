@@ -1449,8 +1449,7 @@ $c = fn ()
         r#"<?php
 function a() : int {}
 function b() : int {}
-$c = fn ()
-    : int => 1;
+$c = fn () : int => 1;
 "#
     );
 }

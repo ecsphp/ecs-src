@@ -1896,3 +1896,28 @@ class A {
 "##,
     );
 }
+
+#[test]
+fn return_type_declaration_like_php() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+enum Foo : string {}
+"##,
+        r##"<?php
+enum Foo: string {}
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = function () use ($b)  :  int { return 1; };
+"##,
+        r##"<?php
+$a = function () use ($b): int { return 1; };
+"##,
+    );
+}
