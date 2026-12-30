@@ -2792,3 +2792,18 @@ $c = (include 'd.php');
 "##,
     );
 }
+
+#[test]
+fn types_spaces_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\TypesSpacesFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function a((A & B) | null $a): (A & B) | null {}
+"##,
+        r##"<?php
+function a((A&B)|null $a): (A&B)|null {}
+"##,
+    );
+}

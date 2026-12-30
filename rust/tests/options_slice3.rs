@@ -9868,17 +9868,17 @@ fn types_spaces_single() {
             r#"{"space": "single"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int | string $x, A & B $y, (A & B)|null $z, ?int $n): int | null {}
+function foo(int | string $x, A & B $y, (A & B) | null $z, ?int $n): int | null {}
 class X {
     public int | string $a;
     private A & B $b;
@@ -9889,8 +9889,8 @@ class X {
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable | \Traversable; }
-"#
+abstract class Y { abstract function n(): iterable | \\Traversable; }
+"
     );
 }
 
@@ -9902,17 +9902,17 @@ fn types_spaces_none() {
             r#"{"space": "none"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -9923,8 +9923,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -9936,17 +9936,17 @@ fn types_spaces_single_catch_none() {
             r#"{"space": "single", "space_multiple_catch": "none"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int | string $x, A & B $y, (A & B)|null $z, ?int $n): int | null {}
+function foo(int | string $x, A & B $y, (A & B) | null $z, ?int $n): int | null {}
 class X {
     public int | string $a;
     private A & B $b;
@@ -9957,8 +9957,8 @@ class X {
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable | \Traversable; }
-"#
+abstract class Y { abstract function n(): iterable | \\Traversable; }
+"
     );
 }
 
@@ -9970,17 +9970,17 @@ fn types_spaces_none_catch_single() {
             r#"{"space": "none", "space_multiple_catch": "single"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -9991,8 +9991,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -10004,17 +10004,17 @@ fn types_spaces_catch_single_only() {
             r#"{"space_multiple_catch": "single"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -10025,8 +10025,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -10038,17 +10038,17 @@ fn types_spaces_catch_null() {
             r#"{"space": "single", "space_multiple_catch": null}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA | ErrorB $e) {
     echo 1;
-} catch (ErrorC | ErrorD | \ErrorE $e) {
+} catch (ErrorC | ErrorD | \\ErrorE $e) {
 } catch (A
     | B $e) {
-} catch (	A | B	$e) {
+} catch (\tA | B\t$e) {
 }
-function foo(int | string $x, A & B $y, (A & B)|null $z, ?int $n): int | null {}
+function foo(int | string $x, A & B $y, (A & B) | null $z, ?int $n): int | null {}
 class X {
     public int | string $a;
     private A & B $b;
@@ -10059,8 +10059,8 @@ class X {
 $f = fn (int | string $a): A | B => $a | $b & $c;
 $g = function (A | B &$r) use ($x): X & Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable | \Traversable; }
-"#
+abstract class Y { abstract function n(): iterable | \\Traversable; }
+"
     );
 }
 
@@ -10072,17 +10072,17 @@ fn types_spaces_catch_none_only() {
             r#"{"space_multiple_catch": "none"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -10093,8 +10093,8 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
 
@@ -10106,17 +10106,17 @@ fn types_spaces_odd_values() {
             r#"{"space": 1, "space_multiple_catch": "other"}"#,
             TYPES_SPACES_SINGLE_INPUT,
         ),
-        r#"<?php
+        "<?php
 try {
     new Foo();
 } catch (ErrorA|ErrorB $e) {
     echo 1;
-} catch (ErrorC|ErrorD|\ErrorE $e) {
+} catch (ErrorC|ErrorD|\\ErrorE $e) {
 } catch (A
     |B $e) {
-} catch (	A|B	$e) {
+} catch (\tA|B\t$e) {
 }
-function foo(int|string $x, A&B $y, (A & B)|null $z, ?int $n): int|null {}
+function foo(int|string $x, A&B $y, (A&B)|null $z, ?int $n): int|null {}
 class X {
     public int|string $a;
     private A&B $b;
@@ -10127,7 +10127,7 @@ class X {
 $f = fn (int|string $a): A|B => $a | $b & $c;
 $g = function (A|B &$r) use ($x): X&Y {};
 $bit = 1 | 2; $and = $a & $b;
-abstract class Y { abstract function n(): iterable|\Traversable; }
-"#
+abstract class Y { abstract function n(): iterable|\\Traversable; }
+"
     );
 }
