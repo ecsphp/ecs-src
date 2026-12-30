@@ -9440,7 +9440,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $a = [<<<EOT\n$x\nEOT\n, 1];\n", b"<?php $a = [<<<EOT\n$x\nEOT\n, 1];\n"),
     (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $a = [<<<EOT\n$x\nEOT, 1];\n", b"<?php $a = [<<<EOT\n$x\nEOT, 1];\n"),
     (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $a = [<<<EOT\n{$x}\nEOT , 2];", b"<?php $a = [<<<EOT\n{$x}\nEOT , 2];"),
-    (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $a = array(\n    1\n);", b"<?php $a = array(\n    1\n);"),
+    (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $a = array(\n    1\n);", b"<?php $a = array(\n    1,\n);"),
     (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $a = array(\n    1,\n);", b"<?php $a = array(\n    1,\n);"),
     (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $f = function () use ($a ) { return \"$x ${a}\"; };", b"<?php $f = function () use ($a ) { return \"$x ${a}\"; };"),
     (r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer", b"<?php $f = function () use ($a, $b) { return \"$x ${a}\"; };", b"<?php $f = function () use ($a, $b) { return \"$x ${a}\"; };"),

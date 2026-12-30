@@ -2978,3 +2978,28 @@ class A
 "##,
     );
 }
+
+#[test]
+fn trailing_comma_in_multiline_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+$a = [
+    1
+];
+foo(
+    1
+);
+"##,
+        r##"<?php
+$a = [
+    1,
+];
+foo(
+    1
+);
+"##,
+    );
+}
