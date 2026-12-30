@@ -1,7 +1,5 @@
-use crate::docblock::Docblock;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::text::trim_space;
 use crate::token::Kind;
 
 /// Removes "{@inheritdoc}" where there is nothing to inherit from.
@@ -82,26 +80,53 @@ fn uses_trait(s: &Stream, open: usize, close: usize) -> bool {
     false
 }
 
-/// Removes the tag, and the docblock when nothing else is in it.
 fn remove_inheritdoc(s: &mut Stream, i: usize) -> bool {
-    let Some(mut doc) = Docblock::parse(&s.at(i).value) else {
-        return false;
-    };
-    let count = doc.lines.len();
-    doc.lines.retain(|line| {
-        let content = trim_space(&line.content).to_ascii_lowercase();
-        content != b"{@inheritdoc}" && content != b"@inheritdoc"
-    });
-    if doc.lines.len() == count {
-        return false;
+    let doc = without_inheritdoc(&s.at(i).value);
+    let changed = s.at(i).value != doc;
+    if changed {
+        s.set_value(i, doc);
     }
-    if !doc.lines.iter().all(|line| line.is_blank()) {
-        s.set_value(i, doc.render());
-        return true;
+    changed
+}
+
+/// Replaces the tag with a blank, and keeps what is in the "{...}" with it.
+fn without_inheritdoc(doc: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < doc.len() {
+        let Some(tag_end) = inheritdoc_end(doc, at) else {
+            out.push(doc[at]);
+            at += 1;
+            continue;
+        };
+        out.push(b' ');
+        let len = doc[tag_end..].iter().take_while(|&&c| c != b'}').count();
+        out.extend_from_slice(&doc[tag_end..tag_end + len]);
+        at = skip(doc, skip(doc, tag_end + len, b"}"), b" \t");
     }
-    s.remove_at(i);
-    if i > 0 && s.kind(i - 1) == Kind::Whitespace {
-        s.remove_at(i - 1);
+    out
+}
+
+/// Where "{@inheritdoc", with the blanks around it, that starts at start ends.
+fn inheritdoc_end(doc: &[u8], start: usize) -> Option<usize> {
+    let mut at = skip(doc, start, b" \t");
+    if doc.get(at) == Some(&b'@') {
+        at = skip(doc, at + 1, b"{");
+    } else {
+        at = skip(doc, skip(doc, at, b"{"), b" \t");
+        if doc.get(at) != Some(&b'@') {
+            return None;
+        }
+        at += 1;
     }
-    true
+    let tag = b"inheritdoc";
+    at = skip(doc, at, b" \t");
+    let end = at + tag.len();
+    doc.get(at..end)
+        .is_some_and(|word| word.eq_ignore_ascii_case(tag))
+        .then(|| skip(doc, end, b" \t"))
+}
+
+fn skip(doc: &[u8], from: usize, chars: &[u8]) -> usize {
+    from + doc[from..].iter().take_while(|c| chars.contains(c)).count()
 }

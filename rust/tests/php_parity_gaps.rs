@@ -3003,3 +3003,36 @@ foo(
 "##,
     );
 }
+
+#[test]
+fn phpdoc_no_useless_inheritdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocNoUselessInheritdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+class A
+{
+    /** @inheritdoc */
+    function b() {}
+}
+class C extends D
+{
+    /** {@inheritdoc} */
+    function b() {}
+}
+"##,
+        r##"<?php
+class A
+{
+    /** */
+    function b() {}
+}
+class C extends D
+{
+    /** {@inheritdoc} */
+    function b() {}
+}
+"##,
+    );
+}
