@@ -86,7 +86,10 @@ impl DisallowArrayTypeHintSyntax {
             (union.members.len() == 2).then_some((union, list.text.clone()))
         });
         let (target, name) = of_union.unwrap_or_else(|| {
-            let hint = native_hint(s, i, doc, tag, array);
+            let hint = match union {
+                Some(_) => None,
+                None => native_hint(s, i, doc, tag),
+            };
             (array, hint.unwrap_or_else(|| b"array".to_vec()))
         });
         let types = generic(&name, array);
@@ -103,11 +106,8 @@ fn generic(name: &[u8], array: &DocType) -> Vec<u8> {
     [name, b"<", &inner, b">"].concat()
 }
 
-/// The native type of what the tag is about, when it can have type arguments.
-fn native_hint(s: &Stream, i: usize, doc: &[u8], tag: &DocTag, array: &DocType) -> Option<Vec<u8>> {
-    if tag.doc_type.as_ref()?.range != array.range {
-        return None;
-    }
+/// The native type of what the tag is about. The sniff takes it for any array type of the tag, also a nested one.
+fn native_hint(s: &Stream, i: usize, doc: &[u8], tag: &DocTag) -> Option<Vec<u8>> {
     let name = &doc[tag.name.clone()];
     let is_param = name.ends_with(b"param");
     if !is_param && !name.ends_with(b"return") {
@@ -117,35 +117,14 @@ fn native_hint(s: &Stream, i: usize, doc: &[u8], tag: &DocTag, array: &DocType) 
     if s.is_keyword(Some(function), b"fn") || is_closure(s, function) {
         return None;
     }
-    let hint = if is_param {
+    if is_param {
         let variable = &doc[tag.variable.clone()?];
         let parameters = parameters(s, function);
         let parameter = parameters
             .into_iter()
             .rfind(|p| s.at(p.variable).value == variable)?;
-        parameter.hint?
+        parameter.hint
     } else {
-        return_hint(s, function)?
-    };
-    let types = hint
-        .strip_prefix(b"?")
-        .unwrap_or(&hint)
-        .to_ascii_lowercase();
-    let is_scalar = matches!(
-        types.as_slice(),
-        b"mixed"
-            | b"object"
-            | b"callable"
-            | b"string"
-            | b"int"
-            | b"float"
-            | b"bool"
-            | b"true"
-            | b"false"
-            | b"null"
-            | b"void"
-            | b"never"
-    );
-    let is_name = |c: &u8| !matches!(c, b'|' | b'&' | b'(' | b')');
-    (!is_scalar && types.iter().all(is_name)).then_some(hint)
+        return_hint(s, function)
+    }
 }

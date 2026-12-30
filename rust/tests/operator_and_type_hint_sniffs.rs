@@ -188,6 +188,12 @@ fn unused_inherited_variable_passed_to_closure() {
         "<?php function () use ($a, &$b, $c) { $b; };",
         "<?php function () use (&$b) { $b; };",
     );
+    // the sniff does not know that the file can use it
+    assert_fixes(
+        f,
+        "<?php function () use ($a) { include 'b.php'; };",
+        "<?php function ()  { include 'b.php'; };",
+    );
     assert_fixes(
         f,
         "<?php function () use ($a) { A::$a; function ($a) { $a; }; };",
@@ -211,10 +217,7 @@ fn unused_inherited_variable_passed_to_closure() {
 #[test]
 fn unused_inherited_variable_keeps_unclear_use() {
     let f = &UnusedInheritedVariablePassedToClosure;
-    assert_keeps(
-        f,
-        "<?php function () use ($a) { include 'b.php'; }; function () use ($a) { $$b; };",
-    );
+    assert_keeps(f, "<?php function () use ($a) { $$b; };");
     assert_keeps(
         f,
         "<?php function () use ($a) { compact($b); }; function () use ($a) { `ls $a`; };",
