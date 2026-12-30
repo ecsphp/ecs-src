@@ -11,6 +11,7 @@ Fixers work on a flat token stream shaped like PHP's `token_get_all`, the same m
 - `src/stream.rs` - mutable token stream
 - `src/fixer.rs` - `Fixer` trait and priority-ordered `apply`
 - `src/config.rs` - the rules to run
+- `src/toml_config.rs` - `blink.toml`
 - `src/rules/` - ported fixers, registered in `rules::all()`
 
 Token values are bytes, not `String`, so non-UTF-8 files round-trip unchanged.
@@ -41,7 +42,27 @@ With a config, only the rules it lists run. Any key other than `rules` is an err
 {"rules": ["PhpCsFixer\\Fixer\\Strict\\StrictComparisonFixer"]}
 ```
 
-Without one, all rules run except the risky ones, which can change what code does, and those that undo another rule, like `DisallowShortArraySyntaxSniff`.
+Without `--config` or `--ecs-config`, the `[ecs]` table of `blink.toml` in the current directory is read, a config to write by hand:
+
+```toml
+[ecs]
+paths = ["src", "tests"]
+skip = ["src/legacy"]
+# four spaces by default
+indent = "\t"
+
+rules = [
+    'PhpCsFixer\Fixer\Basic\BracesPositionFixer',
+    'PhpCsFixer\Fixer\Whitespace\StatementIndentationFixer',
+]
+
+[ecs.configured-rules.'PhpCsFixer\Fixer\ClassNotation\ModifierKeywordsFixer']
+elements = ["method", "property"]
+```
+
+Keep class names in single quotes, where TOML takes `\` as it is. An unknown key or rule in `[ecs]` is an error; other tables are left to other tools.
+
+Without any config, all rules run except the risky ones, which can change what code does, and those that undo another rule, like `DisallowShortArraySyntaxSniff`.
 
 `--ecs-config` reads what `vendor/bin/ecs dump-config` writes: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have, and options a rule does not take yet, are listed on stderr; such a rule runs with its default options. The indent can be four spaces, two spaces or a tab, as in blink.
 

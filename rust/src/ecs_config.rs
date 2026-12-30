@@ -71,7 +71,10 @@ const CONFLICTING: &[[&str; 2]] = &[
 ];
 
 pub fn read(json: &str) -> Result<EcsConfig, String> {
-    let root = Value::parse(json)?;
+    from_value(&Value::parse(json)?)
+}
+
+pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
     let strings = |key: &str| -> Vec<String> {
         root.get(key)
             .and_then(Value::as_strings)

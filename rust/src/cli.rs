@@ -1,13 +1,13 @@
 //! The command line, shared by ecs-rust and binaries with custom rules.
 
 use std::io::{self, BufWriter, IsTerminal, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
 use crate::report::{self, Progress};
 use crate::runner::{self, RunOptions};
-use crate::{config, ecs_config, lint, rules, skip};
+use crate::{config, ecs_config, lint, rules, skip, toml_config};
 
 const USAGE: &str = "ecs-rust - token-based PHP coding standard tool
 
@@ -23,6 +23,7 @@ Usage:
                                  list those rules, one name per line
 
 \"check\" or \"fix\" as the first argument is the same as no option or --fix.
+Without --config or --ecs-config, it reads blink.toml from the current directory.
 With --fix, each fixed file is linted with $BLINK_PHP (default: php on PATH)
 and left unchanged when it no longer parses.
 Runs across all CPU cores by default.
@@ -119,6 +120,24 @@ fn run(mut args: Vec<String>) -> u8 {
             .and_then(|json| config::fixers(&json).map_err(|e| format!("config {path}: {e}")));
         match config {
             Ok(fixers) => fixers,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 2;
+            }
+        }
+    } else if Path::new(toml_config::FILE_NAME).is_file() {
+        let path = toml_config::FILE_NAME;
+        let config = std::fs::read_to_string(path)
+            .map_err(|e| skip::path_error("open", path, e).to_string())
+            .and_then(|toml| toml_config::read(&toml).map_err(|e| format!("{path}: {e}")));
+        match config {
+            Ok(config) => {
+                report_resolution(&config);
+                skip = config.skip;
+                config_paths = config.paths;
+                indent = config.indent;
+                config.fixers
+            }
             Err(e) => {
                 eprintln!("error: {e}");
                 return 2;

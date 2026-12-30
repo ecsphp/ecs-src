@@ -64,6 +64,7 @@ pub mod tagged_comments;
 pub mod ternary;
 pub mod text;
 pub mod token;
+pub mod toml_config;
 pub mod type_expression;
 pub mod with_options;
 pub mod words;
