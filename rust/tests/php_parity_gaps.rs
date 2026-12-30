@@ -2720,3 +2720,23 @@ interface A
 "##,
     );
 }
+
+#[test]
+fn no_multiple_statements_per_line_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Basic\NoMultipleStatementsPerLineFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo(); bar(); /* a */ baz();
+    a(); b();
+"##,
+        r##"<?php
+foo();
+bar();
+/* a */ baz();
+    a();
+    b();
+"##,
+    );
+}
