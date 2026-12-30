@@ -2903,3 +2903,28 @@ $b = 2;
 "##,
     );
 }
+
+#[test]
+fn no_empty_statement_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Semicolon\NoEmptyStatementFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo();;
+class A {};
+if ($a) {
+};
+for (;;) {
+}
+"##,
+        r##"<?php
+foo();
+class A {}
+if ($a) {
+}
+for (;;) {
+}
+"##,
+    );
+}
