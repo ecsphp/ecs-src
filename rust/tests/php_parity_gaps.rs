@@ -3063,3 +3063,24 @@ class A
 "##,
     );
 }
+
+#[test]
+fn no_empty_phpdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\NoEmptyPhpdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+/** */
+$a = 1;
+/**
+ *
+ */
+foo();
+"##,
+        r##"<?php
+$a = 1;
+foo();
+"##,
+    );
+}
