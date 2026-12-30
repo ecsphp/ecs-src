@@ -3394,3 +3394,18 @@ function c()
         "<?php\nfunction a()\n{\n    b();\n    \n}\nfunction c()\n{\n    if ($d) return;\n}\n",
     );
 }
+
+#[test]
+fn nullable_type_declaration_for_default_null_value_like_php() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\NullableTypeDeclarationForDefaultNullValueFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+function a(int /* b */ $c = /* d */ null, $e = null) {}
+"##,
+        r##"<?php
+function a(?int /* b */ $c = /* d */ null, $e = null) {}
+"##,
+    );
+}
