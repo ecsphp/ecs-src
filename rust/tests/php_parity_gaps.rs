@@ -2928,3 +2928,30 @@ for (;;) {
 "##,
     );
 }
+
+#[test]
+fn no_blank_lines_after_phpdoc_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\NoBlankLinesAfterPhpdocFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+/** a */
+
+
+function b() {}
+
+/** c */
+
+namespace D;
+"##,
+        r##"<?php
+/** a */
+function b() {}
+
+/** c */
+
+namespace D;
+"##,
+    );
+}
