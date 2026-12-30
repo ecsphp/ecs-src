@@ -2862,3 +2862,20 @@ if ($a) {
 "##,
     );
 }
+
+#[test]
+fn no_singleline_whitespace_before_semicolons_leftovers_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+foo() ;
+$a = 1 /* b */ ;
+"##,
+        r##"<?php
+foo();
+$a = 1 /* b */ ;
+"##,
+    );
+}
