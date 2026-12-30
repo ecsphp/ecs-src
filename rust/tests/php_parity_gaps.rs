@@ -2099,3 +2099,52 @@ use B;
 "##,
     );
 }
+
+#[test]
+fn single_line_after_imports_like_php() {
+    let rule = r"PhpCsFixer\Fixer\Import\SingleLineAfterImportsFixer";
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php use A\B;"##,
+        r##"<?php use A\B;
+
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+use A\{B, C};
+$a = new class(function () use ($b): void {}) {
+    use D;
+    public $e;
+};
+"##,
+        r##"<?php
+use A\{B, C};
+
+$a = new class(function () use ($b): void {}) {
+    use D;
+    public $e;
+};
+"##,
+    );
+    assert_fixes(
+        rule,
+        "",
+        r##"<?php
+namespace A {
+    use B;
+    class C {}
+}
+"##,
+        r##"<?php
+namespace A {
+    use B;
+
+    class C {}
+}
+"##,
+    );
+}
