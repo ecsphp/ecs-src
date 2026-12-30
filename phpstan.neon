@@ -70,10 +70,6 @@ parameters:
             message: '#Comparison operation ">\=" between int<\d+, \d+> and (.*?) is always true#'
             path: packages/coding-standard/src/TokenAnalyzer/DocblockRelatedParamNamesResolver.php
 
-        -
-            identifier: smaller.alwaysFalse
-            path: src/Configuration/ConfigInitializer.php
-
         # parent constructor requires a PHP_CodeSniffer Ruleset, which ECS does not use
         -
             identifier: symplify.noConstructorOverride

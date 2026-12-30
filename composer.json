@@ -1,6 +1,6 @@
 {
     "name": "symplify/easy-coding-standard",
-    "description": "ECS runs PHP-CS-Fixer and PHP_CodeSniffer as a single, parallel, fast tool, zero dependencies, requiring only PHP 7.4+. Configure with prepared sets, gradual levels via, plug-in and keep it running for years with zero maintenance",
+    "description": "ECS runs PHP-CS-Fixer and PHP_CodeSniffer as a single, parallel, fast tool, zero dependencies, requiring only PHP 8.0+. Configure with prepared sets, gradual levels via, plug-in and keep it running for years with zero maintenance",
     "license": "MIT",
     "keywords": [
         "static analysis",
