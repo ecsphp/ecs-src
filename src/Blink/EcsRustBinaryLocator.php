@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Symplify\EasyCodingStandard\Blink;
 
 use Symplify\EasyCodingStandard\Blink\Exception\EcsRustBinaryNotFoundException;
+use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
+use Symplify\EasyCodingStandard\ValueObject\Option;
 
 /**
  * Resolves the "ecs-rust" binary that powers the experimental --blink mode.
@@ -28,6 +30,18 @@ final readonly class EcsRustBinaryLocator
             return $envBinary;
         }
 
+        if (SimpleParameterProvider::hasParameter(Option::BLINK_BINARY)) {
+            $configuredBinary = SimpleParameterProvider::getStringParameter(Option::BLINK_BINARY);
+            if (! is_file($configuredBinary)) {
+                throw new EcsRustBinaryNotFoundException(sprintf(
+                    'The blink binary "%s" set by withBlinkBinary() in ecs.php was not found.',
+                    $configuredBinary,
+                ));
+            }
+
+            return $configuredBinary;
+        }
+
         $bundledBinary = $this->binDirectory . '/blink-' . $this->resolvePlatform();
         if (is_file($bundledBinary)) {
             // archive extraction can drop the executable bit
@@ -44,7 +58,7 @@ final readonly class EcsRustBinaryLocator
         }
 
         throw new EcsRustBinaryNotFoundException(sprintf(
-            'The blink binary for --blink was not found in "%s" env or on PATH. Build it with "cargo build --release" in the rust/ directory and point "%s" to rust/target/release/ecs-rust.',
+            'The blink binary for --blink was not found in "%s" env, withBlinkBinary() or on PATH. Build it with "cargo build --release" in the rust/ directory and point "%s" to rust/target/release/ecs-rust.',
             self::ENV_OVERRIDE,
             self::ENV_OVERRIDE,
         ));

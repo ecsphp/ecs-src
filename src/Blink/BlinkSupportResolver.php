@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Symplify\EasyCodingStandard\Blink;
 
 use Symplify\EasyCodingStandard\Blink\Exception\EcsRustBinaryNotFoundException;
+use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
 use Symplify\EasyCodingStandard\FixerRunner\WhitespacesFixerConfigFactory;
+use Symplify\EasyCodingStandard\ValueObject\Option;
 
 /**
  * Decides whether blink can fully handle a resolved ECS config: every configured
@@ -58,7 +60,12 @@ final readonly class BlinkSupportResolver
     {
         try {
             $binary = $this->ecsRustBinaryLocator->locate();
-        } catch (EcsRustBinaryNotFoundException) {
+        } catch (EcsRustBinaryNotFoundException $ecsRustBinaryNotFoundException) {
+            // a binary set in ecs.php must not fall back to the PHP engine without a word
+            if (SimpleParameterProvider::hasParameter(Option::BLINK_BINARY)) {
+                throw $ecsRustBinaryNotFoundException;
+            }
+
             return [];
         }
 

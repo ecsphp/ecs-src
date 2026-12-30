@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symplify\EasyCodingStandard\Blink\BlinkSupportResolver;
 use Symplify\EasyCodingStandard\Blink\EcsRustBinaryLocator;
+use Symplify\EasyCodingStandard\Blink\Exception\EcsRustBinaryNotFoundException;
 use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
 use Symplify\EasyCodingStandard\FixerRunner\WhitespacesFixerConfigFactory;
 use Symplify\EasyCodingStandard\ValueObject\Option;
@@ -34,9 +35,27 @@ final class BlinkSupportResolverTest extends TestCase
     protected function tearDown(): void
     {
         putenv('ECS_BLINK_BIN');
+        SimpleParameterProvider::reset();
 
         SimpleParameterProvider::setParameter(Option::INDENTATION, Option::INDENTATION_SPACES);
         SimpleParameterProvider::setParameter(Option::LINE_ENDING, PHP_EOL);
+    }
+
+    public function testMissingConfiguredBinaryIsReported(): void
+    {
+        putenv('ECS_BLINK_BIN');
+        SimpleParameterProvider::setParameter(Option::BLINK_BINARY, __DIR__ . '/Source/bin/missing');
+
+        $this->expectException(EcsRustBinaryNotFoundException::class);
+
+        $this->blinkSupportResolver->isFullySupported([
+            'rules' => [
+                [
+                    'class' => LowercaseKeywordsFixer::class,
+                    'config' => new stdClass(),
+                ],
+            ],
+        ]);
     }
 
     public function testEveryRulePortedIsSupported(): void
