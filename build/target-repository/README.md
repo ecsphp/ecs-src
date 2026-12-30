@@ -40,24 +40,24 @@ composer config repositories.blink vcs https://github.com/TomasVotruba/blink
 composer require --dev tomasvotruba/blink:dev-main
 ```
 
-There is no `ecs.php` here, the rules are in `blink.json`:
+There is no `ecs.php` here, the rules are in `blink.toml`:
 
-```json
-{
-    "paths": ["src", "tests"],
-    "rules": [
-        {"class": "PhpCsFixer\\Fixer\\Basic\\BracesPositionFixer"},
-        {"class": "PhpCsFixer\\Fixer\\Whitespace\\StatementIndentationFixer"}
-    ]
-}
+```toml
+[ecs]
+paths = ["src", "tests"]
+
+rules = [
+    'PhpCsFixer\Fixer\Basic\BracesPositionFixer',
+    'PhpCsFixer\Fixer\Whitespace\StatementIndentationFixer',
+]
 ```
 
 ```bash
-vendor/bin/blink --ecs-config blink.json        # check
-vendor/bin/blink --ecs-config blink.json --fix  # fix
+vendor/bin/blink        # check
+vendor/bin/blink --fix  # fix
 ```
 
-Always pass a config, as some of the default rules write PHP 7 syntax. The [blink README](https://github.com/TomasVotruba/blink#configure) has a list of rules safe for PHP 5.3+.
+Always create the config, as some of the default rules write PHP 7 syntax. The [blink README](https://github.com/TomasVotruba/blink#configure) has a list of rules safe for PHP 5.3+.
 
 <br>
 
