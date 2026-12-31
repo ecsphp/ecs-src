@@ -4093,3 +4093,14 @@ fn phpdoc_array_type_on_the_last_line() {
         "<?php\nclass A\n{\n    /** @prop\n     * @var array<int>|null The marks */\n    private $a;\n}\n",
     );
 }
+
+#[test]
+fn phpdoc_list_type_over_lines() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocListTypeFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n/**\n * @param array<array{id: int,\n *     name: string, tags: array<string>}> $a\n * @param array{id: int,\n *     map: array<int, string>} $b\n */\nfunction a($a, $b) {}\n",
+        "<?php\n/**\n * @param list<array{id: int,\n *     name: string, tags: list<string>}> $a\n * @param array{id: int,\n *     map: array<int, string>} $b\n */\nfunction a($a, $b) {}\n",
+    );
+}
