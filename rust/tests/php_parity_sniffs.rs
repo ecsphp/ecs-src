@@ -1538,3 +1538,11 @@ fn open_tag_before_close_tag() {
     let want = "<?php\necho 1 ?>\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn class_instantiation_in_string_stays() {
+    let class = r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\ClassInstantiationSniff";
+    let code = "<?php\n$a = \"{$b(new Foo ?? '')}\";\n$c = new Foo;\n";
+    let want = "<?php\n$a = \"{$b(new Foo ?? '')}\";\n$c = new Foo();\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
