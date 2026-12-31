@@ -1089,3 +1089,624 @@ switch ($a) {
         ],
     );
 }
+
+#[test]
+fn statements_on_a_line() {
+    assert_errors(
+        r"Generic\Sniffs\Formatting\DisallowMultipleStatements",
+        r##"<?php
+$a = 1; /* phpcs:ignore Foo */ $b = 2;
+$a = 1;
+/* phpcs:disable Foo */ $b = 2; // phpcs:ignore Foo
+$c = 1;
+$d = 2; # phpcs:ignore X
+for ($i = 0; /* phpcs:ignore X */ $i < 1; $i++) { $a = 1; /* @phpcs:ignore Y */ $b = 1;
+$c = 2; }
+"##,
+        &[
+            (
+                2,
+                "SameLine",
+                "Each PHP statement must be on a line by itself",
+            ),
+            (
+                7,
+                "SameLine",
+                "Each PHP statement must be on a line by itself",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn space_after_cast() {
+    assert_errors(
+        r"Generic\Sniffs\Formatting\SpaceAfterCast",
+        r##"<?php
+$a = (int) /* c */ $b;
+$a = (int)// c
+$b;
+$a = (string)  /** d */  $b;
+$a = (int) $b; $c = ( float ) /* x */ 1;
+$a = (binary) /* c */ $b; $a = (object) # x
+  [];
+"##,
+        &[
+            (
+                2,
+                "CommentFound",
+                "Expected 1 space after cast statement; comment found",
+            ),
+            (
+                3,
+                "CommentFound",
+                "Expected 1 space after cast statement; comment found",
+            ),
+            (
+                5,
+                "CommentFound",
+                "Expected 1 space after cast statement; comment found",
+            ),
+            (
+                6,
+                "CommentFound",
+                "Expected 1 space after cast statement; comment found",
+            ),
+            (
+                7,
+                "CommentFound",
+                "Expected 1 space after cast statement; comment found",
+            ),
+            (
+                7,
+                "CommentFound",
+                "Expected 1 space after cast statement; comment found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn space_after_not() {
+    assert_errors(
+        r"Generic\Sniffs\Formatting\SpaceAfterNot",
+        r##"<?php
+$a = ! /* c */ $b;
+$a = !/* c */$b;
+$a = ! // c
+$b;
+$a = ! !/* x */ $b;
+"##,
+        &[
+            (
+                2,
+                "CommentFound",
+                "Expected 1 space after NOT operator; comment found",
+            ),
+            (
+                3,
+                "CommentFound",
+                "Expected 1 space after NOT operator; comment found",
+            ),
+            (
+                4,
+                "CommentFound",
+                "Expected 1 space after NOT operator; comment found",
+            ),
+            (
+                6,
+                "CommentFound",
+                "Expected 1 space after NOT operator; comment found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn space_after_spread() {
+    assert_errors(
+        r"Generic\Sniffs\WhiteSpace\SpreadOperatorSpacingAfter",
+        r##"<?php
+foo(... /* c */ $a);
+foo(.../* c */$a, ... // x
+$b);
+foo(... /* c */);
+function a(int ... /* d */ $x) {}
+$a = [... /* x */ [1]];
+"##,
+        &[
+            (
+                2,
+                "CommentFound",
+                "Expected 0 spaces after the spread operator; comment found",
+            ),
+            (
+                3,
+                "CommentFound",
+                "Expected 0 spaces after the spread operator; comment found",
+            ),
+            (
+                3,
+                "CommentFound",
+                "Expected 0 spaces after the spread operator; comment found",
+            ),
+            (
+                6,
+                "CommentFound",
+                "Expected 0 spaces after the spread operator; comment found",
+            ),
+            (
+                7,
+                "CommentFound",
+                "Expected 0 spaces after the spread operator; comment found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn goto_label() {
+    assert_errors(
+        r"Generic\Sniffs\WhiteSpace\GotoTargetSpacing",
+        r##"<?php
+end /* c */ :
+foo();
+$a = $b ? C /* c */ : D;
+switch ($a) { case FOO /* c */ : break; }
+{ end2 // c
+: bar(); }
+foo(a /* c */ : 1);
+enum E /* c */ : int { case A = 1; }
+A::B /* c */ ?: 1;
+"##,
+        &[
+            (
+                2,
+                "CommentFound",
+                "There should be no space between goto label \"end\" and the colon following it. Found: comment",
+            ),
+            (
+                6,
+                "CommentFound",
+                "There should be no space between goto label \"end2\" and the colon following it. Found: comment",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn increment() {
+    assert_errors(
+        r"Generic\Sniffs\WhiteSpace\IncrementDecrementSpacing",
+        r##"<?php
+$a /* c */ ++;
+++ /* c */ $a;
+-- // c
+$a;
+$a[1] /* c */ --;
+$a->b /* c */ ++;
+++ /* c */ $a->b;
+++ /* c */ \Foo\B::$a;
+$a = $b++ /* c */ + 1;
+$a = $b /* c */ ++ /* d */ + $c;
+${'a'} /* c */ ++;
+for (;; $i /* c */ ++) {}
+"##,
+        &[
+            (
+                2,
+                "SpaceAfterIncrement",
+                "Expected no spaces between $a and the increment operator; comment found",
+            ),
+            (
+                3,
+                "SpaceAfterIncrement",
+                "Expected no spaces between the increment operator and $a; comment found",
+            ),
+            (
+                4,
+                "SpaceAfterDecrement",
+                "Expected no spaces between the decrement operator and $a; comment found",
+            ),
+            (
+                6,
+                "SpaceAfterDecrement",
+                "Expected no spaces between ] and the decrement operator; comment found",
+            ),
+            (
+                7,
+                "SpaceAfterIncrement",
+                "Expected no spaces between b and the increment operator; comment found",
+            ),
+            (
+                8,
+                "SpaceAfterIncrement",
+                "Expected no spaces between the increment operator and $a; comment found",
+            ),
+            (
+                9,
+                "SpaceAfterIncrement",
+                "Expected no spaces between the increment operator and \\Foo\\B; comment found",
+            ),
+            (
+                11,
+                "SpaceAfterIncrement",
+                "Expected no spaces between $b and the increment operator; comment found",
+            ),
+            (
+                13,
+                "SpaceAfterIncrement",
+                "Expected no spaces between $i and the increment operator; comment found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn yield_from() {
+    assert_errors(
+        r"Generic\Sniffs\WhiteSpace\LanguageConstructSpacing",
+        r##"<?php
+function a() {
+    yield /* c */ from b();
+    yield	// c
+    from b();
+    yield from b();
+    yield /* a
+    b */ from b();
+    YIELD /** d */ FROM b();
+    yield $from;
+    $x = yield /* c */ $a;
+}
+"##,
+        &[
+            (
+                3,
+                "IncorrectYieldFromWithComment",
+                "Language constructs must be followed by a single space; expected 1 space between YIELD FROM found \"yield /* c */ from\"",
+            ),
+            (
+                4,
+                "IncorrectYieldFromWithComment",
+                "Language constructs must be followed by a single space; expected 1 space between YIELD FROM found \"yield   // c\x1b[30;1m\\n\x1b[0m    from\"",
+            ),
+            (
+                7,
+                "IncorrectYieldFromWithComment",
+                "Language constructs must be followed by a single space; expected 1 space between YIELD FROM found \"yield /* a\x1b[30;1m\\n\x1b[0m    b */ from\"",
+            ),
+            (
+                9,
+                "IncorrectYieldFromWithComment",
+                "Language constructs must be followed by a single space; expected 1 space between YIELD FROM found \"YIELD /** d */ FROM\"",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn space_indent() {
+    assert_errors(
+        r"Generic\Sniffs\WhiteSpace\DisallowSpaceIndent",
+        r##"<?php
+$a = <<<EOT
+  a
+  EOT;
+$a = <<<'EOT'
+    a
+    EOT;
+$a = <<<EOT
+	a
+	EOT;
+$a = <<<E
+   a
+   E;
+$a = [<<<E
+ 	 a
+ 	 E, <<<LONGER
+ 	a
+ 	LONGER, <<<X
+a
+X];
+$a = <<<E
+	  a
+	  E;
+$b = <<<EOTT
+    a
+    EOTT;
+"##,
+        &[
+            (
+                4,
+                "SpacesUsedHeredocCloser",
+                "Tabs must be used to indent lines; spaces are not allowed",
+            ),
+            (
+                7,
+                "SpacesUsedHeredocCloser",
+                "Tabs must be used to indent lines; spaces are not allowed",
+            ),
+            (
+                13,
+                "SpacesUsedHeredocCloser",
+                "Tabs must be used to indent lines; spaces are not allowed",
+            ),
+            (
+                16,
+                "SpacesUsedHeredocCloser",
+                "Tabs must be used to indent lines; spaces are not allowed",
+            ),
+            (
+                18,
+                "SpacesUsedHeredocCloser",
+                "Tabs must be used to indent lines; spaces are not allowed",
+            ),
+            (
+                23,
+                "SpacesUsedHeredocCloser",
+                "Tabs must be used to indent lines; spaces are not allowed",
+            ),
+            (
+                26,
+                "SpacesUsedHeredocCloser",
+                "Tabs must be used to indent lines; spaces are not allowed",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn tab_indent() {
+    assert_errors(
+        r"Generic\Sniffs\WhiteSpace\DisallowTabIndent",
+        r##"<?php
+$a = <<<EOT
+  a
+  EOT;
+$a = <<<'EOT'
+    a
+    EOT;
+$a = <<<EOT
+	a
+	EOT;
+$a = <<<E
+   a
+   E;
+$a = [<<<E
+ 	 a
+ 	 E, <<<LONGER
+ 	a
+ 	LONGER, <<<X
+a
+X];
+$a = <<<E
+	  a
+	  E;
+$b = <<<EOTT
+    a
+    EOTT;
+"##,
+        &[
+            (
+                10,
+                "TabsUsedHeredocCloser",
+                "Spaces must be used to indent lines; tabs are not allowed",
+            ),
+            (
+                16,
+                "TabsUsedHeredocCloser",
+                "Spaces must be used to indent lines; tabs are not allowed",
+            ),
+            (
+                18,
+                "TabsUsedHeredocCloser",
+                "Spaces must be used to indent lines; tabs are not allowed",
+            ),
+            (
+                23,
+                "TabsUsedHeredocCloser",
+                "Spaces must be used to indent lines; tabs are not allowed",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn function_brace() {
+    assert_errors(
+        r"Generic\Sniffs\Functions\OpeningFunctionBraceBsdAllman",
+        r##"<?php
+function a() // c
+// d
+{
+}
+
+function b()
+/* c */
+
+{
+}
+
+class A
+{
+    function g(
+        $a
+    ): int
+    // d
+    {
+    }
+}
+"##,
+        &[
+            (
+                4,
+                "BraceSpacing",
+                "Opening brace should be on the line after the declaration; found 1 blank line(s)",
+            ),
+            (
+                10,
+                "BraceSpacing",
+                "Opening brace should be on the line after the declaration; found 2 blank line(s)",
+            ),
+            (
+                19,
+                "BraceSpacing",
+                "Opening brace should be on the line after the declaration; found 1 blank line(s)",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn pear_function_declaration() {
+    assert_errors(
+        r"PEAR\Sniffs\Functions\FunctionDeclaration",
+        r##"<?php
+function a() // c
+// d
+{
+}
+function b()
+/* c */
+
+{
+}
+function c(): int /* x
+{
+}
+class A {
+    function d() /* c */
+    {
+    }
+
+    abstract function e();
+
+    function f(
+        $a
+    ) { /* c */
+    /* d */ 
+    }
+
+    function g(
+        $a
+    ): int {
+    // d
+    }
+}
+$x = function () {
+ // c
+
+};
+$x = function () use (
+    $a
+) { // c
+/* x */ 
+};
+$x = function () use (
+    $a
+) : 
+ int {
+};
+"##,
+        &[
+            (
+                4,
+                "BraceSpacing",
+                "Opening brace should be on the line after the declaration; found 1 blank line(s)",
+            ),
+            (
+                9,
+                "BraceSpacing",
+                "Opening brace should be on the line after the declaration; found 2 blank line(s)",
+            ),
+            (
+                16,
+                "BraceSpacing",
+                "Opening brace should be on the line after the declaration; found 4 blank line(s)",
+            ),
+            (
+                45,
+                "NewlineBeforeOpenBrace",
+                "The closing parenthesis and the opening brace of a multi-line function declaration must be on the same line",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn multi_line_condition() {
+    assert_errors(
+        r"PEAR\Sniffs\ControlStructures\MultiLineCondition",
+        r##"<?php
+if ($a
+    && $b // c
+    + $c
+) {
+}
+if ($a // c
+    $b
+) {
+}
+if (foo(1,
+    2) /* c */
+    === 1
+    /* x */ && $b
+    // y
+    || $c
+    /* c */
+    && $d
+) {
+}
+if ($a === /* c */
+    $b
+    && ($c // x
+    . $d)
+    xor $e
+) {
+} elseif ($a
+    /** d */
+    + $c
+    && [1, // c
+    2]
+) {
+}
+"##,
+        &[
+            (
+                4,
+                "StartWithBoolean",
+                "Each line in a multi-line IF statement must begin with a boolean operator",
+            ),
+            (
+                8,
+                "StartWithBoolean",
+                "Each line in a multi-line IF statement must begin with a boolean operator",
+            ),
+            (
+                13,
+                "StartWithBoolean",
+                "Each line in a multi-line IF statement must begin with a boolean operator",
+            ),
+            (
+                22,
+                "StartWithBoolean",
+                "Each line in a multi-line IF statement must begin with a boolean operator",
+            ),
+            (
+                24,
+                "StartWithBoolean",
+                "Each line in a multi-line IF statement must begin with a boolean operator",
+            ),
+            (
+                29,
+                "StartWithBoolean",
+                "Each line in a multi-line IF statement must begin with a boolean operator",
+            ),
+            (
+                31,
+                "StartWithBoolean",
+                "Each line in a multi-line IF statement must begin with a boolean operator",
+            ),
+        ],
+    );
+}

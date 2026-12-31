@@ -1,6 +1,10 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs::{cast_close, width};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report, report_comment_after};
 use crate::sniff_options::{flag, size};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -52,6 +56,22 @@ impl Fixer for SpaceAfterCastSniff {
             i += 1;
         }
         changed
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        let is_cast = |&i: &usize| {
+            f.kind(i) == Kind::Punct && f.orig(i).len() > 1 && f.orig(i).starts_with(b"(")
+        };
+        for i in (0..f.len()).filter(is_cast) {
+            let options = (self.spacing, self.ignore_newlines);
+            report_comment_after(f, &mut report, i, "cast statement", options);
+        }
+        report.into_errors()
     }
 }
 

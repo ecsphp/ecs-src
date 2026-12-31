@@ -1,5 +1,10 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::line_end;
+use crate::phpcs_classes::is_ignore;
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -75,6 +80,32 @@ impl Fixer for DisallowMultipleStatementsSniff {
         }
         !breaks.is_empty()
     }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in (0..f.len()).filter(|&i| f.is(i, b";")) {
+            let is_end = |j: usize| f.is(j, b";") || f.kind(j) == Kind::OpenTag;
+            let Some(prev) = f.prev(i, is_end).filter(|&prev| f.is(prev, b";")) else {
+                continue;
+            };
+            let is_marked = (prev..i).any(|j| is_ignore(f, j));
+            if is_marked && f.line(prev) == f.line(i) && !in_for(f, prev) && !in_for(f, i) {
+                let message = "Each PHP statement must be on a line by itself";
+                report.add(i, "SameLine", message);
+            }
+        }
+        report.into_errors()
+    }
+}
+
+fn in_for(f: &PhpcsFile, i: usize) -> bool {
+    let scopes = f.scopes();
+    let mut owners = f.around(i).filter_map(|open| scopes.paren_owner(open));
+    owners.any(|owner| scopes.codes[owner] == "for")
 }
 
 /// The comment holds a "phpcs:ignore", after which the sniff fixes nothing.
