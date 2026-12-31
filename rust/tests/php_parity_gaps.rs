@@ -4148,3 +4148,14 @@ fn attribute_remove_drops_trailing_comma() {
         "<?php\n#[A(1), B]\nclass C {}\n",
     );
 }
+
+#[test]
+fn group_import_place_of_functions() {
+    let rule = r"PhpCsFixer\Fixer\Import\GroupImportFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\nnamespace A;\n\nuse Sentry\\Breadcrumb;\nuse Sentry\\EventType;\nuse Sentry\\Laravel\\Integration;\nuse function Sentry\\captureException;\nuse function Sentry\\addBreadcrumb;\n\nclass B {}\n",
+        "<?php\n\nnamespace A;\n\nuse Sentry\\{Breadcrumb, EventType};\nuse Sentry\\Laravel\\Integration;\nuse function Sentry\\{addBreadcrumb, captureException};\nclass B {}\n",
+    );
+}
