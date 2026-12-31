@@ -144,17 +144,13 @@ fn can_change(s: &Stream, open: usize, close: usize) -> bool {
             .any(|t| t.kind == Kind::Comment || t.is(Kind::Punct, b"=>"))
 }
 
-const MODIFIERS: &[&[u8]] = &[b"public", b"protected", b"private", b"readonly"];
+const VISIBILITY: &[&[u8]] = &[b"public", b"protected", b"private"];
 
 fn transform(rule: &LineLength, s: &mut Stream, open: usize, close: usize) -> bool {
-    // also in an anonymous class between them
-    let is_modifier = |t: &Token| {
-        t.kind == Kind::Keyword
-            && MODIFIERS
-                .iter()
-                .any(|word| t.value.eq_ignore_ascii_case(word))
-    };
-    if s.tokens()[open..close].iter().any(is_modifier) {
+    // also of an anonymous class between them
+    let is_promoted =
+        |i: usize| s.is_any_keyword(Some(i), VISIBILITY) && s.enclosing_parameter_list(i).is_some();
+    if (open..close).any(is_promoted) {
         return false;
     }
     if first_line_is_long(s, open, rule.line_length) {
@@ -201,7 +197,7 @@ fn first_line_is_long(s: &Stream, open: usize, max: i64) -> bool {
 }
 
 fn starts_line(t: &Token) -> bool {
-    t.kind == Kind::OpenTag || t.value.starts_with(b"\n")
+    t.value == b"<?php" || t.value.starts_with(b"\n")
 }
 
 /// LineLengthResolver: the line when the items between the brackets share it.
@@ -260,11 +256,17 @@ fn join_lines(s: &mut Stream, open: usize, close: usize) -> bool {
             i = s.match_forward(i).unwrap_or(i);
             continue;
         }
+        // PHP lexes "( float )" as one token
+        if s.is_cast_paren(i) {
+            i = s.match_forward(i).unwrap_or(i);
+            continue;
+        }
         if s.kind(i) != Kind::Whitespace || s.at(i - 1).ends_heredoc() {
             continue;
         }
         let is_edge = s.is_any_punct(Some(i - 1), &[b"(", b"["])
-            || s.is_any_punct(Some(i + 1), &[b")", b"]"]);
+            || s.is_any_punct(Some(i + 1), &[b")", b"]"])
+            || s.kind(i + 1) == Kind::AttributeEnd;
         let want: &[u8] = if is_edge { b"" } else { b" " };
         if s.at(i).value != want {
             s.set_value(i, want);
@@ -281,7 +283,7 @@ struct Bracket {
 }
 
 /// Whether the token at each index ends an array that is no destructuring target.
-fn literal_ends(s: &Stream) -> Vec<bool> {
+pub(super) fn literal_ends(s: &Stream) -> Vec<bool> {
     let mut ends = vec![false; s.len()];
     let mut brackets: Vec<Bracket> = Vec::new();
     for i in 0..s.len() {

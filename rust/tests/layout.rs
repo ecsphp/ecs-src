@@ -67,7 +67,8 @@ fn arguments_in_a_string_stay_on_their_lines() {
 }
 
 #[test]
-fn line_length_skips_calls_with_modifiers_in_an_anonymous_class() {
+fn line_length_breaks_calls_with_an_anonymous_class() {
     let src = "<?php\n$this->app->instance(PreventRequestsDuringMaintenance::class, new class extends PreventRequestsDuringMaintenanceForever {\n    protected $except;\n});\n";
-    assert_eq!(fix(&LineLength::default(), src), src);
+    let want = "<?php\n$this->app->instance(\n    PreventRequestsDuringMaintenance::class,\n    new class extends PreventRequestsDuringMaintenanceForever {\n    protected $except;\n}\n);\n";
+    assert_eq!(fix(&LineLength::default(), src), want);
 }

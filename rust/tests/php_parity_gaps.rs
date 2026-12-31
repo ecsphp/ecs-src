@@ -3973,3 +3973,26 @@ fn no_whitespace_in_empty_array_keeps_offset() {
     let rule = r"PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceInEmptyArrayFixer";
     assert_fixes(rule, "", "<?php $a[ ] = [ ];\n", "<?php $a[ ] = [];\n");
 }
+
+#[test]
+fn line_length_breaks_like_symplify() {
+    let rule = r"Symplify\CodingStandard\Fixer\LineLength\LineLengthFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nclass A\n{\n    public function a()\n    {\n        self::assertSame(['message' => 'some message', 'path' => ['path', 3, 'to', 'field']], FormattedError::createFromException($error));\n        $this->insertRecord(['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101 7200 1800 1209600']);\n        insertRecord('some_table_name', ['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101']);\n    }\n}\n",
+        "<?php\nclass A\n{\n    public function a()\n    {\n        self::assertSame([\n            'message' => 'some message', 'path' => ['path', 3, 'to', 'field']],\n            FormattedError::createFromException($error)\n        );\n        $this->insertRecord(\n            ['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101 7200 1800 1209600']\n        );\n        insertRecord(\n            'some_table_name',\n            ['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101']\n        );\n    }\n}\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\necho json_encode(array ('None' => translate('None'), 'View' => translate('View'), 'Edit' => translate('Edit'), 'Create' => 1));\n",
+        "<?php\necho json_encode(array\n     ('None' => translate('None'), 'View' => translate('View'), 'Edit' => translate('Edit'), 'Create' => 1)\n);\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfoo(\n    1,\n    (float )$a,\n    new class implements B\n    {\n        public $c;\n    }\n);\nfunction bar(\n    $a, #[ A,\n    B\n    ] $b) {}\n",
+        "<?php\nfoo(1, (float )$a, new class implements B {\n        public $c;\n    });\nfunction bar($a, #[ A, B] $b) {}\n",
+    );
+}
