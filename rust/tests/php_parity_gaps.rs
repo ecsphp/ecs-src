@@ -4181,3 +4181,14 @@ fn single_line_throw_keeps_space_in_array() {
         "<?php\nthrow new A([ 'a' => 1, 'b' => $c[1], ]);\n",
     );
 }
+
+#[test]
+fn return_assignment_of_definition() {
+    let rule = r"PhpCsFixer\Fixer\ReturnNotation\ReturnAssignmentFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfunction a() {\n    $a = function () use ($b) { return 1; };\n    return $a;\n}\nfunction b() {\n    $a = new class(1) extends B { public $c; };\n    return $a;\n}\nfunction c($b) {\n    $a = match ($b) { 1 => 2, default => 3 };\n    return $a;\n}\nfunction d($b) {\n    if ($b) { $a = 1; }\n    return $a;\n}\n",
+        "<?php\nfunction a() {\n    return function () use ($b) { return 1; };\n}\nfunction b() {\n    return new class(1) extends B { public $c; };\n}\nfunction c($b) {\n    return match ($b) { 1 => 2, default => 3 };\n}\nfunction d($b) {\n    if ($b) { $a = 1; }\n    return $a;\n}\n",
+    );
+}

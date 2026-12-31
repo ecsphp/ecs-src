@@ -5295,13 +5295,12 @@ function a() {
         ),
         r#"<?php
 function a() {
-    $f = function () {
+    return function () {
         /** @var Foo $b */
         $b = bar();
         return $b;
     };
     /** @var callable */
-    return $f;
 }
 "#
     );
