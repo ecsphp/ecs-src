@@ -1,5 +1,9 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::line_end;
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report, find};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -19,6 +23,14 @@ impl Fixer for PostStatementCommentSniff {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find(self.name(), f, path, report_errors)
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -80,20 +92,48 @@ fn is_annotation(comment: &[u8]) -> bool {
     .any(|word| text.strip_prefix(b"@").unwrap_or(&text).starts_with(word))
 }
 
+const CONDITIONS: &[&[u8]] = &[
+    b"if", b"elseif", b"switch", b"while", b"for", b"foreach", b"match",
+];
+
 /// The comment is in the parentheses of an if, loop, switch or match.
 fn in_condition(s: &Stream, i: usize) -> bool {
-    let owners: [&[u8]; 7] = [
-        b"if", b"elseif", b"switch", b"while", b"for", b"foreach", b"match",
-    ];
     let mut depth = 0;
     for j in (0..i).rev() {
         if s.is_punct(Some(j), b")") {
             depth += 1;
         } else if s.is_punct(Some(j), b"(") && depth > 0 {
             depth -= 1;
-        } else if s.is_punct(Some(j), b"(") && s.is_any_keyword(s.prev_meaningful(j), &owners) {
+        } else if s.is_punct(Some(j), b"(") && s.is_any_keyword(s.prev_meaningful(j), CONDITIONS) {
             return true;
         }
     }
     false
+}
+
+fn report_errors(f: &PhpcsFile, report: &mut Report) {
+    for i in (1..f.len()).filter(|&i| f.is_plain_comment(i)) {
+        let text = f.content(i).strip_prefix(b"//").unwrap_or_default();
+        let text = text.trim_ascii_start();
+        let has_name = text.get(1).is_some_and(|c| !c.is_ascii_whitespace());
+        if !text.starts_with(b"@") || !has_name || f.column(i) == 1 {
+            continue;
+        }
+        let Some(last) = f.prev_non_space(i).filter(|&j| f.line(j) == f.line(i)) else {
+            continue;
+        };
+        let closes = |j: Option<usize>| j.is_none_or(|j| f.is(j, b"}"));
+        if closes(Some(last)) || f.is_any(last, &[b",", b";"]) && closes(f.prev_non_space(last)) {
+            continue;
+        }
+        let owner = |open: usize| f.scopes().paren_owner(open);
+        let parens = std::iter::successors(f.scopes().paren(i), |&open| f.scopes().paren(open));
+        if !parens
+            .into_iter()
+            .any(|open| f.is_any_keyword(owner(open), CONDITIONS))
+        {
+            let message = "Annotations may not appear after statements";
+            report.add(i, "AnnotationFound", message);
+        }
+    }
 }
