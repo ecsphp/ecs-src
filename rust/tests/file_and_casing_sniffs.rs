@@ -109,7 +109,7 @@ fn tabs_reach_the_next_tab_stop() {
     let f = &DisallowTabIndentSniff;
     assert_eq!(
         fix(f, "<p>\t</p><?php\n\t$a\t= '\t'; /* \u{e9}\tb */\n"),
-        "<p>    </p><?php\n    $a  = '\t'; /* \u{e9} b */\n"
+        "<p> </p><?php\n    $a  = '\t'; /* \u{e9} b */\n"
     );
     // PHP_CodeSniffer keeps these
     assert_kept(f, &["<?php /*\n *\tb\n */"]);

@@ -91,9 +91,10 @@ fn opens_function(s: &Stream, i: usize) -> bool {
 /// One level more than the line of the token at i; slevomat makes tabs of it.
 fn indent_below(s: &Stream, i: usize) -> Vec<u8> {
     let indent = [&line_indent(s, i)[..], b"    "].concat();
-    let spaces = indent.iter().take_while(|&&c| c == b' ').count();
-    let mut out = vec![b'\t'; spaces / 4];
-    out.extend_from_slice(&indent[spaces / 4 * 4..]);
+    let tabs = indent.iter().take_while(|&&c| c == b'\t').count();
+    let spaces = indent[tabs..].iter().take_while(|&&c| c == b' ').count();
+    let mut out = vec![b'\t'; tabs + spaces / 4];
+    out.extend_from_slice(&indent[tabs + spaces / 4 * 4..]);
     out
 }
 

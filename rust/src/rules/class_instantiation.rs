@@ -1,6 +1,6 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::{Kind, Token};
+use crate::token::{Kind, Part, Token};
 
 /// Adds the missing parentheses of "new Foo" -> "new Foo()". Anonymous classes
 /// stay.
@@ -21,9 +21,16 @@ impl Fixer for ClassInstantiation {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
+        let mut open_strings = 0;
         for i in 0.. {
             if i >= s.len() {
                 break;
+            }
+            let part = s.at(i).part;
+            open_strings += usize::from(part == Part::Head);
+            open_strings -= usize::from(part == Part::Tail).min(open_strings);
+            if open_strings > 0 {
+                continue;
             }
             if s.is_keyword(Some(i), b"new")
                 && let Some(end) = class_end(s, i)

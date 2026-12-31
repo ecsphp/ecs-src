@@ -521,7 +521,12 @@ impl Printer<'_> {
         }
         let mut b = String::new();
         let mut pos = self.st(o);
-        for (i, f) in self.t.node(n).fields.iter().enumerate() {
+        let mut fields: Vec<(usize, &Field)> = self.t.node(n).fields.iter().enumerate().collect();
+        if kind == "ArrayShapeUnsealedTypeNode" {
+            // the key is the second field, but it is written first
+            fields.reverse();
+        }
+        for (i, f) in fields {
             let of = &self.t.node(o).fields[i];
             if let Field::List(list) = f {
                 let olist = field_list(of);

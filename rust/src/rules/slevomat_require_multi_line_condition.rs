@@ -204,7 +204,6 @@ fn line_length(s: &Stream, open: usize, close: usize, start: usize, end: usize) 
             break;
         }
     }
-    expand_tabs(&before, 0).0.len()
-        + text(open + 1, close).trim_ascii().len()
-        + after.trim_ascii_end().len()
+    let length = expand_tabs(&before, 0).0.len() + text(open + 1, close).trim_ascii().len();
+    length + expand_tabs(after.trim_ascii_end(), length).0.len()
 }

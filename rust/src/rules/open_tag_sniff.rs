@@ -24,7 +24,7 @@ impl Fixer for OpenTagSniff {
             || s.kind(0) != Kind::OpenTag
             || s.at(0).value == b"<?="
             || s.next_non_whitespace(0).is_none()
-            || s.tokens().iter().any(|t| t.kind == Kind::InlineHtml)
+            || has_html(s)
         {
             return false;
         }
@@ -38,4 +38,14 @@ impl Fixer for OpenTagSniff {
         }
         true
     }
+}
+
+/// The line break after a "?>" is a part of it.
+fn has_html(s: &Stream) -> bool {
+    (0..s.len()).any(|i| {
+        s.kind(i) == Kind::InlineHtml
+            && !(i > 0
+                && s.kind(i - 1) == Kind::CloseTag
+                && matches!(s.at(i).value.as_slice(), b"\n" | b"\r\n"))
+    })
 }

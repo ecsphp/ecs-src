@@ -1461,3 +1461,120 @@ fn require_nowdoc() {
     let want = "<?php\r\n$a = <<<'EOT'\r\n\ta\n\tx y\r\nEOT;\r\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn double_quotes_of_dynamic_names_stay() {
+    let class = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff";
+    let code = "<?php\necho \"a ${b}\", \"${b[1]}\", \"\\${b}\", \"c\";\n";
+    let want = "<?php\necho \"a ${b}\", \"${b[1]}\", '${b}', 'c';\n";
+    assert_eq!(fix(class, "{}", code), want);
+    let code = "<?php\necho \"a {$d(\"b\")}\", \"c\";\n";
+    let want = "<?php\necho \"a {$d(\"b\")}\", 'c';\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn array_shape_with_more_keys_stays() {
+    let class =
+        r"SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedClassNameInAnnotationSniff";
+    let code = "<?php\nnamespace N;\nuse A\\Field;\n/**\n * @extends Field<array{a?: array<mixed>|null, ...<string, mixed>}>\n */\nclass S {}\n";
+    let want = "<?php\nnamespace N;\nuse A\\Field;\n/**\n * @extends \\A\\Field<array{a?: array<mixed>|null, ...<string, mixed>}>\n */\nclass S {}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn one_line_doc_comment_with_windows_line_breaks() {
+    let class = r"SlevomatCodingStandard\Sniffs\Commenting\RequireOneLineDocCommentSniff";
+    let code = "<?php\r\n\r\n/**\r\n * @noinspection X\r\n */\r\nclass A {}\r\n";
+    let want = "<?php\r\n\r\n/** @noinspection X */\r\nclass A {}\r\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn minus_after_exit_is_a_sign() {
+    let class = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\OperatorSpacingSniff";
+    let code = "<?php\nexit -1;\ndie -1;\n$a->exit -1;\n";
+    let want = "<?php\nexit -1;\ndie -1;\n$a->exit - 1;\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn space_indent_before_tag_with_tabs() {
+    let class = r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowSpaceIndentSniff";
+    let code = "<div>\n\t\t  <?php echo 1; ?>\n        <?php echo 1; ?>\n</div>\n";
+    let want = "<div>\n\t\t  <?php echo 1; ?>\n\t\t<?php echo 1; ?>\n</div>\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn tabs_in_html_reach_the_next_tab_stop() {
+    let class = r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowTabIndentSniff";
+    let code = "<?php if (1) { ?>\n    <?php } ?> \t\n<p>\t</p>\n<?php } ?>\t\t</th>\n";
+    let want = "<?php if (1) { ?>\n    <?php } ?>  \n<p> </p>\n<?php } ?>      </th>\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn spaces_of_cast_arrays_stay() {
+    let class = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayBracketSpacingSniff";
+    let code = "<?php\n$a = (object) [ 1 ];\n$b = (array)  [];\n$c = $x [ 1 ];\n";
+    let want = "<?php\n$a = (object) [ 1 ];\n$b = (array)  [];\n$c = $x[1];\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn spaces_in_type_groups_stay() {
+    let class =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\ArbitraryParenthesesSpacingSniff";
+    let code = "<?php\nclass A\n{\n    public ( B&C )|null $a;\n\n    function f(( B&C )|null $x): ( B&C )|null\n    {\n        return ( 1 + 2 );\n    }\n}\n";
+    let want = "<?php\nclass A\n{\n    public ( B&C )|null $a;\n\n    function f(( B&C )|null $x): ( B&C )|null\n    {\n        return (1 + 2);\n    }\n}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn open_tag_before_close_tag() {
+    let class = r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Files\OpenTagSniff";
+    let code = "<?php echo 1 ?>\n";
+    let want = "<?php\necho 1 ?>\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn class_instantiation_in_string_stays() {
+    let class = r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Classes\ClassInstantiationSniff";
+    let code = "<?php\n$a = \"{$b(new Foo ?? '')}\";\n$c = new Foo;\n";
+    let want = "<?php\n$a = \"{$b(new Foo ?? '')}\";\n$c = new Foo();\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn group_import_from_same_namespace_stays() {
+    let class = r"SlevomatCodingStandard\Sniffs\Namespaces\UseFromSameNamespaceSniff";
+    let code = "<?php\nnamespace A\\B;\nuse A\\B\\C;\nuse function A\\B\\{f, g};\nuse A\\B\\{D, E};\nuse const A\\B\\X;\n";
+    let want = "<?php\nnamespace A\\B;\nuse function A\\B\\{f, g};\nuse A\\B\\{D, E};\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn null_on_last_position_keeps_spaces() {
+    let class = r"SlevomatCodingStandard\Sniffs\TypeHints\NullTypeHintOnLastPositionSniff";
+    let code = "<?php\n/** @param null | A $a\n * @param null|B|C $b\n * @return null | A */\nfunction f() {}\n";
+    let want = "<?php\n/** @param A | null $a\n * @param B|C|null $b\n * @return null | A */\nfunction f() {}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn ternary_on_next_line_with_tabs() {
+    let class = r"SlevomatCodingStandard\Sniffs\ControlStructures\DisallowTrailingMultiLineTernaryOperatorSniff";
+    let code = "<?php\nfunction f() {\n\treturn $a ?\n\t\t1 :\n\t\t2;\n}\n";
+    let want = "<?php\nfunction f() {\n\treturn $a\n\t\t? 1\n\t\t: 2;\n}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
+
+#[test]
+fn condition_length_with_tab_before_comment() {
+    let class = r"SlevomatCodingStandard\Sniffs\ControlStructures\RequireMultiLineConditionSniff";
+    let code = "<?php\n\t\tif (!is_string($proxy) || $proxy === '' || !is_int($type) || $type < 0 || $type === 3) {\t// 3 is legacy for NONE\n\t\t\treturn 1;\n\t\t}\n";
+    let want = "<?php\n\t\tif (\n\t\t\t!is_string($proxy)\n\t\t\t|| $proxy === ''\n\t\t\t|| !is_int($type)\n\t\t\t|| $type < 0\n\t\t\t|| $type === 3\n\t\t) {\t// 3 is legacy for NONE\n\t\t\treturn 1;\n\t\t}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
