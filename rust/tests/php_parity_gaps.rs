@@ -3906,3 +3906,20 @@ fn trailing_comma_in_array_of_list_method() {
         "<?php\n[$a] = $b->list([\n    1,\n]);\n",
     );
 }
+
+#[test]
+fn blank_line_after_strict_types_before_comment() {
+    let rule = r"Symplify\CodingStandard\Fixer\Strict\BlankLineAfterStrictTypesFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php declare(strict_types=1); // a\n\necho 1;\n",
+        "<?php declare(strict_types=1);\n\n// a\n\necho 1;\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\ndeclare(strict_types=1);namespace A;\n",
+        "<?php\ndeclare(strict_types=1);\n\nnamespace A;\n",
+    );
+}

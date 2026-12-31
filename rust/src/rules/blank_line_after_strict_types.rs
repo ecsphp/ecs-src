@@ -1,6 +1,6 @@
 use crate::fixer::{Fixer, SYMPLIFY_SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::Kind;
+use crate::token::{Kind, Token};
 
 /// Puts one blank line after "declare(strict_types=1);".
 pub struct BlankLineAfterStrictTypes;
@@ -23,20 +23,18 @@ impl Fixer for BlankLineAfterStrictTypes {
             return false;
         };
         let space = end + 1;
-        if space + 1 >= s.len()
-            || s.kind(space) != Kind::Whitespace
-            || s.kind(space + 1) == Kind::CloseTag
-        {
+        if space + 1 >= s.len() || s.kind(space) == Kind::CloseTag {
             return false;
         }
-        let v = &s.at(space).value;
-        let Some(br) = v.iter().rposition(|&c| c == b'\n') else {
+        if s.kind(space) != Kind::Whitespace {
+            s.insert_at(space, Token::new(Kind::Whitespace, b"\n\n"));
+            return true;
+        }
+        if s.kind(space + 1) == Kind::CloseTag || s.at(space).value == b"\n\n" {
             return false;
-        };
-        let wanted = [b"\n\n", &v[br + 1..]].concat();
-        let changed = *v != wanted;
-        s.set_value(space, wanted);
-        changed
+        }
+        s.set_value(space, b"\n\n");
+        true
     }
 }
 
