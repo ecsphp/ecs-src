@@ -4104,3 +4104,14 @@ fn phpdoc_list_type_over_lines() {
         "<?php\n/**\n * @param list<array{id: int,\n *     name: string, tags: list<string>}> $a\n * @param array{id: int,\n *     map: array<int, string>} $b\n */\nfunction a($a, $b) {}\n",
     );
 }
+
+#[test]
+fn phpdoc_to_comment_before_import() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocToCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\nnamespace A;\n\n/**\n * License\n */\n\nuse B\\C;\n\nclass D\n{\n    /** @use E<int> */\n    use E;\n}\n",
+        "<?php\n\nnamespace A;\n\n/*\n * License\n */\n\nuse B\\C;\n\nclass D\n{\n    /** @use E<int> */\n    use E;\n}\n",
+    );
+}

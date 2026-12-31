@@ -161,12 +161,31 @@ pub(super) fn documents_code(s: &Stream, i: usize) -> bool {
             if s.is_keyword(at, b"static") {
                 return !s.is_punct(s.next_meaningful(next), b"::");
             }
+            if s.is_keyword(at, b"use") {
+                return is_trait_use(s, next);
+            }
             s.is_class_like(next)
                 || s.is_property_modifier(next)
                 || s.is_any_keyword(at, DOCUMENTED)
         }
         _ => false,
     }
+}
+
+/// "use" of a trait: a class body is around it.
+fn is_trait_use(s: &Stream, i: usize) -> bool {
+    let mut depth = 0;
+    for j in (0..i).rev() {
+        if s.is_punct(Some(j), b"}") {
+            depth += 1;
+        } else if s.is_punct(Some(j), b"{") {
+            if depth == 0 {
+                return s.brace_owner(j).is_some_and(|owner| s.is_class_like(owner));
+            }
+            depth -= 1;
+        }
+    }
+    false
 }
 
 const ASSIGNMENTS: &[&[u8]] = &[
@@ -181,7 +200,6 @@ const DOCUMENTED: &[&[u8]] = &[
     b"final",
     b"const",
     b"namespace",
-    b"use",
     b"require",
     b"require_once",
     b"include",
