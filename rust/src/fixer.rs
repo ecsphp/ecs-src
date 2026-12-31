@@ -38,6 +38,10 @@ pub trait Fixer: Send + Sync {
     fn is_report_only(&self) -> bool {
         false
     }
+    /// The rule reports what has to be fixed by hand.
+    fn reports(&self) -> bool {
+        self.is_report_only()
+    }
     /// The rule can report something in the file at path, so it needs the file
     /// parsed.
     fn reports_on(&self, _: &Path) -> bool {
@@ -48,7 +52,7 @@ pub trait Fixer: Send + Sync {
     fn with_config(&self, _: &Value) -> Option<Box<dyn Fixer>> {
         None
     }
-    /// What has to be fixed by hand in the original file.
+    /// What has to be fixed by hand in the file, after the sniffs fixed it.
     fn errors(&self, _: &PhpcsFile, _: &Path) -> Vec<CodingError> {
         Vec::new()
     }

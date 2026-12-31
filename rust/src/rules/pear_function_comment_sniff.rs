@@ -1,17 +1,30 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_comments::{Param, function_doc, param_text, split_types};
 use crate::phpcs_file::{DocPart, PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
-use crate::phpcs_report::is_visible;
+use crate::phpcs_function_errors::FunctionErrors;
+use crate::phpcs_report::{CodingError, Report, is_visible};
 use crate::stream::Stream;
 
 /// Removes blank lines between a function and its doc comment and aligns the
 /// names and descriptions of the @param tags.
-#[derive(Default)]
 pub struct PearFunctionCommentSniff {
     /// All functions without it.
     pub minimum_visibility: Option<String>,
+    /// Methods that need no @return.
+    pub special_methods: Vec<String>,
+}
+
+impl Default for PearFunctionCommentSniff {
+    fn default() -> Self {
+        Self {
+            minimum_visibility: None,
+            special_methods: vec!["__construct".to_string(), "__destruct".to_string()],
+        }
+    }
 }
 
 impl Fixer for PearFunctionCommentSniff {
@@ -31,18 +44,43 @@ impl Fixer for PearFunctionCommentSniff {
         true
     }
 
-    /// "specialMethods" only changes an error that is not reported here.
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let visibility = options.get("minimumVisibility").and_then(Value::as_str);
+        let methods = options.get("specialMethods").and_then(Value::as_strings);
+        let methods = methods.map(|methods| methods.into_iter().map(String::from).collect());
         Some(Box::new(Self {
+            special_methods: methods.unwrap_or_else(|| self.special_methods.clone()),
             minimum_visibility: visibility.map(String::from),
         }))
     }
 
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        let errors = FunctionErrors {
+            is_squiz: false,
+            skips_inheritdoc: false,
+            special_methods: &self.special_methods,
+        };
+        for i in (0..f.len()).filter(|&i| self.is_checked(f, i)) {
+            errors.check(f, &mut report, i);
+        }
+        report.into_errors()
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        let minimum = self.minimum_visibility.as_deref().unwrap_or("private");
-        let is_checked = |f: &PhpcsFile, i| f.is_named_function(i) && is_visible(f, i, minimum);
+        let is_checked = |f: &PhpcsFile, i| self.is_checked(f, i);
         fix_tokens(s, is_checked, fix_comment)
+    }
+}
+
+impl PearFunctionCommentSniff {
+    fn is_checked(&self, f: &PhpcsFile, i: usize) -> bool {
+        let minimum = self.minimum_visibility.as_deref().unwrap_or("private");
+        f.is_named_function(i) && is_visible(f, i, minimum)
     }
 }
 

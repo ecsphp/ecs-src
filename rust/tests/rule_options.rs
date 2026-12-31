@@ -601,7 +601,11 @@ class A
     private function c($a, $bcd) {}
 }
 "#,
-        &[],
+        &[(
+            7,
+            "MissingReturn",
+            "Missing @return tag in function comment",
+        )],
     );
 }
 
@@ -635,7 +639,56 @@ class A
     private function c($a, $bcd) {}
 }
 "#,
-        &[],
+        &[
+            (
+                7,
+                "MissingReturn",
+                "Missing @return tag in function comment",
+            ),
+            (
+                15,
+                "MissingReturn",
+                "Missing @return tag in function comment",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn pear_function_comment_3() {
+    assert_same(
+        r#"PHP_CodeSniffer\Standards\PEAR\Sniffs\Commenting\FunctionCommentSniff"#,
+        r#"{"specialMethods": ["a", "b"]}"#,
+        CODE_8,
+        r#"<?php
+class A
+{
+    /**
+     * @param int    $a   A.
+     * @param string $bcd B.
+     */
+    public function a($a, $bcd) {}
+
+    /**
+     * {@inheritdoc}
+     *
+     * @param int    $a   A.
+     * @param string $bcd B.
+     */
+    protected function b($a, $bcd) {}
+
+    /**
+     * @param int    $a   A.
+     * @param string $bcd B.
+     */
+    private function c($a, $bcd) {}
+}
+"#,
+        &[(
+            21,
+            "MissingReturn",
+            "Missing @return tag in function comment",
+        )],
     );
 }
 
@@ -669,7 +722,38 @@ class A
     private function c($a, $bcd) {}
 }
 "#,
-        &[],
+        &[
+            (
+                7,
+                "MissingReturn",
+                "Missing @return tag in function comment",
+            ),
+            (
+                8,
+                "ScalarTypeHintMissing",
+                "Type hint \"int\" missing for $a",
+            ),
+            (
+                8,
+                "ScalarTypeHintMissing",
+                "Type hint \"string\" missing for $bcd",
+            ),
+            (
+                15,
+                "MissingReturn",
+                "Missing @return tag in function comment",
+            ),
+            (
+                16,
+                "ScalarTypeHintMissing",
+                "Type hint \"int\" missing for $a",
+            ),
+            (
+                16,
+                "ScalarTypeHintMissing",
+                "Type hint \"string\" missing for $bcd",
+            ),
+        ],
     );
 }
 
@@ -703,7 +787,98 @@ class A
     private function c($a, $bcd) {}
 }
 "#,
-        &[],
+        &[
+            (
+                7,
+                "MissingReturn",
+                "Missing @return tag in function comment",
+            ),
+            (
+                8,
+                "ScalarTypeHintMissing",
+                "Type hint \"int\" missing for $a",
+            ),
+            (
+                8,
+                "ScalarTypeHintMissing",
+                "Type hint \"string\" missing for $bcd",
+            ),
+            (
+                21,
+                "MissingReturn",
+                "Missing @return tag in function comment",
+            ),
+            (
+                22,
+                "ScalarTypeHintMissing",
+                "Type hint \"int\" missing for $a",
+            ),
+            (
+                22,
+                "ScalarTypeHintMissing",
+                "Type hint \"string\" missing for $bcd",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn squiz_function_comment_3() {
+    assert_same(
+        r#"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\FunctionCommentSniff"#,
+        r#"{"skipIfInheritdoc": true, "specialMethods": ["c"]}"#,
+        CODE_8,
+        r#"<?php
+class A
+{
+    /**
+     * @param integer $a   A.
+     * @param string  $bcd B.
+     */
+    public function a($a, $bcd) {}
+
+    /**
+     * {@inheritdoc}
+     *
+     * @param int $a A.
+     * @param string $bcd B.
+     */
+    protected function b($a, $bcd) {}
+
+    /**
+     * @param integer $a   A.
+     * @param string  $bcd B.
+     */
+    private function c($a, $bcd) {}
+}
+"#,
+        &[
+            (
+                7,
+                "MissingReturn",
+                "Missing @return tag in function comment",
+            ),
+            (
+                8,
+                "ScalarTypeHintMissing",
+                "Type hint \"int\" missing for $a",
+            ),
+            (
+                8,
+                "ScalarTypeHintMissing",
+                "Type hint \"string\" missing for $bcd",
+            ),
+            (
+                22,
+                "ScalarTypeHintMissing",
+                "Type hint \"int\" missing for $a",
+            ),
+            (
+                22,
+                "ScalarTypeHintMissing",
+                "Type hint \"string\" missing for $bcd",
+            ),
+        ],
     );
 }
 

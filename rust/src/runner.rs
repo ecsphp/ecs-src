@@ -71,7 +71,7 @@ fn fix_stream(
 pub fn find_errors(fixers: &[Box<dyn Fixer>], src: &[u8], path: &Path) -> Vec<CodingError> {
     let reporting: Vec<_> = fixers
         .iter()
-        .filter(|f| f.is_report_only() && f.reports_on(path))
+        .filter(|f| f.reports() && f.reports_on(path))
         .collect();
     if reporting.is_empty() {
         return Vec::new();
@@ -120,13 +120,35 @@ pub fn run(
         .collect()
 }
 
+fn is_sniff(f: &dyn Fixer) -> bool {
+    f.name().ends_with("Sniff")
+}
+
 fn fix_file(
     fixers: &[Box<dyn Fixer>],
     path: &Path,
     options: &RunOptions,
 ) -> io::Result<FileResult> {
     let src = fs::read(path)?;
-    let mut errors = find_errors(fixers, &src, path);
+    let new_stream = || {
+        let mut s = Stream::from_source(&src);
+        s.path = Some(path.to_path_buf());
+        s.set_indent(options.indent);
+        s
+    };
+    // ECS takes the errors from the last run of the sniffs, when nothing is left
+    // for them to fix
+    let mut errors = if fixers.iter().any(|f| f.reports() && f.reports_on(path))
+        && fixers
+            .iter()
+            .any(|f| is_sniff(f.as_ref()) && !f.is_report_only())
+    {
+        let mut s = new_stream();
+        apply_some(fixers, &mut s, is_sniff);
+        find_errors(fixers, &s.render(), path)
+    } else {
+        find_errors(fixers, &src, path)
+    };
     let (mut after, mut applied_rules) = fix_source_of(fixers, &src, path, options.indent);
     if !applied_rules.is_empty()
         && options.write
@@ -136,10 +158,8 @@ fn fix_file(
     {
         // PHP-CS-Fixer cannot tokenize a file that does not parse, so ECS
         // applies only the sniffs to it
-        let mut s = Stream::from_source(&src);
-        s.path = Some(path.to_path_buf());
-        s.set_indent(options.indent);
-        applied_rules = apply_some(fixers, &mut s, |f| f.name().ends_with("Sniff"));
+        let mut s = new_stream();
+        applied_rules = apply_some(fixers, &mut s, is_sniff);
         after = s.render();
         if after == src {
             applied_rules.clear();

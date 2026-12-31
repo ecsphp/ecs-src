@@ -304,6 +304,35 @@ class FooTest extends TestCase
 }
 
 #[test]
+fn errors_have_the_lines_of_the_fixed_file() {
+    let dir = std::env::temp_dir().join(format!("ecs-rust-lines-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("a.php");
+    fs::write(
+        &path,
+        "<?php\n/**\n * A.\n */\n\n\nfunction a() {}\n// TODO b\n",
+    )
+    .unwrap();
+    let json = r#"{"rules": [
+        {"class": "PHP_CodeSniffer\\Standards\\PEAR\\Sniffs\\Commenting\\FunctionCommentSniff", "config": {}},
+        {"class": "PHP_CodeSniffer\\Standards\\Generic\\Sniffs\\Commenting\\TodoSniff", "config": {}}
+    ]}"#;
+    let config = read(json).unwrap();
+    let options = RunOptions {
+        write: false,
+        diffs: false,
+        indent: "    ",
+        php: None,
+    };
+    let files = std::slice::from_ref(&path);
+    let results = run(&config.fixers, files, &options, &|| {}).unwrap();
+    let lines: Vec<_> = results[0].errors.iter().map(|e| e.line).collect();
+    // the "TODO" is on line 8 before the blank lines are gone
+    assert_eq!(lines, [4, 6]);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn unparseable_file_is_left_unchanged() {
     let Some(php) = resolve_php_binary() else {
         return;
