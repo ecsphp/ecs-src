@@ -28,16 +28,12 @@ const NOT_FROM_SOURCE: [&str; 3] = [
 
 /// Test files where ecs-rust still differs from ECS. Fix the rule and remove its
 /// line, never add one.
-const KNOWN: [&str; 33] = [
+const KNOWN: [&str; 29] = [
     "phpcs/Generic/Classes/OpeningBraceSameLineUnitTest.inc",
     "phpcs/Generic/ControlStructures/InlineControlStructureUnitTest.13.inc",
     "phpcs/Generic/Functions/OpeningFunctionBraceBsdAllmanUnitTest.inc",
     "phpcs/Generic/PHP/LowerCaseTypeUnitTest.1.inc",
     "phpcs/Generic/PHP/LowerCaseTypeUnitTest.2.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.10.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.2.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.5.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.6.inc",
     "phpcs/PSR12/Functions/NullableTypeDeclarationUnitTest.inc",
     "phpcs/PSR2/ControlStructures/SwitchDeclarationUnitTest.inc",
     "phpcs/PSR2/Namespaces/UseDeclarationUnitTest.16.inc",
