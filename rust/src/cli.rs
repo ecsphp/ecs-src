@@ -21,6 +21,9 @@ Usage:
   ecs-rust list-checkers         list registered fixers and deprecated names
   ecs-rust list-checkers --all|--report-only|--opposite
                                  list those rules, one name per line
+  ecs-rust list-checkers --configurable
+                                 list the rules and deprecated names that take
+                                 options, one name per line
 
 \"check\" or \"fix\" as the first argument is the same as no option or --fix.
 Without --config or --ecs-config, it reads blink.toml from the current directory.
@@ -228,6 +231,11 @@ fn write_checkers(out: &mut impl Write, kind: Option<&str>) -> io::Result<()> {
                 {
                     writeln!(out, "{}", f.name())?;
                 }
+            }
+        }
+        Some("--configurable") => {
+            for name in config::configurable_names() {
+                writeln!(out, "{name}")?;
             }
         }
         _ => {

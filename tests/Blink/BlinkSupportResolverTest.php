@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Symplify\EasyCodingStandard\Tests\Blink;
 
+use PHP_CodeSniffer\Standards\Generic\Sniffs\Metrics\CyclomaticComplexitySniff;
 use PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer;
 use PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer;
 use PHPUnit\Framework\TestCase;
@@ -88,6 +89,32 @@ final class BlinkSupportResolverTest extends TestCase
         ];
 
         $this->assertTrue($this->blinkSupportResolver->isFullySupported($configData));
+    }
+
+    public function testRuleWithIgnoredOptionsIsNotSupported(): void
+    {
+        putenv('ECS_BLINK_BIN=' . __DIR__ . '/Source/bin/ignored-options-stub');
+
+        $configData = [
+            'rules' => [
+                [
+                    'class' => ArraySyntaxFixer::class,
+                    'config' => [
+                        'syntax' => 'long',
+                    ],
+                ],
+                [
+                    'class' => CyclomaticComplexitySniff::class,
+                    'config' => new stdClass(),
+                ],
+            ],
+        ];
+        $this->assertTrue($this->blinkSupportResolver->isFullySupported($configData));
+
+        $configData['rules'][1]['config'] = [
+            'absoluteComplexity' => 3,
+        ];
+        $this->assertFalse($this->blinkSupportResolver->isFullySupported($configData));
     }
 
     public function testCustomCheckerIsNotSupported(): void

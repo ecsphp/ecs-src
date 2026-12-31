@@ -168,7 +168,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
                 $missingRules = $this->blinkSupportResolver->resolveRulesMissingInConfiguredBinary($configData);
                 if ($missingRules !== []) {
                     $this->easyCodingStandardStyle->warning(sprintf(
-                        'The blink binary does not know these rules, so the slower PHP engine is used: %s. Rebuild the binary with them, or run with "--no-blink" to hide this warning.',
+                        'The blink binary does not know these rules or their options, so the slower PHP engine is used: %s. Rebuild the binary with them, or run with "--no-blink" to hide this warning.',
                         implode(', ', $missingRules),
                     ));
                 }

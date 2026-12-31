@@ -214,3 +214,18 @@ fn the_successors_take_their_own_options() {
     let want = "<?php\n$a = 'a\\\\d';\n$b = \"a\\d\";\n$c = <<<EOT\na\\d\nEOT;\n";
     assert_eq!(fix_with_options(name, options, src), want);
 }
+
+#[test]
+fn names_that_take_options() {
+    let names = ecs_rust::config::configurable_names();
+    for name in [
+        r"PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer",
+        // configured the way the deprecated fixer is, or as its successor
+        r"PhpCsFixer\Fixer\StringNotation\EscapeImplicitBackslashesFixer",
+        r"PhpCsFixer\Fixer\Operator\NewWithBracesFixer",
+    ] {
+        assert!(names.contains(&name), "{name}");
+    }
+    let without = r"PHP_CodeSniffer\Standards\Generic\Sniffs\Metrics\CyclomaticComplexitySniff";
+    assert!(!names.contains(&without));
+}

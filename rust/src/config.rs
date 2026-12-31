@@ -126,6 +126,24 @@ pub fn deprecated_names() -> Vec<&'static str> {
     names
 }
 
+/// The rules and deprecated names that take options; the others run with their
+/// defaults whatever the config sets.
+pub fn configurable_names() -> Vec<&'static str> {
+    let options = Value::Object(vec![("option".to_string(), Value::Bool(true))]);
+    let mut names: Vec<_> = rules::all()
+        .iter()
+        .filter(|f| f.with_config(&options).is_some())
+        .map(|f| f.name())
+        .collect();
+    let deprecated: Vec<_> = DEPRECATED
+        .iter()
+        .filter(|d| d.2.is_some() || names.contains(&d.1))
+        .map(|d| d.0)
+        .collect();
+    names.extend(deprecated);
+    names
+}
+
 /// The default "constructs" of SingleSpaceAfterConstructFixer: all it knows
 /// but type_colon.
 const SINGLE_SPACE_AFTER_CONSTRUCTS: &[&str] = &[
