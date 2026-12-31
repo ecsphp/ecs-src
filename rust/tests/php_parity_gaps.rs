@@ -4249,3 +4249,14 @@ fn new_with_parentheses_variable_variable() {
         "<?php\n$a = (new $$b())->c;\n$a = new ${'b'}();\n",
     );
 }
+
+#[test]
+fn method_argument_space_comma_on_its_own_line() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\MethodArgumentSpaceFixer";
+    assert_fixes(
+        rule,
+        r#"{"on_multiline":"ignore"}"#,
+        "<?php\nfoo(1\n,2);\nfoo(<<<A\na\nA\n, 2);\n",
+        "<?php\nfoo(1, 2);\nfoo(<<<A\na\nA\n, 2);\n",
+    );
+}
