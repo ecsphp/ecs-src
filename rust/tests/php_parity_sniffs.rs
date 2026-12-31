@@ -1562,3 +1562,11 @@ fn null_on_last_position_keeps_spaces() {
     let want = "<?php\n/** @param A | null $a\n * @param B|C|null $b\n * @return null | A */\nfunction f() {}\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn ternary_on_next_line_with_tabs() {
+    let class = r"SlevomatCodingStandard\Sniffs\ControlStructures\DisallowTrailingMultiLineTernaryOperatorSniff";
+    let code = "<?php\nfunction f() {\n\treturn $a ?\n\t\t1 :\n\t\t2;\n}\n";
+    let want = "<?php\nfunction f() {\n\treturn $a\n\t\t? 1\n\t\t: 2;\n}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
