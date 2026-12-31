@@ -4209,3 +4209,14 @@ fn native_function_type_casing_of_nullable() {
         "<?php return fn ((A&B)|C|null $c): (X&Y)|Z|null => 1;\n",
     );
 }
+
+#[test]
+fn native_function_casing_keeps_exit() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeFunctionCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nSTRLEN($a);\nEXIT(1);\nDIE(1);\n",
+        "<?php\nstrlen($a);\nEXIT(1);\nDIE(1);\n",
+    );
+}
