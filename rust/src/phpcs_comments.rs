@@ -6,9 +6,9 @@ use crate::phpcs_fixer::PhpcsFixer;
 use crate::text::is_space;
 use crate::token::Kind;
 
-/// The doc comment of the function whose keyword is at i: its end and tags.
-/// Removes the blank lines behind it.
-pub fn function_doc(f: &PhpcsFixer, i: usize) -> Option<(usize, Vec<usize>)> {
+/// The token that has to be the end of the doc comment of the function whose
+/// keyword is at i.
+pub fn doc_end(f: &PhpcsFile, i: usize) -> Option<usize> {
     let is_skipped = |j: usize| {
         f.is_space(j)
             || f.is_any_keyword(
@@ -34,9 +34,24 @@ pub fn function_doc(f: &PhpcsFixer, i: usize) -> Option<(usize, Vec<usize>)> {
     {
         end = prev;
     }
-    if f.doc(end) != Some(DocPart::Close) {
-        return None;
-    }
+    Some(end)
+}
+
+/// The doc comment that ends at end starts with {@inheritdoc}.
+pub fn is_inherited(f: &PhpcsFile, end: usize) -> bool {
+    let is_content = |&i: &usize| matches!(f.doc(i), Some(DocPart::Tag | DocPart::Text));
+    let first = (f.doc_opener(end)..end).find(is_content);
+    first.is_some_and(|i| {
+        f.content(i)
+            .trim_ascii()
+            .eq_ignore_ascii_case(b"{@inheritdoc}")
+    })
+}
+
+/// The doc comment of the function whose keyword is at i: its end and tags.
+/// Removes the blank lines behind it.
+pub fn function_doc(f: &PhpcsFixer, i: usize) -> Option<(usize, Vec<usize>)> {
+    let end = doc_end(f, i).filter(|&end| f.doc(end) == Some(DocPart::Close))?;
     if f.line(end) + 1 != f.line(i) {
         clear_blank_lines(f, end + 1, i);
     }

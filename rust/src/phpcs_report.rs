@@ -25,7 +25,20 @@ pub struct Report<'a> {
     errors: Vec<CodingError>,
 }
 
-impl Report<'_> {
+impl<'a> Report<'a> {
+    pub fn new(file: &'a PhpcsFile, path: &'a Path, rule: &'static str) -> Self {
+        Report {
+            file,
+            path,
+            rule,
+            errors: Vec::new(),
+        }
+    }
+
+    pub fn into_errors(self) -> Vec<CodingError> {
+        self.errors
+    }
+
     /// Reports the line of the token at i.
     pub fn add(&mut self, i: usize, code: &str, message: impl Into<String>) {
         self.add_on_line(self.file.line(i), code, message);
@@ -99,14 +112,9 @@ impl<T: ReportOnly> Fixer for T {
     }
 
     fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report {
-            file: f,
-            path,
-            rule: T::NAME,
-            errors: Vec::new(),
-        };
+        let mut report = Report::new(f, path, T::NAME);
         self.check(f, &mut report);
-        report.errors
+        report.into_errors()
     }
 
     fn fix(&self, _: &mut Stream) -> bool {

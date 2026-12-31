@@ -64,6 +64,53 @@ const KNOWN: [&str; 33] = [
     "slevomat/TypeHints/nullTypeHintOnLastPositionErrors",
 ];
 
+/// Sniffs that fix, but do not report yet what has to be fixed by hand. Port the
+/// errors and remove the line, never add one.
+const SILENT: [&str; 42] = [
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\DisallowLongArraySyntaxSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\DocCommentSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\DisallowMultipleStatementsSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceAfterCastSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\SpaceAfterNotSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\Functions\OpeningFunctionBraceBsdAllmanSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowSpaceIndentSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowTabIndentSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\GotoTargetSpacingSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\IncrementDecrementSpacingSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\LanguageConstructSpacingSniff",
+    r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\SpreadOperatorSpacingAfterSniff",
+    r"PHP_CodeSniffer\Standards\PEAR\Sniffs\Classes\ClassDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PEAR\Sniffs\ControlStructures\MultiLineConditionSniff",
+    r"PHP_CodeSniffer\Standards\PEAR\Sniffs\Functions\FunctionDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Files\DeclareStatementSniff",
+    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Files\FileHeaderSniff",
+    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Functions\NullableTypeDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Functions\ReturnTypeDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Traits\UseDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\ClassDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\PropertyDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\ControlStructures\SwitchDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Methods\MethodDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Namespaces\UseDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\ClassDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\BlockCommentSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\InlineCommentSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\LongConditionClosingCommentSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\PostStatementCommentSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\VariableCommentSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ForLoopDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\InlineIfDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\SwitchDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Formatting\OperatorBracketSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\FunctionDeclarationArgumentSpacingSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\MultiLineFunctionDeclarationSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\EmbeddedPhpSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff",
+    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\OperatorSpacingSniff",
+];
+
 fn fixtures(dir: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")
@@ -182,19 +229,28 @@ fn php_codesniffer() {
                 wrong.push((id.clone(), first_diff(&got, &want)));
             }
 
-            if !rule[0].is_report_only() {
+            let want = sorted_lines(&input.with_extension("inc.errors"));
+            if !rule[0].reports() {
+                if !want.is_empty() && !SILENT.contains(&rule[0].name()) {
+                    wrong.push((id, format!("not reported: {want:?}")));
+                }
                 continue;
             }
             // ECS got each file as <name>.inc.php
             let name = format!("{}.php", input.file_name().unwrap().to_str().unwrap());
-            let mut got = errors(&rule, &src, Path::new(&name));
+            let mut got = errors(&rule, &got, Path::new(&name));
             got.sort();
-            let want = sorted_lines(&input.with_extension("inc.errors"));
             if got != want {
                 wrong.push((id, format!("\n   got: {got:?}\n  want: {want:?}")));
             }
         }
     }
+    let reporting: Vec<_> = rules::all()
+        .iter()
+        .filter(|rule| rule.reports() && SILENT.contains(&rule.name()))
+        .map(|rule| rule.name())
+        .collect();
+    assert!(reporting.is_empty(), "remove from SILENT: {reporting:?}");
     assert!(checked > 400, "only {checked} files");
     assert_only_known("phpcs/", &wrong);
 }
