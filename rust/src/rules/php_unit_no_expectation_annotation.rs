@@ -1,14 +1,31 @@
 use crate::doc_lines::{annotations, split_lines, tag_name};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::lexer::lex;
-use crate::phpunit::fix_test_bodies;
+use crate::phpunit::{fix_test_bodies, targets};
+use crate::sniff_options::flag;
 use crate::stream::Stream;
 use crate::tagged_comments::find;
 use crate::text::is_space;
 use crate::token::{Kind, Token};
 
 /// Replaces "@expectedException" with a call of setExpectedException().
-pub struct PhpUnitNoExpectationAnnotation;
+#[derive(Clone, Copy)]
+pub struct PhpUnitNoExpectationAnnotation {
+    /// "Foo::class" instead of "'Foo'".
+    pub use_class_const: bool,
+    /// setExpectedExceptionRegExp() exists.
+    pub has_pattern: bool,
+}
+
+impl Default for PhpUnitNoExpectationAnnotation {
+    fn default() -> Self {
+        Self {
+            use_class_const: true,
+            has_pattern: true,
+        }
+    }
+}
 
 impl Fixer for PhpUnitNoExpectationAnnotation {
     fn name(&self) -> &'static str {
@@ -27,18 +44,30 @@ impl Fixer for PhpUnitNoExpectationAnnotation {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            use_class_const: flag(options, "use_class_const", true),
+            has_pattern: targets(options, 4, 3),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_test_bodies(s, |s, open, close| {
             let mut changed = false;
             for i in (open..close).rev() {
-                changed |= s.is_keyword(Some(i), b"function") && expect_in_body(s, i).is_some();
+                changed |=
+                    s.is_keyword(Some(i), b"function") && expect_in_body(s, i, *self).is_some();
             }
             changed
         })
     }
 }
 
-fn expect_in_body(s: &mut Stream, function: usize) -> Option<()> {
+fn expect_in_body(
+    s: &mut Stream,
+    function: usize,
+    options: PhpUnitNoExpectationAnnotation,
+) -> Option<()> {
     let name = s.next_meaningful(function)?;
     let brace = s
         .next_punct(function, &[b";", b"{"])
@@ -59,7 +88,7 @@ fn expect_in_body(s: &mut Stream, function: usize) -> Option<()> {
         *field = Some(content(&annotated.concat(), &tag));
         annotated.fill(Vec::new());
     }
-    let call = expected.call()?;
+    let call = expected.call(options)?;
     let mut text = lines.concat();
     if text.is_empty() {
         text = b"/** */".to_vec();
@@ -140,7 +169,7 @@ struct Expected {
 
 impl Expected {
     /// None when a value is not valid in code, or there is no class.
-    fn call(&self) -> Option<Vec<u8>> {
+    fn call(&self, options: PhpUnitNoExpectationAnnotation) -> Option<Vec<u8>> {
         let class = self.class.as_ref()?;
         let slashes = class.iter().take_while(|&&c| c == b'\\').count();
         let class = class[slashes..].trim_ascii_end();
@@ -149,10 +178,16 @@ impl Expected {
         }
         let (method, text): (&[u8], _) = match (&self.message, &self.pattern) {
             (Some(_), Some(_)) => return None,
+            (None, Some(_)) if !options.has_pattern => return None,
             (None, Some(pattern)) => (b"setExpectedExceptionRegExp", Some(pattern)),
             (message, None) => (b"setExpectedException", message.as_ref()),
         };
-        let mut call = [&b"$this->"[..], method, b"(\\", class, b"::class"].concat();
+        let class = if options.use_class_const {
+            [b"\\", class, b"::class"].concat()
+        } else {
+            [b"'", class, b"'"].concat()
+        };
+        let mut call = [&b"$this->"[..], method, b"(", &class].concat();
         match text {
             Some(text) => {
                 call.extend_from_slice(b", '");

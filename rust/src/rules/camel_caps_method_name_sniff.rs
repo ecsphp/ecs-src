@@ -1,3 +1,5 @@
+use crate::fixer::Fixer;
+use crate::json::Value;
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_report::{
     Place, Report, ReportOnly, class_name, declaration_name, is_camel_caps, is_function,
@@ -10,6 +12,12 @@ pub struct CamelCapsMethodNameSniff;
 impl ReportOnly for CamelCapsMethodNameSniff {
     const NAME: &'static str =
         r"PHP_CodeSniffer\Standards\PSR1\Sniffs\Methods\CamelCapsMethodNameSniff";
+
+    /// The sniff inherits "strict", but does not use it.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        options.get("strict");
+        Some(Box::new(Self))
+    }
 
     fn check(&self, f: &PhpcsFile, report: &mut Report) {
         for i in (0..f.len()).filter(|&i| is_function(f, i)) {

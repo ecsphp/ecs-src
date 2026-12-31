@@ -265,6 +265,15 @@ pub fn modifiers(f: &PhpcsFile, i: usize) -> Modifiers {
     found
 }
 
+/// The function at i is as visible as the "minimumVisibility" option of a sniff.
+pub fn is_visible(f: &PhpcsFile, i: usize, minimum: &str) -> bool {
+    match modifiers(f, i).visibility {
+        Some("Protected") => minimum != "public",
+        Some("Private") => minimum != "public" && minimum != "protected",
+        _ => true,
+    }
+}
+
 /// Common::isCamelCaps; a strict name has no two capitals in a row.
 pub fn is_camel_caps(name: &str, is_strict: bool) -> bool {
     let name = name.as_bytes();

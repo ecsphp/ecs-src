@@ -52,10 +52,22 @@ fn options_a_rule_does_not_take_are_reported() {
     let json = r#"{"rules": [{"class": "PhpCsFixer\\Fixer\\Strict\\StrictComparisonFixer", "config": {"foo": true}}]}"#;
     let config = read(json).unwrap();
     assert_eq!(
-        config.config_ignored,
-        [r"PhpCsFixer\Fixer\Strict\StrictComparisonFixer"]
+        config.ignored_options,
+        [r"PhpCsFixer\Fixer\Strict\StrictComparisonFixer: foo"]
     );
     assert_eq!(config.fixers.len(), 1);
+}
+
+#[test]
+fn a_value_only_php_knows_is_reported() {
+    let json = r#"{"rules": [{
+        "class": "PhpCsFixer\\Fixer\\Comment\\HeaderCommentFixer",
+        "config": {"header": "a", "validator": "/(?=a)/"}
+    }]}"#;
+    assert_eq!(
+        read(json).unwrap().ignored_options,
+        [r"PhpCsFixer\Fixer\Comment\HeaderCommentFixer: validator"]
+    );
 }
 
 #[test]

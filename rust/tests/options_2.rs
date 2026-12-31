@@ -9,7 +9,7 @@ fn fix(class: &str, config: &str, source: &str) -> String {
         json_string(class)
     );
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty(), "{class} ignores {json}");
+    assert!(config.ignored_options.is_empty(), "{class} ignores {json}");
     let mut s = Stream::from_source(source.as_bytes());
     for fixer in &config.fixers {
         let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);

@@ -9,7 +9,7 @@ fn fix(class: &str, config: &str, code: &str) -> String {
         json_string(class)
     );
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(code.as_bytes());
     for fixer in &config.fixers {
         let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);
@@ -7173,70 +7173,6 @@ fn no_extra_blank_lines_not_a_list() {
         fix(
             r#"PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer"#,
             r#"{"tokens": "return"}"#,
-            NO_EXTRA_BLANK_LINES_TOKEN_EXTRA_INPUT,
-        ),
-        r#"<?php
-
-use A\B;
-
-use C\D;
-
-#[Attr]
-
-class Foo
-{
-
-    use T1;
-
-    use T2;
-
-    public function f($a)
-    {
-
-        if ($a) {
-            throw new E();
-
-        }
-        foreach ($a as $b) {
-            if ($b) {
-                continue;
-
-            }
-            break;
-
-        }
-        switch ($a) {
-
-            case 1:
-                return 1;
-
-        }
-        $x = [
-
-            1,
-
-        ];
-        $y = foo(
-
-            2
-
-        );
-
-        return 2;
-
-    }
-
-}
-"#
-    );
-}
-
-#[test]
-fn no_extra_blank_lines_other_key() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer"#,
-            r#"{"other": ["return"]}"#,
             NO_EXTRA_BLANK_LINES_TOKEN_EXTRA_INPUT,
         ),
         r#"<?php

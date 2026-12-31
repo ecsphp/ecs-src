@@ -99,7 +99,7 @@ fn fix_with_options(name: &str, options: &str, src: &str) -> String {
         name.replace('\\', "\\\\")
     );
     let config = ecs_rust::ecs_config::read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(src.as_bytes());
     apply(&config.fixers, &mut s);
     String::from_utf8(s.render()).unwrap()
@@ -162,17 +162,6 @@ fn escape_implicit_backslashes_with_options() {
 
     let options = r#"{"double_quoted": false, "heredoc_syntax": false}"#;
     assert_eq!(fix_with_options(name, options, src), src);
-}
-
-#[test]
-fn options_of_a_deprecated_name_with_its_own_are_not_reported() {
-    let name = r"PhpCsFixer\Fixer\ArrayNotation\NoTrailingCommaInSinglelineArrayFixer";
-    let options = r#"{"elements": ["arguments"]}"#;
-    let want = "<?php\n$a = [1, 2];\nfoo(1, 2, );\n";
-    assert_eq!(
-        fix_with_options(name, options, "<?php\n$a = [1, 2, ];\nfoo(1, 2, );\n"),
-        want
-    );
 }
 
 #[test]

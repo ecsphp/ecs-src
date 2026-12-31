@@ -14,7 +14,7 @@ fn fix(rules: &[(&str, &str)], code: &str) -> String {
         })
         .collect();
     let config = read(&format!(r#"{{"rules": [{}]}}"#, rules.join(", "))).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(code.as_bytes());
     for fixer in &config.fixers {
         let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);

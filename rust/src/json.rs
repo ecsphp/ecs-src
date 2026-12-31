@@ -1,6 +1,13 @@
 //! A JSON reader for configs: objects keep their key order, which some fixers
 //! read their options in, and numbers keep their text.
 
+use std::cell::RefCell;
+
+thread_local! {
+    /// The values that `Value::get` found, while `Value::unread_keys` runs.
+    static READ: RefCell<Option<Vec<*const Value>>> = const { RefCell::new(None) };
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Null,
@@ -29,8 +36,49 @@ impl Value {
     /// The value of the key, for an object.
     pub fn get(&self, key: &str) -> Option<&Value> {
         match self {
-            Value::Object(entries) => entries.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            Value::Object(entries) => {
+                let value = entries.iter().find(|(k, _)| k == key).map(|(_, v)| v)?;
+                READ.with_borrow_mut(|read| {
+                    if let Some(read) = read {
+                        read.push(value);
+                    }
+                });
+                Some(value)
+            }
             _ => None,
+        }
+    }
+
+    /// Takes back that the option was read: the rule has it, but not for this
+    /// value.
+    pub fn refuse(&self, key: &str) {
+        let value = self.get(key).map(std::ptr::from_ref);
+        READ.with_borrow_mut(|read| {
+            if let (Some(read), Some(value)) = (read, value) {
+                read.retain(|&other| other != value);
+            }
+        });
+    }
+
+    /// Runs read and returns its result with the keys of the object it did not
+    /// ask for: the options that a rule ignores.
+    pub fn unread_keys<T>(&self, read: impl FnOnce(&Value) -> T) -> (T, Vec<&str>) {
+        let outer = READ.replace(Some(Vec::new()));
+        let result = read(self);
+        let read = READ.replace(outer).unwrap_or_default();
+        let mut keys = self.keys();
+        keys.retain(|key| {
+            let value = self.get(key).map(std::ptr::from_ref);
+            value.is_some_and(|value| !read.contains(&value))
+        });
+        (result, keys)
+    }
+
+    /// The keys of an object.
+    pub fn keys(&self) -> Vec<&str> {
+        match self {
+            Value::Object(entries) => entries.iter().map(|(key, _)| key.as_str()).collect(),
+            _ => Vec::new(),
         }
     }
 
@@ -65,6 +113,15 @@ impl Value {
     /// The strings of an array, None when it is no array of strings.
     pub fn as_strings(&self) -> Option<Vec<&str>> {
         self.as_array()?.iter().map(Value::as_str).collect()
+    }
+
+    /// The names in a list, or the keys of an object: PHP-CS-Fixer turns some
+    /// lists into a map before ECS dumps them.
+    pub fn as_names(&self) -> Option<Vec<&str>> {
+        match self {
+            Value::Object(_) => Some(self.keys()),
+            _ => self.as_strings(),
+        }
     }
 
     /// The value is null, an empty object or an empty array: what ECS dumps

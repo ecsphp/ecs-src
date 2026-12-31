@@ -26,8 +26,8 @@ pub struct EcsConfig {
     pub fixers: Vec<Box<dyn Fixer>>,
     /// Rule classes that ecs-rust has no rule for.
     pub unsupported: Vec<String>,
-    /// Rules with options that ecs-rust runs with their defaults.
-    pub config_ignored: Vec<String>,
+    /// "Class: option" for each option that ecs-rust does not have.
+    pub ignored_options: Vec<String>,
 }
 
 /// Checker pairs that undo each other: ECS refuses a config with both.
@@ -157,7 +157,7 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
     let all = rules::all();
     let mut unused: Vec<Option<Box<dyn Fixer>>> = rules::all().into_iter().map(Some).collect();
     let mut unsupported = Vec::new();
-    let mut config_ignored = Vec::new();
+    let mut ignored_options = Vec::new();
     let mut resolved: Vec<Resolved> = Vec::new();
     for (place_in_config, (class, options)) in rules.iter().enumerate() {
         if skipped_classes.contains(class) {
@@ -185,12 +185,20 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
             continue;
         }
         let fixer = match configured {
-            Some(make) => make(options),
+            Some(make) => {
+                let (fixer, unread) = options.unread_keys(make);
+                ignored_options.extend(unread.iter().map(|key| format!("{class}: {key}")));
+                fixer
+            }
             None => {
-                let configured = (!options.is_empty()).then(|| all[index].with_config(options));
-                if configured.as_ref().is_some_and(Option::is_none) {
-                    config_ignored.push(class.clone());
-                }
+                let configured = (!options.is_empty()).then(|| {
+                    let (fixer, mut unread) = options.unread_keys(|o| all[index].with_config(o));
+                    if fixer.is_none() && unread.is_empty() {
+                        unread = options.keys();
+                    }
+                    ignored_options.extend(unread.iter().map(|key| format!("{class}: {key}")));
+                    fixer
+                });
                 match configured.flatten() {
                     Some(fixer) => fixer,
                     None => unused[index]
@@ -250,8 +258,8 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
 
     unsupported.sort();
     unsupported.dedup();
-    config_ignored.sort();
-    config_ignored.dedup();
+    ignored_options.sort();
+    ignored_options.dedup();
     Ok(EcsConfig {
         paths: strings("paths").iter().map(PathBuf::from).collect(),
         extensions,
@@ -259,7 +267,7 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
         skip,
         fixers,
         unsupported,
-        config_ignored,
+        ignored_options,
     })
 }
 

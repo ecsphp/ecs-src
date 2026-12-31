@@ -25,8 +25,9 @@ impl Fixer for PhpUnitDedicateAssertInternalType {
         true
     }
 
-    /// The target option changes nothing, as in blink.
-    fn with_config(&self, _: &crate::json::Value) -> Option<Box<dyn Fixer>> {
+    /// PHP-CS-Fixer has the target option, but does not use it.
+    fn with_config(&self, options: &crate::json::Value) -> Option<Box<dyn Fixer>> {
+        options.get("target");
         Some(Box::new(Self))
     }
 

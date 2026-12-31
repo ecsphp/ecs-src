@@ -1,14 +1,23 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_comments::{
     Param, function_doc, param_text, split_types, suggest_type, suggest_types, type_len,
 };
 use crate::phpcs_file::{DocPart, PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
+use crate::phpcs_report::is_visible;
+use crate::sniff_options::flag;
 use crate::stream::Stream;
 
 /// Like PearFunctionCommentSniff, and writes the types of @param and @return the
 /// long way: "int" becomes "integer".
-pub struct SquizFunctionCommentSniff;
+#[derive(Default)]
+pub struct SquizFunctionCommentSniff {
+    /// All functions without it.
+    pub minimum_visibility: Option<String>,
+    /// Leaves the tags behind {@inheritdoc} as they are.
+    pub skip_if_inheritdoc: bool,
+}
 
 impl Fixer for SquizFunctionCommentSniff {
     fn name(&self) -> &'static str {
@@ -27,8 +36,20 @@ impl Fixer for SquizFunctionCommentSniff {
         true
     }
 
+    /// "specialMethods" only changes an error that is not reported here.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let visibility = options.get("minimumVisibility").and_then(Value::as_str);
+        Some(Box::new(Self {
+            minimum_visibility: visibility.map(String::from),
+            skip_if_inheritdoc: flag(options, "skipIfInheritdoc", self.skip_if_inheritdoc),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_tokens(s, |f, i| f.is_named_function(i), fix_comment)
+        let minimum = self.minimum_visibility.as_deref().unwrap_or("private");
+        let is_checked = |f: &PhpcsFile, i| f.is_named_function(i) && is_visible(f, i, minimum);
+        let skips = self.skip_if_inheritdoc;
+        fix_tokens(s, is_checked, |f, i| fix_comment(f, i, skips))
     }
 }
 
@@ -44,10 +65,13 @@ struct AlignedParam<'a> {
     lines: Vec<(usize, usize)>,
 }
 
-fn fix_comment(f: &PhpcsFixer, i: usize) {
+fn fix_comment(f: &PhpcsFixer, i: usize, skips_inheritdoc: bool) {
     let Some((end, tags)) = function_doc(f, i) else {
         return;
     };
+    if skips_inheritdoc && is_inherited(f, end) {
+        return;
+    }
     fix_return(f, &tags);
     let mut params = Vec::new();
     for (n, &tag) in tags.iter().enumerate() {
@@ -95,6 +119,20 @@ fn fix_comment(f: &PhpcsFixer, i: usize) {
             param.rewrite(f, param.types, (param.type_space, variable_space), shift);
         }
     }
+}
+
+/// The doc comment that ends at end starts with {@inheritdoc}.
+fn is_inherited(f: &PhpcsFile, end: usize) -> bool {
+    let is_content = |&i: &usize| matches!(f.doc(i), Some(DocPart::Tag | DocPart::Text));
+    let open = f
+        .prev(end, |i| f.doc(i) == Some(DocPart::Open))
+        .unwrap_or(0);
+    let first = (open..end).find(is_content);
+    first.is_some_and(|i| {
+        f.content(i)
+            .trim_ascii()
+            .eq_ignore_ascii_case(b"{@inheritdoc}")
+    })
 }
 
 /// Unless the function has several @return tags.

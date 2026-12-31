@@ -1,13 +1,30 @@
+use crate::fixer::Fixer;
+use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, trim};
 use crate::phpcs_report::{Report, ReportOnly, is_arithmetic, is_comparison};
 use crate::phpcs_scope::is_inline_then;
+use crate::sniff_options::int;
 use crate::token::Kind;
 
-/// Reports comments with more than 35 percent of code.
-pub struct CommentedOutCodeSniff;
+/// Reports comments with too much code.
+pub struct CommentedOutCodeSniff {
+    pub max_percentage: i64,
+}
+
+impl Default for CommentedOutCodeSniff {
+    fn default() -> Self {
+        Self { max_percentage: 35 }
+    }
+}
 
 impl ReportOnly for CommentedOutCodeSniff {
     const NAME: &'static str = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\CommentedOutCodeSniff";
+
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            max_percentage: int(options, "maxPercentage", self.max_percentage),
+        }))
+    }
 
     fn check(&self, f: &PhpcsFile, report: &mut Report) {
         let mut i = 0;
@@ -18,7 +35,7 @@ impl ReportOnly for CommentedOutCodeSniff {
             }
             let (comment, next) = comment_block(f, i);
             let percent = code_percent(&comment);
-            if percent > 35 {
+            if percent as i64 > self.max_percentage {
                 let message =
                     format!("This comment is {percent}% valid code; is this commented out code?");
                 report.add(i, "Found", message);

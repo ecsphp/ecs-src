@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 
+use regex::bytes::{Regex, RegexBuilder};
+
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -13,6 +15,8 @@ pub struct HeaderComment {
     phpdoc: bool,
     after_open: bool,
     separate: Separate,
+    /// A header that matches stays as it is.
+    validator: Option<Regex>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -30,6 +34,7 @@ impl Default for HeaderComment {
             phpdoc: false,
             after_open: false,
             separate: Separate::Both,
+            validator: None,
         }
     }
 }
@@ -75,6 +80,13 @@ impl Fixer for HeaderComment {
                 _ => Separate::Both,
             };
         }
+        if let Some(validator) = option("validator") {
+            configured.validator = php_regex(validator);
+            if configured.validator.is_none() {
+                options.refuse("validator");
+                return None;
+            }
+        }
         Some(Box::new(configured))
     }
 
@@ -95,7 +107,7 @@ impl Fixer for HeaderComment {
         };
         let before = s.render();
         s.fold_tag_space();
-        let header = self.header_as_comment();
+        let mut header = self.header_as_comment();
 
         // one try per place, the configured one when both are the same
         let mut slots: HashMap<usize, usize> = HashMap::new();
@@ -110,6 +122,17 @@ impl Fixer for HeaderComment {
             }
             slots.insert(slot, ordered.len());
             ordered.push(possible);
+        }
+
+        if self.validator.is_some() {
+            for possible in &ordered {
+                let start = insertion_index(s, possible) - 1;
+                if let Some(current) = self.current_index(s, &header, start)
+                    && self.is_valid(&s.at(current).value)
+                {
+                    header = String::from_utf8_lossy(&s.at(current).value).into_owned();
+                }
+            }
         }
 
         for possible in ordered {
@@ -180,7 +203,22 @@ impl HeaderComment {
         {
             return Some(index);
         }
-        (s.at(index).value == header.as_bytes()).then_some(index)
+        let v = &s.at(index).value;
+        (*v == header.as_bytes() || self.is_valid(v)).then_some(index)
+    }
+
+    /// The text of the comment matches the validator.
+    fn is_valid(&self, comment: &[u8]) -> bool {
+        let Some(validator) = &self.validator else {
+            return false;
+        };
+        let lines: Vec<&[u8]> = comment.split(|&c| c == b'\n').collect();
+        let inner = lines.get(1..lines.len() - 1).unwrap_or_default();
+        let text = inner.iter().map(|line| match *line {
+            b" *" => &b""[..],
+            line => line.strip_prefix(b" * ").unwrap_or(line),
+        });
+        validator.is_match(&text.collect::<Vec<_>>().join(&b'\n'))
     }
 
     fn insert(&self, s: &mut Stream, header: &str, index: usize) {
@@ -415,4 +453,33 @@ fn punct_at(s: &Stream, i: usize, v: &[u8]) -> bool {
 /// The next non-empty token that is no whitespace or comment.
 fn next_meaningful(s: &Stream, index: usize) -> Option<usize> {
     (index + 1..s.len()).find(|&j| !s.at(j).value.is_empty() && !s.at(j).is_trivia())
+}
+
+/// A pattern with its delimiters, like "/foo/i". None when only PCRE knows a
+/// part of it, e.g. a lookahead.
+fn php_regex(pattern: &str) -> Option<Regex> {
+    let pattern = pattern.trim_start();
+    let open = pattern.chars().next()?;
+    let close = match open {
+        '(' => ')',
+        '[' => ']',
+        '{' => '}',
+        '<' => '>',
+        _ => open,
+    };
+    let end = pattern.rfind(close).filter(|&end| end > 0)?;
+    let mut builder = RegexBuilder::new(&pattern[open.len_utf8()..end]);
+    // without "u", PCRE matches bytes
+    builder.unicode(false);
+    for flag in pattern[end + close.len_utf8()..].trim_end().chars() {
+        match flag {
+            'i' => builder.case_insensitive(true),
+            'm' => builder.multi_line(true),
+            's' => builder.dot_matches_new_line(true),
+            'x' => builder.ignore_whitespace(true),
+            'u' => builder.unicode(true),
+            _ => return None,
+        };
+    }
+    builder.build().ok()
 }

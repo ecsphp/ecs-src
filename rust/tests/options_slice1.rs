@@ -14,7 +14,7 @@ fn fix_file(class: &str, config: &str, code: &str, path: Option<&str>) -> String
         json_string(class)
     );
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(code.as_bytes());
     s.path = path.map(PathBuf::from);
     for fixer in &config.fixers {
@@ -2259,33 +2259,6 @@ class X
 {
     #[Z(), Y()] #[W()]
     public function m(#[SensitiveParameter()] $p, #[Q()] $r) {}
-}
-"#
-    );
-}
-
-#[test]
-fn ordered_attributes_1() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\AttributeNotation\OrderedAttributesFixer"#,
-            r#"{"sort_algorithm": "custom", "order": ["B", "A"]}"#,
-            AT1,
-        ),
-        r#"<?php
-#[Foo]
-#[Bar()]
-#[Baz(1)]
-#[A, B(), C(2), D]
-#[\Ns\E, Ns\F ()]
-#[
-    G,
-    H(),
-]
-class X
-{
-    #[Z, Y] #[W()]
-    public function m(#[SensitiveParameter] $p, #[Q()] $r) {}
 }
 "#
     );

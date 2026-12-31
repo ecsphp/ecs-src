@@ -1,17 +1,36 @@
+use crate::fixer::Fixer;
+use crate::json::Value;
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_patterns::Step::{Braces, Break, Parens, Space, Token};
 use crate::phpcs_patterns::{Pattern, report_mismatches};
 use crate::phpcs_report::{Report, ReportOnly};
+use crate::sniff_options::flag;
 
 /// Reports control structures in another format than "if (...) {" and a line break.
-pub struct PearControlSignatureSniff;
+pub struct PearControlSignatureSniff {
+    pub ignore_comments: bool,
+}
+
+impl Default for PearControlSignatureSniff {
+    fn default() -> Self {
+        Self {
+            ignore_comments: true,
+        }
+    }
+}
 
 impl ReportOnly for PearControlSignatureSniff {
     const NAME: &'static str =
         r"PHP_CodeSniffer\Standards\PEAR\Sniffs\ControlStructures\ControlSignatureSniff";
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            ignore_comments: flag(options, "ignoreComments", self.ignore_comments),
+        }))
+    }
+
     fn check(&self, f: &PhpcsFile, report: &mut Report) {
-        report_mismatches(f, report, PATTERNS, true);
+        report_mismatches(f, report, PATTERNS, self.ignore_comments);
     }
 }
 

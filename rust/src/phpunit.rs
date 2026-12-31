@@ -1,6 +1,7 @@
 //! PHPUnit test classes and their annotations.
 
 use crate::doc_lines::{annotations, split_lines, tag_name};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -351,4 +352,15 @@ fn provider_tags(doc: &[u8]) -> Vec<(usize, Vec<u8>)> {
         (space > 0 && len > 0 && is_local).then(|| (at, name.to_vec()))
     })
     .collect()
+}
+
+/// The "target" option allows what came in the version of PHPUnit; it is the
+/// newest one by default.
+pub fn targets(options: &Value, major: u32, minor: u32) -> bool {
+    let target = options.get("target").and_then(Value::as_str);
+    let version = target.and_then(|target| {
+        let (target_major, target_minor) = target.split_once('.')?;
+        Some((target_major.parse().ok()?, target_minor.parse().ok()?))
+    });
+    version.is_none_or(|version: (u32, u32)| version >= (major, minor))
 }

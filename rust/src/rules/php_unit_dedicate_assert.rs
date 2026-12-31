@@ -1,12 +1,17 @@
 use crate::calls::{arguments, ident, punct, space};
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::lexer::is_integer_literal;
-use crate::phpunit::{fix_test_bodies, is_own_call};
+use crate::phpunit::{fix_test_bodies, is_own_call, targets};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Uses an own assertion: "assertTrue(is_null($a))" -> "assertNull($a)".
-pub struct PhpUnitDedicateAssert;
+#[derive(Clone, Default)]
+pub struct PhpUnitDedicateAssert {
+    /// Functions that the target version of PHPUnit has no assertion for.
+    pub kept: Vec<&'static [u8]>,
+}
 
 impl Fixer for PhpUnitDedicateAssert {
     fn name(&self) -> &'static str {
@@ -25,9 +30,21 @@ impl Fixer for PhpUnitDedicateAssert {
         true
     }
 
-    /// The target option changes nothing, as in blink.
-    fn with_config(&self, _: &crate::json::Value) -> Option<Box<dyn Fixer>> {
-        Some(Box::new(Self))
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let mut kept = Vec::new();
+        if !targets(options, 3, 5) {
+            kept.extend([&[&b"empty"[..]], TYPE_CHECKS].concat());
+        }
+        if !targets(options, 5, 0) {
+            kept.extend([&b"is_infinite"[..], b"is_nan"]);
+        }
+        if !targets(options, 5, 6) {
+            kept.extend([&b"is_dir"[..], b"is_readable", b"is_writable"]);
+        }
+        if !targets(options, 7, 5) {
+            kept.push(b"str_contains");
+        }
+        Some(Box::new(Self { kept }))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -38,8 +55,8 @@ impl Fixer for PhpUnitDedicateAssert {
                     continue;
                 }
                 let fixed = match s.at(i).value.to_ascii_lowercase().as_slice() {
-                    b"asserttrue" => fix_condition(s, i, true),
-                    b"assertfalse" => fix_condition(s, i, false),
+                    b"asserttrue" => fix_condition(s, i, true, &self.kept),
+                    b"assertfalse" => fix_condition(s, i, false, &self.kept),
                     b"assertsame" | b"assertequals" => fix_count(s, i, b"assertCount"),
                     b"assertnotsame" | b"assertnotequals" => fix_count(s, i, b"assertNotCount"),
                     _ => None,
@@ -128,7 +145,7 @@ fn plain_arguments(s: &Stream, call: &Call) -> Option<Vec<(usize, usize)>> {
 }
 
 /// assertTrue() and assertFalse()
-fn fix_condition(s: &mut Stream, i: usize, is_true: bool) -> Option<()> {
+fn fix_condition(s: &mut Stream, i: usize, is_true: bool, kept: &[&[u8]]) -> Option<()> {
     let start = s.next_meaningful(s.next_meaningful(i)?)?;
     let is_name = s.kind(start) == Kind::Ident || s.is_keyword(Some(start), b"empty");
     if !is_name && !s.is_punct(Some(start), b"\\") {
@@ -137,6 +154,9 @@ fn fix_condition(s: &mut Stream, i: usize, is_true: bool) -> Option<()> {
     let call = call_at(s, start)?;
     let arguments = plain_arguments(s, &call)?;
     let function = s.at(call.name).value.to_ascii_lowercase();
+    if kept.contains(&function.as_slice()) {
+        return None;
+    }
     if TYPE_CHECKS.contains(&function.as_slice()) && arguments.len() == 1 {
         fix_type(s, i, &call, &function[b"is_".len()..], is_true);
         return Some(());

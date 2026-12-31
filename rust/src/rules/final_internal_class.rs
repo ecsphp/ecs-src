@@ -56,26 +56,18 @@ impl Fixer for FinalInternalClass {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let tags = |key: &str| {
-            let list = options.get(key)?.as_array()?;
-            let tags = list.iter().filter_map(Value::as_str).map(|tag| {
+            let tags = options.get(key)?.as_names()?.into_iter().map(|tag| {
                 let tag = tag.strip_prefix('@').unwrap_or(tag);
                 tag.to_lowercase().into_bytes()
             });
             Some(tags.collect::<Vec<_>>())
         };
         let mut f = self.clone();
-        if let Some(include) = tags("annotation_include") {
-            f.include = include;
-            f.no_attributes = true;
-        } else if let Some(include) = tags("include") {
-            f.include = include;
-        }
-        if let Some(exclude) = tags("annotation_exclude") {
-            f.exclude = exclude;
-            f.no_attributes = true;
-        } else if let Some(exclude) = tags("exclude") {
-            f.exclude = exclude;
-        }
+        let old = [tags("annotation_include"), tags("annotation_exclude")];
+        f.no_attributes |= old.iter().any(Option::is_some);
+        let [old_include, old_exclude] = old;
+        f.include = old_include.or(tags("include")).unwrap_or(f.include);
+        f.exclude = old_exclude.or(tags("exclude")).unwrap_or(f.exclude);
         let absent = options.get("consider_absent_docblock_as_internal_class");
         if let Some(v) = absent.and_then(Value::as_bool) {
             f.consider_absent_docblock_as_internal_class = v;

@@ -8,7 +8,7 @@ fn fix(class: &str, config: &str, code: &str) -> String {
     let class = class.replace('\\', "\\\\");
     let json = format!(r#"{{"rules": [{{"class": "{class}", "config": {config}}}]}}"#);
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(code.as_bytes());
     for fixer in &config.fixers {
         let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);

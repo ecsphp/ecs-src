@@ -1,14 +1,28 @@
 use crate::calls::{punct, relex, space};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::{after_last_break, function_body, through_first_break};
+use crate::json::Value;
 use crate::phpcs::{is_annotation, line_end};
 use crate::signatures::is_closure;
+use crate::sniff_options::flag;
 use crate::statements::breaks_between;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Puts the "{" of a function or method at the end of the line before it.
-pub struct OpeningFunctionBraceKernighanRitchieSniff;
+pub struct OpeningFunctionBraceKernighanRitchieSniff {
+    pub check_functions: bool,
+    pub check_closures: bool,
+}
+
+impl Default for OpeningFunctionBraceKernighanRitchieSniff {
+    fn default() -> Self {
+        Self {
+            check_functions: true,
+            check_closures: false,
+        }
+    }
+}
 
 impl Fixer for OpeningFunctionBraceKernighanRitchieSniff {
     fn name(&self) -> &'static str {
@@ -29,11 +43,25 @@ impl Fixer for OpeningFunctionBraceKernighanRitchieSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            check_functions: flag(options, "checkFunctions", self.check_functions),
+            check_closures: flag(options, "checkClosures", self.check_closures),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        let is_checked = |s: &Stream, i: usize| {
+            if is_closure(s, i) {
+                self.check_closures
+            } else {
+                self.check_functions
+            }
+        };
         let eol = line_end(s);
         let mut changed = false;
         for i in (0..s.len()).rev() {
-            if let Some((open, _)) = function_body(s, i).filter(|_| !is_closure(s, i)) {
+            if let Some((open, _)) = function_body(s, i).filter(|_| is_checked(s, i)) {
                 changed |= fix_brace(s, open, eol);
             }
         }

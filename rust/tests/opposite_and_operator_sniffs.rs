@@ -73,13 +73,17 @@ fn opening_function_brace() {
     let same_line = "<?php\nfunction a() {\n    return 1;\n}\n";
     let next_line = "<?php\nfunction a()\n{\n    return 1;\n}\n";
     assert_fixes(
-        &OpeningFunctionBraceKernighanRitchieSniff,
+        &OpeningFunctionBraceKernighanRitchieSniff::default(),
         next_line,
         same_line,
     );
-    assert_fixes(&OpeningFunctionBraceBsdAllmanSniff, same_line, next_line);
+    assert_fixes(
+        &OpeningFunctionBraceBsdAllmanSniff::default(),
+        same_line,
+        next_line,
+    );
     assert_keeps(
-        &OpeningFunctionBraceBsdAllmanSniff,
+        &OpeningFunctionBraceBsdAllmanSniff::default(),
         "<?php\n$a = function () {\n};\n",
     );
 }

@@ -90,6 +90,26 @@ final class BlinkSupportResolverTest extends TestCase
         $this->assertTrue($this->blinkSupportResolver->isFullySupported($configData));
     }
 
+    public function testIgnoredOptionIsNotSupported(): void
+    {
+        putenv('ECS_BLINK_BIN=' . __DIR__ . '/Source/bin/ignored-options-stub');
+
+        $configData = [
+            'rules' => [
+                [
+                    'class' => ArraySyntaxFixer::class,
+                    'config' => [
+                        'syntax' => 'long',
+                    ],
+                ],
+            ],
+        ];
+        $this->assertTrue($this->blinkSupportResolver->isFullySupported($configData));
+
+        $configData['rules'][0]['config']['unknownOption'] = true;
+        $this->assertFalse($this->blinkSupportResolver->isFullySupported($configData));
+    }
+
     public function testCustomCheckerIsNotSupported(): void
     {
         $configData = [

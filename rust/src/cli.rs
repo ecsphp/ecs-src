@@ -21,6 +21,9 @@ Usage:
   ecs-rust list-checkers         list registered fixers and deprecated names
   ecs-rust list-checkers --all|--report-only|--opposite
                                  list those rules, one name per line
+  ecs-rust list-checkers --ignored-options FILE
+                                 list the options in an ECS dump-config JSON
+                                 that ecs-rust does not have
 
 \"check\" or \"fix\" as the first argument is the same as no option or --fix.
 Without --config or --ecs-config, it reads blink.toml from the current directory.
@@ -43,6 +46,9 @@ fn run(mut args: Vec<String>) -> u8 {
         Some("fix") => {
             args.remove(0);
             fix = true;
+        }
+        Some("list-checkers") if args.get(1).is_some_and(|arg| arg == "--ignored-options") => {
+            return list_ignored_options(args.get(2).map_or("", String::as_str));
         }
         Some("list-checkers") => {
             list_checkers(args.get(1).map(String::as_str));
@@ -97,14 +103,13 @@ fn run(mut args: Vec<String>) -> u8 {
     let mut extensions = vec![ecs_config::DEFAULT_EXTENSION.to_string()];
     let mut indent = crate::stream::DEFAULT_INDENT;
     let fixers = if let Some(path) = ecs_config_path {
-        let config = std::fs::read_to_string(&path)
-            .map_err(|e| skip::path_error("open", &path, e).to_string())
-            .and_then(|json| {
-                ecs_config::read(&json).map_err(|e| format!("ECS config {path}: {e}"))
-            });
-        match config {
+        match read_ecs_config(&path) {
             Ok(config) => {
-                report_resolution(&config);
+                report_unsupported(&config);
+                if !config.ignored_options.is_empty() {
+                    report_ignored_options(&config);
+                    return 2;
+                }
                 skip = config.skip;
                 config_paths = config.paths;
                 extensions = config.extensions;
@@ -134,7 +139,11 @@ fn run(mut args: Vec<String>) -> u8 {
             .and_then(|toml| toml_config::read(&toml).map_err(|e| format!("{path}: {e}")));
         match config {
             Ok(config) => {
-                report_resolution(&config);
+                report_unsupported(&config);
+                if !config.ignored_options.is_empty() {
+                    report_ignored_options(&config);
+                    return 2;
+                }
                 skip = config.skip;
                 config_paths = config.paths;
                 extensions = config.extensions;
@@ -244,24 +253,45 @@ fn write_checkers(out: &mut impl Write, kind: Option<&str>) -> io::Result<()> {
     Ok(())
 }
 
-/// Tells which rules of the config do not run as ECS runs them.
-fn report_resolution(config: &ecs_config::EcsConfig) {
-    if !config.unsupported.is_empty() {
-        eprintln!(
-            "ecs-rust: {} unsupported ECS rule(s) (no ecs-rust rule), skipped:",
-            config.unsupported.len()
-        );
-        for class in &config.unsupported {
-            eprintln!("    - {class}");
+fn read_ecs_config(path: &str) -> Result<ecs_config::EcsConfig, String> {
+    let json =
+        std::fs::read_to_string(path).map_err(|e| skip::path_error("open", path, e).to_string())?;
+    ecs_config::read(&json).map_err(|e| format!("ECS config {path}: {e}"))
+}
+
+/// Lets ECS pick the PHP engine before a run.
+fn list_ignored_options(path: &str) -> u8 {
+    match read_ecs_config(path) {
+        Ok(config) => {
+            for option in config.ignored_options {
+                println!("{option}");
+            }
+            0
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            2
         }
     }
-    if !config.config_ignored.is_empty() {
-        eprintln!(
-            "ecs-rust: {} configured ECS rule(s) run with their default options:",
-            config.config_ignored.len()
-        );
-        for class in &config.config_ignored {
-            eprintln!("    - {class}");
-        }
+}
+
+fn report_unsupported(config: &ecs_config::EcsConfig) {
+    if config.unsupported.is_empty() {
+        return;
+    }
+    eprintln!(
+        "ecs-rust: {} unsupported ECS rule(s) (no ecs-rust rule), skipped:",
+        config.unsupported.len()
+    );
+    for class in &config.unsupported {
+        eprintln!("    - {class}");
+    }
+}
+
+/// A rule run without one of its options would give another result than in ECS.
+fn report_ignored_options(config: &ecs_config::EcsConfig) {
+    eprintln!("error: blink does not have these rule options, use the PHP engine for them:");
+    for option in &config.ignored_options {
+        eprintln!("    - {option}");
     }
 }
