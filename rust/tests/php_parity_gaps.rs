@@ -3862,3 +3862,14 @@ fn spaces_after_line_comment_are_whitespace() {
         "<?php\nfunction a()\n{\n     \n    return 1;\n}\n",
     );
 }
+
+#[test]
+fn increment_style_keeps_cast() {
+    let rule = r"PhpCsFixer\Fixer\Operator\IncrementStyleFixer";
+    assert_fixes(
+        rule,
+        r#"{"style": "post"}"#,
+        "<?php\n$b = (string) ++$a;\nif ($a) ++$b;\n",
+        "<?php\n$b = (string) ++$a;\nif ($a) $b++;\n",
+    );
+}
