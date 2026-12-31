@@ -1,8 +1,12 @@
+use std::path::Path;
+
 use crate::array_items::{set_space_after, set_space_before};
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::{after_last_break, class_body_open, line_breaks, through_first_break};
 use crate::phpcs::{column, line_end};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Place, Report, place, text};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
@@ -39,6 +43,26 @@ impl Fixer for TraitUseDeclaration {
             relex(s);
         }
         changed
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        let mut i = 0;
+        while i < f.len() {
+            if f.is_use(i)
+                && let Place::Class(class) = place(f, i)
+                && let Some(close) = f.scopes().scopes[class].closer
+            {
+                report_class(f, class, i, &mut report);
+                i = close;
+            }
+            i += 1;
+        }
+        report.into_errors()
     }
 }
 
@@ -253,4 +277,144 @@ fn one_line_break(s: &mut Stream, from: usize, to: usize) -> bool {
     }
     let v = [line_end(s), after_last_break(space)].concat();
     set_space_after(s, from, &v)
+}
+
+/// Reports what a comment or another member keeps in place.
+fn report_class(f: &PhpcsFile, class: usize, first: usize, report: &mut Report) {
+    let scopes = &f.scopes().scopes;
+    let (Some(open), Some(close)) = (scopes[class].opener, scopes[class].closer) else {
+        return;
+    };
+    let mut imports = Vec::new();
+    let mut i = first;
+    while i < close {
+        if f.is_use(i) {
+            imports.push(i);
+        }
+        i = scopes[i].closer.unwrap_or(i) + 1;
+    }
+
+    if f.line(first_line(f, open, first)) != f.line(open) + 1
+        && f.prev_effective(first)
+            .is_some_and(|prev| f.line(prev) != f.line(open))
+    {
+        let kind = text(f, class).to_lowercase();
+        let message = format!(
+            "The first trait import statement must be declared on the first non-comment line after the {kind} opening brace"
+        );
+        report.add(first, "UseAfterBrace", message);
+    }
+    for (n, &import) in imports.iter().enumerate() {
+        let before = f.prev_effective(import);
+        if n > 0
+            && before != f.prev_non_space(import)
+            && before.is_some_and(|before| f.line(before) == f.line(import))
+        {
+            let message = "Each imported trait must be on its own line";
+            report.add(import, "SpacingBeforeImport", message);
+        }
+        let end = if let (Some(open), Some(close)) = (scopes[import].opener, scopes[import].closer)
+        {
+            report_rules(f, import, (open, close), report);
+            close
+        } else if let Some(end) = f.next(import + 1, |i| f.is(i, b";")) {
+            end
+        } else {
+            return;
+        };
+        if let Some(&next) = imports.get(n + 1)
+            && f.next_effective(end + 1) != Some(next)
+        {
+            report.add(
+                next,
+                "NotGrouped",
+                "Imported traits must be grouped together",
+            );
+        }
+    }
+}
+
+/// The first token of the comments right above the import, or the import.
+fn first_line(f: &PhpcsFile, open: usize, import: usize) -> usize {
+    let mut first = import;
+    let mut i = import - 1;
+    while i > open {
+        if f.is_space(i) {
+            if f.line(i - 1) != f.line(i) && f.line(i + 1) != f.line(i) {
+                break;
+            }
+        } else if f.is_empty(i) {
+            if f.kind(i) == Kind::DocComment {
+                i = f.doc_opener(i);
+            }
+            first = i;
+        } else {
+            break;
+        }
+        i -= 1;
+    }
+    first
+}
+
+/// "use A, B { ... }"
+fn report_rules(f: &PhpcsFile, import: usize, (open, close): (usize, usize), report: &mut Report) {
+    let breaks_line = |i: usize| f.line(i) != f.line(i + 1) && !f.is_space(i);
+    if f.line(open) != f.line(import) && (import + 1..open).any(breaks_line) {
+        let message = "The opening brace of a trait import statement must be on the same line as the USE keyword";
+        report.add(open, "OpenBraceNewLine", message);
+    }
+    // the code behind i, when a comment is in between
+    let next_behind_comment = |i: usize| {
+        let next = f.next_effective(i + 1).filter(|&next| next + 1 < close);
+        next.filter(|&next| f.next_non_space(i + 1) != Some(next))
+    };
+    if next_behind_comment(open).is_some_and(|next| f.line(next) != f.line(open) + 1) {
+        let message =
+            "First trait conflict resolution statement must be on the line after the opening brace";
+        report.add(open, "SpaceAfterOpeningBrace", message);
+    }
+    for i in open + 1..close {
+        if f.is_any_keyword(i, &[b"insteadof", b"as"]) {
+            report_space_around(f, i, report);
+        } else if f.is(i, b";")
+            && next_behind_comment(i).is_some_and(|next| f.line(next) == f.line(i))
+        {
+            let message = "Each trait conflict resolution statement must be on a line by itself";
+            report.add(i, "ConflictSameLine", message);
+        }
+    }
+    let last = f.prev_effective(close).filter(|&last| last > open);
+    if last.is_some_and(|last| {
+        f.prev_non_space(close) != Some(last) && f.line(last) + 1 != f.line(close)
+    }) {
+        let message =
+            "Closing brace must be on the line after the last trait conflict resolution statement";
+        report.add(close, "SpaceBeforeClosingBrace", message);
+    }
+}
+
+/// Reports the space between the "insteadof" or "as" and a comment.
+fn report_space_around(f: &PhpcsFile, i: usize, report: &mut Report) {
+    let word = text(f, i).to_uppercase();
+    let name = if word == "AS" { "As" } else { "Insteadof" };
+    let sides = [
+        ("before", "Before", i - 1, f.prev_non_space(i)),
+        ("after", "After", i + 1, f.next_non_space(i + 1)),
+    ];
+    for (side, code, space, other) in sides {
+        let Some(other) = other.filter(|&other| f.is_empty(other)) else {
+            continue;
+        };
+        if !f.is_space(space) || f.content(space) == b" " {
+            continue;
+        }
+        let found = if f.line(other) == f.line(i) {
+            f.length(space).to_string()
+        } else {
+            "newline".to_string()
+        };
+        let message =
+            format!("Expected 1 space {side} {word} in trait import statement; {found} found");
+        report.add(i, &format!("Space{code}{name}"), message);
+    }
 }

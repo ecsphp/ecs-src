@@ -96,7 +96,7 @@ fn lay_out(f: &PhpcsFixer, switch: usize, level: usize) {
 }
 
 /// The next "case" or "default" that is not in a switch of its own.
-fn next_case(f: &PhpcsFile, start: usize, end: usize) -> Option<usize> {
+pub(super) fn next_case(f: &PhpcsFile, start: usize, end: usize) -> Option<usize> {
     let mut i = start;
     while i < end {
         match f.scopes().codes[i] {

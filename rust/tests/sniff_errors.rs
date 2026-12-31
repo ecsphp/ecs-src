@@ -1,0 +1,1091 @@
+//! What sniffs cannot fix, where the fixtures of PHP_CodeSniffer have no case for
+//! it. The expected errors come from the PHP sniffs.
+
+use std::path::Path;
+
+use ecs_rust::rules;
+use ecs_rust::runner::find_errors;
+
+fn assert_errors(sniff: &str, code: &str, want: &[(usize, &str, &str)]) {
+    let name = format!(r"PHP_CodeSniffer\Standards\{sniff}Sniff");
+    let rule = rules::all().into_iter().find(|rule| rule.name() == name);
+    let errors = find_errors(&[rule.unwrap()], code.as_bytes(), Path::new("a.php"));
+    let mut got: Vec<_> = errors
+        .iter()
+        .map(|e| {
+            (
+                e.line,
+                e.checker.rsplit('.').next().unwrap(),
+                e.message.as_str(),
+            )
+        })
+        .collect();
+    got.sort();
+    assert_eq!(got, want);
+}
+
+#[test]
+fn declare_statement() {
+    assert_errors(
+        r"PSR12\Sniffs\Files\DeclareStatement",
+        r##"<?php
+declare(strict_types=/* c */1);
+declare(strict_types=1/* c */);
+declare /* a */ (strict_types=1);
+declare(ticks=1) /* c */ {
+    a();
+}
+declare(ticks=1) // x
+{
+    a();
+}
+declare(ticks=1): a(); enddeclare;
+"##,
+        &[
+            (
+                2,
+                "SpaceFoundBeforeDirectiveValue",
+                "Expected no space between equal sign and the directive value in a declare statement",
+            ),
+            (
+                3,
+                "SpaceFoundAfterDirectiveValue",
+                "Expected no space between the directive value and closing parenthesis in a declare statement",
+            ),
+            (
+                4,
+                "SpaceFoundAfterDeclare",
+                "Expected no space between declare keyword and opening parenthesis in a declare statement",
+            ),
+            (
+                5,
+                "ExtraSpaceFoundAfterBracket",
+                "Expected one space between closing parenthesis and opening curly bracket in a declare statement",
+            ),
+            (
+                5,
+                "SpaceFoundBeforeSemicolon",
+                "Expected no space between the closing parenthesis and the semicolon in a declare statement",
+            ),
+            (
+                8,
+                "SpaceFoundBeforeSemicolon",
+                "Expected no space between the closing parenthesis and the semicolon in a declare statement",
+            ),
+            (
+                9,
+                "ExtraSpaceFoundAfterBracket",
+                "Expected one space between closing parenthesis and opening curly bracket in a declare statement",
+            ),
+            (
+                12,
+                "SpaceFoundBeforeSemicolon",
+                "Expected no space between the closing parenthesis and the semicolon in a declare statement",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn file_header_order() {
+    assert_errors(
+        r"PSR12\Sniffs\Files\FileHeader",
+        r##"<?php
+
+use A;
+
+use function b;
+
+use C;
+
+namespace X;
+
+declare(strict_types=1);
+"##,
+        &[
+            (
+                7,
+                "IncorrectGrouping",
+                "Similar statements must be grouped together inside header blocks; the first \"use\" statement was found on line 3",
+            ),
+            (
+                9,
+                "IncorrectOrder",
+                "The namespace declaration must follow the declare statements in the file header",
+            ),
+            (
+                11,
+                "IncorrectOrder",
+                "The declare statements must follow the opening PHP tag in the file header",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn file_header_groups() {
+    assert_errors(
+        r"PSR12\Sniffs\Files\FileHeader",
+        r##"<?php
+
+use const Q;
+
+/** doc */
+
+use function b;
+
+namespace A;
+
+use Z;
+
+use const R;
+
+class A {}
+"##,
+        &[
+            (
+                5,
+                "IncorrectOrder",
+                "The file-level docblock must follow the opening PHP tag in the file header",
+            ),
+            (
+                9,
+                "IncorrectOrder",
+                "The namespace declaration must follow the file-level docblock in the file header",
+            ),
+            (
+                13,
+                "IncorrectGrouping",
+                "Similar statements must be grouped together inside header blocks; the first \"use const\" statement was found on line 3",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn file_header_behind_hashbang() {
+    assert_errors(
+        r"PSR12\Sniffs\Files\FileHeader",
+        r##"#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+namespace A;
+"##,
+        &[],
+    );
+}
+
+#[test]
+fn file_header_behind_html() {
+    assert_errors(
+        r"PSR12\Sniffs\Files\FileHeader",
+        r##"<b>x</b>
+<?php
+
+declare(strict_types=1);
+
+namespace A;
+"##,
+        &[(
+            2,
+            "HeaderPosition",
+            "The file header must be the first content in the file",
+        )],
+    );
+}
+
+#[test]
+fn nullable_type() {
+    assert_errors(
+        r"PSR12\Sniffs\Functions\NullableTypeDeclaration",
+        r##"<?php
+function a(? /* c */ int $a, ?int $b, ? // x
+ string $c): ? /* z */ static {}
+class A { public ? /* c */ array $a; public ?self $b; public ?namespace\Foo $c; public ?\Foo $d; function b(): ?parent {} }
+$a = $b ? /* c */ 1 : 2;
+$f = fn(? /* c */ callable $x): ?array => $x ? : 1;
+"##,
+        &[
+            (
+                2,
+                "UnexpectedCharactersFound",
+                "There must not be a space between the question mark and the type in nullable type declarations",
+            ),
+            (
+                2,
+                "UnexpectedCharactersFound",
+                "There must not be a space between the question mark and the type in nullable type declarations",
+            ),
+            (
+                3,
+                "UnexpectedCharactersFound",
+                "There must not be a space between the question mark and the type in nullable type declarations",
+            ),
+            (
+                4,
+                "UnexpectedCharactersFound",
+                "There must not be a space between the question mark and the type in nullable type declarations",
+            ),
+            (
+                6,
+                "UnexpectedCharactersFound",
+                "There must not be a space between the question mark and the type in nullable type declarations",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn return_type() {
+    assert_errors(
+        r"PSR12\Sniffs\Functions\ReturnTypeDeclaration",
+        r##"<?php
+function a() /* c */ : int {}
+function b(): /* c */ ?int {}
+function &c() // c
+: /* d */ A|B {}
+$x = function () use ($a) /* c */ : int {};
+$x = function () use ($a): /* c */ int {};
+$y = fn($a) /* c */ : /* d */ int => 1;
+$y = fn(): (A&B)|null => 1;
+interface I { function m() /* x */ : static; }
+abstract class Z { abstract function fn() /* c */ : self; }
+"##,
+        &[
+            (
+                2,
+                "SpaceBeforeColon",
+                "There must not be a space before the colon in a return type declaration",
+            ),
+            (
+                3,
+                "SpaceBeforeReturnType",
+                "There must be a single space between the colon and type in a return type declaration",
+            ),
+            (
+                5,
+                "SpaceBeforeColon",
+                "There must not be a space before the colon in a return type declaration",
+            ),
+            (
+                5,
+                "SpaceBeforeReturnType",
+                "There must be a single space between the colon and type in a return type declaration",
+            ),
+            (
+                6,
+                "SpaceBeforeColon",
+                "There must not be a space before the colon in a return type declaration",
+            ),
+            (
+                7,
+                "SpaceBeforeReturnType",
+                "There must be a single space between the colon and type in a return type declaration",
+            ),
+            (
+                8,
+                "SpaceBeforeColon",
+                "There must not be a space before the colon in a return type declaration",
+            ),
+            (
+                8,
+                "SpaceBeforeReturnType",
+                "There must be a single space between the colon and type in a return type declaration",
+            ),
+            (
+                10,
+                "SpaceBeforeColon",
+                "There must not be a space before the colon in a return type declaration",
+            ),
+            (
+                11,
+                "SpaceBeforeColon",
+                "There must not be a space before the colon in a return type declaration",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn trait_imports() {
+    assert_errors(
+        r"PSR12\Sniffs\Traits\UseDeclaration",
+        r##"<?php
+class A
+{
+    public $a;
+
+    use B;
+    use C; /* x */ use D;
+    const X = 1;
+    use E;
+
+    function f() { return new class { public $z; use Q; }; }
+}
+"##,
+        &[
+            (
+                6,
+                "UseAfterBrace",
+                "The first trait import statement must be declared on the first non-comment line after the class opening brace",
+            ),
+            (
+                7,
+                "SpacingBeforeImport",
+                "Each imported trait must be on its own line",
+            ),
+            (9, "NotGrouped", "Imported traits must be grouped together"),
+        ],
+    );
+}
+
+#[test]
+fn trait_rules() {
+    assert_errors(
+        r"PSR12\Sniffs\Traits\UseDeclaration",
+        r##"<?php
+class A
+{
+    use B, C // c
+ {
+        // first
+
+        B::x insteadof /* c */ C;
+        C::x as /* c */ y; /* d */ B::z as private; // e
+        B::q /* c */ as  /* d */ r;
+        B::q  /* c */  insteadof  /* d */ C;
+
+        // last
+
+    }
+    use D {
+ x as  // n
+        y;
+ }
+}
+enum E
+{
+    case A;
+    use T;
+}
+$x = new class {
+    /** a */
+    use B;
+
+    // c
+    use D;
+};
+trait T { /* c */ use B; }
+"##,
+        &[
+            (
+                5,
+                "OpenBraceNewLine",
+                "The opening brace of a trait import statement must be on the same line as the USE keyword",
+            ),
+            (
+                5,
+                "SpaceAfterOpeningBrace",
+                "First trait conflict resolution statement must be on the line after the opening brace",
+            ),
+            (
+                9,
+                "ConflictSameLine",
+                "Each trait conflict resolution statement must be on a line by itself",
+            ),
+            (
+                10,
+                "SpaceAfterAs",
+                "Expected 1 space after AS in trait import statement; 2 found",
+            ),
+            (
+                11,
+                "SpaceAfterInsteadof",
+                "Expected 1 space after INSTEADOF in trait import statement; 2 found",
+            ),
+            (
+                11,
+                "SpaceBeforeInsteadof",
+                "Expected 1 space before INSTEADOF in trait import statement; 2 found",
+            ),
+            (
+                15,
+                "SpaceBeforeClosingBrace",
+                "Closing brace must be on the line after the last trait conflict resolution statement",
+            ),
+            (
+                17,
+                "SpaceAfterAs",
+                "Expected 1 space after AS in trait import statement; 2 found",
+            ),
+            (
+                24,
+                "UseAfterBrace",
+                "The first trait import statement must be declared on the first non-comment line after the enum opening brace",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn class_declaration() {
+    assert_errors(
+        r"PSR2\Sniffs\Classes\ClassDeclaration",
+        r##"<?php
+final /* c */ class A
+{
+} /* x */ $a = 1;
+abstract
+// c
+class B
+{
+}; echo 1;
+final/* c */class C
+{
+}
+$x = new /* c */ class {};
+$y = new readonly /* c */ class {};
+interface I
+{ // phpcs:ignore Foo
+}
+trait T
+{
+ // phpcs:disable Foo
+}
+enum E
+{
+} ?>
+<?php
+final readonly /* c */ class Q
+{ # phpcs:ignore Foo.Bar -- x
+} /** x */
+ABSTRACT  /* c */  CLASS R
+{
+} // x
+"##,
+        &[
+            (
+                4,
+                "CloseBraceSameLine",
+                "Closing class brace must be on a line by itself",
+            ),
+            (
+                7,
+                "NewlineBeforeKeyword",
+                "Expected 1 space between abstract and class keywords; newline found",
+            ),
+            (
+                9,
+                "CloseBraceSameLine",
+                "Closing class brace must be on a line by itself",
+            ),
+            (
+                10,
+                "SpaceBeforeKeyword",
+                "Expected 1 space between final and class keywords; 0 found",
+            ),
+            (
+                16,
+                "OpenBraceNotAlone",
+                "Opening interface brace must be on a line by itself",
+            ),
+            (
+                24,
+                "CloseBraceSameLine",
+                "Closing enum brace must be on a line by itself",
+            ),
+            (
+                27,
+                "OpenBraceNotAlone",
+                "Opening class brace must be on a line by itself",
+            ),
+            (
+                28,
+                "CloseBraceSameLine",
+                "Closing class brace must be on a line by itself",
+            ),
+            (
+                29,
+                "SpaceBeforeKeyword",
+                "Expected 1 space between abstract and class keywords; 2 found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn pear_class_declaration() {
+    assert_errors(
+        r"PEAR\Sniffs\Classes\ClassDeclaration",
+        r##"<?php
+final /* c */ class A
+{
+} /* x */ $a = 1;
+abstract
+// c
+class B
+{
+}; echo 1;
+final/* c */class C
+{
+}
+$x = new /* c */ class {};
+$y = new readonly /* c */ class {};
+interface I
+{ // phpcs:ignore Foo
+}
+trait T
+{
+ // phpcs:disable Foo
+}
+enum E
+{
+} ?>
+<?php
+final readonly /* c */ class Q
+{ # phpcs:ignore Foo.Bar -- x
+} /** x */
+ABSTRACT  /* c */  CLASS R
+{
+} // x
+"##,
+        &[
+            (
+                16,
+                "OpenBraceNotAlone",
+                "Opening interface brace must be on a line by itself",
+            ),
+            (
+                27,
+                "OpenBraceNotAlone",
+                "Opening class brace must be on a line by itself",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn property_declaration() {
+    assert_errors(
+        r"PSR2\Sniffs\Classes\PropertyDeclaration",
+        r##"<?php
+class A
+{
+    var $a, $_b;
+    static $c;
+    var string /* c */ $d;
+    public string  /* c */ $e;
+    public ?string
+    // c
+    $f;
+    private(set) int $g;
+    protected private(set) $_;
+    #[Foo(1)] readonly int $h;
+    public $x = [self::$y, 1], $z = 2;
+    public $__k;
+    public int $hook { get => $this->hook; set ($v) { $_t = $v; $this->x = $v; if ($v) { $w = 1; } } }
+    function __construct(private $p, $_q, protected readonly int  /* c */ $r) { static $s; $f = function ($_x) use ($_y) { $_z = 1; }; }
+    public A|B|null  /* c */ $u;
+    public (A&B)|null  /* c */ $v;
+    final $w; abstract $ww;
+}
+interface I { public string $a { get; } string $b { get; } }
+trait T { var $_a; }
+enum E { const A = 1; function a() { $_a = 1; } }
+$o = new class { var $_a; public function x() { $_b = "$_c"; } };
+$_g = 1;
+"##,
+        &[
+            (
+                4,
+                "Multiple",
+                "There must not be more than one property declared per statement",
+            ),
+            (
+                4,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$a\"",
+            ),
+            (
+                4,
+                "Underscore",
+                "Property name \"$_b\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                4,
+                "VarUsed",
+                "The var keyword must not be used to declare a property",
+            ),
+            (
+                5,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$c\"",
+            ),
+            (
+                6,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$d\"",
+            ),
+            (
+                6,
+                "VarUsed",
+                "The var keyword must not be used to declare a property",
+            ),
+            (
+                7,
+                "SpacingAfterType",
+                "There must be 1 space after the property type declaration; 2 found",
+            ),
+            (
+                8,
+                "SpacingAfterType",
+                "There must be 1 space after the property type declaration; newline found",
+            ),
+            (
+                12,
+                "Underscore",
+                "Property name \"$_\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                13,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$h\"",
+            ),
+            (
+                14,
+                "Multiple",
+                "There must not be more than one property declared per statement",
+            ),
+            (
+                15,
+                "Underscore",
+                "Property name \"$__k\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                16,
+                "Multiple",
+                "There must not be more than one property declared per statement",
+            ),
+            (
+                16,
+                "Multiple",
+                "There must not be more than one property declared per statement",
+            ),
+            (
+                16,
+                "Multiple",
+                "There must not be more than one property declared per statement",
+            ),
+            (
+                16,
+                "Multiple",
+                "There must not be more than one property declared per statement",
+            ),
+            (
+                16,
+                "Multiple",
+                "There must not be more than one property declared per statement",
+            ),
+            (
+                16,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$_t\"",
+            ),
+            (
+                16,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$this\"",
+            ),
+            (
+                16,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$this\"",
+            ),
+            (
+                16,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$v\"",
+            ),
+            (
+                16,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$v\"",
+            ),
+            (
+                16,
+                "Underscore",
+                "Property name \"$_t\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                18,
+                "SpacingAfterType",
+                "There must be 1 space after the property type declaration; 2 found",
+            ),
+            (
+                19,
+                "SpacingAfterType",
+                "There must be 1 space after the property type declaration; 2 found",
+            ),
+            (
+                20,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$w\"",
+            ),
+            (
+                20,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$ww\"",
+            ),
+            (
+                22,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$b\"",
+            ),
+            (
+                23,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$_a\"",
+            ),
+            (
+                23,
+                "Underscore",
+                "Property name \"$_a\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                23,
+                "VarUsed",
+                "The var keyword must not be used to declare a property",
+            ),
+            (
+                25,
+                "ScopeMissing",
+                "Visibility must be declared on property \"$_a\"",
+            ),
+            (
+                25,
+                "Underscore",
+                "Property name \"$_a\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                25,
+                "VarUsed",
+                "The var keyword must not be used to declare a property",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn method_declaration() {
+    assert_errors(
+        r"PSR2\Sniffs\Methods\MethodDeclaration",
+        r##"<?php
+class A { function _a() {} function __b() {} function _() {} function &_c() {} function _1() { function _d() {} return new class { function _e() {} }; } }
+function _f() {}
+interface I { function _g(); }
+enum E { function _h() {} }
+trait T { function _i() { return function () {}; } }
+class B { function _list() {} function __() {} function _É() {} }
+"##,
+        &[
+            (
+                2,
+                "Underscore",
+                "Method name \"_1\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                2,
+                "Underscore",
+                "Method name \"_a\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                2,
+                "Underscore",
+                "Method name \"_c\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                2,
+                "Underscore",
+                "Method name \"_e\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                4,
+                "Underscore",
+                "Method name \"_g\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                5,
+                "Underscore",
+                "Method name \"_h\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                6,
+                "Underscore",
+                "Method name \"_i\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                7,
+                "Underscore",
+                "Method name \"_list\" should not be prefixed with an underscore to indicate visibility",
+            ),
+            (
+                7,
+                "Underscore",
+                "Method name \"_É\" should not be prefixed with an underscore to indicate visibility",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn use_before_namespace() {
+    assert_errors(
+        r"PSR2\Sniffs\Namespaces\UseDeclaration",
+        r##"<?php
+use A\B;
+use A\C;
+use D;
+use E;
+namespace X;
+use F;
+
+$a = function () use ($b) {};
+class Q { use T, U; }
+"##,
+        &[
+            (
+                2,
+                "UseBeforeNamespace",
+                "USE declarations must go after the namespace declaration",
+            ),
+            (
+                3,
+                "UseBeforeNamespace",
+                "USE declarations must go after the namespace declaration",
+            ),
+            (
+                4,
+                "UseBeforeNamespace",
+                "USE declarations must go after the namespace declaration",
+            ),
+            (
+                5,
+                "UseBeforeNamespace",
+                "USE declarations must go after the namespace declaration",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn switch_declaration() {
+    assert_errors(
+        r"PSR2\Sniffs\ControlStructures\SwitchDeclaration",
+        r##"<?php
+switch ($a) {
+    case 1:
+        if ($b) { return 1; } else if ($c) { return 2; } else { return 3; }
+    case 2:
+        if ($b) { return 1; } elseif ($c) { return 2; } else { return 3; }
+    case 3:
+        if ($b) { return 1; } elseif ($c) { foo(); } else { return 3; }
+    case 4:
+        try { return 1; } catch (A $e) { foo(); } finally { return 2; }
+    case 5:
+        try { return 1; } catch (A $e) { foo(); } finally { bar(); }
+    case 6:
+        try { return 1; } catch (A $e) { throw $e; } catch (B) { exit; }
+    case 7:
+        switch ($b) { case 1:
+                          return 1; case 2: 
+                foo();
+                                        break; default:
+                                                   return 3; }
+    case 8:
+        switch ($b) { case 1:
+                          return 1; default:
+                                        return 3; }
+    case 9:
+        switch ($b) { case 1: 
+                case 2: 
+                default: 
+                }
+    case 10:
+        switch ($b) { case 1:
+                          return 1; }
+    case 11:
+        foreach ($a as $b) { return 1; }
+    case 13:
+        goto end;
+    case 14:
+        foo();
+        /** doc */
+    case 15:
+        foo(); // x
+        // no break
+    case 16:
+        foo(); // x
+    case 17:
+        $x = match ($a) { 1 => 2, default => 3 };
+    case 18:
+        return match ($a) { 1 => 2, default => 3 };
+    case 19:
+        $f = function () { return 1; };
+    case 20: 
+        ?>html<?php
+    case 22:
+        while (true) { return 1; }
+    case 23:
+    case 24: {
+        foo();
+    }
+    case 25: {
+        foo();
+        break;
+    }
+    // c
+    case 26:
+        foo();
+        phpinfo();
+        // phpcs:ignore
+    default: { foo(); }
+    case 28:
+        
+        
+        
+        
+        \exit(1);
+    case 29:
+        die('x');
+    case 30:
+        continue 2;
+    case 31:
+        foo();
+    default:
+        foo();
+}
+switch ($a): case 1: 
+        foo(); case 2: 
+        bar(); endswitch;
+switch ($a) { }
+switch ($a) { default: 
+        foo(); case 1: 
+        bar(); }
+
+switch ($a) {
+    case 1:
+        if ($b) :
+            return 1;
+        else :
+            return 2;
+        endif;
+    case 2:
+        {
+            foo();
+        }
+    case 3:
+        
+        
+        
+        
+        foo();
+        ?>x<?php
+    case 4:
+        
+        
+        
+        
+        foo();
+}
+"##,
+        &[
+            (
+                7,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                11,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                15,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                25,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                30,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                33,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                45,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                49,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                51,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                53,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                56,
+                "WrongOpener",
+                "CASE statements must not use a braced block after the colon",
+            ),
+            (
+                59,
+                "WrongOpener",
+                "CASE statements must not use a braced block after the colon",
+            ),
+            (
+                68,
+                "WrongOpener",
+                "DEFAULT statements must not use a braced block after the colon",
+            ),
+            (
+                79,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                84,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                93,
+                "TerminatingComment",
+                "There must be a comment when fall-through is intentional in a non-empty case body",
+            ),
+            (
+                99,
+                "WrongOpener",
+                "CASE statements must not use a braced block after the colon",
+            ),
+        ],
+    );
+}
