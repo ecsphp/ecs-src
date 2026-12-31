@@ -1,4 +1,5 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs::cast_close;
 use crate::stream::Stream;
 use crate::token::{Kind, Part};
 
@@ -69,7 +70,11 @@ fn opens_short_array(s: &Stream, i: usize) -> bool {
         Kind::String => !prev.value.ends_with(b"'") && !prev.value.ends_with(b"\""),
         Kind::Punct => match prev.value.as_slice() {
             b"]" | b"->" | b"?->" => false,
-            b")" => s.closes_scope_condition(p),
+            b")" => {
+                s.closes_scope_condition(p)
+                    || s.match_backward(p)
+                        .is_some_and(|open| cast_close(s, open).is_some())
+            }
             b"}" => closes_scope(s, p),
             _ => true,
         },

@@ -1513,3 +1513,11 @@ fn tabs_in_html_reach_the_next_tab_stop() {
     let want = "<?php if (1) { ?>\n    <?php } ?>  \n<p> </p>\n<?php } ?>      </th>\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn spaces_of_cast_arrays_stay() {
+    let class = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayBracketSpacingSniff";
+    let code = "<?php\n$a = (object) [ 1 ];\n$b = (array)  [];\n$c = $x [ 1 ];\n";
+    let want = "<?php\n$a = (object) [ 1 ];\n$b = (array)  [];\n$c = $x[1];\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
