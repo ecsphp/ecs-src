@@ -28,7 +28,7 @@ const NOT_FROM_SOURCE: [&str; 3] = [
 
 /// Test files where ecs-rust still differs from ECS. Fix the rule and remove its
 /// line, never add one.
-const KNOWN: [&str; 35] = [
+const KNOWN: [&str; 34] = [
     "phpcs/Generic/Classes/OpeningBraceSameLineUnitTest.inc",
     "phpcs/Generic/ControlStructures/InlineControlStructureUnitTest.13.inc",
     "phpcs/Generic/Functions/OpeningFunctionBraceBsdAllmanUnitTest.inc",
@@ -46,7 +46,6 @@ const KNOWN: [&str; 35] = [
     "phpcs/Squiz/PHP/EmbeddedPhpUnitTest.1.inc",
     "phpcs/Squiz/PHP/EmbeddedPhpUnitTest.3.inc",
     "phpcs/Squiz/WhiteSpace/CastSpacingUnitTest.inc",
-    "phpcs/Squiz/WhiteSpace/OperatorSpacingUnitTest.1.inc",
     "phpcs/Squiz/WhiteSpace/ScopeKeywordSpacingUnitTest.3.inc",
     "phpcs_operator/PSR12.OperatorSpacing.php",
     "phpcs_operator/Squiz.InlineIfDeclaration.php",

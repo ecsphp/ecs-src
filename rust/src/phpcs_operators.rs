@@ -87,6 +87,12 @@ fn is_sign(s: &Stream, i: usize) -> bool {
                 b"]", b"}", b";", b"@", b"!", b"~", b"++", b"--", b"$", b"->", b"::", b"...",
             ],
         ),
+        Kind::Ident => {
+            matches!(
+                s.at(prev).value.to_ascii_lowercase().as_slice(),
+                b"exit" | b"die"
+            ) && !s.is_member_name(prev)
+        }
         _ => s.is_any_keyword(
             Some(prev),
             &[

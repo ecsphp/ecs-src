@@ -1489,3 +1489,11 @@ fn one_line_doc_comment_with_windows_line_breaks() {
     let want = "<?php\r\n\r\n/** @noinspection X */\r\nclass A {}\r\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn minus_after_exit_is_a_sign() {
+    let class = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\OperatorSpacingSniff";
+    let code = "<?php\nexit -1;\ndie -1;\n$a->exit -1;\n";
+    let want = "<?php\nexit -1;\ndie -1;\n$a->exit - 1;\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
