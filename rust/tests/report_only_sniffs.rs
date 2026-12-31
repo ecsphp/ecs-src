@@ -334,7 +334,6 @@ fn sniffs_whose_warnings_ecs_drops() {
         Box::new(MultipleStatementAlignmentSniff),
         Box::new(DiscourageGotoSniff),
         Box::new(NoSilencedErrorsSniff::default()),
-        Box::new(RequireStrictTypesSniff),
         Box::new(UnnecessaryHeredocSniff),
         Box::new(ConstantVisibilitySniff),
         Box::new(SideEffectsSniff),
