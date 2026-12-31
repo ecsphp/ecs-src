@@ -96,7 +96,13 @@ fn class_end(s: &Stream, i: usize) -> Option<usize> {
         return Some(i + 1);
     }
     if s.kind(i) == Kind::Variable {
-        return Some(member_chain_end(s, i + 1, &[b"->", b"?->", b"::"]));
+        // "$$name" and "${...}"
+        let name = (i..s.len()).find(|&k| !s.at(k).is(Kind::Variable, b"$"))?;
+        let name_end = match s.is_punct(Some(name), b"{") {
+            true => s.match_forward(name)?,
+            false => name,
+        };
+        return Some(member_chain_end(s, name_end + 1, &[b"->", b"?->", b"::"]));
     }
     let name_len = (i..s.len()).take_while(|&k| is_name_part(s, k)).count();
     (name_len > 0).then(|| member_chain_end(s, i + name_len, &[b"::"]))

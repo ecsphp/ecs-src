@@ -81,8 +81,10 @@ fn returning_closure(s: &Stream, i: usize) -> Option<Closure> {
         Some(j + usize::from(is_space)).filter(|&j| j < s.len())
     };
     let keyword = after_space(open + 1).filter(|&j| s.is_keyword(Some(j), b"return"))?;
-    let semicolon = s
-        .next_punct(keyword, &[b"{", b";"])
+    let semicolon = (keyword..s.len())
+        .find(|&j| {
+            s.is_punct(Some(j), b";") || (s.is_punct(Some(j), b"{") && !is_dynamic_name(s, j))
+        })
         .filter(|&j| s.is_punct(Some(j), b";"))?;
     let close = after_space(semicolon + 1).filter(|&j| s.is_punct(Some(j), b"}"))?;
     if is_pipe_operand(s, i, close) {
@@ -100,6 +102,13 @@ fn returning_closure(s: &Stream, i: usize) -> Option<Closure> {
         semicolon,
         close,
     })
+}
+
+/// "{" of "$a->{$b}", "A::{$b}()" and "${$b}"
+fn is_dynamic_name(s: &Stream, brace: usize) -> bool {
+    let before = s.prev_meaningful(brace);
+    s.is_any_punct(before, &[b"->", b"?->", b"::"])
+        || before.is_some_and(|i| s.at(i).is(Kind::Variable, b"$"))
 }
 
 /// An arrow function would take the rest of the chain on the left of "|>", and

@@ -94,6 +94,7 @@ impl Fixer for HeaderComment {
             AFTER_DECLARE_STRICT
         };
         let before = s.render();
+        s.fold_tag_space();
         let header = self.header_as_comment();
 
         // one try per place, the configured one when both are the same
@@ -134,6 +135,7 @@ impl Fixer for HeaderComment {
         }
 
         s.clear_empty_tokens();
+        s.unfold_tag_space();
         s.render() != before
     }
 }
@@ -226,6 +228,13 @@ impl HeaderComment {
         } else {
             1
         };
+        if let Some(tag) = s.prev_non_whitespace(header).filter(|&i| {
+            s.kind(i) == Kind::OpenTag && matches!(s.at(i).value.last(), Some(b' ' | b'\t'))
+        }) {
+            let v = &s.at(tag).value;
+            let v = [&v[..v.len() - 1], b"\n"].concat();
+            s.set_value(tag, v);
+        }
         let count = line_break_count(s, header, false);
         if count < expected_before {
             s.insert_at(
@@ -304,7 +313,7 @@ fn clear_and_merge(s: &mut Stream, index: usize) {
             let at = prev.map_or(0, |p| p + 1);
             if at < s.len() && s.at(at).value.is_empty() {
                 let value = s.at(next).value.to_vec();
-                s.set_value(at, value);
+                s.set(at, Token::new(Kind::Whitespace, value));
             }
         }
     }

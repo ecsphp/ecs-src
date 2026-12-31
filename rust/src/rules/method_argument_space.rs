@@ -337,25 +337,20 @@ impl MethodArgumentSpace {
     }
 
     fn fix_comma(&self, s: &Stream, i: usize, edits: &mut Vec<(usize, Edit)>) {
-        let follows_heredoc = || {
-            s.prev_non_whitespace(i)
-                .is_some_and(|p| s.at(p).ends_heredoc())
-        };
-        if s.is_inline_space(i - 1) {
+        if s.kind(i - 1) == Kind::Whitespace {
             // PHP before 7.3 needs the line break after a heredoc
+            let keeps_heredoc = match s.at(i - 1).has_newline() {
+                true => !self.pull_comma_after_heredoc,
+                false => self.keep_space_after_heredoc,
+            };
             let stays = s.prev_non_whitespace(i).is_some_and(|p| {
                 s.at(p).is_comment()
                     || s.is_punct(Some(p), b",")
-                    || (self.keep_space_after_heredoc && s.at(p).ends_heredoc())
+                    || (keeps_heredoc && s.at(p).ends_heredoc())
             });
             if !stays {
                 edits.push((i - 1, Edit::Drop));
             }
-        } else if self.pull_comma_after_heredoc
-            && s.kind(i - 1) == Kind::Whitespace
-            && follows_heredoc()
-        {
-            edits.push((i - 1, Edit::Drop));
         }
         if s.is_inline_space(i + 1) {
             if s.at(i + 1).value != b" "

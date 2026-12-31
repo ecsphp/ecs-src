@@ -1,6 +1,6 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
-use crate::token::split_binary_prefix;
+use crate::token::{Part, split_binary_prefix};
 
 /// Removes the binary prefix of a string: b'x' -> 'x'.
 pub struct NoBinaryString;
@@ -23,7 +23,9 @@ impl Fixer for NoBinaryString {
         for i in 0..s.len() {
             let t = s.at(i);
             let (prefix, rest) = split_binary_prefix(&t.value);
-            if t.opens_string() && !prefix.is_empty() {
+            // PHP-CS-Fixer keeps the prefix of B"$a"
+            let is_kept = prefix == b"B" && rest.starts_with(b"\"") && t.part != Part::Whole;
+            if t.opens_string() && !prefix.is_empty() && !is_kept {
                 let rest = rest.to_vec();
                 s.set_value(i, rest);
                 changed = true;

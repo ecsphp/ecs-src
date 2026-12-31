@@ -56,24 +56,3 @@ fn is_type(s: &Stream, i: usize) -> bool {
         || is_glue(next)
         || next.is_some_and(|n| s.kind(n) == Kind::Variable)
 }
-
-pub(super) fn follows_type_boundary(s: &Stream, i: usize) -> bool {
-    s.prev_non_whitespace(i).is_some_and(|p| {
-        s.is_property_modifier(p)
-            || (s.kind(p) == Kind::Punct
-                && matches!(
-                    s.at(p).value.as_slice(),
-                    b"(" | b"," | b"|" | b"?" | b"&" | b":"
-                ))
-    })
-}
-
-pub(super) fn precedes_type_boundary(s: &Stream, i: usize) -> bool {
-    s.next_non_whitespace(i)
-        .map(|n| s.at(n))
-        .is_some_and(|next| {
-            next.kind == Kind::Variable
-                || (next.kind == Kind::Punct
-                    && matches!(next.value.as_slice(), b"|" | b"&" | b"{" | b";"))
-        })
-}

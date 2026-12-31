@@ -123,7 +123,11 @@ fn native_function_type_declaration_casing() {
         "<?php function a(INT $a, ?String $b): Void {}",
         "<?php function a(int $a, ?string $b): void {}",
     );
-    assert_keeps(f, "<?php class A { private INT $a; }");
+    assert_fixes(
+        f,
+        "<?php class A { private INT $a; }",
+        "<?php class A { private int $a; }",
+    );
     assert_keeps(f, "<?php function a($a = STRING) {}");
 }
 

@@ -176,7 +176,7 @@ pub(super) fn tags(doc: &[u8]) -> Vec<Vec<u8>> {
     lines
         .iter()
         .filter_map(|line| {
-            let is_blank = |c: &&u8| matches!(c, b' ' | b'\t');
+            let is_blank = |c: &&u8| matches!(c, b' ' | b'\t' | b'\r');
             let start = line.content.iter().take_while(is_blank).count();
             let tag = line.content[start..].strip_prefix(b"@")?;
             let name = tag.iter().take_while(|c| !is_blank(c) && **c != b'(');

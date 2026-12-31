@@ -193,7 +193,7 @@ fn single_blank_line_before_namespace() {
         "<?php\n/* a */\n\n\nnamespace A;",
         "<?php\n/* a */\n\nnamespace A;",
     );
-    assert_keeps(f, "<?php namespace A;");
+    assert_fixes(f, "<?php namespace A;", "<?php\n\nnamespace A;");
     assert_keeps(f, "<?php\n$a =\nnamespace\\b();");
 }
 

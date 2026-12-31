@@ -379,7 +379,7 @@ fn header_comment_crlf_and_many_blank_lines() {
             "{\"header\": \"Hi\", \"separate\": \"top\"}",
             "<?php\r\n/*\r\n * Old\r\n */\r\n\r\n\r\n$a = 1;\r\n",
         ),
-        "<?php\n\n/*\n * Hi\n */\r\n$a = 1;\r\n"
+        "<?php\r\n\n/*\n * Hi\n */\r\n$a = 1;\r\n"
     );
 }
 

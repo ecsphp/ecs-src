@@ -182,6 +182,10 @@ fn fix_return(
     let equal = (0..value_end)
         .rev()
         .find(|&i| s.kind(i) == Kind::OpenTag || s.is_any_punct(Some(i), &[b"=", b";", b"{", b"}"]))
+        .and_then(|i| match s.is_punct(Some(i), b"}") {
+            true => s.prev_meaningful(definition_start(s, i)?),
+            false => Some(i),
+        })
         .filter(|&i| s.is_punct(Some(i), b"="))?;
     let assigned = s
         .prev_meaningful(equal)
@@ -195,6 +199,44 @@ fn fix_return(
         return None;
     }
     Some(replace(s, assigned, equal, keyword, end))
+}
+
+/// The start of the closure, anonymous class or match that ends at close.
+fn definition_start(s: &Stream, close: usize) -> Option<usize> {
+    let open = s.match_backward(close)?;
+    let mut before = s.prev_meaningful(open)?;
+    if s.is_punct(Some(before), b")") {
+        let mut word = s.prev_meaningful(s.match_backward(before)?)?;
+        if s.is_keyword(Some(word), b"use") {
+            let end = s.prev_meaningful(word)?;
+            word = s.prev_meaningful(s.match_backward(end)?)?;
+        }
+        if s.is_punct(Some(word), b"&") {
+            word = s.prev_meaningful(word)?;
+        }
+        if s.is_keyword(Some(word), b"function") {
+            let is_static = |&i: &usize| s.is_keyword(Some(i), b"static");
+            return s.prev_meaningful(word).filter(is_static).or(Some(word));
+        }
+        if s.at(word).value.eq_ignore_ascii_case(b"match") {
+            return Some(word);
+        }
+        before = word;
+    } else {
+        while s.kind(before) == Kind::Ident
+            || s.is_any_punct(Some(before), &[b",", b"\\"])
+            || s.is_any_keyword(Some(before), &[b"implements", b"extends"])
+        {
+            before = s.prev_meaningful(before)?;
+        }
+        if s.is_punct(Some(before), b")") {
+            before = s.prev_meaningful(s.match_backward(before)?)?;
+        }
+    }
+    let is_class = s.is_keyword(Some(before), b"class") && s.is_anonymous_class(before);
+    (0..before)
+        .rev()
+        .find(|&i| is_class && s.is_keyword(Some(i), b"new"))
 }
 
 /// The last doc comment of the function before the assignment has a "@var",

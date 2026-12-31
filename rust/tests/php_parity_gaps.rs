@@ -3973,3 +3973,290 @@ fn no_whitespace_in_empty_array_keeps_offset() {
     let rule = r"PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceInEmptyArrayFixer";
     assert_fixes(rule, "", "<?php $a[ ] = [ ];\n", "<?php $a[ ] = [];\n");
 }
+
+#[test]
+fn line_length_breaks_like_symplify() {
+    let rule = r"Symplify\CodingStandard\Fixer\LineLength\LineLengthFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nclass A\n{\n    public function a()\n    {\n        self::assertSame(['message' => 'some message', 'path' => ['path', 3, 'to', 'field']], FormattedError::createFromException($error));\n        $this->insertRecord(['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101 7200 1800 1209600']);\n        insertRecord('some_table_name', ['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101']);\n    }\n}\n",
+        "<?php\nclass A\n{\n    public function a()\n    {\n        self::assertSame([\n            'message' => 'some message', 'path' => ['path', 3, 'to', 'field']],\n            FormattedError::createFromException($error)\n        );\n        $this->insertRecord(\n            ['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101 7200 1800 1209600']\n        );\n        insertRecord(\n            'some_table_name',\n            ['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2026123101']\n        );\n    }\n}\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\necho json_encode(array ('None' => translate('None'), 'View' => translate('View'), 'Edit' => translate('Edit'), 'Create' => 1));\n",
+        "<?php\necho json_encode(array\n     ('None' => translate('None'), 'View' => translate('View'), 'Edit' => translate('Edit'), 'Create' => 1)\n);\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfoo(\n    1,\n    (float )$a,\n    new class implements B\n    {\n        public $c;\n    }\n);\nfunction bar(\n    $a, #[ A,\n    B\n    ] $b) {}\n",
+        "<?php\nfoo(1, (float )$a, new class implements B {\n        public $c;\n    });\nfunction bar($a, #[ A, B] $b) {}\n",
+    );
+}
+
+#[test]
+fn covers_attribute_before_other_ones() {
+    let rule = r"PhpCsFixer\Fixer\PhpUnit\PhpUnitTestClassRequiresCoversFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\nuse PHPUnit\\Framework\\Attributes\\CoversClass;\nuse PHPUnit\\Framework\\Attributes\\UsesClass;\n\n#[CoversClass(A::class)]\n#[UsesClass(B::class)]\nfinal class ATest extends \\PHPUnit\\Framework\\TestCase {}\n",
+        "<?php\n\nuse PHPUnit\\Framework\\Attributes\\CoversClass;\nuse PHPUnit\\Framework\\Attributes\\UsesClass;\n\n#[CoversClass(A::class)]\n#[UsesClass(B::class)]\nfinal class ATest extends \\PHPUnit\\Framework\\TestCase {}\n",
+    );
+}
+
+#[test]
+fn no_named_arguments_after_line_comment() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocTagNoNamedArgumentsFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\n// a comment\nclass A {}\n",
+        "<?php\n\n// a comment\n/**\n * @no-named-arguments\n */\nclass A {}\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php class A {}\n",
+        "<?php \n/**\n * @no-named-arguments\n */\nclass A {}\n",
+    );
+}
+
+#[test]
+fn namespace_after_windows_line_breaks() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n\r\nnamespace A;\r\n",
+        "<?php\nnamespace A;\r\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\n\nnamespace A;\n",
+        "<?php\nnamespace A;\n",
+    );
+}
+
+#[test]
+fn single_blank_line_before_namespace_on_the_tag_line() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\SingleBlankLineBeforeNamespaceFixer";
+    assert_fixes(rule, "", "<?php namespace A;\n", "<?php\n\nnamespace A;\n");
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n\r\nnamespace A;\r\n",
+        "<?php\r\n\r\nnamespace A;\r\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n// a\nnamespace A;\n",
+        "<?php\n// a\n\nnamespace A;\n",
+    );
+}
+
+#[test]
+fn header_comment_after_windows_line_break() {
+    let rule = r"PhpCsFixer\Fixer\Comment\HeaderCommentFixer";
+    assert_fixes(
+        rule,
+        r#"{"header":"Hi."}"#,
+        "<?php\r\n/* old */\r\n\r\nnamespace A;\r\n",
+        "<?php\r\n\n/*\n * Hi.\n */\n\r\nnamespace A;\r\n",
+    );
+    assert_fixes(
+        rule,
+        r#"{"header":"Hi."}"#,
+        "<?php $a = 1;\n",
+        "<?php\n\n/*\n * Hi.\n */\n\n$a = 1;\n",
+    );
+    assert_fixes(
+        rule,
+        r#"{"header":"Hi."}"#,
+        "<?php\n/* old */\n\n/**\n * Doc\n */\nfoo();\n",
+        "<?php\n\n/*\n * Hi.\n */\n\n/**\n * Doc\n */\nfoo();\n",
+    );
+}
+
+#[test]
+fn phpdoc_array_type_on_the_last_line() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocArrayTypeFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nclass A\n{\n    /** @prop\n     * @var int[]|null The marks */\n    private $a;\n}\n",
+        "<?php\nclass A\n{\n    /** @prop\n     * @var array<int>|null The marks */\n    private $a;\n}\n",
+    );
+}
+
+#[test]
+fn phpdoc_list_type_over_lines() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocListTypeFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n/**\n * @param array<array{id: int,\n *     name: string, tags: array<string>}> $a\n * @param array{id: int,\n *     map: array<int, string>} $b\n */\nfunction a($a, $b) {}\n",
+        "<?php\n/**\n * @param list<array{id: int,\n *     name: string, tags: list<string>}> $a\n * @param array{id: int,\n *     map: array<int, string>} $b\n */\nfunction a($a, $b) {}\n",
+    );
+}
+
+#[test]
+fn phpdoc_to_comment_before_import() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocToCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\nnamespace A;\n\n/**\n * License\n */\n\nuse B\\C;\n\nclass D\n{\n    /** @use E<int> */\n    use E;\n}\n",
+        "<?php\n\nnamespace A;\n\n/*\n * License\n */\n\nuse B\\C;\n\nclass D\n{\n    /** @use E<int> */\n    use E;\n}\n",
+    );
+}
+
+#[test]
+fn arrow_function_with_dynamic_name() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\UseArrowFunctionsFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = function () use ($b) { return $this->c->{$b}(1); };\n$a = function () { return match (1) { 1 => 2 }; };\n",
+        "<?php\n$a = fn () => $this->c->{$b}(1);\n$a = function () { return match (1) { 1 => 2 }; };\n",
+    );
+}
+
+#[test]
+fn null_return_in_parentheses() {
+    let rule = r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfunction a() { return (null); }\nfunction b() { return /* a */ null /* b */; }\nfunction c(): Foo { return null; }\nfunction d(): void { return null; }\nreturn null ?>\n",
+        "<?php\nfunction a() { return; }\nfunction b() { return /* a */ /* b */; }\nfunction c(): Foo { return null; }\nfunction d(): void { return; }\nreturn ?>\n",
+    );
+}
+
+#[test]
+fn attribute_remove_drops_trailing_comma() {
+    let rule = r"PhpCsFixer\Fixer\AttributeNotation\GeneralAttributeRemoveFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n#[A(1), B,]\nclass C {}\n",
+        "<?php\n#[A(1), B]\nclass C {}\n",
+    );
+}
+
+#[test]
+fn group_import_place_of_functions() {
+    let rule = r"PhpCsFixer\Fixer\Import\GroupImportFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\nnamespace A;\n\nuse Sentry\\Breadcrumb;\nuse Sentry\\EventType;\nuse Sentry\\Laravel\\Integration;\nuse function Sentry\\captureException;\nuse function Sentry\\addBreadcrumb;\n\nclass B {}\n",
+        "<?php\n\nnamespace A;\n\nuse Sentry\\{Breadcrumb, EventType};\nuse Sentry\\Laravel\\Integration;\nuse function Sentry\\{addBreadcrumb, captureException};\nclass B {}\n",
+    );
+}
+
+#[test]
+fn final_internal_class_with_windows_line_breaks() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\FinalInternalClassFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n/**\r\n * @internal\r\n */\r\nclass A {}\r\n",
+        "<?php\r\n/**\r\n * @internal\r\n */\r\nfinal class A {}\r\n",
+    );
+}
+
+#[test]
+fn single_line_throw_keeps_space_in_array() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\SingleLineThrowFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nthrow new A([\n    'a' => 1,\n    'b' => $c[\n        1\n    ],\n]);\n",
+        "<?php\nthrow new A([ 'a' => 1, 'b' => $c[1], ]);\n",
+    );
+}
+
+#[test]
+fn return_assignment_of_definition() {
+    let rule = r"PhpCsFixer\Fixer\ReturnNotation\ReturnAssignmentFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfunction a() {\n    $a = function () use ($b) { return 1; };\n    return $a;\n}\nfunction b() {\n    $a = new class(1) extends B { public $c; };\n    return $a;\n}\nfunction c($b) {\n    $a = match ($b) { 1 => 2, default => 3 };\n    return $a;\n}\nfunction d($b) {\n    if ($b) { $a = 1; }\n    return $a;\n}\n",
+        "<?php\nfunction a() {\n    return function () use ($b) { return 1; };\n}\nfunction b() {\n    return new class(1) extends B { public $c; };\n}\nfunction c($b) {\n    return match ($b) { 1 => 2, default => 3 };\n}\nfunction d($b) {\n    if ($b) { $a = 1; }\n    return $a;\n}\n",
+    );
+}
+
+#[test]
+fn native_function_type_casing_of_nullable() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeFunctionTypeDeclarationCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php class A { STATIC $a; function a(): ?/* */INT {} }\n",
+        "<?php class A { static $a; function a(): ?/* */int {} }\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php return fn ((A&B)|C|null $c): (X&Y)|Z|NULL => 1;\n",
+        "<?php return fn ((A&B)|C|null $c): (X&Y)|Z|null => 1;\n",
+    );
+}
+
+#[test]
+fn native_function_casing_keeps_exit() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeFunctionCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nSTRLEN($a);\nEXIT(1);\nDIE(1);\n",
+        "<?php\nstrlen($a);\nEXIT(1);\nDIE(1);\n",
+    );
+}
+
+#[test]
+fn no_binary_string_keeps_uppercase_prefix_of_interpolated_string() {
+    let rule = r"PhpCsFixer\Fixer\StringNotation\NoBinaryStringFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = B\"foo $b\";\n$a = b\"foo $b\";\n$a = B'foo';\n",
+        "<?php\n$a = B\"foo $b\";\n$a = \"foo $b\";\n$a = 'foo';\n",
+    );
+}
+
+#[test]
+fn not_operator_with_space_after_tag() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NotOperatorWithSpaceFixer";
+    assert_fixes(rule, "", "<?php !$a;\n", "<?php  ! $a;\n");
+    assert_fixes(rule, "", "<?php\n!$a;\n", "<?php\n ! $a;\n");
+}
+
+#[test]
+fn new_with_parentheses_variable_variable() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = (new $$b)->c;\n$a = new ${'b'};\n",
+        "<?php\n$a = (new $$b())->c;\n$a = new ${'b'}();\n",
+    );
+}
+
+#[test]
+fn method_argument_space_comma_on_its_own_line() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\MethodArgumentSpaceFixer";
+    assert_fixes(
+        rule,
+        r#"{"on_multiline":"ignore"}"#,
+        "<?php\nfoo(1\n,2);\nfoo(<<<A\na\nA\n, 2);\n",
+        "<?php\nfoo(1, 2);\nfoo(<<<A\na\nA\n, 2);\n",
+    );
+}

@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -42,28 +40,45 @@ impl Fixer for GroupImport {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let symbols = Symbols::new(s);
-        // index -> last index to drop, and what to write there
-        let mut edits: BTreeMap<usize, (usize, Vec<Token>)> = BTreeMap::new();
-        for scope in &symbols.scopes {
-            let imports: Vec<Import> = (scope.start..=scope.end)
-                .filter(|&i| symbols.is_import(i))
-                .filter_map(|i| import_at(s, i))
-                .collect();
-            for (kind, group_type) in [
+        let scopes: Vec<Vec<Import>> = symbols
+            .scopes
+            .iter()
+            .map(|scope| {
+                (scope.start..=scope.end)
+                    .filter(|&i| symbols.is_import(i))
+                    .filter_map(|i| import_at(s, i))
+                    .collect()
+            })
+            .collect();
+        let mut changed = false;
+        for imports in scopes.iter().rev() {
+            let kinds = [
                 (&b""[..], "classy"),
                 (b"function", "functions"),
                 (b"const", "constants"),
-            ] {
-                let is_grouped = |types: &Vec<String>| types.iter().any(|t| t == group_type);
-                if self.group_types.as_ref().is_none_or(is_grouped) {
-                    group(&imports, kind, &mut edits);
+            ];
+            let groups: Vec<Vec<&Import>> = kinds
+                .into_iter()
+                .filter(|(_, group_type)| {
+                    let is_grouped = |types: &Vec<String>| types.iter().any(|t| t == group_type);
+                    self.group_types.as_ref().is_none_or(is_grouped)
+                })
+                .map(|(kind, _)| grouped(imports, kind))
+                .filter(|group| !group.is_empty())
+                .collect();
+            for import in groups.iter().flatten() {
+                for i in import.start..=import.end {
+                    if !s.at(i).is_comment() {
+                        s.clear(i);
+                    }
                 }
             }
+            for group in &groups {
+                insert_groups(s, group);
+                changed = true;
+            }
         }
-        let changed = !edits.is_empty();
-        for (start, (end, tokens)) in edits.into_iter().rev() {
-            s.replace_range(start, end, tokens);
-        }
+        s.clear_empty_tokens();
         changed
     }
 }
@@ -120,8 +135,8 @@ fn import_at(s: &Stream, start: usize) -> Option<Import> {
     })
 }
 
-/// Writes the groups of one kind in place of its first grouped import.
-fn group(imports: &[Import], kind: &[u8], edits: &mut BTreeMap<usize, (usize, Vec<Token>)>) {
+/// The imports of one kind that share their namespace with another one.
+fn grouped<'a>(imports: &'a [Import], kind: &[u8]) -> Vec<&'a Import> {
     let of_kind: Vec<&Import> = imports
         .iter()
         .filter(|import| import.kind == kind)
@@ -135,17 +150,19 @@ fn group(imports: &[Import], kind: &[u8], edits: &mut BTreeMap<usize, (usize, Ve
         })
         .collect();
     grouped.sort_by_key(|import| (import.namespace.len(), &import.namespace, &import.name));
-    let mut tokens = Vec::new();
-    for group in grouped.chunk_by(|a, b| a.namespace == b.namespace) {
-        tokens.extend(group_tokens(group));
-    }
-    for (at, import) in grouped.iter().enumerate() {
-        let tokens = if at == 0 {
-            std::mem::take(&mut tokens)
-        } else {
-            Vec::new()
-        };
-        edits.insert(import.start, (import.end, tokens));
+    grouped
+}
+
+/// Writes the groups to the first free place from where the first import was.
+/// As in PHP-CS-Fixer, groups written before may have moved that place.
+fn insert_groups(s: &mut Stream, imports: &[&Import]) {
+    let tokens = imports
+        .chunk_by(|a, b| a.namespace == b.namespace)
+        .flat_map(group_tokens)
+        .collect();
+    let place = (imports[0].start..s.len()).find(|&i| s.at(i).value.is_empty());
+    if let Some(place) = place {
+        s.insert_slice_at(place, tokens);
     }
 }
 

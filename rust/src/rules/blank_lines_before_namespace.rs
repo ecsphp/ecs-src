@@ -56,19 +56,23 @@ impl Fixer for BlankLinesBeforeNamespace {
         // 0 stands for the default, as in blink
         let limit = |n: i64| if n == 0 { 2 } else { n };
         let (min, max) = (limit(self.min_line_breaks), limit(self.max_line_breaks));
-        s.fold_tag_space();
-        let mut changed = false;
-        for i in (1..s.len()).rev() {
-            if s.is_keyword(Some(i), b"namespace")
-                && !s.is_member_name(i)
-                && !s.is_punct(s.next_non_whitespace(i), b"\\")
-            {
-                changed |= fix_lines_before(s, i, min.max(0) as usize, max.max(0) as usize);
-            }
-        }
-        s.unfold_tag_space();
-        changed
+        fix_namespaces(s, min.max(0) as usize, max.max(0) as usize)
     }
+}
+
+pub(super) fn fix_namespaces(s: &mut Stream, min: usize, max: usize) -> bool {
+    s.fold_tag_space();
+    let mut changed = false;
+    for i in (1..s.len()).rev() {
+        if s.is_keyword(Some(i), b"namespace")
+            && !s.is_member_name(i)
+            && !s.is_punct(s.next_non_whitespace(i), b"\\")
+        {
+            changed |= fix_lines_before(s, i, min, max);
+        }
+    }
+    s.unfold_tag_space();
+    changed
 }
 
 fn fix_lines_before(s: &mut Stream, namespace: usize, min: usize, max: usize) -> bool {
