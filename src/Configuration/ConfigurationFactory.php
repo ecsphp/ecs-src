@@ -7,6 +7,7 @@ namespace Symplify\EasyCodingStandard\Configuration;
 use Symplify\EasyCodingStandard\Console\Output\OutputFormatterCollector;
 use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
 use Symplify\EasyCodingStandard\Exception\Configuration\SourceNotFoundException;
+use Symplify\EasyCodingStandard\FileSystem\GitDirtyFilesResolver;
 use Symplify\EasyCodingStandard\Finder\SourceFinder;
 use Symplify\EasyCodingStandard\Skipper\Skipper\Skipper;
 use Symplify\EasyCodingStandard\ValueObject\Configuration;
@@ -18,6 +19,7 @@ final readonly class ConfigurationFactory
         private OutputFormatterCollector $outputFormatterCollector,
         private SourceFinder $sourceFinder,
         private Skipper $skipper,
+        private GitDirtyFilesResolver $gitDirtyFilesResolver,
     ) {
     }
 
@@ -44,6 +46,11 @@ final readonly class ConfigurationFactory
     ): Configuration {
         $paths = $this->resolvePaths($paths, $intersection);
 
+        // keep only files with uncommitted git changes
+        if ($isDirty) {
+            $paths = $this->gitDirtyFilesResolver->filterDirty($this->sourceFinder->find($paths));
+        }
+
         $showProgressBar = $this->canShowProgressBar($debug, $outputFormat, $noProgressBar);
         $showErrorTable = ! $noErrorTable;
         $showDiffs = ! $noDiffs;
@@ -62,8 +69,7 @@ final readonly class ConfigurationFactory
             $parallelPort,
             $parallelIdentifier,
             $memoryLimit,
-            $showDiffs,
-            $isDirty
+            $showDiffs
         );
     }
 
