@@ -63,6 +63,18 @@ impl<'a> Report<'a> {
     }
 }
 
+/// What check finds for the rule in the file at path.
+pub fn find(
+    rule: &'static str,
+    f: &PhpcsFile,
+    path: &Path,
+    check: impl FnOnce(&PhpcsFile, &mut Report),
+) -> Vec<CodingError> {
+    let mut report = Report::new(f, path, rule);
+    check(f, &mut report);
+    report.into_errors()
+}
+
 /// A sniff that fixes nothing. It only runs when a config lists it.
 pub trait ReportOnly: Send + Sync {
     const NAME: &'static str;

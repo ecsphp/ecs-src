@@ -234,3 +234,19 @@ pub fn split_types<'a>(param: &Param<'a>) -> (&'a [u8], usize) {
     let types = trim(param.types);
     (types, param.types.len() - types.len())
 }
+
+/// The tag has a text on its line.
+pub fn has_text(f: &PhpcsFile, tag: usize, end: usize) -> bool {
+    let text = (tag..end).find(|&i| f.doc(i) == Some(DocPart::Text) && !f.is_annotation(i));
+    text.is_some_and(|text| f.line(text) == f.line(tag))
+}
+
+/// The first character of a valid text.
+pub fn first_char(text: &[u8]) -> Option<char> {
+    std::str::from_utf8(text).ok()?.chars().next()
+}
+
+/// The text starts with a small letter.
+pub fn starts_lower(text: &[u8]) -> bool {
+    first_char(text).is_some_and(char::is_lowercase)
+}

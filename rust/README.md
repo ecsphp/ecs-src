@@ -66,7 +66,7 @@ Without any config, all rules run except the risky ones, which can change what c
 
 `--ecs-config` reads what `vendor/bin/ecs dump-config` writes: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have are listed on stderr. An option a rule does not take yet is an error. The indent can be four spaces, two spaces or a tab, as in blink.
 
-Some sniffs fix nothing. They run only when a config lists them and report what they find in ECS's errors table; the run then exits with 1. Sniffs that fix also report what has to be fixed by hand, but for those in `SILENT` in `tests/upstream_fixtures.rs`.
+Some sniffs fix nothing. They run only when a config lists them and report what they find in ECS's errors table; the run then exits with 1. With a config, sniffs that fix also report what has to be fixed by hand.
 
 ## Ported fixers
 

@@ -102,6 +102,8 @@ fn run(mut args: Vec<String>) -> u8 {
     let mut config_paths: Vec<PathBuf> = Vec::new();
     let mut extensions = vec![ecs_config::DEFAULT_EXTENSION.to_string()];
     let mut indent = crate::stream::DEFAULT_INDENT;
+    // without a config the rules only fix
+    let mut reports_errors = true;
     let fixers = if let Some(path) = ecs_config_path {
         match read_ecs_config(&path) {
             Ok(config) => {
@@ -156,6 +158,7 @@ fn run(mut args: Vec<String>) -> u8 {
             }
         }
     } else {
+        reports_errors = false;
         config::default_fixers()
     };
     // paths on the command line win over those of the config
@@ -202,6 +205,9 @@ fn run(mut args: Vec<String>) -> u8 {
             return 2;
         }
     };
+    if !reports_errors {
+        results.iter_mut().for_each(|r| r.errors.clear());
+    }
     results.retain(|r| !r.applied_rules.is_empty() || !r.errors.is_empty());
     results.sort_by(|a, b| a.path.as_os_str().cmp(b.path.as_os_str()));
 
