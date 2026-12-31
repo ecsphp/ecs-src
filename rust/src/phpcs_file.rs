@@ -692,7 +692,7 @@ impl Splitter {
             let is_command = line
                 .get(at..at + 7)
                 .is_some_and(|v| v.eq_ignore_ascii_case(b"@phpcs:"));
-            if !is_command {
+            if tag > 1 && !is_command {
                 self.push_doc(DocPart::Tag, tag);
                 at += tag;
                 at += self.push_doc_space(&line[at..]);

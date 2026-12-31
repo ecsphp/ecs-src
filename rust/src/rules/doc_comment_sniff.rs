@@ -1,6 +1,10 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs_comments::starts_lower;
 use crate::phpcs_file::{DocPart, PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
+use crate::phpcs_report::{CodingError, Report, find, text};
 use crate::stream::Stream;
 
 /// Lays out a doc comment: the "/**" and "*/" on lines of their own, a blank line
@@ -22,6 +26,14 @@ impl Fixer for DocCommentSniff {
 
     fn is_opposite(&self) -> bool {
         true
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find(self.name(), f, path, report_errors)
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -101,17 +113,23 @@ fn space_description(f: &PhpcsFixer, start: usize, end: usize, short: usize) {
     if f.line(short) != f.line(start) + 1 {
         clear_lines(start, short, f.line(short));
     }
-    let mut last = short;
-    for i in (short + 1..end).filter(|&i| is_text(f, i)) {
+    let last = last_of_paragraph(f, short, end);
+    let long = (last + 1..end - 1).find(|&i| has_content(f, i));
+    if let Some(long) = long.filter(|&i| is_text(f, i) && f.line(i) != f.line(last) + 2) {
+        clear_lines(last, long, f.line(long) - 1);
+    }
+}
+
+/// The last text on the lines that follow the one at start.
+fn last_of_paragraph(f: &PhpcsFile, start: usize, end: usize) -> usize {
+    let mut last = start;
+    for i in (start + 1..end).filter(|&i| is_text(f, i)) {
         if f.line(i) != f.line(last) + 1 {
             break;
         }
         last = i;
     }
-    let long = (last + 1..end - 1).find(|&i| has_content(f, i));
-    if let Some(long) = long.filter(|&i| is_text(f, i) && f.line(i) != f.line(last) + 2) {
-        clear_lines(last, long, f.line(long) - 1);
-    }
+    last
 }
 
 /// Puts one blank line between the tokens.
@@ -160,5 +178,76 @@ fn fix_group(f: &PhpcsFixer, start: usize, end: usize, group: &[usize]) {
                 f.replace(tag + 1, spaces(required));
             }
         }
+    }
+}
+
+fn report_errors(f: &PhpcsFile, report: &mut Report) {
+    for start in (0..f.len()).filter(|&i| f.doc(i) == Some(DocPart::Open)) {
+        let Some(end) = f.next(start + 1, |i| f.doc(i) == Some(DocPart::Close)) else {
+            continue;
+        };
+        if f.orig(end).is_empty() && end == f.len() - 1 {
+            continue;
+        }
+        let Some(short) = (start + 1..end).find(|&i| has_content(f, i)) else {
+            report.add(start, "Empty", "Doc comment is empty");
+            continue;
+        };
+        if is_text(f, short) {
+            report_description(f, report, end, short);
+        } else {
+            let message = "Missing short description in doc comment";
+            report.add(start, "MissingShort", message);
+        }
+        let tags: Vec<usize> = (start + 1..end).filter(|&i| is_tag(f, i)).collect();
+        report_groups(f, report, &tags);
+        for (n, &tag) in tags.iter().enumerate().skip(1) {
+            let is_same = |&other: &usize| f.orig(other) == f.orig(tag);
+            if !is_same(&tags[n - 1]) && tags[..n].iter().any(is_same) {
+                let message = "Tags must be grouped together in a doc comment";
+                report.add(tag, "TagsNotGrouped", message);
+            }
+        }
+    }
+}
+
+fn report_description(f: &PhpcsFile, report: &mut Report, end: usize, short: usize) {
+    if starts_lower(f.content(short)) {
+        let message = "Doc comment short description must start with a capital letter";
+        report.add(short, "ShortNotCapital", message);
+    }
+    let last = last_of_paragraph(f, short, end);
+    let long = (last + 1..end - 1).find(|&i| has_content(f, i));
+    if let Some(long) = long.filter(|&i| is_text(f, i) && starts_lower(f.content(i))) {
+        let message = "Doc comment long description must start with a capital letter";
+        report.add(long, "LongNotCapital", message);
+    }
+}
+
+/// The @param tags are in the first group, without other tags.
+fn report_groups(f: &PhpcsFile, report: &mut Report, tags: &[usize]) {
+    let is_param = |tag: usize| f.orig(tag) == b"@param";
+    let groups = groups(f, tags);
+    let has_param = |group: &Vec<usize>| group.iter().any(|&tag| is_param(tag));
+    let Some(first) = groups.iter().position(has_param) else {
+        return;
+    };
+    for (n, group) in groups.iter().enumerate() {
+        for &tag in group {
+            if n != first && is_param(tag) {
+                let message = "Parameter tags must be grouped together in a doc comment";
+                report.add(tag, "ParamGroup", message);
+            } else if n == first && !is_param(tag) {
+                let message = format!(
+                    "Tag {} cannot be grouped with parameter tags in a doc comment",
+                    text(f, tag)
+                );
+                report.add(tag, "NonParamGroup", message);
+            }
+        }
+    }
+    if first > 0 {
+        let message = "Parameter tags must be defined first in a doc comment";
+        report.add(groups[first][0], "ParamNotFirst", message);
     }
 }
