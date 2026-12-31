@@ -125,7 +125,8 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
             $pathIntersection,
         );
 
-        if ($pathIntersection && $configuration->getSources() === []) {
+        // blink would check the whole working directory without paths
+        if ($configuration->getSources() === []) {
             return $this->processedFileReporter->report([
                 Bridge::FILES_COUNT => 0,
             ], $configuration);
