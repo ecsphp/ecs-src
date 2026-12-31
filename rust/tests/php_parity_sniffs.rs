@@ -1554,3 +1554,11 @@ fn group_import_from_same_namespace_stays() {
     let want = "<?php\nnamespace A\\B;\nuse function A\\B\\{f, g};\nuse A\\B\\{D, E};\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn null_on_last_position_keeps_spaces() {
+    let class = r"SlevomatCodingStandard\Sniffs\TypeHints\NullTypeHintOnLastPositionSniff";
+    let code = "<?php\n/** @param null | A $a\n * @param null|B|C $b\n * @return null | A */\nfunction f() {}\n";
+    let want = "<?php\n/** @param A | null $a\n * @param B|C|null $b\n * @return null | A */\nfunction f() {}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}

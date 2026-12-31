@@ -53,5 +53,10 @@ fn move_null(doc: &[u8]) -> Option<Vec<u8>> {
         union.members[0].range.start,
         union.members[union.members.len() - 1].range.end,
     );
-    Some([&doc[..start], &types.join(&b'|'), &doc[end..]].concat())
+    let glue = &doc[union.members[0].range.end..union.members[1].range.start];
+    let glue = match glue.trim_ascii() {
+        b"|" => glue,
+        _ => b"|",
+    };
+    Some([&doc[..start], &types.join(glue), &doc[end..]].concat())
 }
