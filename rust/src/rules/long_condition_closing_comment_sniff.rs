@@ -1,7 +1,11 @@
+use std::path::Path;
+
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs::{is_annotation, line_end};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report, find, text};
 use crate::sniff_options::int;
 use crate::statements::{braces, breaks_between, condition};
 use crate::stream::Stream;
@@ -50,6 +54,14 @@ impl Fixer for LongConditionClosingCommentSniff {
             rule.comment_format = format.to_string();
         }
         Some(Box::new(rule))
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find(self.name(), f, path, |f, report| self.report(f, report))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -193,4 +205,68 @@ fn last_end(s: &Stream, i: usize, close: usize) -> Option<usize> {
         }
     }
     Some(end)
+}
+
+impl LongConditionClosingCommentSniff {
+    /// Reports the space before the comments.
+    fn report(&self, f: &PhpcsFile, report: &mut Report) {
+        let scopes = &f.scopes().scopes;
+        for i in (0..f.len()).filter(|&i| f.is(i, b"}")) {
+            let Some(keyword) = scopes[i].condition else {
+                continue;
+            };
+            let Some((end, line)) = end_of(f, keyword, i) else {
+                continue;
+            };
+            let comment = f.next(end, |j| f.is_plain_comment(j));
+            if comment.is_some_and(|j| f.line(j) == line && j != end + 1) {
+                let expected = self.comment_format.replacen("%s", &text(f, keyword), 1);
+                let message =
+                    format!("Space found before closing comment; expected \"{expected}\"");
+                report.add(end, "SpacingBefore", message);
+            }
+        }
+    }
+}
+
+/// The end of the structure, that its comment follows, and the line of its last
+/// "}".
+fn end_of(f: &PhpcsFile, keyword: usize, close: usize) -> Option<(usize, usize)> {
+    let is_else_if =
+        f.is_keyword(keyword, b"if") && f.is_keyword(f.prev_non_space(keyword), b"else");
+    let words: &[&[u8]] = &[
+        b"if", b"switch", b"for", b"foreach", b"while", b"match", b"try", b"case",
+    ];
+    if is_else_if || !f.is_any_keyword(keyword, words) {
+        return None;
+    }
+    let closer = |i: usize| f.scopes().scopes[i].closer;
+    let branches: &[&[u8]] = if f.is_keyword(keyword, b"if") {
+        &[b"else", b"elseif"]
+    } else if f.is_keyword(keyword, b"try") {
+        &[b"catch", b"finally"]
+    } else {
+        &[]
+    };
+    let mut end = close;
+    while let Some(mut next) = f.next_non_space(end + 1) {
+        if !f.is_any_keyword(next, branches) {
+            break;
+        }
+        if f.is_keyword(next, b"else") && closer(next).is_none() {
+            let nested = f.next_non_space(next + 1);
+            let nested = nested.filter(|&j| f.is_keyword(j, b"if") && closer(j).is_some());
+            let Some(nested) = nested else {
+                break;
+            };
+            next = nested;
+        }
+        end = closer(next)?;
+    }
+    let line = f.line(end);
+    if f.is_keyword(keyword, b"match") {
+        let next = f.next_non_space(end + 1);
+        end = next.filter(|&j| f.is_any(j, &[b";", b","])).unwrap_or(end);
+    }
+    Some((end, line))
 }
