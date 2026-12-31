@@ -28,16 +28,12 @@ const NOT_FROM_SOURCE: [&str; 3] = [
 
 /// Test files where ecs-rust still differs from ECS. Fix the rule and remove its
 /// line, never add one.
-const KNOWN: [&str; 33] = [
+const KNOWN: [&str; 29] = [
     "phpcs/Generic/Classes/OpeningBraceSameLineUnitTest.inc",
     "phpcs/Generic/ControlStructures/InlineControlStructureUnitTest.13.inc",
     "phpcs/Generic/Functions/OpeningFunctionBraceBsdAllmanUnitTest.inc",
     "phpcs/Generic/PHP/LowerCaseTypeUnitTest.1.inc",
     "phpcs/Generic/PHP/LowerCaseTypeUnitTest.2.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.10.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.2.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.5.inc",
-    "phpcs/Generic/PHP/RequireStrictTypesUnitTest.6.inc",
     "phpcs/PSR12/Functions/NullableTypeDeclarationUnitTest.inc",
     "phpcs/PSR2/ControlStructures/SwitchDeclarationUnitTest.inc",
     "phpcs/PSR2/Namespaces/UseDeclarationUnitTest.16.inc",
@@ -62,19 +58,6 @@ const KNOWN: [&str; 33] = [
     "slevomat/Exceptions/exceptionReferences",
     "slevomat/Namespaces/namespaceDeclarationDisallowedContentBetweenNamespaceNameAndSemicolonErrors",
     "slevomat/TypeHints/nullTypeHintOnLastPositionErrors",
-];
-
-/// Sniffs that fix, but do not report yet what has to be fixed by hand. Port the
-/// errors and remove the line, never add one.
-const SILENT: [&str; 8] = [
-    r"PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\DocCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\BlockCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\InlineCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\LongConditionClosingCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\PostStatementCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\VariableCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\InlineIfDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff",
 ];
 
 fn fixtures(dir: &str) -> PathBuf {
@@ -197,7 +180,7 @@ fn php_codesniffer() {
 
             let want = sorted_lines(&input.with_extension("inc.errors"));
             if !rule[0].reports() {
-                if !want.is_empty() && !SILENT.contains(&rule[0].name()) {
+                if !want.is_empty() {
                     wrong.push((id, format!("not reported: {want:?}")));
                 }
                 continue;
@@ -211,12 +194,6 @@ fn php_codesniffer() {
             }
         }
     }
-    let reporting: Vec<_> = rules::all()
-        .iter()
-        .filter(|rule| rule.reports() && SILENT.contains(&rule.name()))
-        .map(|rule| rule.name())
-        .collect();
-    assert!(reporting.is_empty(), "remove from SILENT: {reporting:?}");
     assert!(checked > 400, "only {checked} files");
     assert_only_known("phpcs/", &wrong);
 }
