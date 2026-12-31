@@ -4059,3 +4059,26 @@ fn single_blank_line_before_namespace_on_the_tag_line() {
         "<?php\n// a\n\nnamespace A;\n",
     );
 }
+
+#[test]
+fn header_comment_after_windows_line_break() {
+    let rule = r"PhpCsFixer\Fixer\Comment\HeaderCommentFixer";
+    assert_fixes(
+        rule,
+        r#"{"header":"Hi."}"#,
+        "<?php\r\n/* old */\r\n\r\nnamespace A;\r\n",
+        "<?php\r\n\n/*\n * Hi.\n */\n\r\nnamespace A;\r\n",
+    );
+    assert_fixes(
+        rule,
+        r#"{"header":"Hi."}"#,
+        "<?php $a = 1;\n",
+        "<?php\n\n/*\n * Hi.\n */\n\n$a = 1;\n",
+    );
+    assert_fixes(
+        rule,
+        r#"{"header":"Hi."}"#,
+        "<?php\n/* old */\n\n/**\n * Doc\n */\nfoo();\n",
+        "<?php\n\n/*\n * Hi.\n */\n\n/**\n * Doc\n */\nfoo();\n",
+    );
+}
