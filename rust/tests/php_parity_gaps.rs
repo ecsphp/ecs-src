@@ -3895,3 +3895,14 @@ fn ordered_traits_keep_spaces_in_place() {
         "<?php\nclass A {\n    use B, C {\n        a as b;\n    }\n    use D /* e */, E;\n}\n",
     );
 }
+
+#[test]
+fn trailing_comma_in_array_of_list_method() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n[$a] = $b->list([\n    1\n]);\n",
+        "<?php\n[$a] = $b->list([\n    1,\n]);\n",
+    );
+}

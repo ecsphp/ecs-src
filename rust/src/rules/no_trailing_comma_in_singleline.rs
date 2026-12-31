@@ -197,6 +197,8 @@ pub(super) fn category(s: &Stream, open: usize) -> &'static str {
     };
     let prev = s.at(p);
     let is_word = |word: &[u8]| prev.value.eq_ignore_ascii_case(word);
+    // "$a->list()" is a call
+    let is_member = s.is_any_punct(s.prev_meaningful(p), &[b"->", b"?->", b"::"]);
     match s.at(open).value.as_slice() {
         b"{" if s.is_punct(Some(p), b"\\") => "group_import",
         b"{" => {
@@ -210,8 +212,8 @@ pub(super) fn category(s: &Stream, open: usize) -> &'static str {
             if is_match { "match" } else { "" }
         }
         b"(" => match prev.kind {
-            Kind::Keyword | Kind::Ident if is_word(b"array") => "arrays",
-            Kind::Keyword | Kind::Ident if is_word(b"list") => "array_destructuring",
+            Kind::Keyword | Kind::Ident if is_word(b"array") && !is_member => "arrays",
+            Kind::Keyword if is_word(b"list") => "array_destructuring",
             Kind::Keyword if is_word(b"function") || is_word(b"fn") => "parameters",
             Kind::Ident
                 if [&b"exit"[..], b"die", b"eval"].iter().any(|w| is_word(w))
@@ -276,9 +278,7 @@ pub(super) fn is_destructuring(s: &Stream, open: usize) -> bool {
     };
     match s.at(enclosing).value.as_slice() {
         b"[" => !s.is_offset_open(enclosing) && is_destructuring(s, enclosing),
-        b"(" => s
-            .prev_meaningful(enclosing)
-            .is_some_and(|q| s.at(q).value.eq_ignore_ascii_case(b"list")),
+        b"(" => s.is_keyword(s.prev_meaningful(enclosing), b"list"),
         _ => false,
     }
 }
