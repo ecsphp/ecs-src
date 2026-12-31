@@ -3923,3 +3923,14 @@ fn blank_line_after_strict_types_before_comment() {
         "<?php\ndeclare(strict_types=1);\n\nnamespace A;\n",
     );
 }
+
+#[test]
+fn phpdoc_line_span_only_expands_elements() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocLineSpanFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n/** a */\nconst A = 1;\n/** b */\nreturn new class {\n    /** c */\n    const C = 1;\n};\n",
+        "<?php\n/** a */\nconst A = 1;\n/** b */\nreturn new class {\n    /**\n     * c\n     */\n    const C = 1;\n};\n",
+    );
+}
