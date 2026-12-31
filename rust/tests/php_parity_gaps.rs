@@ -3873,3 +3873,14 @@ fn increment_style_keeps_cast() {
         "<?php\n$b = (string) ++$a;\nif ($a) $b++;\n",
     );
 }
+
+#[test]
+fn class_reference_name_casing_keeps_named_arguments() {
+    let rule = r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfoo(1, locale: 2, closure: 3);\n$a = new \\DOMXpath($b);\n",
+        "<?php\nfoo(1, locale: 2, closure: 3);\n$a = new \\DOMXPath($b);\n",
+    );
+}
