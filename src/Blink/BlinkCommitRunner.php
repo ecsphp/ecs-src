@@ -16,6 +16,11 @@ use Symplify\EasyCodingStandard\Console\Style\EasyCodingStandardStyle;
  */
 final readonly class BlinkCommitRunner
 {
+    /**
+     * All is fixed, or some errors are left to be fixed manually
+     */
+    private const array FINISHED_EXIT_CODES = [0, 1];
+
     public function __construct(
         private BlinkRunner $blinkRunner,
         private EasyCodingStandardStyle $easyCodingStandardStyle,
@@ -23,7 +28,7 @@ final readonly class BlinkCommitRunner
     }
 
     /**
-     * @param array{paths: string[], rules: array<array{class: string, config: object|array<string, mixed>}>, skips: array<mixed>} $configData
+     * @param array{paths: string[], extensions: string[], indent: string, rules: array<array{class: string, config: object|array<string, mixed>}>, skips: array<mixed>} $configData
      * @return ExitCode::*
      */
     public function run(array $configData): int
@@ -33,23 +38,41 @@ final readonly class BlinkCommitRunner
             return ExitCode::SUCCESS;
         }
 
+        // a commit takes all changes, so those made before the run would end up in it
+        if ($this->hasChanges()) {
+            $this->easyCodingStandardStyle->error(
+                'The --commit option needs a clean working tree. Commit or stash your changes first.'
+            );
+            return ExitCode::FAILURE;
+        }
+
         $committedCount = 0;
 
         foreach ($configData['rules'] as $rule) {
             $singleRuleConfig = [
-                'paths' => $configData['paths'],
+                ...$configData,
                 'rules' => [$rule],
-                'skips' => $configData['skips'],
             ];
 
-            $this->blinkRunner->run($singleRuleConfig, true);
+            $blinkExitCode = $this->blinkRunner->run($singleRuleConfig, true);
+            if (! in_array($blinkExitCode, self::FINISHED_EXIT_CODES, true)) {
+                $this->easyCodingStandardStyle->error(
+                    sprintf('Blink failed on "%s" with exit code %d.', $rule['class'], $blinkExitCode)
+                );
+                return ExitCode::FAILURE;
+            }
 
             if (! $this->hasChanges()) {
                 continue;
             }
 
             $message = $this->createCommitMessage($rule['class']);
-            $this->commit($message);
+            if (! $this->commit($message)) {
+                $this->easyCodingStandardStyle->error(
+                    sprintf('Unable to commit "%s". Its changes are left in the working tree.', $message)
+                );
+                return ExitCode::FAILURE;
+            }
 
             $this->easyCodingStandardStyle->writeln('<fg=green>✓</> ' . $message);
             ++$committedCount;
@@ -78,16 +101,21 @@ final readonly class BlinkCommitRunner
         return sprintf('[%s] %s', $group, $shortName);
     }
 
+    /**
+     * @phpstan-impure
+     */
     private function hasChanges(): bool
     {
-        exec('git status --porcelain --untracked-files=all 2>/dev/null', $statusLines, $exitCode);
+        exec('git status --porcelain --untracked-files=no 2>/dev/null', $statusLines, $exitCode);
 
         return $exitCode === 0 && array_filter($statusLines, static fn (string $line): bool => $line !== '') !== [];
     }
 
-    private function commit(string $message): void
+    private function commit(string $message): bool
     {
         exec('git add --update 2>/dev/null');
-        exec(sprintf('git commit --message %s 2>/dev/null', escapeshellarg($message)));
+        exec(sprintf('git commit --message %s', escapeshellarg($message)), $outputLines, $exitCode);
+
+        return $exitCode === 0;
     }
 }
