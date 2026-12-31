@@ -2453,6 +2453,30 @@ $a = $b // c
     );
 }
 
+#[test]
+fn anonymous_class() {
+    assert_errors(
+        r"PSR12\Sniffs\Classes\AnonClassDeclaration",
+        r##"<?php
+$a = new readonly
+// c
+class {
+};
+$a = new readonly /* c */ class {
+};
+$a = new readonly  /* c */ class extends B {
+};
+foo(new class {
+}, 1);
+"##,
+        &[(
+            4,
+            "NewlineBeforeKeyword",
+            "Expected 1 space between readonly and class keywords; newline found",
+        )],
+    );
+}
+
 /// PHP_CodeSniffer changes what this does: "!($b + $c)".
 #[test]
 fn operation_that_brackets_would_break() {
