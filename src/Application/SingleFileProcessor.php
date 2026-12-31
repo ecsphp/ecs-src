@@ -30,7 +30,6 @@ final readonly class SingleFileProcessor
 
         $errorsAndDiffs = [];
 
-        $this->changedFilesDetector->addFilePath($filePath);
         $fileProcessors = $this->fileProcessorCollector->getFileProcessors();
 
         foreach ($fileProcessors as $fileProcessor) {
@@ -46,8 +45,10 @@ final readonly class SingleFileProcessor
             $errorsAndDiffs = [...$errorsAndDiffs, ...$currentErrorsAndFileDiffs];
         }
 
-        // invalidate broken file, to analyse in next run too
-        if ($errorsAndDiffs !== []) {
+        // cache only a clean file, so a broken one or one that failed is analysed in next run too
+        if ($errorsAndDiffs === []) {
+            $this->changedFilesDetector->addFilePath($filePath);
+        } else {
             $this->changedFilesDetector->invalidateFilePath($filePath);
         }
 
