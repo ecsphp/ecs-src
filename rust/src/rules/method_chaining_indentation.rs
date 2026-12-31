@@ -55,6 +55,18 @@ fn line_indent(s: &Stream, i: usize) -> Option<&[u8]> {
     (s.kind(i) == Kind::Whitespace).then(|| &v[line_break + 1..])
 }
 
+/// The indentation at the end of the HTML at i, or between "<?php\n" and the code.
+fn tag_indent(s: &Stream, i: usize) -> Option<&[u8]> {
+    let v = s.at(i).value.as_slice();
+    if s.kind(i) == Kind::Whitespace {
+        return (i > 0 && s.kind(i - 1) == Kind::OpenTag && s.at(i - 1).has_newline()).then_some(v);
+    }
+    let line_break = v.iter().rposition(|&c| c == b'\n')?;
+    let indent = &v[line_break + 1..];
+    let is_blank = indent.iter().all(|c| matches!(c, b' ' | b'\t'));
+    (s.kind(i) == Kind::InlineHtml && is_blank).then_some(indent)
+}
+
 fn replace_indent(s: &mut Stream, i: usize, old: &[u8], new: &[u8]) {
     let Some(rest) = line_indent(s, i).and_then(|indent| indent.strip_prefix(old)) else {
         return;
@@ -75,7 +87,7 @@ fn expected_indent(s: &Stream, operator: usize) -> Vec<u8> {
         if s.is_punct(Some(i), b")") {
             i = s.match_backward(i).unwrap_or(i);
         }
-        if let Some(indent) = line_indent(s, i) {
+        if let Some(indent) = line_indent(s, i).or_else(|| tag_indent(s, i)) {
             let level: &[u8] = if needs_extra_level(s, i, end) {
                 s.indent().as_bytes()
             } else {

@@ -3945,3 +3945,14 @@ fn phpdoc_align_method_signature_before_space() {
         "<?php\n/**\n * @method A one($b = null) See [[C::one()]] for more.\n */\nclass D {}\n",
     );
 }
+
+#[test]
+fn method_chaining_indentation_after_html() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\MethodChainingIndentationFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<div>\n    <?php $a\n->b()\n  ->c(); ?>\n</div>\n",
+        "<div>\n    <?php $a\n        ->b()\n        ->c(); ?>\n</div>\n",
+    );
+}
