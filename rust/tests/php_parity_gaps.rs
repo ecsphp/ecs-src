@@ -4170,3 +4170,14 @@ fn final_internal_class_with_windows_line_breaks() {
         "<?php\r\n/**\r\n * @internal\r\n */\r\nfinal class A {}\r\n",
     );
 }
+
+#[test]
+fn single_line_throw_keeps_space_in_array() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\SingleLineThrowFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nthrow new A([\n    'a' => 1,\n    'b' => $c[\n        1\n    ],\n]);\n",
+        "<?php\nthrow new A([ 'a' => 1, 'b' => $c[1], ]);\n",
+    );
+}

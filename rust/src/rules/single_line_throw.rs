@@ -1,3 +1,4 @@
+use crate::array_items::opens_array;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -84,8 +85,19 @@ fn join_lines(s: &mut Stream, start: usize, end: usize) -> bool {
             let is_filled = |j: &usize| !s.at(*j).value.is_empty();
             let before = (0..i).rev().find(is_filled);
             let after = (i + 1..s.len()).find(is_filled);
-            let is_tight = s.is_any_punct(before, &[b"[", b"(", b"::", b"->", b"?->"])
-                || (s.is_any_punct(after, &[b"(", b"::", b")", b"]", b",", b";", b"->", b"?->"])
+            // PHP-CS-Fixer keeps a space in the brackets of an array
+            let is_offset = |at: Option<usize>| {
+                let open = at.and_then(|i| match s.at(i).value.as_slice() {
+                    b"[" => Some(i),
+                    b"]" => s.match_backward(i),
+                    _ => None,
+                });
+                open.is_some_and(|open| s.is_punct(Some(open), b"[") && !opens_array(s, open))
+            };
+            let is_tight = s.is_any_punct(before, &[b"(", b"::", b"->", b"?->"])
+                || (s.is_punct(before, b"[") && is_offset(before))
+                || ((s.is_any_punct(after, &[b"(", b"::", b")", b",", b";", b"->", b"?->"])
+                    || (s.is_punct(after, b"]") && is_offset(after)))
                     && !s.is_keyword(before, b"function"));
             if is_tight {
                 s.clear(i);
