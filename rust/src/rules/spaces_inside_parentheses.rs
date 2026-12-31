@@ -72,7 +72,8 @@ impl Fixer for SpacesInsideParentheses {
     }
 }
 
-fn is_type_group(s: &Stream, open: usize) -> bool {
+/// The "(" at open is in a type like "(A&B)|null".
+pub fn is_type_group(s: &Stream, open: usize) -> bool {
     s.is_intersection_group(open)
         && s.next_punct(open, &[b"&"])
             .is_some_and(|glue| s.declared_type(glue).is_some())

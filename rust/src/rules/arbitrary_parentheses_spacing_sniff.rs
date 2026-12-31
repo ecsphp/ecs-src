@@ -1,6 +1,7 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs::{cast_close, width};
+use crate::rules::spaces_inside_parentheses::is_type_group;
 use crate::sniff_options::{flag, size};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -40,6 +41,7 @@ impl Fixer for ArbitraryParenthesesSpacingSniff {
             if !s.is_punct(Some(open), b"(")
                 || cast_close(s, open).is_some()
                 || !only_groups(s, open)
+                || is_type_group(s, open)
             {
                 continue;
             }

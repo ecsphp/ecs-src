@@ -1521,3 +1521,12 @@ fn spaces_of_cast_arrays_stay() {
     let want = "<?php\n$a = (object) [ 1 ];\n$b = (array)  [];\n$c = $x[1];\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn spaces_in_type_groups_stay() {
+    let class =
+        r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\ArbitraryParenthesesSpacingSniff";
+    let code = "<?php\nclass A\n{\n    public ( B&C )|null $a;\n\n    function f(( B&C )|null $x): ( B&C )|null\n    {\n        return ( 1 + 2 );\n    }\n}\n";
+    let want = "<?php\nclass A\n{\n    public ( B&C )|null $a;\n\n    function f(( B&C )|null $x): ( B&C )|null\n    {\n        return (1 + 2);\n    }\n}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
