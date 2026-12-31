@@ -1461,3 +1461,14 @@ fn require_nowdoc() {
     let want = "<?php\r\n$a = <<<'EOT'\r\n\ta\n\tx y\r\nEOT;\r\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn double_quotes_of_dynamic_names_stay() {
+    let class = r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff";
+    let code = "<?php\necho \"a ${b}\", \"${b[1]}\", \"\\${b}\", \"c\";\n";
+    let want = "<?php\necho \"a ${b}\", \"${b[1]}\", '${b}', 'c';\n";
+    assert_eq!(fix(class, "{}", code), want);
+    let code = "<?php\necho \"a {$d(\"b\")}\", \"c\";\n";
+    let want = "<?php\necho \"a {$d(\"b\")}\", 'c';\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
