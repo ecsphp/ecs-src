@@ -4238,3 +4238,14 @@ fn not_operator_with_space_after_tag() {
     assert_fixes(rule, "", "<?php !$a;\n", "<?php  ! $a;\n");
     assert_fixes(rule, "", "<?php\n!$a;\n", "<?php\n ! $a;\n");
 }
+
+#[test]
+fn new_with_parentheses_variable_variable() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NewWithParenthesesFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = (new $$b)->c;\n$a = new ${'b'};\n",
+        "<?php\n$a = (new $$b())->c;\n$a = new ${'b'}();\n",
+    );
+}
