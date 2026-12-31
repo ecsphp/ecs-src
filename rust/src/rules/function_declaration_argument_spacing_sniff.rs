@@ -1,8 +1,11 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::Function;
+use crate::phpcs_report::{CodingError, Report, text};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -53,20 +56,57 @@ impl Fixer for FunctionDeclarationArgumentSpacingSniff {
 
     fn fix(&self, s: &mut Stream) -> bool {
         fix_file(s, |f| {
-            for i in 0..f.len() {
-                if f.is_member_access(f.prev_effective(i)) {
-                    continue;
-                }
-                if let Some(function) = Function::at(f, i) {
-                    space_parameters(f, function.open, self);
-                    if let Some((open, _)) = function.capture_parens(f) {
-                        space_parameters(f, open, self);
-                    }
-                } else if let Some(open) = arrow_function_parens(f, i) {
-                    space_parameters(f, open, self);
-                }
+            for open in (0..f.len()).flat_map(|i| parameter_lists(f, i)) {
+                space_parameters(f, open, self);
             }
         })
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for open in (0..f.len()).flat_map(|i| parameter_lists(f, i)) {
+            let Some(close) = f.closer(open) else {
+                continue;
+            };
+            for parameter in parameters(f, open, close) {
+                let Some((equals, value)) = parameter.default else {
+                    continue;
+                };
+                let name = text(f, parameter.variable);
+                let wanted = self.equals_spacing;
+                let parts = [
+                    (parameter.variable, equals, "SpaceBeforeEquals"),
+                    (equals, value, "SpaceAfterEquals"),
+                ];
+                for (from, to, code) in parts {
+                    if (from + 1..to).all(|i| f.is_space(i)) {
+                        continue;
+                    }
+                    let found = if f.line(from) != f.line(to) {
+                        "newline".to_string()
+                    } else {
+                        space_behind(f, from).to_string()
+                    };
+                    if found == wanted.to_string() {
+                        continue;
+                    }
+                    let place = if code == "SpaceBeforeEquals" {
+                        format!("argument \"{name}\" and equals sign")
+                    } else {
+                        format!("default value and equals sign for argument \"{name}\"")
+                    };
+                    let message = format!(
+                        "Incorrect spacing between {place}; expected {wanted} but found {found}"
+                    );
+                    report.add(equals, code, message);
+                }
+            }
+        }
+        report.into_errors()
     }
 }
 
@@ -81,6 +121,29 @@ struct Parameter {
     has_type: bool,
     modifiers: [Option<usize>; 3],
     comma: Option<usize>,
+}
+
+/// The "(" of the parameters and captures of the function at i.
+fn parameter_lists(f: &PhpcsFile, i: usize) -> Vec<usize> {
+    if f.is_member_access(f.prev_effective(i)) {
+        return Vec::new();
+    }
+    let Some(function) = Function::at(f, i) else {
+        return arrow_function_parens(f, i).into_iter().collect();
+    };
+    let captures = function.capture_parens(f).map(|parens| parens.0);
+    [Some(function.open), captures]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+fn space_behind(f: &PhpcsFile, i: usize) -> usize {
+    if f.is_space(i + 1) {
+        f.length(i + 1)
+    } else {
+        0
+    }
 }
 
 fn arrow_function_parens(f: &PhpcsFile, i: usize) -> Option<usize> {
@@ -150,11 +213,7 @@ fn space_parameter(f: &PhpcsFixer, parameter: &Parameter, equals_spacing: usize)
     }
     if let Some((equals, value)) = parameter.default {
         for (from, to) in [(parameter.variable, equals), (equals, value)] {
-            let found = if f.is_space(from + 1) {
-                f.length(from + 1)
-            } else {
-                0
-            };
+            let found = space_behind(f, from);
             let is_fine = f.line(from) == f.line(to) && found == equals_spacing;
             if from + 1 == to && equals_spacing == 0 || is_fine {
                 continue;
