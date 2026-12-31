@@ -66,25 +66,15 @@ const KNOWN: [&str; 33] = [
 
 /// Sniffs that fix, but do not report yet what has to be fixed by hand. Port the
 /// errors and remove the line, never add one.
-const SILENT: [&str; 18] = [
+const SILENT: [&str; 8] = [
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\DocCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\ClassDeclarationSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\BlockCommentSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\InlineCommentSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\LongConditionClosingCommentSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\PostStatementCommentSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\VariableCommentSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ForLoopDeclarationSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\InlineIfDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\SwitchDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Formatting\OperatorBracketSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\FunctionDeclarationArgumentSpacingSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Functions\MultiLineFunctionDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\EmbeddedPhpSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\DoubleQuoteUsageSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\OperatorSpacingSniff",
 ];
 
 fn fixtures(dir: &str) -> PathBuf {

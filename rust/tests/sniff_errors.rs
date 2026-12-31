@@ -1710,3 +1710,755 @@ if ($a === /* c */
         ],
     );
 }
+
+#[test]
+fn array_declaration() {
+    assert_errors(
+        r"Squiz\Sniffs\Arrays\ArrayDeclaration",
+        r##"<?php
+$a = array /* c */ (
+      1,
+      2,
+     );
+$a = array // c
+(
+    1,
+    'b' => 2,
+     );
+$a = [
+    'a' => 1,
+    2,
+    3,
+     ];
+$a = [
+    'a' => 1,
+    ...$b,
+    3,
+     ];
+$a = [
+      1 /* x */ ,
+      2
+    // y
+    ,
+      3, /* z */
+     ];
+$a = [
+    // only
+    1,
+     ];
+$a = [
+    // nothing
+     ];
+foreach ($a as [
+    1,
+    'b' => $c
+]) {}
+$a = [
+    [
+     1,
+     2,
+    ],
+      'a' => fn () => 1,
+     ];
+$a = [
+      <<<E
+    a
+    E
+,
+      2,
+     ];
+"##,
+        &[
+            (
+                2,
+                "SpaceAfterKeyword",
+                "There must be no space between the \"array\" keyword and the opening parenthesis",
+            ),
+            (
+                6,
+                "SpaceAfterKeyword",
+                "There must be no space between the \"array\" keyword and the opening parenthesis",
+            ),
+            (
+                9,
+                "KeySpecified",
+                "Key specified for array entry; first entry has no key",
+            ),
+            (
+                13,
+                "NoKeySpecified",
+                "No key specified for array entry; first entry specifies key",
+            ),
+            (
+                19,
+                "NoKeySpecified",
+                "No key specified for array entry; first entry specifies key",
+            ),
+            (
+                22,
+                "SpaceBeforeComma",
+                "Expected 0 spaces before comma; 1 found",
+            ),
+            (
+                25,
+                "SpaceBeforeComma",
+                "Expected 0 spaces before comma; 4 found",
+            ),
+            (
+                28,
+                "MultiLineNotAllowed",
+                "Multi-line array contains a single value; use single-line array instead",
+            ),
+            (
+                32,
+                "MultiLineNotAllowed",
+                "Multi-line array contains a single value; use single-line array instead",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn squiz_class_declaration() {
+    assert_errors(
+        r"Squiz\Sniffs\Classes\ClassDeclaration",
+        r##"<?php
+class A
+{
+    
+}
+
+interface B
+{
+}
+
+trait C
+{
+}
+
+$x = new class {};
+$y = B::class;
+"##,
+        &[
+            (
+                5,
+                "NewLineBeforeCloseBrace",
+                "Expected 0 spaces before closing brace; newline found",
+            ),
+            (
+                7,
+                "MultipleClasses",
+                "Only one interface or class is allowed in a file",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn squiz_class_modifier() {
+    assert_errors(
+        r"Squiz\Sniffs\Classes\ClassDeclaration",
+        r##"<?php
+final /* c */class A
+{
+    public $a;
+  
+} // x
+
+enum E
+{
+}
+
+abstract
+// c
+class B
+{
+}
+"##,
+        &[
+            (
+                2,
+                "SpaceBeforeKeyword",
+                "Expected 1 space between final and class keywords; 0 found",
+            ),
+            (
+                6,
+                "NewLineBeforeCloseBrace",
+                "Expected 0 spaces before closing brace; newline found",
+            ),
+            (
+                14,
+                "MultipleClasses",
+                "Only one interface or class is allowed in a file",
+            ),
+            (
+                14,
+                "MultipleClasses",
+                "Only one interface or class is allowed in a file",
+            ),
+            (
+                14,
+                "NewlineBeforeKeyword",
+                "Expected 1 space between abstract and class keywords; newline found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn control_signature() {
+    assert_errors(
+        r"Squiz\Sniffs\ControlStructures\ControlSignature",
+        r##"<?php
+if ($a) {
+    a();
+} // c
+else {
+    b();
+}
+if ($a) {
+    a();
+} /* c */ elseif ($b) {
+    b();
+}/* d */else {
+    c();
+}
+do {
+    a();
+} /** e */
+while ($a);
+try {
+    a();
+}  # f
+catch (E $e) {
+    b();
+}   /* g */ finally {
+    c();
+}
+if ($a) :
+    a();
+// x
+else :
+    b();
+endif;
+"##,
+        &[
+            (
+                4,
+                "SpaceAfterCloseBrace",
+                "Expected 1 space after closing brace; newline found",
+            ),
+            (
+                12,
+                "SpaceAfterCloseBrace",
+                "Expected 1 space after closing brace; 0 found",
+            ),
+            (
+                17,
+                "SpaceAfterCloseBrace",
+                "Expected 1 space after closing brace; newline found",
+            ),
+            (
+                21,
+                "SpaceAfterCloseBrace",
+                "Expected 1 space after closing brace; newline found",
+            ),
+            (
+                24,
+                "SpaceAfterCloseBrace",
+                "Expected 1 space after closing brace; 3 found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn for_loop() {
+    assert_errors(
+        r"Squiz\Sniffs\ControlStructures\ForLoopDeclaration",
+        r##"<?php
+for ($i = 0; $i < 1; $i++ // c
+) {
+}
+for ($i = 0; $i < 1; $i++ /* c */) {
+}
+for ($i = 0; $i < 1; $i++ /* a
+    b */
+) {
+}
+for (;; // c
+) {
+}
+"##,
+        &[(
+            9,
+            "SpacingBeforeClose",
+            "Whitespace found before closing bracket of FOR loop",
+        )],
+    );
+}
+
+#[test]
+fn squiz_switch_declaration() {
+    assert_errors(
+        r"Squiz\Sniffs\ControlStructures\SwitchDeclaration",
+        r##"<?php
+switch ($a) {
+    case 1:
+
+        a();
+
+    break;
+
+    case 2:
+    case 3:
+    break;
+
+    case 4:
+        // c
+    break;
+
+    default:
+        // c
+        b();
+    break;
+
+}
+switch ($a) {
+}
+switch ($a) {
+    default:
+    break;
+}
+if ($x) {
+    switch ($a) {
+        case 1:
+        return 1;
+
+        case 2:
+            switch ($b) {
+                case 1:
+                break;
+            }
+        break;
+
+        default:
+            a();
+            // c
+
+        return 2;
+
+            // d
+  }
+}
+switch ($a):
+    case 1:
+        a();
+    exit;
+
+    default:
+        a();
+endswitch;
+function f() {
+    switch ($a) {
+        case 1:
+        default:
+
+        break;
+    }
+    switch ($a) {
+        default:
+            // c
+        throw new E();
+        case FOO:{
+            a();
+            break;
+        }
+        case BAR:
+            if ($x) {
+                break;
+            }
+    }
+}
+"##,
+        &[
+            (
+                3,
+                "SpacingAfterCase",
+                "Blank lines are not allowed after CASE statements",
+            ),
+            (
+                7,
+                "SpacingBeforeBreak",
+                "Blank lines are not allowed before case breaking statements",
+            ),
+            (9, "EmptyCase", "Empty CASE statements are not allowed"),
+            (10, "EmptyCase", "Empty CASE statements are not allowed"),
+            (13, "EmptyCase", "Empty CASE statements are not allowed"),
+            (
+                20,
+                "SpacingAfterDefaultBreak",
+                "Blank lines are not allowed after the DEFAULT case's breaking statement",
+            ),
+            (
+                23,
+                "MissingCase",
+                "SWITCH statements must contain at least one CASE statement",
+            ),
+            (
+                23,
+                "MissingDefault",
+                "All SWITCH statements must contain a DEFAULT case",
+            ),
+            (
+                25,
+                "MissingCase",
+                "SWITCH statements must contain at least one CASE statement",
+            ),
+            (
+                26,
+                "EmptyDefault",
+                "Comment required for empty DEFAULT case",
+            ),
+            (
+                35,
+                "MissingDefault",
+                "All SWITCH statements must contain a DEFAULT case",
+            ),
+            (36, "EmptyCase", "Empty CASE statements are not allowed"),
+            (
+                45,
+                "SpacingAfterDefaultBreak",
+                "Blank lines are not allowed after the DEFAULT case's breaking statement",
+            ),
+            (
+                45,
+                "SpacingBeforeBreak",
+                "Blank lines are not allowed before case breaking statements",
+            ),
+            (
+                48,
+                "CloseBraceAlign",
+                "Closing brace of SWITCH statement must be aligned with SWITCH keyword",
+            ),
+            (
+                55,
+                "DefaultNoBreak",
+                "DEFAULT case must have a breaking statement",
+            ),
+            (
+                61,
+                "EmptyDefault",
+                "Comment required for empty DEFAULT case",
+            ),
+            (
+                63,
+                "SpacingBeforeBreak",
+                "Blank lines are not allowed before case breaking statements",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn operator_bracket() {
+    assert_errors(
+        r"Squiz\Sniffs\Formatting\OperatorBracket",
+        r##"<?php
+$a = - 1;
+$a = (1 + - 2);
+return - 3;
+$a = $b == - 1.5;
+$a = +$b;
+$a = $b . -$c;
+$a = -$c;
+foo($a, -$b);
+$a = $b ? -$c : -$d;
+$a = $b && -$c;
+$a = 'a' . (1 - 2);
+echo -$a;
+$a = [-1, - 2, -$b];
+$a = -foo();
+if (-$a > 1) {}
+$a = $b[-$c];
+"##,
+        &[
+            (
+                2,
+                "SpacingAfterMinus",
+                "No space allowed between minus sign and number",
+            ),
+            (
+                3,
+                "SpacingAfterMinus",
+                "No space allowed between minus sign and number",
+            ),
+            (
+                5,
+                "SpacingAfterMinus",
+                "No space allowed between minus sign and number",
+            ),
+            (6, "MissingBrackets", "Operation must be bracketed"),
+            (7, "MissingBrackets", "Operation must be bracketed"),
+            (8, "MissingBrackets", "Operation must be bracketed"),
+            (10, "MissingBrackets", "Operation must be bracketed"),
+            (10, "MissingBrackets", "Operation must be bracketed"),
+            (11, "MissingBrackets", "Operation must be bracketed"),
+            (13, "MissingBrackets", "Operation must be bracketed"),
+            (15, "MissingBrackets", "Operation must be bracketed"),
+        ],
+    );
+}
+
+#[test]
+fn argument_spacing() {
+    assert_errors(
+        r"Squiz\Sniffs\Functions\FunctionDeclarationArgumentSpacing",
+        r##"<?php
+function a($a /* c */ = /* d */ 1, $b /* c */=2, $c= // x
+  3) {}
+function b(
+    $a // c
+    =1,
+    $b/* c */=/* d */1
+) {}
+$x = fn ($a /* c */ =1) => 1;
+$x = function ($a= /* c */ 1) use ($b) {};
+"##,
+        &[
+            (
+                2,
+                "SpaceAfterEquals",
+                "Incorrect spacing between default value and equals sign for argument \"$a\"; expected 0 but found 1",
+            ),
+            (
+                2,
+                "SpaceAfterEquals",
+                "Incorrect spacing between default value and equals sign for argument \"$c\"; expected 0 but found newline",
+            ),
+            (
+                2,
+                "SpaceBeforeEquals",
+                "Incorrect spacing between argument \"$a\" and equals sign; expected 0 but found 1",
+            ),
+            (
+                2,
+                "SpaceBeforeEquals",
+                "Incorrect spacing between argument \"$b\" and equals sign; expected 0 but found 1",
+            ),
+            (
+                6,
+                "SpaceBeforeEquals",
+                "Incorrect spacing between argument \"$a\" and equals sign; expected 0 but found newline",
+            ),
+            (
+                9,
+                "SpaceBeforeEquals",
+                "Incorrect spacing between argument \"$a\" and equals sign; expected 0 but found 1",
+            ),
+            (
+                10,
+                "SpaceAfterEquals",
+                "Incorrect spacing between default value and equals sign for argument \"$a\"; expected 0 but found 1",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn squiz_function_declaration() {
+    assert_errors(
+        r"Squiz\Sniffs\Functions\MultiLineFunctionDeclaration",
+        r##"<?php
+function a($a // c
+)
+{
+}
+function b($a, $b /* c */
+)
+{
+}
+function c(
+    $a
+) { // c
+}
+function d(
+    $a
+) {
+/* c */ 
+}
+$x = function ($a // c
+) {
+};
+$x = function () use ($a // c
+) {
+};
+function e()
+// c
+{
+}
+class A { function f($a /* c
+ */)
+{} }
+"##,
+        &[
+            (
+                3,
+                "CloseBracketNewLine",
+                "There must not be a newline before the closing parenthesis of a single-line function declaration",
+            ),
+            (
+                7,
+                "CloseBracketNewLine",
+                "There must not be a newline before the closing parenthesis of a single-line function declaration",
+            ),
+            (
+                20,
+                "CloseBracketNewLine",
+                "There must not be a newline before the closing parenthesis of a single-line function declaration",
+            ),
+            (
+                27,
+                "BraceSpacing",
+                "Opening brace should be on the line after the declaration; found 1 blank line(s)",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn embedded_php() {
+    assert_errors(
+        r"Squiz\Sniffs\PHP\EmbeddedPhp",
+        r##"<p><?php foo(); bar(); ?></p>
+<?php a(); b(); c(); // x ?>
+<?= $a; $b; ?>
+<?php for ($i = 0; $i < 1; $i++) { ?>
+<?php } ?>
+<?php a(); b(); ?>
+<?php $a = function () { a(); b(); }; ?>
+<?php a(); ; ?>
+"##,
+        &[
+            (
+                1,
+                "MultipleStatements",
+                "Inline PHP statement must contain a single statement; 2 found",
+            ),
+            (
+                2,
+                "MultipleStatements",
+                "Inline PHP statement must contain a single statement; 3 found",
+            ),
+            (
+                3,
+                "MultipleStatements",
+                "Inline PHP statement must contain a single statement; 2 found",
+            ),
+            (
+                6,
+                "MultipleStatements",
+                "Inline PHP statement must contain a single statement; 2 found",
+            ),
+            (
+                7,
+                "MultipleStatements",
+                "Inline PHP statement must contain a single statement; 3 found",
+            ),
+            (
+                8,
+                "MultipleStatements",
+                "Inline PHP statement must contain a single statement; 2 found",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn operator_spacing() {
+    assert_errors(
+        r"Squiz\Sniffs\WhiteSpace\OperatorSpacing",
+        r##"<?php
+$a = // c
+    1;
+$a = $b // c
+    + $c;
+$a = $b /* c */  + $c;
+$a = $b + /* c */ $c;
+$a = $b + // c
+    $c;
+$a // x
+    = 1;
+$a = $b & // c
+    $c;
+$a = $b
+    /** d */
+    ? 1 // x
+    : 2;
+$a = ['a' // c
+    => 1, 'b' => // d
+    2];
+if ($a // c
+    && $b // d
+    === $c) {}
+$a = $b // c
+    ?: 1;
+$a = $b # c
+    ?? 1;
+declare(strict_types = /* c */ 1);
+$a /* c */
+
+    += 1;
+$a = $b // c
+    instanceof C;
+"##,
+        &[
+            (
+                5,
+                "SpacingBefore",
+                "Expected 1 space before \"+\"; newline found",
+            ),
+            (6, "SpacingBefore", "Expected 1 space before \"+\"; 2 found"),
+            (
+                16,
+                "SpacingBefore",
+                "Expected 1 space before \"?\"; newline found",
+            ),
+            (
+                17,
+                "SpacingBefore",
+                "Expected 1 space before \":\"; newline found",
+            ),
+            (
+                23,
+                "SpacingBefore",
+                "Expected 1 space before \"===\"; newline found",
+            ),
+            (
+                25,
+                "SpacingBefore",
+                "Expected 1 space before \"?\"; newline found",
+            ),
+            (
+                27,
+                "SpacingBefore",
+                "Expected 1 space before \"??\"; newline found",
+            ),
+            (
+                33,
+                "SpacingBefore",
+                "Expected 1 space before \"instanceof\"; newline found",
+            ),
+        ],
+    );
+}
+
+/// PHP_CodeSniffer changes what this does: "!($b + $c)".
+#[test]
+fn operation_that_brackets_would_break() {
+    assert_errors(
+        r"Squiz\Sniffs\Formatting\OperatorBracket",
+        "<?php\n$a = !$b + $c;\n",
+        &[(2, "MissingBrackets", "Operation must be bracketed")],
+    );
+}

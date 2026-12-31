@@ -1,8 +1,11 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::phpcs_functions::INDENT;
+use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 
@@ -51,6 +54,18 @@ impl Fixer for SquizSwitchDeclarationSniff {
             |f, i| lay_out(f, i, self.indent),
         )
     }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in (0..f.len()).filter(|&i| f.scopes().codes[i] == "switch") {
+            report_switch(f, i, &mut report);
+        }
+        report.into_errors()
+    }
 }
 
 fn lay_out(f: &PhpcsFixer, switch: usize, level: usize) {
@@ -84,10 +99,7 @@ fn lay_out(f: &PhpcsFixer, switch: usize, level: usize) {
             f.clear(open - 1);
         }
         if let Some(close) = scopes.scopes[case].closer
-            && matches!(
-                scopes.codes[close],
-                "break" | "return" | "continue" | "throw" | "exit" | "goto"
-            )
+            && is_breaking(scopes.codes[close])
             && scopes.scopes[close].condition == Some(case)
         {
             lay_out_body(f, case, (open, close), end, (indent, level));
@@ -128,6 +140,113 @@ fn start_line(f: &PhpcsFixer, i: usize, indent: usize) {
     }
 }
 
+fn report_switch(f: &PhpcsFile, switch: usize, report: &mut Report) {
+    let scopes = f.scopes();
+    let Some(end) = scopes.scopes[switch].closer else {
+        return;
+    };
+    let (mut has_case, mut has_default) = (false, false);
+    let mut next = next_case(f, switch + 1, end);
+    while let Some(case) = next {
+        next = next_case(f, case + 1, end);
+        let is_case = scopes.codes[case] == "case";
+        has_case |= is_case;
+        has_default |= !is_case;
+        let (Some(open), Some(close)) = (scopes.scopes[case].opener, scopes.scopes[case].closer)
+        else {
+            continue;
+        };
+        if !is_breaking(scopes.codes[close]) {
+            if !is_case {
+                let message = "DEFAULT case must have a breaking statement";
+                report.add(case, "DefaultNoBreak", message);
+            }
+            continue;
+        }
+        if scopes.scopes[close].condition == Some(case) {
+            report_blank_lines(f, case, (open, close), end, report);
+        }
+        if scopes.codes[close] != "break" {
+            continue;
+        }
+        if is_case && !has_content(f, open, close) {
+            report.add(case, "EmptyCase", "Empty CASE statements are not allowed");
+        } else if !is_case && (open + 1..close).all(|i| f.is_space(i)) {
+            let message = "Comment required for empty DEFAULT case";
+            report.add(case, "EmptyDefault", message);
+        }
+    }
+    if !has_default {
+        let message = "All SWITCH statements must contain a DEFAULT case";
+        report.add(switch, "MissingDefault", message);
+    }
+    if f.column(end) != f.column(switch) {
+        let message = "Closing brace of SWITCH statement must be aligned with SWITCH keyword";
+        report.add(end, "CloseBraceAlign", message);
+    }
+    if !has_case {
+        let message = "SWITCH statements must contain at least one CASE statement";
+        report.add(switch, "MissingCase", message);
+    }
+}
+
+fn is_breaking(code: &str) -> bool {
+    matches!(
+        code,
+        "break" | "return" | "continue" | "throw" | "exit" | "goto"
+    )
+}
+
+/// Something other than comments and further cases is between the tokens.
+fn has_content(f: &PhpcsFile, open: usize, close: usize) -> bool {
+    let mut i = open + 1;
+    while i < close {
+        if f.scopes().codes[i] == "case" {
+            i = f.scopes().scopes[i].opener.unwrap_or(i);
+        } else if !f.is_empty(i) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+fn report_blank_lines(
+    f: &PhpcsFile,
+    case: usize,
+    (open, close): (usize, usize),
+    switch_end: usize,
+    report: &mut Report,
+) {
+    let name = f.scopes().codes[case];
+    if f.line(close) - f.line(f.prev_non_space(close).unwrap_or(close)) > 1 {
+        let message = "Blank lines are not allowed before case breaking statements";
+        report.add(close, "SpacingBeforeBreak", message);
+    }
+    let end = f.scopes().end_of_statement(f, close);
+    let next = next_relevant(f, end, close, switch_end);
+    if name == "default" && f.line(next) > f.line(end) + 1 {
+        let message = "Blank lines are not allowed after the DEFAULT case's breaking statement";
+        report.add(close, "SpacingAfterDefaultBreak", message);
+    }
+    if f.line(next_relevant(f, open, open, close)) > f.line(case) + 1 {
+        let (code, name) = if name == "default" {
+            ("SpacingAfterDefault", "DEFAULT")
+        } else {
+            ("SpacingAfterCase", "CASE")
+        };
+        let message = format!("Blank lines are not allowed after {name} statements");
+        report.add(case, code, message);
+    }
+}
+
+/// The first token behind start that is code, or a comment on another line than
+/// the token at i.
+fn next_relevant(f: &PhpcsFile, start: usize, i: usize, end: usize) -> usize {
+    let is_relevant = |j: &usize| !f.is_empty(*j) || (!f.is_space(*j) && f.line(*j) != f.line(i));
+    (start + 1..end).find(is_relevant).unwrap_or(end)
+}
+
 fn lay_out_body(
     f: &PhpcsFixer,
     case: usize,
@@ -138,17 +257,12 @@ fn lay_out_body(
     start_line(f, close, indent);
 
     let end = f.scopes().end_of_statement(f, close);
-    let is_relevant = |i: usize| !f.is_empty(i) || (!f.is_space(i) && f.line(i) != f.line(close));
-    let next = (end + 1..switch_end).find(|&i| is_relevant(i));
-    if let Some(next) = next
-        && f.scopes().codes[case] == "case"
-        && f.line(next) != f.line(end) + 2
-    {
+    let next = next_relevant(f, end, close, switch_end);
+    if next < switch_end && f.scopes().codes[case] == "case" && f.line(next) != f.line(end) + 2 {
         f.changeset(|| one_blank_line(f, end, next, indent));
     }
 
-    let is_body = |i: usize| !f.is_empty(i) || (!f.is_space(i) && f.line(i) != f.line(open));
-    let first = (open + 1..close).find(|&i| is_body(i)).unwrap_or(close);
+    let first = next_relevant(f, open, open, close);
     if f.line(first) == f.line(case) {
         let line = [f.eol, &spaces(indent + level)].concat();
         if f.is_space(first - 1) {
