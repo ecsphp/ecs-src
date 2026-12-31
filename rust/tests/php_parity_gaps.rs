@@ -3996,3 +3996,31 @@ fn line_length_breaks_like_symplify() {
         "<?php\nfoo(1, (float )$a, new class implements B {\n        public $c;\n    });\nfunction bar($a, #[ A, B] $b) {}\n",
     );
 }
+
+#[test]
+fn covers_attribute_before_other_ones() {
+    let rule = r"PhpCsFixer\Fixer\PhpUnit\PhpUnitTestClassRequiresCoversFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\nuse PHPUnit\\Framework\\Attributes\\CoversClass;\nuse PHPUnit\\Framework\\Attributes\\UsesClass;\n\n#[CoversClass(A::class)]\n#[UsesClass(B::class)]\nfinal class ATest extends \\PHPUnit\\Framework\\TestCase {}\n",
+        "<?php\n\nuse PHPUnit\\Framework\\Attributes\\CoversClass;\nuse PHPUnit\\Framework\\Attributes\\UsesClass;\n\n#[CoversClass(A::class)]\n#[UsesClass(B::class)]\nfinal class ATest extends \\PHPUnit\\Framework\\TestCase {}\n",
+    );
+}
+
+#[test]
+fn no_named_arguments_after_line_comment() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocTagNoNamedArgumentsFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\n// a comment\nclass A {}\n",
+        "<?php\n\n// a comment\n/**\n * @no-named-arguments\n */\nclass A {}\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php class A {}\n",
+        "<?php \n/**\n * @no-named-arguments\n */\nclass A {}\n",
+    );
+}

@@ -1,6 +1,6 @@
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
-use crate::phpunit::{annotate_class, attribute_names, doc_comment_place};
+use crate::phpunit::{annotate_class, attributes_until, doc_comment_place};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -91,13 +91,9 @@ fn is_attribute_class(s: &Stream, class: usize) -> bool {
     while let Some(p) = before.filter(|_| s.is_any_keyword(before, &[b"final", b"readonly"])) {
         before = s.prev_meaningful(p);
     }
-    before
-        .and_then(|end| Some((s.attribute_start_of(end)?, end)))
-        .is_some_and(|(start, end)| {
-            attribute_names(s, start, end)
-                .iter()
-                .any(|name| name.eq_ignore_ascii_case(b"attribute"))
-        })
+    attributes_until(s, before)
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(b"attribute"))
 }
 
 /// Replaces the tag and the text after it with tag_line.

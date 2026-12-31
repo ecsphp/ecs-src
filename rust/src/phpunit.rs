@@ -143,15 +143,11 @@ pub fn annotate_class(
     while let Some(p) = before.filter(|_| s.is_any_keyword(before, &[b"final", b"readonly"])) {
         before = s.prev_meaningful(p);
     }
-    let is_prevented = before
-        .and_then(|end| Some((s.attribute_start_of(end)?, end)))
-        .is_some_and(|(start, end)| {
-            attribute_names(s, start, end).iter().any(|name| {
-                preventing_attributes
-                    .iter()
-                    .any(|other| other.eq_ignore_ascii_case(name))
-            })
-        });
+    let is_prevented = attributes_until(s, before).iter().any(|name| {
+        preventing_attributes
+            .iter()
+            .any(|other| other.eq_ignore_ascii_case(name))
+    });
     if is_prevented {
         return false;
     }
@@ -163,6 +159,17 @@ pub fn annotate_class(
     }
     create_doc_comment(s, place, annotation);
     true
+}
+
+/// The names in the attribute that ends at last and in the ones before it.
+pub fn attributes_until(s: &Stream, last: Option<usize>) -> Vec<Vec<u8>> {
+    let mut names = Vec::new();
+    let mut end = last;
+    while let Some((start, close)) = end.and_then(|i| Some((s.attribute_start_of(i)?, i))) {
+        names.extend(attribute_names(s, start, close));
+        end = s.prev_meaningful(start);
+    }
+    names
 }
 
 fn add_annotation(
@@ -225,10 +232,12 @@ pub fn create_doc_comment(s: &mut Stream, place: usize, annotation: &[u8]) {
         b" */",
     ]
     .concat();
-    // PHP's "<?php" owns the line break after it, and a line comment its own
+    // PHP's "<?php" owns the blank or line break after it
     let owner = at.checked_sub(2).filter(|&p| {
-        s.at(at - 1).is(Kind::Whitespace, b"\n")
-            && (s.kind(p) == Kind::OpenTag || s.at(p).is_line_comment())
+        let space = s.at(at - 1);
+        s.kind(p) == Kind::OpenTag
+            && space.kind == Kind::Whitespace
+            && matches!(space.value.as_slice(), b"\n" | b"\r\n" | b" " | b"\t")
     });
     let gap = if owner.is_none() && s.kind(at - 1) == Kind::Whitespace {
         None
