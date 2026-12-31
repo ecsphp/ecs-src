@@ -1,8 +1,4 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs_file::PhpcsFile;
-use crate::phpcs_report::{CodingError, Report, text};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -48,42 +44,6 @@ impl Fixer for IncrementDecrementSpacingSniff {
             }
         }
         changed
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for i in (0..f.len()).filter(|&i| f.is_any(i, &[b"++", b"--"])) {
-            let (name, code) = if f.is(i, b"++") {
-                ("increment", "SpaceAfterIncrement")
-            } else {
-                ("decrement", "SpaceAfterDecrement")
-            };
-            let is_name = |&j: &usize| matches!(f.kind(j), Kind::Variable | Kind::Ident);
-            let next = f.next_effective(i + 1).filter(is_name);
-            let prev = f.prev_effective(i).filter(|j| is_name(j) || f.is(*j, b"]"));
-            let message = if let Some(next) = next {
-                if f.next_non_space(i + 1) == Some(next) {
-                    continue;
-                }
-                let operand = text(f, next);
-                format!(
-                    "Expected no spaces between the {name} operator and {operand}; comment found"
-                )
-            } else if let Some(prev) = prev.filter(|&prev| f.prev_non_space(i) != Some(prev)) {
-                let operand = text(f, prev);
-                format!(
-                    "Expected no spaces between {operand} and the {name} operator; comment found"
-                )
-            } else {
-                continue;
-            };
-            report.add(i, code, message);
-        }
-        report.into_errors()
     }
 }
 

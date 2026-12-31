@@ -1,9 +1,6 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
-use crate::phpcs_report::{CodingError, Report};
 use crate::phpcs_scope::opens_scope;
 use crate::rules::is_binary_operator;
 use crate::stream::Stream;
@@ -36,35 +33,10 @@ impl Fixer for OperatorBracketSniff {
             let operation = Operation { f, others };
             for i in 0..f.len() {
                 if operation.is_operator(i) && operation.needs_parens(i) {
-                    operation.add_parens(f, i);
+                    operation.add_parens(i);
                 }
             }
         })
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        let others = other_ampersands(f);
-        let operation = Operation { f, others };
-        for i in (0..f.len()).filter(|&i| operation.is_operator(i)) {
-            let is_return = f.is_keyword(f.prev_effective(i), b"return");
-            if operation.is_sign(i) {
-                if !is_return && f.is_space(i + 1) {
-                    let message = "No space allowed between minus sign and number";
-                    report.add(i, "SpacingAfterMinus", message);
-                }
-            } else if operation.needs_parens(i)
-                && let Some((start, end)) = operation.bounds(i)
-                && (start == end || start == i || end == i || !operation.is_whole(start, end))
-            {
-                report.add(i, "MissingBrackets", "Operation must be bracketed");
-            }
-        }
-        report.into_errors()
     }
 }
 
@@ -73,7 +45,7 @@ const OPERATORS: &[&[u8]] = &[
 ];
 
 struct Operation<'a> {
-    f: &'a PhpcsFile,
+    f: &'a PhpcsFixer,
     /// The "&" and "|" that are no operators.
     others: HashSet<usize>,
 }
@@ -251,8 +223,7 @@ impl Operation<'_> {
             || f.is(i, b"~")
     }
 
-    /// The first and the last token of the operation.
-    fn bounds(&self, i: usize) -> Option<(usize, usize)> {
+    fn add_parens(&self, i: usize) {
         let f = self.f;
         let mut before = i;
         while before > 1 {
@@ -264,26 +235,25 @@ impl Operation<'_> {
                 break;
             }
         }
-        let start = f.next_effective(before)?;
+        let Some(start) = f.next_effective(before) else {
+            return;
+        };
         if is_void_cast(f, start) {
-            return None;
+            return;
         }
         let mut after = i + 1;
         while after < f.len() {
             if f.is_any(after, &[b"(", b"["]) {
-                after = f.closer(after)?;
+                let Some(close) = f.closer(after) else {
+                    return;
+                };
+                after = close;
             } else if !self.is_part(after) && !f.is(after, b"=") && !f.is_keyword(after, b"new") {
                 break;
             }
             after += 1;
         }
-        Some((start, f.prev_effective(after).unwrap_or(i)))
-    }
-
-    fn add_parens(&self, f: &PhpcsFixer, i: usize) {
-        let Some((start, end)) = self.bounds(i) else {
-            return;
-        };
+        let end = f.prev_effective(after).unwrap_or(i);
         if start == end || start == i || end == i || !self.is_whole(start, end) {
             return;
         }

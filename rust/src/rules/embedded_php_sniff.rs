@@ -1,10 +1,7 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs_file::{DocPart, PhpcsFile, ltrim, rtrim, spaces, trim};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::phpcs_functions::INDENT;
-use crate::phpcs_report::{CodingError, Report};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -31,27 +28,6 @@ impl Fixer for EmbeddedPhpSniff {
 
     fn fix(&self, s: &mut Stream) -> bool {
         fix_tokens(s, |f, i| f.kind(i) == Kind::OpenTag, fix_block)
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for open in (0..f.len()).filter(|&i| f.kind(i) == Kind::OpenTag) {
-            let close = f.next(open, |i| f.kind(i) == Kind::CloseTag);
-            let Some(close) = close.filter(|&close| f.line(close) == f.line(open)) else {
-                continue;
-            };
-            let count = (open..close).filter(|&i| f.is(i, b";")).count();
-            if count > 1 && f.is(f.prev_effective(close), b";") {
-                let message =
-                    format!("Inline PHP statement must contain a single statement; {count} found");
-                report.add(open, "MultipleStatements", message);
-            }
-        }
-        report.into_errors()
     }
 }
 

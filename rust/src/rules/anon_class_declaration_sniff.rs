@@ -1,17 +1,12 @@
-use std::path::Path;
-
-use super::psr2_class_declaration_sniff::report_modifier;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_calls::trim_arguments;
 use crate::phpcs_classes::{Class, place_closer, space_declaration};
-use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_file::spaces;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::{
     break_after_commas, break_before_closer, has_argument_on_next_line, indent_parameters,
 };
-use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 
@@ -70,18 +65,6 @@ impl Fixer for AnonClassDeclarationSniff {
                 place_brace(f, &class);
             }
         })
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for class in (0..f.len()).filter_map(|i| Class::anonymous_at(f, i)) {
-            report_modifier(f, &class, &mut report);
-        }
-        report.into_errors()
     }
 }
 

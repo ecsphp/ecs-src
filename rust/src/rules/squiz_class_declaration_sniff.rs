@@ -1,12 +1,8 @@
-use std::path::Path;
-
-use super::psr2_class_declaration_sniff::report_modifier;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
-use crate::phpcs_classes::{Class, place_brace, report_brace, space_declaration};
-use crate::phpcs_file::{DocPart, PhpcsFile};
+use crate::phpcs_classes::{Class, place_brace, space_declaration};
+use crate::phpcs_file::DocPart;
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
-use crate::phpcs_report::{CodingError, Report, is_unnamed_class};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -60,34 +56,6 @@ impl Fixer for SquizClassDeclarationSniff {
             }
         })
     }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for class in (0..f.len()).filter_map(|i| Class::named_at(f, i)) {
-            report_brace(f, &class, &mut report);
-            report_modifier(f, &class, &mut report);
-            if let Some(close) = f.closer(class.open)
-                && ends_with_blank_line(f, close)
-            {
-                let message = "Expected 0 spaces before closing brace; newline found";
-                report.add(close, "NewLineBeforeCloseBrace", message);
-            }
-            let is_class = |j: usize| {
-                f.is_any_keyword(j, &[b"class", b"interface"])
-                    && !f.is_member_access(f.prev_effective(j))
-                    && !is_unnamed_class(f, j)
-            };
-            if let Some(next) = f.next(class.keyword + 1, is_class) {
-                let message = "Only one interface or class is allowed in a file";
-                report.add(next, "MultipleClasses", message);
-            }
-        }
-        report.into_errors()
-    }
 }
 
 fn clear_indent(f: &PhpcsFixer, keyword: usize) {
@@ -97,20 +65,6 @@ fn clear_indent(f: &PhpcsFixer, keyword: usize) {
     if !f.is_any_keyword(keyword - 2, &[b"abstract", b"final", b"readonly"]) {
         f.clear(keyword - 1);
     }
-}
-
-/// The line before the brace has nothing but spaces.
-fn ends_with_blank_line(f: &PhpcsFile, close: usize) -> bool {
-    let is_behind =
-        |i: usize| f.line(i) == f.line(close) && (f.kind(i) == Kind::Comment || f.is_annotation(i));
-    let next = f.next(close + 1, |i| !f.is_space(i) && !is_behind(i));
-    let last = f.prev_non_space(close).unwrap_or(0);
-    let content = f.content(close - 1);
-    !next.is_some_and(|next| f.line(next) == f.line(close))
-        && f.line(last) != f.line(close)
-        && f.is_space(close - 1)
-        && f.line(close - 1) != f.line(close)
-        && !matches!(content, b"\n" | b"\r\n")
 }
 
 fn space_closer(f: &PhpcsFixer, close: usize) {

@@ -34,7 +34,6 @@ pub mod phpcs_comments;
 pub mod phpcs_conditions;
 pub mod phpcs_file;
 pub mod phpcs_fixer;
-pub mod phpcs_function_errors;
 pub mod phpcs_functions;
 pub mod phpcs_names;
 pub mod phpcs_operators;

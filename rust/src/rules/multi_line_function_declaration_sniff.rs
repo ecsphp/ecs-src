@@ -1,6 +1,3 @@
-use std::path::Path;
-
-use super::pear_function_declaration_sniff::report_place_of_brace;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_file::PhpcsFile;
@@ -9,7 +6,6 @@ use crate::phpcs_functions::{
     Function, break_after_commas, has_argument_on_next_line, lay_out_parameters, place_brace,
     space_head,
 };
-use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 
@@ -67,24 +63,6 @@ impl Fixer for MultiLineFunctionDeclarationSniff {
                 }
             }
         })
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for function in (0..f.len()).filter_map(|i| Function::at(f, i)) {
-            let spans_lines = spans_lines(f, &function);
-            report_place_of_brace(f, &function, spans_lines, &mut report);
-            let last = f.prev_non_space(function.close).unwrap_or(function.open);
-            if !spans_lines && f.line(last) != f.line(function.close) && f.is_empty(last) {
-                let message = "There must not be a newline before the closing parenthesis of a single-line function declaration";
-                report.add(function.close, "CloseBracketNewLine", message);
-            }
-        }
-        report.into_errors()
     }
 }
 

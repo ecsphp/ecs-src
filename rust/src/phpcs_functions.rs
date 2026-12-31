@@ -2,7 +2,6 @@
 
 use crate::phpcs_file::{DocPart, PhpcsFile, ltrim, spaces};
 use crate::phpcs_fixer::PhpcsFixer;
-use crate::phpcs_report::Report;
 use crate::token::Kind;
 
 /// Columns that an indent takes.
@@ -102,22 +101,6 @@ fn one_space_after(f: &PhpcsFixer, i: usize) {
         f.append(i, b" ");
     } else if f.length(i + 1) != 1 {
         f.replace(i + 1, b" ");
-    }
-}
-
-/// Reports a comment between the function and the line of its brace.
-pub fn report_brace_spacing(f: &PhpcsFile, function: &Function, report: &mut Report) {
-    let Some(open) = function.body else {
-        return;
-    };
-    let prev = f.prev_effective(open).unwrap_or(function.close);
-    let distance = f.line(open) - f.line(prev);
-    if distance > 1 && f.prev_non_space(open) != Some(prev) {
-        let message = format!(
-            "Opening brace should be on the line after the declaration; found {} blank line(s)",
-            distance - 1
-        );
-        report.add(open, "BraceSpacing", message);
     }
 }
 

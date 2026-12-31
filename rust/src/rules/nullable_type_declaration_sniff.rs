@@ -1,10 +1,5 @@
-use std::path::Path;
-
 use super::ternary_operator_spaces::is_nullable_type;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs_file::PhpcsFile;
-use crate::phpcs_report::{CodingError, Report};
-use crate::phpcs_scope::is_inline_then;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -42,26 +37,6 @@ impl Fixer for NullableTypeDeclarationSniff {
             }
         }
         changed
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        let is_nullable = |&i: &usize| f.is(i, b"?") && !is_inline_then(f, i);
-        for i in (0..f.len()).filter(is_nullable) {
-            let is_type = |i: usize| {
-                f.kind(i) == Kind::Ident
-                    || f.is_any_keyword(i, &[b"callable", b"static", b"array", b"namespace"])
-            };
-            if f.next_non_space(i + 1).is_some_and(|next| !is_type(next)) {
-                let message = "There must not be a space between the question mark and the type in nullable type declarations";
-                report.add(i, "UnexpectedCharactersFound", message);
-            }
-        }
-        report.into_errors()
     }
 }
 

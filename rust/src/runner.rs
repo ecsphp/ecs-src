@@ -71,7 +71,7 @@ fn fix_stream(
 pub fn find_errors(fixers: &[Box<dyn Fixer>], src: &[u8], path: &Path) -> Vec<CodingError> {
     let reporting: Vec<_> = fixers
         .iter()
-        .filter(|f| f.reports() && f.reports_on(path))
+        .filter(|f| f.is_report_only() && f.reports_on(path))
         .collect();
     if reporting.is_empty() {
         return Vec::new();
@@ -138,7 +138,9 @@ fn fix_file(
     };
     // ECS takes the errors from the last run of the sniffs, when nothing is left
     // for them to fix
-    let mut errors = if fixers.iter().any(|f| f.reports() && f.reports_on(path))
+    let mut errors = if fixers
+        .iter()
+        .any(|f| f.is_report_only() && f.reports_on(path))
         && fixers
             .iter()
             .any(|f| is_sniff(f.as_ref()) && !f.is_report_only())

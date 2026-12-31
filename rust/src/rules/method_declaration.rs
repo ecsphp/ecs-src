@@ -1,9 +1,5 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::inside_brackets;
-use crate::phpcs_file::PhpcsFile;
-use crate::phpcs_report::{CodingError, Place, Report, declaration_name, is_function, place};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -31,27 +27,6 @@ impl Fixer for MethodDeclaration {
             changed = true;
         }
         changed
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for i in (0..f.len()).filter(|&i| is_function(f, i)) {
-            let Some(name) = declaration_name(f, i) else {
-                continue;
-            };
-            let is_prefixed = name.starts_with('_') && name.len() > 1 && !name.starts_with("__");
-            if is_prefixed && matches!(place(f, i), Place::Class(_)) {
-                let message = format!(
-                    "Method name \"{name}\" should not be prefixed with an underscore to indicate visibility"
-                );
-                report.add(i, "Underscore", message);
-            }
-        }
-        report.into_errors()
     }
 }
 
