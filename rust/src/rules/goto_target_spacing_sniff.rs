@@ -1,4 +1,8 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report, text};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -31,6 +35,37 @@ impl Fixer for GotoTargetSpacingSniff {
         }
         changed
     }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in 0..f.len() {
+            let colon = f.next_effective(i + 1).filter(|&colon| f.is(colon, b":"));
+            if colon.is_some() && colon != f.next_non_space(i + 1) && is_goto_label(f, i) {
+                let name = text(f, i);
+                let message = format!(
+                    "There should be no space between goto label \"{name}\" and the colon following it. Found: comment"
+                );
+                report.add(i, "CommentFound", message);
+            }
+        }
+        report.into_errors()
+    }
+}
+
+/// Like is_label.
+fn is_goto_label(f: &PhpcsFile, i: usize) -> bool {
+    if f.kind(i) != Kind::Ident || f.is_any(f.prev_effective(i), &[b"(", b",", b"::"]) {
+        return false;
+    }
+    let starts = |j: usize| {
+        f.kind(j) == Kind::OpenTag && !f.orig(j).starts_with(b"<?=") || f.is_any(j, &[b";", b"{"])
+    };
+    let ends = |j: usize| f.is_any(j, &[b"::", b"?"]) || f.is_any_keyword(j, &[b"case", b"enum"]);
+    f.prev(i, |j| starts(j) || ends(j)).is_some_and(starts)
 }
 
 fn is_label(s: &Stream, i: usize) -> bool {

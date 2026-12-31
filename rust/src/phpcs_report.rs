@@ -347,6 +347,32 @@ pub fn is_named_after(name: &str, class: &str) -> bool {
     name.strip_prefix('_').unwrap_or(&name) == class || name == class
 }
 
+/// Reports a comment where the token at i wants a number of spaces behind it.
+pub fn report_comment_after(
+    f: &PhpcsFile,
+    report: &mut Report,
+    i: usize,
+    what: &str,
+    (spacing, ignore_newlines): (usize, bool),
+) {
+    let Some(next) = f.next_effective(i + 1) else {
+        return;
+    };
+    let is_ignored = ignore_newlines && f.line(next) != f.line(i);
+    if !is_ignored && f.next_non_space(i + 1) != Some(next) {
+        let plural = if spacing == 1 { "" } else { "s" };
+        let message = format!("Expected {spacing} space{plural} after {what}; comment found");
+        report.add(i, "CommentFound", message);
+    }
+}
+
+/// Common::prepareForOutput, but for spaces.
+pub fn show_breaks(text: &str) -> String {
+    text.replace('\r', "\x1b[30;1m\\r\x1b[0m")
+        .replace('\n', "\x1b[30;1m\\n\x1b[0m")
+        .replace('\t', "\x1b[30;1m\\t\x1b[0m")
+}
+
 /// Comments with the word, like "TODO", and the task behind it.
 pub fn report_tasks(f: &PhpcsFile, report: &mut Report, word: &str) {
     for i in 0..f.len() {

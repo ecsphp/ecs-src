@@ -1,5 +1,9 @@
+use std::path::Path;
+
 use crate::calls::space;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report, show_breaks};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -42,6 +46,29 @@ impl Fixer for LanguageConstructSpacing {
             }
         }
         changed
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in (0..f.len()).filter(|&i| f.is_keyword(i, b"yield")) {
+            let from = f.next_effective(i + 1);
+            let Some(from) = from.filter(|&from| f.is_keyword(from, b"from")) else {
+                continue;
+            };
+            if (i + 1..from).any(|j| !f.is_space(j)) {
+                let found: Vec<u8> = (i..=from).flat_map(|j| f.content(j).to_vec()).collect();
+                let found = show_breaks(&String::from_utf8_lossy(&found));
+                let message = format!(
+                    "Language constructs must be followed by a single space; expected 1 space between YIELD FROM found \"{found}\""
+                );
+                report.add(i, "IncorrectYieldFromWithComment", message);
+            }
+        }
+        report.into_errors()
     }
 }
 
