@@ -1570,3 +1570,11 @@ fn ternary_on_next_line_with_tabs() {
     let want = "<?php\nfunction f() {\n\treturn $a\n\t\t? 1\n\t\t: 2;\n}\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn condition_length_with_tab_before_comment() {
+    let class = r"SlevomatCodingStandard\Sniffs\ControlStructures\RequireMultiLineConditionSniff";
+    let code = "<?php\n\t\tif (!is_string($proxy) || $proxy === '' || !is_int($type) || $type < 0 || $type === 3) {\t// 3 is legacy for NONE\n\t\t\treturn 1;\n\t\t}\n";
+    let want = "<?php\n\t\tif (\n\t\t\t!is_string($proxy)\n\t\t\t|| $proxy === ''\n\t\t\t|| !is_int($type)\n\t\t\t|| $type < 0\n\t\t\t|| $type === 3\n\t\t) {\t// 3 is legacy for NONE\n\t\t\treturn 1;\n\t\t}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
