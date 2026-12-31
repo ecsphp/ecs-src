@@ -1,7 +1,10 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs_comments::{suggest_types, type_len};
+use crate::phpcs_comments::{has_text, suggest_types, type_len};
 use crate::phpcs_file::{DocPart, PhpcsFile};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
+use crate::phpcs_report::{CodingError, Report, find};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -23,6 +26,14 @@ impl Fixer for VariableCommentSniff {
 
     fn is_opposite(&self) -> bool {
         true
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find(self.name(), f, path, report_errors)
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -57,16 +68,21 @@ fn fix_type(f: &PhpcsFixer, i: usize) {
 
 /// The start of the doc comment of the property at i.
 fn doc_comment(f: &PhpcsFile, i: usize) -> Option<usize> {
+    let end = before_declaration(f, i).filter(|&end| f.kind(end) == Kind::DocComment)?;
+    Some(f.doc_opener(end))
+}
+
+/// What is before the modifiers and the type of the property at i.
+fn before_declaration(f: &PhpcsFile, i: usize) -> Option<usize> {
     let mut j = i;
     while j > 0 {
         j -= 1;
         match f.kind(j) {
             Kind::Whitespace | Kind::Ident => {}
-            Kind::DocComment => return Some(f.doc_opener(j)),
             Kind::AttributeEnd => j = f.partner(j)?,
             Kind::Punct if f.is_any(j, &[b"?", b"|", b"&", b"(", b")", b"\\"]) => {}
             Kind::Keyword if is_modifier_or_type(f, j) => {}
-            _ => return None,
+            _ => return Some(j),
         }
     }
     None
@@ -79,6 +95,9 @@ fn is_modifier_or_type(f: &PhpcsFile, i: usize) -> bool {
             b"public",
             b"private",
             b"protected",
+            b"public(set)",
+            b"private(set)",
+            b"protected(set)",
             b"var",
             b"static",
             b"readonly",
@@ -87,4 +106,46 @@ fn is_modifier_or_type(f: &PhpcsFile, i: usize) -> bool {
             b"array",
         ],
     )
+}
+
+fn report_errors(f: &PhpcsFile, report: &mut Report) {
+    for i in (0..f.len()).filter(|&i| is_property(f, i)) {
+        let end = before_declaration(f, i);
+        if end.is_some_and(|end| f.is_plain_comment(end)) {
+            let message = "You must use \"/**\" style comments for a member variable comment";
+            report.add(i, "WrongStyle", message);
+            continue;
+        }
+        let Some(end) = end.filter(|&end| f.doc(end) == Some(DocPart::Close)) else {
+            report.add(i, "Missing", "Missing member variable doc comment");
+            continue;
+        };
+        let tags: Vec<usize> = (f.doc_opener(end)..end)
+            .filter(|&j| f.doc(j) == Some(DocPart::Tag))
+            .collect();
+        for &tag in tags.iter().filter(|&&tag| f.orig(tag) == b"@see") {
+            if !has_text(f, tag, end) {
+                let message = "Content missing for @see tag in member variable comment";
+                report.add(tag, "EmptySees", message);
+            }
+        }
+        let mut vars = tags.iter().filter(|&&tag| f.orig(tag) == b"@var");
+        let Some(&var) = vars.next() else {
+            let message = "Missing @var tag in member variable comment";
+            report.add(end, "MissingVar", message);
+            continue;
+        };
+        for &tag in vars {
+            let message = "Only one @var tag is allowed in a member variable comment";
+            report.add(tag, "DuplicateVar", message);
+        }
+        if tags[0] != var {
+            let message = "The @var tag must be the first tag in a member variable comment";
+            report.add(var, "VarOrder", message);
+        }
+        if !has_text(f, var, end) {
+            let message = "Content missing for @var tag in member variable comment";
+            report.add(var, "EmptyVar", message);
+        }
+    }
 }
