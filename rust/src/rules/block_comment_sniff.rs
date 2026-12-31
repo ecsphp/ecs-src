@@ -1,7 +1,11 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::TAB_WIDTH;
-use crate::phpcs_file::{DocPart, ltrim, spaces, trim};
+use crate::phpcs_comments::starts_lower;
+use crate::phpcs_file::{DocPart, PhpcsFile, ltrim, spaces, trim};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
+use crate::phpcs_report::{CodingError, Report, find};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -20,6 +24,14 @@ impl Fixer for BlockCommentSniff {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find(self.name(), f, path, report_errors)
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -72,7 +84,8 @@ fn fix_doc_comment(f: &PhpcsFixer, open: usize) {
     }
 }
 
-fn fix_comment(f: &PhpcsFixer, start: usize) {
+/// The lines of the comment and their text without line breaks.
+fn block_lines(f: &PhpcsFile, start: usize) -> (Vec<usize>, Vec<u8>) {
     let mut lines = vec![start];
     let mut text = f.content(start).to_vec();
     let mut last = start;
@@ -88,7 +101,16 @@ fn fix_comment(f: &PhpcsFixer, start: usize) {
         }
     }
     text.retain(|c| !f.eol.contains(c));
-    let is_mark = |c: &u8| matches!(c, b'/' | b'*' | b' ' | b'\t');
+    (lines, text)
+}
+
+fn is_mark(c: &u8) -> bool {
+    matches!(c, b'/' | b'*' | b' ' | b'\t')
+}
+
+fn fix_comment(f: &PhpcsFixer, start: usize) {
+    let (lines, text) = block_lines(f, start);
+    let last = lines[lines.len() - 1];
     let Some(from) = text.iter().position(|c| !is_mark(c)) else {
         f.changeset(|| (start..=last).for_each(|i| f.clear(i)));
         return;
@@ -155,4 +177,58 @@ fn padding(line: &[u8], columns: usize) -> Vec<u8> {
     let mut out = vec![b'\t'; columns / TAB_WIDTH];
     out.resize(out.len() + columns % TAB_WIDTH, b' ');
     out
+}
+
+fn report_errors(f: &PhpcsFile, report: &mut Report) {
+    for i in 0..f.len() {
+        if f.is_plain_comment(i) && f.content(i).starts_with(b"/*") {
+            report_comment(f, report, i);
+        }
+    }
+}
+
+fn report_comment(f: &PhpcsFile, report: &mut Report, start: usize) {
+    let (lines, text) = block_lines(f, start);
+    if text.iter().all(is_mark) {
+        return;
+    }
+    let last = lines[lines.len() - 1];
+    if lines.len() == 1 {
+        let next = f.next_effective(start + 1).unwrap_or(0);
+        if f.line(start) == f.line(next) {
+            let message =
+                "Single line block comment not allowed; use inline (\"// text\") comment instead";
+            report.add(start, "SingleLine", message);
+        }
+        return;
+    }
+    if !matches!(trim(f.content(start)), b"/*" | b"/**") {
+        return;
+    }
+    if starts_lower(ltrim(f.content(lines[1]))) {
+        let message = "Block comments must start with a capital letter";
+        report.add(lines[1], "NoCapital", message);
+    }
+    if !matches!(ltrim(f.content(last)), b"*/" | b"**/") {
+        let message = "Comment closer must be on a new line";
+        report.add(last, "CloserSameLine", message);
+    }
+    let before = f.prev_non_space(start).unwrap_or(0);
+    let lines_before = f.line(start) - f.line(before);
+    let scope = f.scopes().scopes[before];
+    let starts_block = scope.opener == Some(before) && scope.closer.is_some();
+    if starts_block || f.kind(before) == Kind::OpenTag {
+        if lines_before != 1 {
+            let message = "Empty line not required before block comment";
+            report.add(start, "HasEmptyLineBefore", message);
+        }
+    } else if lines_before < 2 {
+        let message = "Empty line required before block comment";
+        report.add(start, "NoEmptyLineBefore", message);
+    }
+    let after = f.next_non_space(last + 1);
+    if after.is_some_and(|after| f.line(after) < f.line(last) + 2) {
+        let message = "Empty line required after block comment";
+        report.add(last, "NoEmptyLineAfter", message);
+    }
 }
