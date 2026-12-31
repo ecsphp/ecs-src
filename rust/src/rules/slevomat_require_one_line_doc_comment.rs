@@ -67,6 +67,10 @@ fn one_line(doc: &[u8]) -> Option<Vec<u8>> {
     }
     let mut text: Vec<&[u8]> = lines[first_text..=last_text].to_vec();
     text[0] = without_star(text[0]).trim_ascii_start();
+    // the line break of the last line goes away as a whole
+    if let Some(last) = text.last_mut() {
+        *last = last.strip_suffix(b"\r").unwrap_or(last);
+    }
     let text = text.join(&b'\n');
     // a tag alone loses a tab after it too
     let tag = text.trim_ascii_end();

@@ -1481,3 +1481,11 @@ fn array_shape_with_more_keys_stays() {
     let want = "<?php\nnamespace N;\nuse A\\Field;\n/**\n * @extends \\A\\Field<array{a?: array<mixed>|null, ...<string, mixed>}>\n */\nclass S {}\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn one_line_doc_comment_with_windows_line_breaks() {
+    let class = r"SlevomatCodingStandard\Sniffs\Commenting\RequireOneLineDocCommentSniff";
+    let code = "<?php\r\n\r\n/**\r\n * @noinspection X\r\n */\r\nclass A {}\r\n";
+    let want = "<?php\r\n\r\n/** @noinspection X */\r\nclass A {}\r\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
