@@ -10434,7 +10434,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nfunction f()\n{\n    return new class {};\n}\n", b"<?php\nfunction f()\n{\n    return new class {};\n}\n"),
     (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nfunction f()\n{ // e ?>\n<b>x</b>\n<?php\n}\n", b"<?php\nfunction f()\n{ // e ?>\n<b>x</b>\n<?php\n}\n"),
     (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nfunction f() {\n    return new class {};\n}\n", b"<?php\nfunction f()\n{\n    return new class {};\n}\n"),
-    (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nfunction f() { // e ?>\n<b>x</b>\n<?php\n}\n", b"<?php\nfunction f()\n{ // e ?>\n<b>x</b>\n<?php\n}\n"),
+    (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nfunction f() { // e ?>\n<b>x</b>\n<?php\n}\n", b"<?php\nfunction f() // e\n{?>\n<b>x</b>\n<?php\n}\n"),
     (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nfunction foo($foo\n/* comment */) {\n}", b"<?php\nfunction foo($foo\n/* comment */) {\n}"),
     (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nif ($a)\n{\n    echo 1;\n}\n", b"<?php\nif ($a) {\n    echo 1;\n}\n"),
     (r"PhpCsFixer\Fixer\Basic\BracesPositionFixer", b"<?php\nif ($a)\n{\nb();\n}\n$f = function ()\n{ return 1; };\n$o = new class\n{\npublic $p;\n};\n", b"<?php\nif ($a) {\nb();\n}\n$f = function () { return 1; };\n$o = new class {\npublic $p;\n};\n"),

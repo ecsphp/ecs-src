@@ -493,8 +493,8 @@ fn line_comment_ends() {
         ("<?php // c\n$a;", "// c"),
         ("<?php // c\r\n$a;", "// c"),
         ("<?php // c\r$a;", "// c"),
-        ("<?php # c  \r\n", "# c  "),
-        ("<?php // c ?>", "// c "),
+        ("<?php # c  \r\n", "# c"),
+        ("<?php // c ?>", "// c"),
     ];
     for (src, want) in cases {
         let ts = toks(src);

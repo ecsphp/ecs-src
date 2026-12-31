@@ -38,7 +38,12 @@ fn trim_line_ends(s: &mut Stream) -> bool {
     let last = s.len().saturating_sub(1);
     for i in 0..s.len() {
         let t = s.at(i);
-        if !t.is_trivia() || (t.is_comment() && is_phpcs_annotation(&t.value)) {
+        // the spaces after a line comment are a part of it in PHP_CodeSniffer
+        let comment = match i.checked_sub(1).map(|before| s.at(before)) {
+            Some(before) if t.kind == Kind::Whitespace && before.is_line_comment() => before,
+            _ => t,
+        };
+        if !t.is_trivia() || (comment.is_comment() && is_phpcs_annotation(&comment.value)) {
             continue;
         }
         let mut v = trim_before_breaks(&t.value);

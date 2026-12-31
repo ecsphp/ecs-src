@@ -3844,3 +3844,21 @@ fn phpdoc_types_like_php() {
         "<?php\n/** @param int $c\n * @param array $d\n * @return int|null */\nfunction e($c, $d) {}\n",
     );
 }
+
+#[test]
+fn spaces_after_line_comment_are_whitespace() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n// a \n$b = 1; # c\t\n",
+        "<?php\n// a\n$b = 1; # c\n",
+    );
+    let rule = r"Symplify\CodingStandard\Fixer\Commenting\RemoveUselessDefaultCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfunction a()\n{\n    // TODO: Implement a() method. \n    return 1;\n}\n",
+        "<?php\nfunction a()\n{\n     \n    return 1;\n}\n",
+    );
+}

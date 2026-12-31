@@ -654,6 +654,13 @@ impl<'a> Lexer<'a> {
             }
             self.pos += 1;
         }
+        // PHP-CS-Fixer counts the spaces at the end as whitespace
+        let blanks = self.src[start..self.pos]
+            .iter()
+            .rev()
+            .take_while(|&&c| matches!(c, b' ' | b'\t'))
+            .count();
+        self.pos -= blanks;
         self.emit(Kind::Comment, start);
     }
 
