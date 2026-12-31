@@ -1530,3 +1530,11 @@ fn spaces_in_type_groups_stay() {
     let want = "<?php\nclass A\n{\n    public ( B&C )|null $a;\n\n    function f(( B&C )|null $x): ( B&C )|null\n    {\n        return (1 + 2);\n    }\n}\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn open_tag_before_close_tag() {
+    let class = r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Files\OpenTagSniff";
+    let code = "<?php echo 1 ?>\n";
+    let want = "<?php\necho 1 ?>\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
