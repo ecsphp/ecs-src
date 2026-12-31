@@ -4137,3 +4137,14 @@ fn null_return_in_parentheses() {
         "<?php\nfunction a() { return; }\nfunction b() { return /* a */ /* b */; }\nfunction c(): Foo { return null; }\nfunction d(): void { return; }\nreturn ?>\n",
     );
 }
+
+#[test]
+fn attribute_remove_drops_trailing_comma() {
+    let rule = r"PhpCsFixer\Fixer\AttributeNotation\GeneralAttributeRemoveFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n#[A(1), B,]\nclass C {}\n",
+        "<?php\n#[A(1), B]\nclass C {}\n",
+    );
+}

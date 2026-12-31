@@ -44,9 +44,6 @@ impl Fixer for GeneralAttributeRemove {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        if self.attributes.is_empty() {
-            return false;
-        }
         let mut changed = false;
         let mut from = 0;
         while let Some(open) = (from..s.len()).find(|&j| s.kind(j) == Kind::AttributeStart) {
@@ -71,11 +68,12 @@ impl Fixer for GeneralAttributeRemove {
             if removed > 0 && removed == group.attributes.len() {
                 clear_range(s, group.start, group.end);
             }
-            if removed > 0
-                && let Some(last) = s.prev_meaningful(group.close)
-                && s.is_punct(Some(last), b",")
+            if let Some(last) = s
+                .prev_meaningful(group.close)
+                .filter(|&last| s.is_punct(Some(last), b","))
             {
                 clear(s, last);
+                changed = true;
             }
             from = group.end + 1;
         }
