@@ -4024,3 +4024,38 @@ fn no_named_arguments_after_line_comment() {
         "<?php \n/**\n * @no-named-arguments\n */\nclass A {}\n",
     );
 }
+
+#[test]
+fn namespace_after_windows_line_breaks() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n\r\nnamespace A;\r\n",
+        "<?php\nnamespace A;\r\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n\n\nnamespace A;\n",
+        "<?php\nnamespace A;\n",
+    );
+}
+
+#[test]
+fn single_blank_line_before_namespace_on_the_tag_line() {
+    let rule = r"PhpCsFixer\Fixer\NamespaceNotation\SingleBlankLineBeforeNamespaceFixer";
+    assert_fixes(rule, "", "<?php namespace A;\n", "<?php\n\nnamespace A;\n");
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n\r\nnamespace A;\r\n",
+        "<?php\r\n\r\nnamespace A;\r\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n// a\nnamespace A;\n",
+        "<?php\n// a\n\nnamespace A;\n",
+    );
+}

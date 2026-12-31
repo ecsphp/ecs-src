@@ -7756,7 +7756,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer", b"<?php\n// Foo\n    \nnamespace Foo;", b"<?php\n// Foo\nnamespace Foo;"),
     (r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer", b"<?php\n// Foo\nnamespace Foo;", b"<?php\n// Foo\nnamespace Foo;"),
     (r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer", b"<?php\nnamespace X;", b"<?php\nnamespace X;"),
-    (r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer", b"<?php\x0d\n\x0d\n\x0d\n\x0d\nnamespace X;", b"<?php\x0d\nnamespace X;"),
+    (r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer", b"<?php\x0d\n\x0d\n\x0d\n\x0d\nnamespace X;", b"<?php\nnamespace X;"),
     (r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer", b"<?php\x0d\nnamespace X;", b"<?php\x0d\nnamespace X;"),
     (r"PhpCsFixer\Fixer\NamespaceNotation\NoBlankLinesBeforeNamespaceFixer", b"<?php namespace Some\\Name\\Space;", b"<?php namespace Some\\Name\\Space;"),
     (r"PhpCsFixer\Fixer\ControlStructure\NoBreakCommentFixer", b"<?php\nenum Suit {\n    case Hearts;\n    case Spades;\n}\n", b"<?php\nenum Suit {\n    case Hearts;\n    case Spades;\n}\n"),
