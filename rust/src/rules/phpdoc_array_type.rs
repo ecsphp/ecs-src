@@ -1,6 +1,8 @@
-use crate::docblock::edit_docblocks;
+use crate::docblock::DocLine;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::phpdoc_types::edit_doc_lines;
 use crate::stream::Stream;
+use crate::token::Kind;
 use crate::type_expression::{map_types, parse_types, skip_hspace};
 
 /// Writes phpdoc arrays as generics: "int[]" -> "array<int>".
@@ -54,26 +56,35 @@ pub(super) fn edit_types(s: &mut Stream, map: fn(&[u8]) -> Option<Vec<u8>>) -> b
 
 /// Calls rewrite for all that stands after such a tag.
 pub(super) fn edit_tag_types(s: &mut Stream, rewrite: impl Fn(&[u8]) -> Option<Vec<u8>>) -> bool {
-    edit_docblocks(s, |doc| {
-        let mut changed = false;
-        for line in &mut doc.lines {
-            let Some((_, start)) = line
-                .tag()
-                .filter(|(tag, _)| TAGS.iter().any(|name| name.eq_ignore_ascii_case(tag)))
-            else {
-                continue;
-            };
-            let Some(types) = parse_types(&line.content, start) else {
-                continue;
-            };
-            let old = &line.content[start..types.end];
-            if let Some(new) = rewrite(old).filter(|new| new != old) {
-                line.content.splice(start..types.end, new);
-                changed = true;
-            }
+    let mut changed = false;
+    for i in 0..s.len() {
+        if s.kind(i) == Kind::DocComment
+            && let Some(v) = edit_doc_lines(&s.at(i).value, |line| edit_line(line, &rewrite))
+        {
+            s.set_value(i, v);
+            changed = true;
         }
-        changed
-    })
+    }
+    changed
+}
+
+fn edit_line(line: &mut DocLine, rewrite: &impl Fn(&[u8]) -> Option<Vec<u8>>) -> bool {
+    let Some((_, start)) = line.tag().filter(|(tag, _)| is_typed_tag(tag)) else {
+        return false;
+    };
+    let Some(types) = parse_types(&line.content, start) else {
+        return false;
+    };
+    let old = &line.content[start..types.end];
+    let Some(new) = rewrite(old).filter(|new| new != old) else {
+        return false;
+    };
+    line.content.splice(start..types.end, new);
+    true
+}
+
+pub(super) fn is_typed_tag(tag: &[u8]) -> bool {
+    TAGS.iter().any(|name| name.eq_ignore_ascii_case(tag))
 }
 
 fn to_generic(ty: &[u8]) -> Option<Vec<u8>> {

@@ -30,7 +30,7 @@ pub fn rename_types(s: &mut Stream, rename: impl Fn(&[u8]) -> Option<Vec<u8>>) -
     let mut changed = false;
     for i in 0..s.len() {
         if s.kind(i) == Kind::DocComment
-            && let Some(v) = renamed_doc(&s.at(i).value, &rename)
+            && let Some(v) = edit_doc_lines(&s.at(i).value, |line| rename_in_line(line, &rename))
         {
             s.set_value(i, v);
             changed = true;
@@ -39,9 +39,9 @@ pub fn rename_types(s: &mut Stream, rename: impl Fn(&[u8]) -> Option<Vec<u8>>) -
     changed
 }
 
-/// The doc comment with new type names, also on the lines of its "/**" and "*/".
-/// None without any, or when a line lacks the "*".
-fn renamed_doc(v: &[u8], rename: &impl Fn(&[u8]) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
+/// The doc comment with lines that edit changed, also the ones of its "/**" and
+/// "*/". None without any, or when a line lacks the "*".
+pub fn edit_doc_lines(v: &[u8], edit: impl Fn(&mut DocLine) -> bool) -> Option<Vec<u8>> {
     let text = v.strip_prefix(b"/**")?.strip_suffix(b"*/")?;
     let count = text.split(|&c| c == b'\n').count();
     let mut lines = Vec::with_capacity(count);
@@ -61,7 +61,7 @@ fn renamed_doc(v: &[u8], rename: &impl Fn(&[u8]) -> Option<Vec<u8>>) -> Option<V
         let start = star + if n == 0 { blanks } else { blanks.min(1) };
         let (prefix, content) = line.split_at(start);
         let mut line = DocLine::new(content);
-        changed |= rename_in_line(&mut line, rename);
+        changed |= edit(&mut line);
         lines.push([prefix, &line.content].concat());
     }
     changed.then(|| [b"/**", lines.join(&b'\n').as_slice(), b"*/"].concat())

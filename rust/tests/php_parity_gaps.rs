@@ -4082,3 +4082,14 @@ fn header_comment_after_windows_line_break() {
         "<?php\n\n/*\n * Hi.\n */\n\n/**\n * Doc\n */\nfoo();\n",
     );
 }
+
+#[test]
+fn phpdoc_array_type_on_the_last_line() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocArrayTypeFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nclass A\n{\n    /** @prop\n     * @var int[]|null The marks */\n    private $a;\n}\n",
+        "<?php\nclass A\n{\n    /** @prop\n     * @var array<int>|null The marks */\n    private $a;\n}\n",
+    );
+}
