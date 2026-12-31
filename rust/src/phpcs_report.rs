@@ -25,20 +25,7 @@ pub struct Report<'a> {
     errors: Vec<CodingError>,
 }
 
-impl<'a> Report<'a> {
-    pub fn new(file: &'a PhpcsFile, path: &'a Path, rule: &'static str) -> Self {
-        Report {
-            file,
-            path,
-            rule,
-            errors: Vec::new(),
-        }
-    }
-
-    pub fn into_errors(self) -> Vec<CodingError> {
-        self.errors
-    }
-
+impl Report<'_> {
     /// Reports the line of the token at i.
     pub fn add(&mut self, i: usize, code: &str, message: impl Into<String>) {
         self.add_on_line(self.file.line(i), code, message);
@@ -112,9 +99,14 @@ impl<T: ReportOnly> Fixer for T {
     }
 
     fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, T::NAME);
+        let mut report = Report {
+            file: f,
+            path,
+            rule: T::NAME,
+            errors: Vec::new(),
+        };
         self.check(f, &mut report);
-        report.into_errors()
+        report.errors
     }
 
     fn fix(&self, _: &mut Stream) -> bool {
@@ -345,32 +337,6 @@ pub fn is_soap_method(name: &str) -> bool {
 pub fn is_named_after(name: &str, class: &str) -> bool {
     let (name, class) = (name.to_lowercase(), class.to_lowercase());
     name.strip_prefix('_').unwrap_or(&name) == class || name == class
-}
-
-/// Reports a comment where the token at i wants a number of spaces behind it.
-pub fn report_comment_after(
-    f: &PhpcsFile,
-    report: &mut Report,
-    i: usize,
-    what: &str,
-    (spacing, ignore_newlines): (usize, bool),
-) {
-    let Some(next) = f.next_effective(i + 1) else {
-        return;
-    };
-    let is_ignored = ignore_newlines && f.line(next) != f.line(i);
-    if !is_ignored && f.next_non_space(i + 1) != Some(next) {
-        let plural = if spacing == 1 { "" } else { "s" };
-        let message = format!("Expected {spacing} space{plural} after {what}; comment found");
-        report.add(i, "CommentFound", message);
-    }
-}
-
-/// Common::prepareForOutput, but for spaces.
-pub fn show_breaks(text: &str) -> String {
-    text.replace('\r', "\x1b[30;1m\\r\x1b[0m")
-        .replace('\n', "\x1b[30;1m\\n\x1b[0m")
-        .replace('\t', "\x1b[30;1m\\t\x1b[0m")
 }
 
 /// Comments with the word, like "TODO", and the task behind it.

@@ -11,8 +11,6 @@ pub struct Parameter {
     /// The type without spaces and comments, as written.
     pub type_hint: String,
     pub is_variadic: bool,
-    /// "&$a".
-    pub is_reference: bool,
     /// The parameter is a property too.
     pub is_promoted: bool,
     /// The first token of the default value.
@@ -65,9 +63,7 @@ pub fn parameters(f: &PhpcsFile, open: usize) -> Vec<Parameter> {
             Kind::Punct if f.is(i, b"&") => {
                 let next = f.next_effective(i + 1);
                 let is_reference = next.is_some_and(|n| f.kind(n) == Kind::Variable);
-                if is_reference || f.is(next, b"...") {
-                    current.is_reference |= !has_default;
-                } else {
+                if !is_reference && !f.is(next, b"...") {
                     current.has_type |= !has_default;
                 }
             }

@@ -1,10 +1,6 @@
-use std::path::Path;
-
 use super::space_after_cast_sniff::put_space_after;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
-use crate::phpcs_file::PhpcsFile;
-use crate::phpcs_report::{CodingError, Report, report_comment_after};
 use crate::sniff_options::{flag, size};
 use crate::stream::Stream;
 
@@ -48,20 +44,5 @@ impl Fixer for SpreadOperatorSpacingAfter {
             i += 1;
         }
         changed
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for i in (0..f.len()).filter(|&i| f.is(i, b"...")) {
-            if !f.is(f.next_effective(i + 1), b")") {
-                let options = (self.spacing, self.ignore_newlines);
-                report_comment_after(f, &mut report, i, "the spread operator", options);
-            }
-        }
-        report.into_errors()
     }
 }

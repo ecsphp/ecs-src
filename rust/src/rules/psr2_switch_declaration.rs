@@ -1,6 +1,3 @@
-use std::path::Path;
-
-use super::squiz_switch_declaration_sniff::next_case;
 use super::switch_case_space::case_colon;
 use crate::array_items::set_space_after;
 use crate::calls::{punct, relex};
@@ -9,8 +6,6 @@ use crate::function_body::{after_last_break, through_first_break};
 use crate::interpolation::{code_tokens, string_end};
 use crate::json::Value;
 use crate::phpcs::{column, expand_tabs, line_end};
-use crate::phpcs_file::PhpcsFile;
-use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -64,136 +59,6 @@ impl Fixer for Psr2SwitchDeclaration {
         }
         changed
     }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for i in (0..f.len()).filter(|&i| f.scopes().codes[i] == "switch") {
-            report_switch(f, i, &mut report);
-        }
-        report.into_errors()
-    }
-}
-
-fn report_switch(f: &PhpcsFile, switch: usize, report: &mut Report) {
-    let scopes = f.scopes();
-    let Some(end) = scopes.scopes[switch].closer else {
-        return;
-    };
-    let mut next = next_case(f, switch + 1, end);
-    while let Some(case) = next {
-        next = next_case(f, case + 1, end);
-        let (Some(open), Some(close)) = (scopes.scopes[case].opener, scopes.scopes[case].closer)
-        else {
-            continue;
-        };
-        if scopes.codes[open] == "{" {
-            let kind = scopes.codes[case].to_uppercase();
-            let message = format!("{kind} statements must not use a braced block after the colon");
-            report.add(case, "WrongOpener", message);
-        }
-        let first = f.next_non_space(open + 1).filter(|&i| i < close);
-        let is_empty = first.is_some_and(|i| matches!(scopes.codes[i], "case" | "default"));
-        if scopes.codes[case] != "case" || is_empty {
-            continue;
-        }
-        if let Some(following) = next_case(f, open + 1, close)
-            && !f.prev_non_space(following).is_some_and(|i| f.is_empty(i))
-            && !is_terminated(f, open + 1, following)
-        {
-            let message =
-                "There must be a comment when fall-through is intentional in a non-empty case body";
-            report.add(case, "TerminatingComment", message);
-        }
-    }
-}
-
-/// SwitchDeclarationSniff::findNestedTerminator: every way through the code from
-/// start to end leaves the case.
-fn is_terminated(f: &PhpcsFile, start: usize, end: usize) -> bool {
-    let scopes = f.scopes();
-    let before = |i: usize| f.prev_effective(i).filter(|&i| i >= start);
-    let Some(last) = before(end) else {
-        return false;
-    };
-    if f.is(last, b";") {
-        let statement = scopes.start_of_statement(f, last - 1);
-        return matches!(
-            scopes.codes[statement],
-            "return" | "break" | "continue" | "throw" | "exit" | "goto"
-        );
-    }
-    if !f.is(last, b"}") {
-        return false;
-    }
-    let mut has_else = false;
-    let mut has_open_catch = false;
-    let mut current = Some(last);
-    while let Some(close) = current.filter(|&i| f.is(i, b"}")) {
-        let Some(open) = scopes.scopes[close].opener else {
-            return false;
-        };
-        let Some(mut keyword) = before(open) else {
-            return false;
-        };
-        if f.is(keyword, b")") {
-            let owner = f.partner(keyword).and_then(|i| scopes.paren_owner(i));
-            let Some(owner) = owner else {
-                return false;
-            };
-            keyword = owner;
-        }
-        let is_body_terminated = || is_terminated(f, open + 1, close);
-        match scopes.codes[keyword] {
-            "if" => return has_else && is_body_terminated(),
-            "try" => return !has_open_catch && is_body_terminated(),
-            "switch" => return is_switch_terminated(f, keyword),
-            code @ ("else" | "elseif") => {
-                if !is_body_terminated() {
-                    return false;
-                }
-                has_else |= code == "else";
-            }
-            "finally" => {
-                if is_body_terminated() {
-                    return true;
-                }
-            }
-            "catch" => has_open_catch |= !is_body_terminated(),
-            _ => return false,
-        }
-        current = before(keyword);
-    }
-    true
-}
-
-/// The switch has a "default", and none of its cases goes on behind it.
-fn is_switch_terminated(f: &PhpcsFile, switch: usize) -> bool {
-    let scopes = f.scopes();
-    let Some(end) = scopes.scopes[switch].closer else {
-        return false;
-    };
-    let mut has_default = false;
-    let mut next = next_case(f, switch + 1, end);
-    while let Some(case) = next {
-        next = next_case(f, case + 1, end);
-        has_default |= scopes.codes[case] == "default";
-        let Some(open) = scopes.scopes[case].opener else {
-            return false;
-        };
-        let first = f.next_effective(open + 1);
-        if first.is_some_and(|i| matches!(scopes.codes[i], "case" | "default")) {
-            continue;
-        }
-        let end_of_case = next_case(f, open + 1, end).unwrap_or(end);
-        if !is_terminated(f, open + 1, end_of_case) {
-            return false;
-        }
-    }
-    has_default
 }
 
 /// A "case" or "default" of a switch.

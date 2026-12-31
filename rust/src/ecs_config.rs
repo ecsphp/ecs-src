@@ -311,10 +311,6 @@ impl Fixer for Arc<dyn Fixer> {
         (**self).is_report_only()
     }
 
-    fn reports(&self) -> bool {
-        (**self).reports()
-    }
-
     fn reports_on(&self, path: &Path) -> bool {
         (**self).reports_on(path)
     }
@@ -371,10 +367,6 @@ impl Fixer for SkippedOn {
 
     fn is_report_only(&self) -> bool {
         self.fixer.is_report_only()
-    }
-
-    fn reports(&self) -> bool {
-        self.fixer.reports()
     }
 
     fn reports_on(&self, path: &Path) -> bool {

@@ -1,9 +1,7 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
-use crate::phpcs_report::{CodingError, Report, parens};
+use crate::phpcs_report::parens;
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -29,18 +27,6 @@ impl Fixer for ArrayDeclarationSniff {
 
     fn fix(&self, s: &mut Stream) -> bool {
         fix_tokens(s, |f, i| f.array_brackets(i).is_some(), process)
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for i in 0..f.len() {
-            report_array(f, i, &mut report);
-        }
-        report.into_errors()
     }
 }
 
@@ -90,52 +76,6 @@ fn process(f: &PhpcsFixer, start: usize) {
     } else {
         fix_lines(f, &array);
     }
-}
-
-fn report_array(f: &PhpcsFile, start: usize, report: &mut Report) {
-    let Some((open, close)) = f.array_brackets(start) else {
-        return;
-    };
-    if open == start && is_foreach_target(f, start) {
-        return;
-    }
-    let first = f.next_non_space(start + 1).unwrap_or(open);
-    if first < open {
-        let message =
-            "There must be no space between the \"array\" keyword and the opening parenthesis";
-        report.add(start, "SpaceAfterKeyword", message);
-    }
-    if f.next_non_space(open + 1) == Some(close) || f.line(open) == f.line(close) {
-        return;
-    }
-
-    let array = Array { start, open, close };
-    let entries = Entries::of(f, &array);
-    for &comma in &entries.commas {
-        if has_space_before(f, comma) && f.prev_effective(comma) != f.prev_non_space(comma) {
-            let found = match f.content(comma - 1) {
-                b"\n" | b"\r\n" => "newline".to_string(),
-                _ => f.length(comma - 1).to_string(),
-            };
-            let message = format!("Expected 0 spaces before comma; {found} found");
-            report.add(comma, "SpaceBeforeComma", message);
-        }
-    }
-    if let Some((entry, code)) = entries.mixed {
-        let message = if code == "KeySpecified" {
-            "Key specified for array entry; first entry has no key"
-        } else {
-            "No key specified for array entry; first entry specifies key"
-        };
-        report.add(entry, code, message);
-    } else if entries.is_single_value(f, &array) && has_comment(f, &array) {
-        let message = "Multi-line array contains a single value; use single-line array instead";
-        report.add(start, "MultiLineNotAllowed", message);
-    }
-}
-
-fn has_comment(f: &PhpcsFile, array: &Array) -> bool {
-    (array.open + 1..array.close).any(|i| f.kind(i) == Kind::Comment || f.is_annotation(i))
 }
 
 fn clear(f: &PhpcsFixer, start: usize, end: usize) {
@@ -233,15 +173,12 @@ fn fix_lines(f: &PhpcsFixer, array: &Array) {
     } else if f.column(array.close) != column {
         indent(f, array.close, column - 1);
     }
-    let entries = Entries::of(f, array);
-    for &comma in &entries.commas {
-        remove_space_before_comma(f, comma);
-    }
-    if entries.mixed.is_some() {
+    let Some(entries) = Entries::of(f, array) else {
         return;
-    }
+    };
     if entries.is_single_value(f, array) {
-        if !has_comment(f, array) {
+        let is_comment = |i: usize| f.kind(i) == Kind::Comment || f.is_annotation(i);
+        if !(array.open + 1..array.close).any(is_comment) {
             f.changeset(|| {
                 let inside = array.open + 1..array.close;
                 inside
@@ -272,21 +209,16 @@ struct Entries {
     all: Vec<Entry>,
     /// The last comma, arrow or value.
     last: usize,
-    /// The commas of values without a key.
-    commas: Vec<usize>,
-    /// The first entry with a key after one without, or the other way around.
-    mixed: Option<(usize, &'static str)>,
 }
 
 impl Entries {
-    fn of(f: &PhpcsFile, array: &Array) -> Self {
+    /// None when only some of the values have a key.
+    fn of(f: &PhpcsFixer, array: &Array) -> Option<Self> {
         let scopes = f.scopes();
         let depth = |i: usize| parens(f, i).count();
         let array_depth = depth(array.start) + usize::from(array.open != array.start);
         let mut all: Vec<Entry> = Vec::new();
         let mut last = array.open;
-        let mut commas = Vec::new();
-        let mut mixed = None;
         let (mut has_keys, mut has_values) = (false, false);
         let mut i = array.start;
         while i + 1 < array.close {
@@ -323,14 +255,13 @@ impl Entries {
                     continue;
                 }
                 if has_keys && f.is(last, b",") {
-                    i = f.next_effective(last + 1).unwrap_or(array.close);
+                    i = f.next_effective(last + 1)?;
                     if !f.is(i, b"...") {
-                        mixed = Some((i, "NoKeySpecified"));
-                        break;
+                        return None;
                     }
                 }
                 if !has_keys {
-                    commas.push(i);
+                    remove_space_before_comma(f, i);
                     let value = f.next_effective(last + 1).filter(|&value| value < i);
                     all.push(Entry { value, key: None });
                     if !f.is(f.prev_effective(i - 1), b"...") {
@@ -340,11 +271,10 @@ impl Entries {
                 last = i;
             } else if scopes.codes[i] == "=>" {
                 if has_values {
-                    mixed = Some((i, "KeySpecified"));
-                    break;
+                    return None;
                 }
                 has_keys = true;
-                let end = f.prev_non_space(i).unwrap_or(i);
+                let end = f.prev_non_space(i)?;
                 let start = scopes.start_of_statement(f, end);
                 all.push(Entry {
                     value: f.next_effective(i + 1).filter(|&value| value < array.close),
@@ -357,12 +287,7 @@ impl Entries {
                 last = i;
             }
         }
-        Entries {
-            all,
-            last,
-            commas,
-            mixed,
-        }
+        Some(Entries { all, last })
     }
 
     fn is_single_value(&self, f: &PhpcsFile, array: &Array) -> bool {
@@ -391,14 +316,13 @@ fn ends_heredoc(f: &PhpcsFile, i: Option<usize>) -> bool {
     i.is_some_and(|i| f.scopes().codes[i] == "end_heredoc")
 }
 
-/// Space before a comma that is not on the line below a heredoc.
-fn has_space_before(f: &PhpcsFile, comma: usize) -> bool {
-    let is_behind_heredoc = ends_heredoc(f, f.prev_effective(comma));
-    f.is_space(comma - 1) && !(is_behind_heredoc && f.line(comma - 1) != f.line(comma))
-}
-
 fn remove_space_before_comma(f: &PhpcsFixer, comma: usize) {
-    if has_space_before(f, comma) && f.prev_effective(comma) == f.prev_non_space(comma) {
+    if !f.is_space(comma - 1) {
+        return;
+    }
+    let prev = f.prev_effective(comma);
+    let is_behind_heredoc = ends_heredoc(f, prev) && f.line(comma - 1) != f.line(comma);
+    if !is_behind_heredoc && prev == f.prev_non_space(comma) {
         f.clear(comma - 1);
     }
 }

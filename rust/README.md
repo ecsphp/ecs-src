@@ -66,7 +66,7 @@ Without any config, all rules run except the risky ones, which can change what c
 
 `--ecs-config` reads what `vendor/bin/ecs dump-config` writes: the paths, which paths on the command line replace, the rules with their options, and the skips, of paths and of rules everywhere or on some paths. Rules ecs-rust does not have are listed on stderr. An option a rule does not take yet is an error. The indent can be four spaces, two spaces or a tab, as in blink.
 
-Some sniffs fix nothing. They run only when a config lists them and report what they find in ECS's errors table; the run then exits with 1. Sniffs that fix also report what has to be fixed by hand, but for those in `SILENT` in `tests/upstream_fixtures.rs`.
+Some sniffs fix nothing. They run only when a config lists them and report what they find in ECS's errors table; the run then exits with 1. A sniff either fixes or reports, never both, see [parity](parity/README.md#fix-or-report-never-both).
 
 ## Ported fixers
 
@@ -726,7 +726,7 @@ Some sniffs fix nothing. They run only when a config lists them and report what 
 ## Adding a fixer
 
 1. Port the PHP rule to `src/rules/<name>.rs`, implementing `Fixer` with the value of its `getPriority()`.
-2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true. If it undoes what a default rule does, let `is_opposite` return true. If it only reports, implement `ReportOnly` from `src/phpcs_report.rs` instead. If it also reports, let `reports` return true and implement `errors`.
+2. Register it in `src/rules/mod.rs`. If it can change what code does, let `is_risky` return true. If it undoes what a default rule does, let `is_opposite` return true. If it only reports, implement `ReportOnly` from `src/phpcs_report.rs` instead.
 3. Add tests to `tests/`. For a sniff, `tests/upstream_fixtures.rs` picks up the test files of its own project.
 4. Regenerate `ecs-all-fixers.txt` and `ecs-fixer-priorities.txt` with `bin/all-fixers.php` and `bin/fixer-priorities.php`.
 

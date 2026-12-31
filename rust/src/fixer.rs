@@ -38,10 +38,6 @@ pub trait Fixer: Send + Sync {
     fn is_report_only(&self) -> bool {
         false
     }
-    /// The rule reports what has to be fixed by hand.
-    fn reports(&self) -> bool {
-        self.is_report_only()
-    }
     /// The rule can report something in the file at path, so it needs the file
     /// parsed.
     fn reports_on(&self, _: &Path) -> bool {

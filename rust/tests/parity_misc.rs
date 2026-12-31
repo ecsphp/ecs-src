@@ -327,8 +327,8 @@ fn errors_have_the_lines_of_the_fixed_file() {
     let files = std::slice::from_ref(&path);
     let results = run(&config.fixers, files, &options, &|| {}).unwrap();
     let lines: Vec<_> = results[0].errors.iter().map(|e| e.line).collect();
-    // the "TODO" is on line 8 before the blank lines are gone
-    assert_eq!(lines, [4, 6]);
+    // it is on line 8 before the blank lines are gone
+    assert_eq!(lines, [6]);
     fs::remove_dir_all(&dir).unwrap();
 }
 

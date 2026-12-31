@@ -34,6 +34,15 @@ locally with `--keep`, fix the matching rule, and re-run. Verify the change
 against **every** corpus before lowering a threshold — a fix that helps one
 codebase can regress another.
 
+## Fix or report, never both
+
+A sniff in ecs-rust either fixes or reports. If it can fix something, it only fixes,
+and says nothing about what it cannot fix, e.g. where a comment is in the way.
+
+The PHP engine does report such errors. They are excluded from parity on purpose:
+do not port them, and do not count them as a difference. Errors are compared only
+for sniffs that fix nothing, see below.
+
 ## Report-only errors
 
 ```bash

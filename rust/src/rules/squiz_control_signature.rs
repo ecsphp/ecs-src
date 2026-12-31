@@ -1,10 +1,7 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, find, spaces, trim};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
-use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -61,28 +58,6 @@ impl Fixer for SquizControlSignature {
             |f, i| self.process(f, i),
         )
     }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for i in (0..f.len()).filter(|&i| KEYWORDS.contains(&f.scopes().codes[i])) {
-            let closer = closer_before(f, i).filter(|&closer| has_comment(f, closer, i));
-            let Some(closer) = closer.filter(|_| f.next_effective(i + 1).is_some()) else {
-                continue;
-            };
-            let found = match spaces_behind(f, closer, i) {
-                Some(1) => continue,
-                Some(found) => found.to_string(),
-                None => "newline".to_string(),
-            };
-            let message = format!("Expected 1 space after closing brace; {found} found");
-            report.add(closer, "SpaceAfterCloseBrace", message);
-        }
-        report.into_errors()
-    }
 }
 
 /// The spaces of the whitespace at i as the sniff counts them: none when it is
@@ -92,40 +67,6 @@ fn found_spaces(f: &PhpcsFile, i: usize) -> Option<usize> {
         return Some(0);
     }
     find(f.content(i), f.eol).is_none().then(|| f.length(i))
-}
-
-/// The "}" that the keyword at i goes on after.
-fn closer_before(f: &PhpcsFile, i: usize) -> Option<usize> {
-    let scopes = f.scopes();
-    let code = |j: usize| scopes.codes[j];
-    let is_alternative = scopes.scopes[i]
-        .opener
-        .is_some_and(|open| code(open) == ":");
-    let closer = f.prev_effective(i).filter(|&c| code(c) == "}");
-    match code(i) {
-        "while" if scopes.scopes[i].closer.is_none() => {
-            closer.filter(|&c| scopes.scopes[c].condition.is_some_and(|d| code(d) == "do"))
-        }
-        "else" | "elseif" | "catch" | "finally" if !is_alternative => closer,
-        _ => None,
-    }
-}
-
-/// The spaces between a "}" and the keyword at i, or None for a line break.
-fn spaces_behind(f: &PhpcsFile, closer: usize, i: usize) -> Option<usize> {
-    if !f.is_space(closer + 1) {
-        Some(0)
-    } else if f.line(closer) != f.line(i) {
-        None
-    } else if f.content(closer + 1) != b" " {
-        Some(f.length(closer + 1))
-    } else {
-        Some(1)
-    }
-}
-
-fn has_comment(f: &PhpcsFile, closer: usize, i: usize) -> bool {
-    (closer + 1..i).any(|j| matches!(f.kind(j), Kind::Comment | Kind::DocComment))
 }
 
 impl SquizControlSignature {
@@ -169,11 +110,31 @@ impl SquizControlSignature {
             f.clear(close + 1);
         }
 
-        let Some(closer) = closer_before(f, i) else {
+        let closer = match code(i) {
+            "while" if scopes.scopes[i].closer.is_none() => f.prev_effective(i).filter(|&c| {
+                let condition = scopes.scopes[c].condition;
+                code(c) == "}" && condition.is_some_and(|d| code(d) == "do")
+            }),
+            "else" | "elseif" | "catch" | "finally" if !is_alternative => {
+                f.prev_effective(i).filter(|&c| code(c) == "}")
+            }
+            _ => None,
+        };
+        let Some(closer) = closer else {
             return;
         };
-        let found = spaces_behind(f, closer, i);
-        if found == Some(1) || has_comment(f, closer, i) {
+        let found = if !f.is_space(closer + 1) {
+            Some(0)
+        } else if f.line(closer) != f.line(i) {
+            None
+        } else if f.content(closer + 1) != b" " {
+            Some(f.length(closer + 1))
+        } else {
+            Some(1)
+        };
+        let has_comment =
+            (closer + 1..i).any(|j| matches!(f.kind(j), Kind::Comment | Kind::DocComment));
+        if found == Some(1) || has_comment {
             return;
         }
         if found == Some(0) {

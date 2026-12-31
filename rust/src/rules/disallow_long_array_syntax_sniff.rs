@@ -1,8 +1,4 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs_file::PhpcsFile;
-use crate::phpcs_report::{CodingError, Report};
 use crate::stream::Stream;
 
 /// Writes "array(1, 2)" as "[1, 2]" and keeps a comment after "array".
@@ -40,21 +36,5 @@ impl Fixer for DisallowLongArraySyntaxSniff {
             }
         }
         changed
-    }
-
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        for i in (0..f.len()).filter(|&i| f.is_keyword(i, b"array")) {
-            let next = f.next_effective(i + 1);
-            if next.is_none_or(|next| f.is(next, b"(") && f.closer(next).is_none()) {
-                let message = "Short array syntax must be used to define arrays";
-                report.add(i, "Found", message);
-            }
-        }
-        report.into_errors()
     }
 }

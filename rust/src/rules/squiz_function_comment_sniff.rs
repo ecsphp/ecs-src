@@ -1,37 +1,22 @@
-use std::path::Path;
-
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_comments::{
-    Param, function_doc, is_inherited, param_text, split_types, suggest_type, suggest_types,
-    type_len,
+    Param, function_doc, param_text, split_types, suggest_type, suggest_types, type_len,
 };
 use crate::phpcs_file::{DocPart, PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
-use crate::phpcs_function_errors::FunctionErrors;
-use crate::phpcs_report::{CodingError, Report, is_visible};
+use crate::phpcs_report::is_visible;
 use crate::sniff_options::flag;
 use crate::stream::Stream;
 
 /// Like PearFunctionCommentSniff, and writes the types of @param and @return the
 /// long way: "int" becomes "integer".
+#[derive(Default)]
 pub struct SquizFunctionCommentSniff {
     /// All functions without it.
     pub minimum_visibility: Option<String>,
-    /// Methods that need no @return.
-    pub special_methods: Vec<String>,
     /// Leaves the tags behind {@inheritdoc} as they are.
     pub skip_if_inheritdoc: bool,
-}
-
-impl Default for SquizFunctionCommentSniff {
-    fn default() -> Self {
-        Self {
-            minimum_visibility: None,
-            special_methods: vec!["__construct".to_string(), "__destruct".to_string()],
-            skip_if_inheritdoc: false,
-        }
-    }
 }
 
 impl Fixer for SquizFunctionCommentSniff {
@@ -51,45 +36,20 @@ impl Fixer for SquizFunctionCommentSniff {
         true
     }
 
+    /// "specialMethods" only changes an error that is not reported here.
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         let visibility = options.get("minimumVisibility").and_then(Value::as_str);
-        let methods = options.get("specialMethods").and_then(Value::as_strings);
-        let methods = methods.map(|methods| methods.into_iter().map(String::from).collect());
         Some(Box::new(Self {
-            special_methods: methods.unwrap_or_else(|| self.special_methods.clone()),
             minimum_visibility: visibility.map(String::from),
             skip_if_inheritdoc: flag(options, "skipIfInheritdoc", self.skip_if_inheritdoc),
         }))
     }
 
-    fn reports(&self) -> bool {
-        true
-    }
-
-    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        let mut report = Report::new(f, path, self.name());
-        let errors = FunctionErrors {
-            is_squiz: true,
-            skips_inheritdoc: self.skip_if_inheritdoc,
-            special_methods: &self.special_methods,
-        };
-        for i in (0..f.len()).filter(|&i| self.is_checked(f, i)) {
-            errors.check(f, &mut report, i);
-        }
-        report.into_errors()
-    }
-
     fn fix(&self, s: &mut Stream) -> bool {
-        let is_checked = |f: &PhpcsFile, i| self.is_checked(f, i);
+        let minimum = self.minimum_visibility.as_deref().unwrap_or("private");
+        let is_checked = |f: &PhpcsFile, i| f.is_named_function(i) && is_visible(f, i, minimum);
         let skips = self.skip_if_inheritdoc;
         fix_tokens(s, is_checked, |f, i| fix_comment(f, i, skips))
-    }
-}
-
-impl SquizFunctionCommentSniff {
-    fn is_checked(&self, f: &PhpcsFile, i: usize) -> bool {
-        let minimum = self.minimum_visibility.as_deref().unwrap_or("private");
-        f.is_named_function(i) && is_visible(f, i, minimum)
     }
 }
 
@@ -159,6 +119,20 @@ fn fix_comment(f: &PhpcsFixer, i: usize, skips_inheritdoc: bool) {
             param.rewrite(f, param.types, (param.type_space, variable_space), shift);
         }
     }
+}
+
+/// The doc comment that ends at end starts with {@inheritdoc}.
+fn is_inherited(f: &PhpcsFile, end: usize) -> bool {
+    let is_content = |&i: &usize| matches!(f.doc(i), Some(DocPart::Tag | DocPart::Text));
+    let open = f
+        .prev(end, |i| f.doc(i) == Some(DocPart::Open))
+        .unwrap_or(0);
+    let first = (open..end).find(is_content);
+    first.is_some_and(|i| {
+        f.content(i)
+            .trim_ascii()
+            .eq_ignore_ascii_case(b"{@inheritdoc}")
+    })
 }
 
 /// Unless the function has several @return tags.
