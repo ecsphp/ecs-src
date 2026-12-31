@@ -4231,3 +4231,10 @@ fn no_binary_string_keeps_uppercase_prefix_of_interpolated_string() {
         "<?php\n$a = B\"foo $b\";\n$a = \"foo $b\";\n$a = 'foo';\n",
     );
 }
+
+#[test]
+fn not_operator_with_space_after_tag() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NotOperatorWithSpaceFixer";
+    assert_fixes(rule, "", "<?php !$a;\n", "<?php  ! $a;\n");
+    assert_fixes(rule, "", "<?php\n!$a;\n", "<?php\n ! $a;\n");
+}

@@ -21,6 +21,7 @@ impl Fixer for NotOperatorWithSpace {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
+        s.fold_tag_space();
         for i in (0..s.len()).rev() {
             if !s.is_punct(Some(i), b"!") {
                 continue;
@@ -34,6 +35,7 @@ impl Fixer for NotOperatorWithSpace {
                 changed = true;
             }
         }
+        s.unfold_tag_space();
         changed
     }
 }
