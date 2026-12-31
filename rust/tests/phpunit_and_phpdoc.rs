@@ -82,7 +82,7 @@ fn dedicate_assert_keeps_arguments_that_the_assertion_does_not_have() {
         $this->assertTrue(is_null(value: $a));
         $this->assertTrue(str_contains(needle: 'a', haystack: $b));
     }";
-    assert_keeps_class(&PhpUnitDedicateAssert, members);
+    assert_keeps_class(&PhpUnitDedicateAssert::default(), members);
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn expectation_only_splits_statements() {
         $a and $this->setExpectedException(A::class, 'b');
         $this->setExpectedException(...$a, ...$b);
     }";
-    assert_keeps_class(&PhpUnitExpectation, members);
+    assert_keeps_class(&PhpUnitExpectation::default(), members);
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn no_expectation_annotation_needs_valid_values() {
         "/**\n * Text.\n * @expectedException Foo */",
     ] {
         let members = format!("{doc}\npublic function testA() {{}}");
-        assert_keeps_class(&PhpUnitNoExpectationAnnotation, &members);
+        assert_keeps_class(&PhpUnitNoExpectationAnnotation::default(), &members);
     }
 }
 

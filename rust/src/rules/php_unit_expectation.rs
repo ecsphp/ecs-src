@@ -1,11 +1,26 @@
 use crate::calls::{arguments, ident, punct};
 use crate::fixer::{Fixer, SOURCE_BASE};
-use crate::phpunit::fix_test_bodies;
+use crate::json::Value;
+use crate::phpunit::{fix_test_bodies, targets};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Replaces setExpectedException() with a call per expectation.
-pub struct PhpUnitExpectation;
+#[derive(Clone, Copy)]
+pub struct PhpUnitExpectation {
+    /// The method for a pattern, None when PHPUnit has none yet.
+    pub pattern_method: Option<&'static [u8]>,
+}
+
+const MATCHES: &[u8] = b"expectExceptionMessageMatches";
+
+impl Default for PhpUnitExpectation {
+    fn default() -> Self {
+        Self {
+            pattern_method: Some(MATCHES),
+        }
+    }
+}
 
 impl Fixer for PhpUnitExpectation {
     fn name(&self) -> &'static str {
@@ -24,11 +39,20 @@ impl Fixer for PhpUnitExpectation {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let pattern_method = if targets(options, 8, 4) {
+            Some(MATCHES)
+        } else {
+            targets(options, 5, 6).then_some(&b"expectExceptionMessageRegExp"[..])
+        };
+        Some(Box::new(Self { pattern_method }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
         fix_test_bodies(s, |s, open, close| {
             let mut changed = false;
             for this in (open..close).rev() {
-                changed |= split_call(s, this).is_some();
+                changed |= split_call(s, this, self.pattern_method).is_some();
             }
             changed
         })
@@ -36,15 +60,15 @@ impl Fixer for PhpUnitExpectation {
 }
 
 /// Rewrites "$this->setExpectedException(...)" at this.
-fn split_call(s: &mut Stream, this: usize) -> Option<()> {
+fn split_call(s: &mut Stream, this: usize, pattern_method: Option<&'static [u8]>) -> Option<()> {
     let operator = s.next_meaningful(this).filter(|&n| {
         s.at(this).is(Kind::Variable, b"$this") && s.is_any_punct(Some(n), &[b"->", b"?->"])
     })?;
     let name = s.next_meaningful(operator)?;
     let (first, message): (&[u8], &[u8]) = match s.at(name).value.as_slice() {
         b"setExpectedException" => (b"expectException", b"expectExceptionMessage"),
-        b"setExpectedExceptionRegExp" => (b"expectException", b"expectExceptionMessageMatches"),
-        b"expectExceptionMessageRegExp" => (b"expectExceptionMessageMatches", b""),
+        b"setExpectedExceptionRegExp" => (b"expectException", pattern_method?),
+        b"expectExceptionMessageRegExp" if pattern_method == Some(MATCHES) => (MATCHES, b""),
         _ => return None,
     };
     let open = s

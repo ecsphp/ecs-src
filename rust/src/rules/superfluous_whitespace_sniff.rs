@@ -1,12 +1,17 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::is_blank;
+use crate::sniff_options::flag;
 use crate::stream::Stream;
 use crate::text::trim_space;
 use crate::token::{Kind, Token};
 
 /// Removes whitespace at the end of lines and around the code of the file, and
 /// extra blank lines in functions.
-pub struct SuperfluousWhitespaceSniff;
+#[derive(Default)]
+pub struct SuperfluousWhitespaceSniff {
+    pub ignore_blank_lines: bool,
+}
 
 impl Fixer for SuperfluousWhitespaceSniff {
     fn name(&self) -> &'static str {
@@ -23,16 +28,22 @@ impl Fixer for SuperfluousWhitespaceSniff {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            ignore_blank_lines: flag(options, "ignoreBlankLines", self.ignore_blank_lines),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = trim_line_ends(s);
-        changed |= remove_blank_lines(s);
+        let mut changed = trim_line_ends(s, self.ignore_blank_lines);
+        changed |= !self.ignore_blank_lines && remove_blank_lines(s);
         changed |= trim_start(s);
         changed |= trim_end(s);
         changed
     }
 }
 
-fn trim_line_ends(s: &mut Stream) -> bool {
+fn trim_line_ends(s: &mut Stream, ignores_blank_lines: bool) -> bool {
     let mut changed = false;
     let end = file_line_end(s);
     let last = s.len().saturating_sub(1);
@@ -46,7 +57,19 @@ fn trim_line_ends(s: &mut Stream) -> bool {
         if !t.is_trivia() || (comment.is_comment() && is_phpcs_annotation(&comment.value)) {
             continue;
         }
-        let mut v = trim_before_breaks(&t.value);
+        let mut v = if ignores_blank_lines && t.kind == Kind::Whitespace {
+            // the first line goes on from the token before
+            let end = t.value.iter().position(|c| matches!(c, b'\n' | b'\r'));
+            let starts_line = i > 0 && s.at(i - 1).value.ends_with(b"\n");
+            let end = end.filter(|_| !starts_line).unwrap_or(0);
+            [
+                &trim_before_breaks(&t.value[..=end.min(t.value.len() - 1)])[..],
+                &t.value[(end + 1).min(t.value.len())..],
+            ]
+            .concat()
+        } else {
+            trim_before_breaks(&t.value)
+        };
         let len = v.iter().rposition(|&c| !is_blank(c)).map_or(0, |at| at + 1);
         if i == last && len < v.len() {
             v.truncate(len);

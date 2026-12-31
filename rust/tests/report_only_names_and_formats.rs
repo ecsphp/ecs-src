@@ -35,7 +35,7 @@ fn deep_nesting() {
         nested(11),
         nested(10)
     );
-    assert_finds(NestingLevelSniff, &src, &[(2, "MaxExceeded")]);
+    assert_finds(NestingLevelSniff::default(), &src, &[(2, "MaxExceeded")]);
 }
 
 #[test]
@@ -229,7 +229,7 @@ fn($a, $b) => $a;
         (10, "FoundInImplementedInterface"),
         (11, "FoundAfterLastUsed"),
     ];
-    assert_finds(UnusedFunctionParameterSniff, src, want);
+    assert_finds(UnusedFunctionParameterSniff::default(), src, want);
 }
 
 #[test]
@@ -251,7 +251,7 @@ foreach ($a as $b) { // a
 }
 ";
     let want = &[(5, "Found"), (7, "Found"), (7, "Found"), (12, "Found")];
-    assert_finds(PearControlSignatureSniff, src, want);
+    assert_finds(PearControlSignatureSniff::default(), src, want);
 }
 
 #[test]
@@ -264,7 +264,7 @@ function () {};
 abstract class A { abstract  function d(); }
 ";
     let want = &[(3, "Found"), (4, "Found")];
-    assert_finds(SquizFunctionDeclarationSniff, src, want);
+    assert_finds(SquizFunctionDeclarationSniff::default(), src, want);
 }
 
 #[test]
@@ -551,7 +551,7 @@ fn commented_out_code() {
  */
 ";
     let want = &[(2, "Found"), (6, "Found")];
-    assert_finds(CommentedOutCodeSniff, src, want);
+    assert_finds(CommentedOutCodeSniff::default(), src, want);
 }
 
 #[test]
@@ -790,7 +790,11 @@ fn executable_files() {
 fn messages_show_what_to_write() {
     let cases = [
         (
-            messages(PearControlSignatureSniff, "a.php", "<?php\nif($a){\n}\n"),
+            messages(
+                PearControlSignatureSniff::default(),
+                "a.php",
+                "<?php\nif($a){\n}\n",
+            ),
             "Expected \"if (...) {\\n\"; found \"if(...){\\n\"",
         ),
         (
@@ -806,7 +810,11 @@ fn messages_show_what_to_write() {
             "Function name \"Foo_bar_Baz\" is invalid; consider \"Foo_Bar_baz\" instead",
         ),
         (
-            messages(CommentedOutCodeSniff, "a.php", "<?php\n// $a = foo($b);\n"),
+            messages(
+                CommentedOutCodeSniff::default(),
+                "a.php",
+                "<?php\n// $a = foo($b);\n",
+            ),
             "This comment is 67% valid code; is this commented out code?",
         ),
     ];
@@ -828,7 +836,7 @@ $a = fn ($b, $c): \Closure => static fn ($d, $e): string => $b.$c.$d.$e;
 $f = fn ($g, $h) => fn ($i): int => $i;
 "#;
     let want = &[(3, "FoundAfterLastUsed"), (3, "FoundAfterLastUsed")];
-    assert_finds(UnusedFunctionParameterSniff, src, want);
+    assert_finds(UnusedFunctionParameterSniff::default(), src, want);
 }
 
 #[test]
@@ -847,7 +855,7 @@ $a = 2;
 $a = 3;
 // $a = $b ? parent: null;
 "#;
-    assert_finds(CommentedOutCodeSniff, src, &[(13, "Found")]);
+    assert_finds(CommentedOutCodeSniff::default(), src, &[(13, "Found")]);
 }
 
 #[test]

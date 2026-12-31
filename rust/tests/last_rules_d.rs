@@ -39,7 +39,7 @@ fn fix(class: &str, config: &str, code: &[u8]) -> (String, bool) {
         class.replace('\\', "\\\\")
     );
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(code);
     let mut changed = false;
     for fixer in &config.fixers {

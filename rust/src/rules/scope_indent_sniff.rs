@@ -12,7 +12,7 @@ use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Indents each line by at least 4 spaces per scope.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct ScopeIndentSniff {
     pub options: ScopeIndent,
 }
@@ -26,13 +26,15 @@ impl Default for ScopeIndentSniff {
 }
 
 /// The options of the ScopeIndent sniffs.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct ScopeIndent {
     pub indent: isize,
     /// A line has to have the indentation of its scope, and no more.
     pub exact: bool,
     pub tab_indent: bool,
     indents_switch: bool,
+    /// Lines that start with these keep their indentation.
+    ignored: Vec<Code>,
 }
 
 impl ScopeIndent {
@@ -42,14 +44,31 @@ impl ScopeIndent {
             exact: false,
             tab_indent: false,
             indents_switch,
+            ignored: vec!["inline_html"],
         }
     }
 
-    pub(super) fn with_config(mut self, options: &Value) -> Self {
+    /// None for tokens to ignore that have no code here.
+    pub(super) fn with_config(mut self, options: &Value) -> Option<Self> {
         self.indent = int(options, "indent", self.indent as i64) as isize;
         self.exact = flag(options, "exact", self.exact);
         self.tab_indent = flag(options, "tabIndent", self.tab_indent);
-        self
+        if let Some(tokens) = options.get("ignoreIndentationTokens") {
+            for token in tokens.as_strings()? {
+                self.ignored.push(match token {
+                    "T_COMMENT" => "comment",
+                    "T_DOC_COMMENT_OPEN_TAG" => "doc_open",
+                    "T_VARIABLE" => "variable",
+                    "T_CLOSE_TAG" => "close_tag",
+                    "T_INLINE_HTML" => "inline_html",
+                    _ => {
+                        options.refuse("ignoreIndentationTokens");
+                        return None;
+                    }
+                });
+            }
+        }
+        Some(self)
     }
 
     fn round_up(&self, v: isize) -> isize {
@@ -103,7 +122,7 @@ impl Fixer for ScopeIndentSniff {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         Some(Box::new(Self {
-            options: self.options.with_config(options),
+            options: self.options.clone().with_config(options)?,
         }))
     }
 
@@ -116,7 +135,7 @@ pub(super) fn indent(s: &mut Stream, options: &ScopeIndent) -> bool {
     fix_file(s, |f| {
         let codes: Vec<Code> = (0..f.len()).map(|i| code(f, i)).collect();
         if let Some(start) = codes.iter().position(|&code| code == "open_tag") {
-            Indenter::new(f, codes, start, *options).run(start);
+            Indenter::new(f, codes, start, options.clone()).run(start);
         }
     })
 }
@@ -338,7 +357,7 @@ impl<'a> Indenter<'a> {
             self.check_keyword(token, &mut check);
             let expected = check.expected.unwrap_or(self.current);
             let is_wrong = check.found < expected || (check.is_exact && check.found != expected);
-            if is_wrong && self.codes[token] != "inline_html" {
+            if is_wrong && !self.options.ignored.contains(&self.codes[token]) {
                 self.moved.insert(token, expected - check.found);
                 self.indent(token, expected, expected - check.found);
             }

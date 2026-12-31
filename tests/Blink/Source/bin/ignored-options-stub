@@ -1,11 +1,11 @@
 #!/bin/sh
-if [ "$2" = '--configurable' ]; then
-    printf '%s\n' 'PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer'
+if [ "$2" = '--ignored-options' ]; then
+    if grep -q 'unknownOption' "$3"; then
+        printf '%s\n' 'PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer: unknownOption'
+    fi
     exit
 fi
 
 printf '%s\n' \
 'Registered checkers:' \
-'  - PhpCsFixer\Fixer\Casing\LowercaseKeywordsFixer' \
-'  - PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer' \
-'  - PHP_CodeSniffer\Standards\Generic\Sniffs\Metrics\CyclomaticComplexitySniff'
+'  - PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer'

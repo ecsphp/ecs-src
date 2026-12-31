@@ -129,7 +129,7 @@ fn declare_statement() {
 
 #[test]
 fn inline_control_structure() {
-    let f = &InlineControlStructure;
+    let f = &InlineControlStructure::default();
     assert_fixes(
         f,
         "<?php\n    if ($a) b();\n    elseif ($c) d();\n    else e();\n",

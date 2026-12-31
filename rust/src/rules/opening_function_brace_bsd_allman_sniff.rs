@@ -2,14 +2,28 @@ use super::opening_function_brace_kernighan_ritchie_sniff::shares_line;
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::{after_last_break, function_body};
+use crate::json::Value;
 use crate::phpcs::{column, expand_tabs, line_end};
 use crate::signatures::is_closure;
+use crate::sniff_options::flag;
 use crate::statements::{breaks_between, line_start};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Puts the "{" of a function or method on its own line, below the function.
-pub struct OpeningFunctionBraceBsdAllmanSniff;
+pub struct OpeningFunctionBraceBsdAllmanSniff {
+    pub check_functions: bool,
+    pub check_closures: bool,
+}
+
+impl Default for OpeningFunctionBraceBsdAllmanSniff {
+    fn default() -> Self {
+        Self {
+            check_functions: true,
+            check_closures: false,
+        }
+    }
+}
 
 impl Fixer for OpeningFunctionBraceBsdAllmanSniff {
     fn name(&self) -> &'static str {
@@ -30,12 +44,26 @@ impl Fixer for OpeningFunctionBraceBsdAllmanSniff {
         true
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            check_functions: flag(options, "checkFunctions", self.check_functions),
+            check_closures: flag(options, "checkClosures", self.check_closures),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        let is_checked = |s: &Stream, i: usize| {
+            if is_closure(s, i) {
+                self.check_closures
+            } else {
+                self.check_functions
+            }
+        };
         let eol = line_end(s);
         let mut changed = false;
         let mut i = 0;
         while i < s.len() {
-            if let Some((open, _)) = function_body(s, i).filter(|_| !is_closure(s, i)) {
+            if let Some((open, _)) = function_body(s, i).filter(|_| is_checked(s, i)) {
                 changed |= fix_brace(s, i, open, eol);
             }
             i += 1;

@@ -54,7 +54,7 @@ fn reads_paths_skip_and_rules() {
     assert_eq!(config.skip, ["src/legacy"]);
     assert_eq!(config.indent, "    ");
     assert_eq!(config.fixers.len(), 2);
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
 }
 
 #[test]

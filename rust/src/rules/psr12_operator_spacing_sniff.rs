@@ -1,5 +1,6 @@
 use crate::calls::space;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_operators::operators;
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -22,6 +23,14 @@ impl Fixer for Psr12OperatorSpacingSniff {
 
     fn is_opposite(&self) -> bool {
         true
+    }
+
+    /// The sniff inherits these options, but does not use them.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        for key in ["ignoreNewlines", "ignoreSpacingBeforeAssignments"] {
+            options.get(key);
+        }
+        Some(Box::new(Self))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

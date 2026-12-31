@@ -1,12 +1,23 @@
 use crate::calls::relex;
 use crate::class_statements::{is_closure, line_breaks};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs::{expand_tabs, is_annotation, line_end};
+use crate::sniff_options::flag;
 use crate::stream::Stream;
 use crate::token::Kind;
 
 /// Puts the body of a control structure in braces: "if ($a) b();" to "if ($a) { b(); }".
-pub struct InlineControlStructure;
+pub struct InlineControlStructure {
+    /// Else the sniff only warns, and ECS drops its warnings.
+    pub error: bool,
+}
+
+impl Default for InlineControlStructure {
+    fn default() -> Self {
+        Self { error: true }
+    }
+}
 
 const KEYWORDS: &[&[u8]] = &[
     b"if", b"else", b"elseif", b"foreach", b"while", b"do", b"for",
@@ -27,7 +38,16 @@ impl Fixer for InlineControlStructure {
         0
     }
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        Some(Box::new(Self {
+            error: flag(options, "error", self.error),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
+        if !self.error {
+            return false;
+        }
         let eol = line_end(s);
         let mut changed = false;
         // nested structures first

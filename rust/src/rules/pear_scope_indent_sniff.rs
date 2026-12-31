@@ -4,7 +4,7 @@ use crate::json::Value;
 use crate::stream::Stream;
 
 /// Indents each line by 4 spaces per scope, with a "case" below its "switch".
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct PearScopeIndentSniff {
     pub options: ScopeIndent,
 }
@@ -36,7 +36,7 @@ impl Fixer for PearScopeIndentSniff {
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
         Some(Box::new(Self {
-            options: self.options.with_config(options),
+            options: self.options.clone().with_config(options)?,
         }))
     }
 

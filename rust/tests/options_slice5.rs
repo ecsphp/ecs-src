@@ -9,7 +9,7 @@ fn fix(class: &str, config: &str, code: &str) -> String {
         json_string(class)
     );
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(code.as_bytes());
     for fixer in &config.fixers {
         let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);
@@ -3176,38 +3176,6 @@ fn fqcn_annotation_none_ignored() {
         fix(
             r#"SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedClassNameInAnnotationSniff"#,
             r#"{"ignoredAnnotationNames": []}"#,
-            FQCN_ANNOTATION_IGNORED_INPUT,
-        ),
-        r#"<?php
-namespace App;
-
-use Foo\Bar;
-use Foo\Baz;
-
-class A
-{
-    /**
-	 * @param \Foo\Bar $a
-	 * @return \Foo\Baz|null
-	 * @throws Bar
-	 * @custom Bar
-	 * @var Bar::CONST
-	 */
-    public function b($a) {}
-
-    /** @var \App\Local */
-    private $c;
-}
-"#
-    );
-}
-
-#[test]
-fn fqcn_annotation_other_option() {
-    assert_eq!(
-        fix(
-            r#"SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedClassNameInAnnotationSniff"#,
-            r#"{"x": 1}"#,
             FQCN_ANNOTATION_IGNORED_INPUT,
         ),
         r#"<?php

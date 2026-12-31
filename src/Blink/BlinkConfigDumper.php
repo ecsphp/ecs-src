@@ -182,6 +182,9 @@ final readonly class BlinkConfigDumper
             }
         }
 
+        // a deprecated option is gone from the configuration, but can still change how the new one works
+        $changed += array_diff_key($setOptions, $configuration);
+
         if ($changed === []) {
             return new stdClass();
         }

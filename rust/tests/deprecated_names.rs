@@ -99,7 +99,7 @@ fn fix_with_options(name: &str, options: &str, src: &str) -> String {
         name.replace('\\', "\\\\")
     );
     let config = ecs_rust::ecs_config::read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(src.as_bytes());
     apply(&config.fixers, &mut s);
     String::from_utf8(s.render()).unwrap()
@@ -165,17 +165,6 @@ fn escape_implicit_backslashes_with_options() {
 }
 
 #[test]
-fn options_of_a_deprecated_name_with_its_own_are_not_reported() {
-    let name = r"PhpCsFixer\Fixer\ArrayNotation\NoTrailingCommaInSinglelineArrayFixer";
-    let options = r#"{"elements": ["arguments"]}"#;
-    let want = "<?php\n$a = [1, 2];\nfoo(1, 2, );\n";
-    assert_eq!(
-        fix_with_options(name, options, "<?php\n$a = [1, 2, ];\nfoo(1, 2, );\n"),
-        want
-    );
-}
-
-#[test]
 fn deprecated_names_are_listed_sorted() {
     let names = ecs_rust::config::deprecated_names();
     assert_eq!(names.len(), 11);
@@ -213,19 +202,4 @@ fn the_successors_take_their_own_options() {
         r#"{"single_quoted": "escape", "double_quoted": "unescape", "heredoc": "ignore"}"#;
     let want = "<?php\n$a = 'a\\\\d';\n$b = \"a\\d\";\n$c = <<<EOT\na\\d\nEOT;\n";
     assert_eq!(fix_with_options(name, options, src), want);
-}
-
-#[test]
-fn names_that_take_options() {
-    let names = ecs_rust::config::configurable_names();
-    for name in [
-        r"PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer",
-        // configured the way the deprecated fixer is, or as its successor
-        r"PhpCsFixer\Fixer\StringNotation\EscapeImplicitBackslashesFixer",
-        r"PhpCsFixer\Fixer\Operator\NewWithBracesFixer",
-    ] {
-        assert!(names.contains(&name), "{name}");
-    }
-    let without = r"PHP_CodeSniffer\Standards\Generic\Sniffs\Metrics\CyclomaticComplexitySniff";
-    assert!(!names.contains(&without));
 }

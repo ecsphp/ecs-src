@@ -45,7 +45,7 @@ fn custom_rule() {
         {"class": "Acme\\RenameFixer", "config": {"to": "c"}}
     ]}"#;
     let config = ecs_config::read(config).unwrap();
-    assert!(config.unsupported.is_empty() && config.config_ignored.is_empty());
+    assert!(config.unsupported.is_empty() && config.ignored_options.is_empty());
     // the higher priority runs first
     assert_eq!(config.fixers[0].name(), r"Acme\RenameFixer");
     let (code, _) = fix_source(&config.fixers, b"<?php a(NULL);");

@@ -1,12 +1,18 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::json::Value;
 use crate::phpcs_comments::{Param, function_doc, param_text, split_types};
 use crate::phpcs_file::{DocPart, PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
+use crate::phpcs_report::is_visible;
 use crate::stream::Stream;
 
 /// Removes blank lines between a function and its doc comment and aligns the
 /// names and descriptions of the @param tags.
-pub struct PearFunctionCommentSniff;
+#[derive(Default)]
+pub struct PearFunctionCommentSniff {
+    /// All functions without it.
+    pub minimum_visibility: Option<String>,
+}
 
 impl Fixer for PearFunctionCommentSniff {
     fn name(&self) -> &'static str {
@@ -25,8 +31,18 @@ impl Fixer for PearFunctionCommentSniff {
         true
     }
 
+    /// "specialMethods" only changes an error that is not reported here.
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let visibility = options.get("minimumVisibility").and_then(Value::as_str);
+        Some(Box::new(Self {
+            minimum_visibility: visibility.map(String::from),
+        }))
+    }
+
     fn fix(&self, s: &mut Stream) -> bool {
-        fix_tokens(s, |f, i| f.is_named_function(i), fix_comment)
+        let minimum = self.minimum_visibility.as_deref().unwrap_or("private");
+        let is_checked = |f: &PhpcsFile, i| f.is_named_function(i) && is_visible(f, i, minimum);
+        fix_tokens(s, is_checked, fix_comment)
     }
 }
 

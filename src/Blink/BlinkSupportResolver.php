@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Symplify\EasyCodingStandard\Blink;
 
+use Nette\Utils\FileSystem;
+use Nette\Utils\Json;
 use Symplify\EasyCodingStandard\Blink\Exception\EcsRustBinaryNotFoundException;
 use Symplify\EasyCodingStandard\DependencyInjection\SimpleParameterProvider;
 use Symplify\EasyCodingStandard\Exception\ShouldNotHappenException;
@@ -13,7 +15,7 @@ use Symplify\EasyCodingStandard\ValueObject\Option;
 /**
  * Decides whether blink can fully handle a resolved ECS config: every configured
  * rule must map to a blink fixer. A custom sniff/fixer, any not-yet-ported rule,
- * options of a rule that takes none in blink or a non-default line ending (blink only knows "\n") makes it unsupported, so
+ * an option it does not have or a non-default line ending (blink only knows "\n") makes it unsupported, so
  * the caller falls back to the PHP engine.
  *
  * @see \Symplify\EasyCodingStandard\Tests\Blink\BlinkSupportResolverTest
@@ -49,11 +51,11 @@ final readonly class BlinkSupportResolver
             return false;
         }
 
-        return $this->resolveRulesWithIgnoredOptions($configData) === [];
+        return $this->resolveIgnoredOptions($configData) === [];
     }
 
     /**
-     * Rules the binary set in ecs.php does not know, or whose options it ignores, e.g. as it was built before they were added
+     * Rules and options the binary set in ecs.php does not know, e.g. as it was built before they were added
      *
      * @param array{rules: array<array{class: string, config: object|array<string, mixed>}>} $configData
      * @return string[]
@@ -68,16 +70,16 @@ final readonly class BlinkSupportResolver
 
         $missingRules = array_diff($ruleClasses, $this->resolveSupportedCheckerClasses());
 
-        return array_values(array_unique([...$missingRules, ...$this->resolveRulesWithIgnoredOptions($configData)]));
+        return [...array_values($missingRules), ...$this->resolveIgnoredOptions($configData)];
     }
 
     /**
-     * Blink runs these with their defaults, whatever ecs.php sets
+     * Without these options, blink would give another result than the PHP engine
      *
      * @param array{rules: array<array{class: string, config: object|array<string, mixed>}>} $configData
      * @return string[]
      */
-    private function resolveRulesWithIgnoredOptions(array $configData): array
+    public function resolveIgnoredOptions(array $configData): array
     {
         $configuredRules = array_filter(
             $configData['rules'],
@@ -88,9 +90,21 @@ final readonly class BlinkSupportResolver
             return [];
         }
 
-        return array_values(array_diff(
-            array_column($configuredRules, 'class'),
-            $this->resolveSupportedCheckerClasses('--configurable')
+        $configPath = (string) tempnam(sys_get_temp_dir(), 'ecs-blink-');
+        FileSystem::write($configPath, Json::encode([
+            'rules' => array_values($configuredRules),
+        ]));
+
+        try {
+            $outputLines = $this->listCheckers('--ignored-options ' . escapeshellarg($configPath));
+        } finally {
+            FileSystem::delete($configPath);
+        }
+
+        // a binary built before "--ignored-options" was added lists its rules instead
+        return array_values(array_filter(
+            $outputLines,
+            static fn (string $outputLine): bool => preg_match('#^\\S+: \\S+$#', $outputLine) === 1
         ));
     }
 
@@ -103,7 +117,15 @@ final readonly class BlinkSupportResolver
     /**
      * @return string[]
      */
-    private function resolveSupportedCheckerClasses(string $option = ''): array
+    private function resolveSupportedCheckerClasses(): array
+    {
+        return $this->parseCheckerClasses($this->listCheckers());
+    }
+
+    /**
+     * @return string[]
+     */
+    private function listCheckers(string $arguments = ''): array
     {
         try {
             $binary = $this->ecsRustBinaryLocator->locate();
@@ -116,7 +138,7 @@ final readonly class BlinkSupportResolver
             return [];
         }
 
-        $command = rtrim(escapeshellarg($binary) . ' list-checkers ' . $option);
+        $command = rtrim(escapeshellarg($binary) . ' list-checkers ' . $arguments);
 
         exec($command, $outputLines, $exitCode);
         if ($exitCode !== 0) {
@@ -131,12 +153,11 @@ final readonly class BlinkSupportResolver
             return [];
         }
 
-        return $this->parseCheckerClasses($outputLines);
+        return $outputLines;
     }
 
     /**
-     * Lines of "list-checkers" look like "  - PhpCsFixer\Fixer\...\FooFixer", with an option there is only the class.
-     * A binary built before "--configurable" was added lists all its rules for it.
+     * Lines of "list-checkers" look like "  - PhpCsFixer\Fixer\...\FooFixer".
      *
      * @param string[] $outputLines
      * @return string[]
@@ -146,7 +167,7 @@ final readonly class BlinkSupportResolver
         $checkerClasses = [];
 
         foreach ($outputLines as $outputLine) {
-            if (preg_match('#^\s*(?:-\s*)?(?<class>\S+)$#', $outputLine, $matches) !== 1) {
+            if (preg_match('#^\s*-\s*(?<class>\S+)$#', $outputLine, $matches) !== 1) {
                 continue;
             }
 

@@ -246,12 +246,12 @@ fn doc_comments() {
         "<?php\n\n/*\n    Foo\n    bar\n*/\n$a = 1;\n",
     );
     assert_fixes(
-        &PearFunctionCommentSniff,
+        &PearFunctionCommentSniff::default(),
         "<?php\n/**\n * @param int $a Foo\n * @param string $bcd Bar\n */\n\nfunction a($a, $bcd) {}\n",
         "<?php\n/**\n * @param int    $a   Foo\n * @param string $bcd Bar\n */\nfunction a($a, $bcd) {}\n",
     );
     assert_fixes(
-        &SquizFunctionCommentSniff,
+        &SquizFunctionCommentSniff::default(),
         "<?php\n/**\n * @param int $a Foo\n * @return bool|null\n */\nfunction a($a) {}\n",
         "<?php\n/**\n * @param integer $a Foo\n * @return boolean|null\n */\nfunction a($a) {}\n",
     );

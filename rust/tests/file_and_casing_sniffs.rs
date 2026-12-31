@@ -117,7 +117,7 @@ fn tabs_reach_the_next_tab_stop() {
 
 #[test]
 fn superfluous_whitespace() {
-    let f = &SuperfluousWhitespaceSniff;
+    let f = &SuperfluousWhitespaceSniff::default();
     assert_eq!(
         fix(
             f,

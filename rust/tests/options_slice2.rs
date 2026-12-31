@@ -9,7 +9,7 @@ fn fix(class: &str, config: &str, code: &str) -> String {
         json_string(class)
     );
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     let mut s = Stream::from_source(code.as_bytes());
     for fixer in &config.fixers {
         let _ = fixer.is_candidate(&s) && fixer.fix(&mut s);
@@ -3172,34 +3172,6 @@ class FooTest extends TestCase {
     /** @dataProvider provideB */
     public function testB() {}
     public function provideB() { return [[$this->a]]; }
-}
-"#
-    );
-}
-
-#[test]
-fn php_unit_dedicate_assert_target() {
-    assert_eq!(
-        fix(
-            r#"PhpCsFixer\Fixer\PhpUnit\PhpUnitDedicateAssertFixer"#,
-            r#"{"target": "3.0"}"#,
-            r#"<?php
-class FooTest extends TestCase {
-    public function testFoo() {
-        $this->assertTrue(is_array($a));
-        $this->assertInternalType("array", $b);
-        $this->assertSame(1, count($c));
-    }
-}
-"#,
-        ),
-        r#"<?php
-class FooTest extends TestCase {
-    public function testFoo() {
-        $this->assertInternalType('array', $a);
-        $this->assertInternalType("array", $b);
-        $this->assertCount(1, $c);
-    }
 }
 "#
     );

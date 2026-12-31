@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
+use crate::fixer::Fixer;
+use crate::json::Value;
 use crate::lexer::lex;
 use crate::phpcs_file::{PhpcsFile, find, ltrim};
 use crate::phpcs_parameters::parameters;
@@ -11,20 +13,31 @@ use crate::phpcs_report::{
 use crate::token::Kind;
 
 /// Reports parameters that the body of the function does not use.
-pub struct UnusedFunctionParameterSniff;
+#[derive(Default)]
+pub struct UnusedFunctionParameterSniff {
+    /// Parameters with these types can be unused.
+    pub ignored_types: Vec<String>,
+}
 
 impl ReportOnly for UnusedFunctionParameterSniff {
     const NAME: &'static str =
         r"PHP_CodeSniffer\Standards\Generic\Sniffs\CodeAnalysis\UnusedFunctionParameterSniff";
 
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let types = options.get("ignoreTypeHints")?.as_strings()?;
+        Some(Box::new(Self {
+            ignored_types: types.into_iter().map(String::from).collect(),
+        }))
+    }
+
     fn check(&self, f: &PhpcsFile, report: &mut Report) {
         for i in (0..f.len()).filter(|&i| matches!(f.scopes().codes[i], "function" | "fn")) {
-            check_function(f, report, i);
+            check_function(f, report, i, &self.ignored_types);
         }
     }
 }
 
-fn check_function(f: &PhpcsFile, report: &mut Report, i: usize) {
+fn check_function(f: &PhpcsFile, report: &mut Report, i: usize, ignored_types: &[String]) {
     let scope = f.scopes().scopes[i];
     let (Some(open), Some(close), Some(paren)) = (scope.opener, scope.closer, paren(f, i)) else {
         return;
@@ -69,6 +82,9 @@ fn check_function(f: &PhpcsFile, report: &mut Report, i: usize) {
             true => "BeforeLastUsed",
             false => "AfterLastUsed",
         };
+        if ignored_types.contains(&param.type_hint) {
+            continue;
+        }
         errors.push((format!("{code}{suffix}"), text(f, param.name)));
     }
     for (code, name) in errors.iter().rev() {

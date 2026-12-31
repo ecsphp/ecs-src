@@ -11,7 +11,7 @@ fn fixers(class: &str, config: &str) -> Vec<Box<dyn Fixer>> {
     let class = class.replace('\\', "\\\\");
     let json = format!(r#"{{"rules": [{{"class": "{class}", "config": {config}}}]}}"#);
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     config.fixers
 }
 

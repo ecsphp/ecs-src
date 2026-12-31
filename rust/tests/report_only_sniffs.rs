@@ -168,9 +168,12 @@ fn cyclomatic_complexity() {
             "if ($a ?? 1) {} ".repeat(n)
         )
     };
-    assert_finds(CyclomaticComplexitySniff, &body(9), &[]);
+    assert_finds(CyclomaticComplexitySniff::default(), &body(9), &[]);
     let want = "Function's cyclomatic complexity (21) exceeds allowed maximum of 20";
-    assert_eq!(messages(CyclomaticComplexitySniff, &body(10)), [want]);
+    assert_eq!(
+        messages(CyclomaticComplexitySniff::default(), &body(10)),
+        [want]
+    );
 }
 
 #[test]
@@ -193,7 +196,7 @@ fn names_of_functions() {
         (8, "NotCamelCaps"),
         (11, "ScopeNotCamelCaps"),
     ];
-    assert_finds(CamelCapsFunctionNameSniff, src, want);
+    assert_finds(CamelCapsFunctionNameSniff::default(), src, want);
 }
 
 #[test]
@@ -330,7 +333,7 @@ fn sniffs_whose_warnings_ecs_drops() {
         Box::new(UselessOverridingMethodSniff),
         Box::new(MultipleStatementAlignmentSniff),
         Box::new(DiscourageGotoSniff),
-        Box::new(NoSilencedErrorsSniff),
+        Box::new(NoSilencedErrorsSniff::default()),
         Box::new(RequireStrictTypesSniff),
         Box::new(UnnecessaryHeredocSniff),
         Box::new(ConstantVisibilitySniff),

@@ -14,7 +14,7 @@ fn configured(class: &str, config: &str) -> Vec<Box<dyn Fixer>> {
         json_string(class)
     );
     let config = read(&json).unwrap();
-    assert!(config.config_ignored.is_empty());
+    assert!(config.ignored_options.is_empty());
     config.fixers
 }
 

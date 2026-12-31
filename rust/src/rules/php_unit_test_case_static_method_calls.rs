@@ -1,15 +1,17 @@
 use crate::calls::punct;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
-use crate::phpunit::{is_own_call, test_bodies};
+use crate::phpunit::{is_own_call, targets, test_bodies};
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
 
 /// Calls the static methods of a test case with "static::", or as call_type
 /// says with "self::" or "$this->".
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct PhpUnitTestCaseStaticMethodCalls {
     pub call_type: CallType,
+    /// The methods called in another way.
+    pub methods: Vec<(Vec<u8>, CallType)>,
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -38,12 +40,31 @@ impl Fixer for PhpUnitTestCaseStaticMethodCalls {
     }
 
     fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
-        let mut f = *self;
-        match options.get("call_type").and_then(Value::as_str) {
-            Some("static") => f.call_type = CallType::Static,
-            Some("self") => f.call_type = CallType::SelfName,
-            Some("this") => f.call_type = CallType::This,
-            _ => {}
+        let call_type = |value: &Value| match value.as_str()? {
+            "static" => Some(CallType::Static),
+            "self" => Some(CallType::SelfName),
+            "this" => Some(CallType::This),
+            _ => None,
+        };
+        let mut f = self.clone();
+        if let Some(call_type) = options.get("call_type").and_then(call_type) {
+            f.call_type = call_type;
+        }
+        if let Some(Value::Object(methods)) = options.get("methods") {
+            let methods = methods.iter();
+            f.methods = methods
+                .filter_map(|(name, value)| Some((name.clone().into_bytes(), call_type(value)?)))
+                .collect();
+        }
+        if options.get("target").is_some() && targets(options, 11, 0) {
+            let dynamic = DYNAMIC_METHODS.iter();
+            f.methods
+                .extend(dynamic.map(|name| (name.to_vec(), CallType::This)));
+            if !targets(options, 11, 1) {
+                let removed = REMOVED_METHODS.iter();
+                f.methods
+                    .extend(removed.map(|name| (name.to_vec(), CallType::This)));
+            }
         }
         Some(Box::new(f))
     }
@@ -63,6 +84,8 @@ impl Fixer for PhpUnitTestCaseStaticMethodCalls {
                 } else if s.kind(i) == Kind::Ident
                     && METHODS.binary_search(&&*s.at(i).value).is_ok()
                 {
+                    let other = self.methods.iter().find(|(name, _)| *name == s.at(i).value);
+                    let call_type = other.map_or(call_type, |(_, call_type)| *call_type);
                     changed |= convert(s, i, call_type).is_some();
                 }
                 i += 1;
@@ -160,6 +183,28 @@ fn convert(s: &mut Stream, i: usize, call_type: CallType) -> Option<()> {
     s.set(object, reference);
     Some(())
 }
+
+/// Not static since PHPUnit 11.
+const DYNAMIC_METHODS: &[&[u8]] = &[
+    b"any",
+    b"atLeast",
+    b"atLeastOnce",
+    b"atMost",
+    b"exactly",
+    b"never",
+    b"once",
+    b"throwException",
+];
+
+/// Not static in PHPUnit 11 and gone in 12.
+const REMOVED_METHODS: &[&[u8]] = &[
+    b"onConsecutiveCalls",
+    b"returnArgument",
+    b"returnCallback",
+    b"returnSelf",
+    b"returnValue",
+    b"returnValueMap",
+];
 
 /// Sorted.
 const METHODS: &[&[u8]] = &[
