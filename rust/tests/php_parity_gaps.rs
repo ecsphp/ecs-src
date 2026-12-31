@@ -3967,3 +3967,9 @@ fn no_useless_concat_operator_keeps_line_break_on_the_right() {
         "<?php\n$a = 'b\nc';\n$a = 'bc' . 'd\ne';\n",
     );
 }
+
+#[test]
+fn no_whitespace_in_empty_array_keeps_offset() {
+    let rule = r"PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceInEmptyArrayFixer";
+    assert_fixes(rule, "", "<?php $a[ ] = [ ];\n", "<?php $a[ ] = [];\n");
+}

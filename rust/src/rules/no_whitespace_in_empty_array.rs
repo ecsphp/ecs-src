@@ -25,6 +25,7 @@ impl Fixer for NoWhitespaceInEmptyArray {
             if s.is_punct(Some(i), b"[")
                 && s.kind(i + 1) == Kind::Whitespace
                 && s.is_punct(Some(i + 2), b"]")
+                && !s.is_offset_open(i)
             {
                 s.remove_at(i + 1);
                 changed = true;
