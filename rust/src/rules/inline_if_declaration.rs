@@ -1,6 +1,11 @@
+use std::path::Path;
+
 use crate::array_items::set_space_after;
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report, find};
+use crate::phpcs_scope::is_inline_then;
 use crate::statements::breaks_between;
 use crate::stream::Stream;
 use crate::ternary::ternaries;
@@ -22,6 +27,14 @@ impl Fixer for InlineIfDeclaration {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find(self.name(), f, path, report_errors)
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -114,4 +127,23 @@ fn space_before(s: &Stream, i: usize) -> Option<(usize, Option<Vec<u8>>)> {
     }
     let space = [&v[..start], b" "].concat();
     (space != *v).then(|| (i - 2, Some(space)))
+}
+
+fn report_errors(f: &PhpcsFile, report: &mut Report) {
+    let scopes = f.scopes();
+    for i in (0..f.len()).filter(|&i| is_inline_then(f, i)) {
+        let close = scopes.paren(i).and_then(|open| f.closer(open));
+        let colon = f.next(i + 1, |j| scopes.codes[j] == "inline_else");
+        let end = (colon.unwrap_or(0) + 1..close.unwrap_or(f.len()))
+            .find(|&j| f.is_any(j, &[b";", b","]))
+            .or_else(|| f.prev_non_space(close?))
+            .unwrap_or(0);
+        if f.line(end) != f.line(i) {
+            let message = "Inline shorthand IF statement must be declared on a single line";
+            report.add(i, "NotSingleLine", message);
+        } else if !f.is(f.prev_non_space(i), b")") {
+            let message = "Inline shorthand IF statement requires brackets around comparison";
+            report.add(i, "NoBrackets", message);
+        }
+    }
 }
