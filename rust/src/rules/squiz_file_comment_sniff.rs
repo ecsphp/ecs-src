@@ -1,7 +1,12 @@
+use std::path::Path;
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::line_end;
+use crate::phpcs_comments::has_text;
+use crate::phpcs_file::{DocPart, PhpcsFile};
+use crate::phpcs_report::{CodingError, Report, capitalized, find as find_errors, text};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -43,6 +48,14 @@ impl Fixer for SquizFileCommentSniff {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find_errors(self.name(), f, path, report_errors)
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -248,4 +261,83 @@ fn current_year() -> i64 {
     let mp = (5 * doy + 2) / 153;
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     yoe + era * 400 + i64::from(month <= 2)
+}
+
+/// The tags in their order.
+const TAGS: [&str; 4] = ["@package", "@subpackage", "@author", "@copyright"];
+
+fn report_errors(f: &PhpcsFile, report: &mut Report) {
+    let is_open_tag = |i| f.kind(i) == Kind::OpenTag && !f.orig(i).starts_with(b"<?=");
+    let Some(open) = f.next(0, is_open_tag) else {
+        return;
+    };
+    let start = f.next_non_space(open + 1);
+    if let Some(start) = start.filter(|&i| f.is_plain_comment(i)) {
+        let message = "You must use \"/**\" style comments for a file comment";
+        report.add(start, "WrongStyle", message);
+        return;
+    }
+    let Some(start) = start.filter(|&i| f.doc(i) == Some(DocPart::Open)) else {
+        report.add(open, "Missing", "Missing file doc comment");
+        return;
+    };
+    let Some(end) = f.next(start, |i| f.doc(i) == Some(DocPart::Close)) else {
+        return;
+    };
+    if f.orig(end).is_empty() && end == f.len() - 1 {
+        return;
+    }
+    let mut next = f.next_non_space(end + 1);
+    while let Some(i) = next.filter(|&i| f.kind(i) == Kind::AttributeStart) {
+        next = f.next_non_space(f.closer(i).unwrap_or(i) + 1);
+    }
+    if f.is_any_keyword(next, IGNORE) {
+        report.add(open, "Missing", "Missing file doc comment");
+        return;
+    }
+    if f.line(start) > f.line(open) + 1 {
+        let message = "There must be no blank lines before the file comment";
+        report.add(open, "SpacingAfterOpen", message);
+    }
+    let next = f.next_non_space(end + 1);
+    if next.is_some_and(|next| f.line(next) != f.line(end) + 2) {
+        let message = "There must be exactly one blank line after the file comment";
+        report.add(end, "SpacingAfterComment", message);
+    }
+    report_tags(f, report, start, end);
+}
+
+fn report_tags(f: &PhpcsFile, report: &mut Report, start: usize, end: usize) {
+    let tags: Vec<usize> = (start..end)
+        .filter(|&i| f.doc(i) == Some(DocPart::Tag))
+        .collect();
+    let names: Vec<String> = tags.iter().map(|&tag| text(f, tag)).collect();
+    for (n, (&tag, name)) in tags.iter().zip(&names).enumerate() {
+        if !TAGS.contains(&name.as_str()) {
+            continue;
+        }
+        let code = capitalized(&name[1..]);
+        if names[..n].contains(name) {
+            let message = format!("Only one {name} tag is allowed in a file comment");
+            report.add(tag, &format!("Duplicate{code}Tag"), message);
+        }
+        if !has_text(f, tag, end) {
+            let message = format!("Content missing for {name} tag in file comment");
+            report.add(tag, &format!("Empty{code}Tag"), message);
+        }
+    }
+    for (n, name) in TAGS.iter().enumerate() {
+        let code = capitalized(&name[1..]);
+        if !names.iter().any(|found| found == name) {
+            let message = format!("Missing {name} tag in file comment");
+            report.add(end, &format!("Missing{code}Tag"), message);
+        }
+        let Some(&tag) = tags.get(n) else {
+            return;
+        };
+        if names[n] != *name {
+            let message = format!("The tag in position {} should be the {name} tag", n + 1);
+            report.add(tag, &format!("{code}TagOrder"), message);
+        }
+    }
 }
