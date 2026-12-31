@@ -120,6 +120,16 @@ fn a_rule_skipped_on_paths_does_nothing_there() {
 }
 
 #[test]
+fn reads_extensions_and_defaults_to_php() {
+    let extensions = |json: &str| read(json).unwrap().extensions;
+    assert_eq!(extensions(r#"{"rules": []}"#), ["php"]);
+    assert_eq!(
+        extensions(r#"{"extensions": ["php", "phtml"], "rules": []}"#),
+        ["php", "phtml"]
+    );
+}
+
+#[test]
 fn four_spaces_two_spaces_or_a_tab_indent() {
     let indent = |json: &str| read(json).map(|config| config.indent);
     assert_eq!(indent(r#"{"rules": []}"#), Ok("    "));

@@ -327,19 +327,25 @@ pub fn normalize_path(path: &str) -> String {
     format!("{start}{root}{}", parts.join("/"))
 }
 
-/// Every .php file below paths that no skip path matches, and how many .php
-/// files there were before skipping, as ECS counts them. Skips match each
+/// Every file with one of the extensions below paths that no skip path matches,
+/// and how many there were before skipping, as ECS counts them. A path that is
+/// a file itself counts with any extension, as in ECS. Skips match each
 /// found file, never a directory while walking, so a caller with its own list
 /// of files filters it with `PathMatcher::matches`. The paths are built as
 /// Symfony Finder does: the source as typed, trailing "/" trimmed, then "/"
 /// and the path below it.
-pub fn find(paths: &[String], skip: &[String]) -> io::Result<(Vec<String>, usize)> {
+pub fn find(
+    paths: &[String],
+    skip: &[String],
+    extensions: &[String],
+) -> io::Result<(Vec<String>, usize)> {
+    let suffixes: Vec<String> = extensions.iter().map(|e| format!(".{e}")).collect();
     let mut out = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut discovered = 0;
     let skipped = PathMatcher::new(skip);
     let mut visit = |path: String| {
-        if !path.ends_with(".php") || seen.contains(&path) {
+        if seen.contains(&path) {
             return;
         }
         seen.insert(path.clone());
@@ -354,7 +360,11 @@ pub fn find(paths: &[String], skip: &[String]) -> io::Result<(Vec<String>, usize
             visit(p.clone());
             continue;
         }
-        walk(&finder_base(p), &mut visit)?;
+        walk(&finder_base(p), &mut |path| {
+            if suffixes.iter().any(|suffix| path.ends_with(suffix)) {
+                visit(path);
+            }
+        })?;
     }
     Ok((out, discovered))
 }

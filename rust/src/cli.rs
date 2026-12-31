@@ -94,6 +94,7 @@ fn run(mut args: Vec<String>) -> u8 {
 
     let mut skip = Vec::new();
     let mut config_paths: Vec<PathBuf> = Vec::new();
+    let mut extensions = vec![ecs_config::DEFAULT_EXTENSION.to_string()];
     let mut indent = crate::stream::DEFAULT_INDENT;
     let fixers = if let Some(path) = ecs_config_path {
         let config = std::fs::read_to_string(&path)
@@ -106,6 +107,7 @@ fn run(mut args: Vec<String>) -> u8 {
                 report_resolution(&config);
                 skip = config.skip;
                 config_paths = config.paths;
+                extensions = config.extensions;
                 indent = config.indent;
                 config.fixers
             }
@@ -135,6 +137,7 @@ fn run(mut args: Vec<String>) -> u8 {
                 report_resolution(&config);
                 skip = config.skip;
                 config_paths = config.paths;
+                extensions = config.extensions;
                 indent = config.indent;
                 config.fixers
             }
@@ -159,7 +162,7 @@ fn run(mut args: Vec<String>) -> u8 {
     let php = lint::resolve_php_binary();
 
     let start = Instant::now();
-    let (files, discovered) = match skip::find(&paths, &skip) {
+    let (files, discovered) = match skip::find(&paths, &skip, &extensions) {
         Ok(found) => found,
         Err(e) => {
             eprintln!("error: {e}");

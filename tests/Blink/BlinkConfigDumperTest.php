@@ -36,6 +36,13 @@ final class BlinkConfigDumperTest extends AbstractTestCase
         $this->assertSame(['src', 'tests'], $data['paths']);
     }
 
+    public function testDumpPassesFileExtensions(): void
+    {
+        $data = $this->blinkConfigDumper->dump([]);
+
+        $this->assertSame(['php', 'phtml'], $data['extensions']);
+    }
+
     public function testDumpExtractsConfiguredFixerConfig(): void
     {
         $data = $this->blinkConfigDumper->dump([]);

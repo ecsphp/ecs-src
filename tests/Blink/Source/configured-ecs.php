@@ -13,6 +13,7 @@ use Symplify\CodingStandard\Fixer\LineLength\LineLengthFixer;
 use Symplify\EasyCodingStandard\Config\ECSConfig;
 
 return ECSConfig::configure()
+    ->withFileExtensions(['phtml'])
     ->withConfiguredRule(ArraySyntaxFixer::class, [
         'syntax' => 'long',
     ])
