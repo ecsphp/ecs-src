@@ -3884,3 +3884,14 @@ fn class_reference_name_casing_keeps_named_arguments() {
         "<?php\nfoo(1, locale: 2, closure: 3);\n$a = new \\DOMXPath($b);\n",
     );
 }
+
+#[test]
+fn ordered_traits_keep_spaces_in_place() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\OrderedTraitsFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nclass A {\n    use C, B {\n        a as b;\n    }\n    use E /* e */, D;\n}\n",
+        "<?php\nclass A {\n    use B, C {\n        a as b;\n    }\n    use D /* e */, E;\n}\n",
+    );
+}
