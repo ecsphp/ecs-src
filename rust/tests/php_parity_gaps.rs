@@ -3956,3 +3956,14 @@ fn method_chaining_indentation_after_html() {
         "<div>\n    <?php $a\n        ->b()\n        ->c(); ?>\n</div>\n",
     );
 }
+
+#[test]
+fn no_useless_concat_operator_keeps_line_break_on_the_right() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NoUselessConcatOperatorFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = 'b\n' . 'c';\n$a = 'b' . 'c' . 'd\n' . 'e';\n",
+        "<?php\n$a = 'b\nc';\n$a = 'bc' . 'd\ne';\n",
+    );
+}
