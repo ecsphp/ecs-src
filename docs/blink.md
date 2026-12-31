@@ -13,8 +13,6 @@ vendor/bin/ecs check src --blink      # limit to a path - pass it before the fla
 
 A plain `vendor/bin/ecs check` uses blink automatically when every rule in `ecs.php` is available in it, and falls back to the PHP engine otherwise. Pass `--no-blink` to force the PHP engine anyway, e.g. to compare the speed.
 
-`--dirty` is not supported, as blink checks the whole project fast enough. `ecs check --dirty` always uses the PHP engine.
-
 `--commit` needs a clean working tree. Each commit is named `[Group] RuleName`.
 
 ## Inspect the config

@@ -47,7 +47,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
     }
 
     /**
-     * @param bool   $dirty        Check only files with uncommitted git changes, always with the PHP engine
+     * @param bool   $dirty        Check only files with uncommitted git changes
      * @param bool   $blink        [EXPERIMENTAL] run the ecs-rust binary instead of the PHP engine
      * @param bool   $noBlink      Force the PHP engine, even if every rule is available in blink
      * @param bool   $pathIntersection Limit CLI paths to configured files
@@ -102,14 +102,6 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
             return ExitCode::CHANGED_CODE_OR_FOUND_ERRORS;
         }
 
-        if ($blink && $dirty) {
-            $this->easyCodingStandardStyle->error(
-                'The --dirty option is not supported with --blink, as blink checks the whole project fast enough. Use only one of them.'
-            );
-
-            return ExitCode::CHANGED_CODE_OR_FOUND_ERRORS;
-        }
-
         // create ecs.php config file if does not exist yet, unless an explicit --config was provided
         if ($config === '' && ! $this->configInitializer->areSomeCheckersRegistered()) {
             $this->configInitializer->createConfig((string) getcwd());
@@ -159,7 +151,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
 
         // auto-blink: hand the run to ecs-rust when it covers every configured rule,
         // else fall back to the PHP engine; silently, unless the binary is set in ecs.php
-        if (! $noBlink && ! $dirty && $this->blinkRunner->supportsOutputFormat($configuration->getOutputFormat())) {
+        if (! $noBlink && $this->blinkRunner->supportsOutputFormat($configuration->getOutputFormat())) {
             $configData = $this->blinkConfigDumper->dump($configuration->getSources());
             if ($this->blinkSupportResolver->isFullySupported($configData)) {
                 $blinkExitCode = $this->blinkRunner->run(

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Symplify\EasyCodingStandard\Tests\Console\Command;
 
 use Nette\Utils\FileSystem;
+use Nette\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -46,7 +47,9 @@ SHELL);
 
         $this->execute('git init');
         $this->execute('git add .');
-        $this->commit();
+        $this->execute(
+            'git -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false commit --message init'
+        );
     }
 
     protected function tearDown(): void
@@ -54,25 +57,22 @@ SHELL);
         FileSystem::delete($this->directory);
     }
 
-    public function testDirtyUsesPhpEngine(): void
+    #[DataProvider('provideBlinkOptions')]
+    public function testDirtyPassesOnlyChangedFiles(string $options): void
     {
-        FileSystem::write($this->directory . '/src/b.php', "<?php\n\n\$b = array(1);\n");
-        $this->execute('git add .');
-        $this->commit();
-        FileSystem::write($this->directory . '/src/a.php', "<?php\n\n\$a = array(1);\n");
+        FileSystem::write($this->directory . '/src/a.php', "<?php\n\n\$a = 1;\n");
 
-        $this->runEcs('--dirty --fix');
+        $this->runEcs('--dirty ' . $options);
 
-        $this->assertFileDoesNotExist($this->directory . '/captured.json');
-        $this->assertStringContainsString('[1]', FileSystem::read($this->directory . '/src/a.php'));
-        $this->assertStringContainsString('array(1)', FileSystem::read($this->directory . '/src/b.php'));
+        $config = Json::decode(FileSystem::read($this->directory . '/captured.json'), forceArrays: true);
+        $this->assertSame([$this->directory . '/src/a.php'], $config['paths']);
     }
 
-    public function testDirtyWithBlinkIsRefused(): void
+    #[DataProvider('provideBlinkOptions')]
+    public function testDirtyDoesNotStartBlinkWithoutChanges(string $options): void
     {
-        $output = $this->runEcs('--dirty --blink', 2);
+        $this->runEcs('--dirty ' . $options);
 
-        $this->assertStringContainsString('--dirty option is not supported with --blink', $output);
         $this->assertFileDoesNotExist($this->directory . '/captured.json');
     }
 
@@ -95,31 +95,21 @@ SHELL);
         yield 'explicit' => ['--blink'];
     }
 
-    private function commit(): void
+    private function runEcs(string $options): void
     {
-        $this->execute(
-            'git -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false commit --message test'
-        );
-    }
-
-    private function runEcs(string $options, int $expectedExitCode = 0): string
-    {
-        return $this->execute(sprintf(
+        $this->execute(sprintf(
             'ECS_BLINK_BIN=%s %s %s check %s',
             escapeshellarg($this->directory . '/blink'),
             escapeshellarg(PHP_BINARY),
             escapeshellarg(dirname(__DIR__, 3) . '/bin/ecs'),
             $options
-        ), $expectedExitCode);
+        ));
     }
 
-    private function execute(string $command, int $expectedExitCode = 0): string
+    private function execute(string $command): void
     {
         exec(sprintf('cd %s && %s 2>&1', escapeshellarg($this->directory), $command), $outputLines, $exitCode);
 
-        $output = implode("\n", $outputLines);
-        $this->assertSame($expectedExitCode, $exitCode, $output);
-
-        return $output;
+        $this->assertSame(0, $exitCode, implode("\n", $outputLines));
     }
 }
