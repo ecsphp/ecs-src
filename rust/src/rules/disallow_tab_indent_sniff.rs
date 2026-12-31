@@ -47,6 +47,7 @@ fn expand_all_tabs(s: &mut Stream) -> bool {
                 | Kind::Comment
                 | Kind::DocComment
                 | Kind::Keyword
+                | Kind::InlineHtml
                 | Kind::String
                     if has_tab =>
                 {
@@ -54,15 +55,6 @@ fn expand_all_tabs(s: &mut Stream) -> bool {
                     let keeps = t.kind == Kind::String || (is_comment && is_after_one_space(line));
                     value.extend_from_slice(if keeps { line } else { &expanded });
                     end
-                }
-                Kind::InlineHtml if has_tab => {
-                    for part in line.split_inclusive(|&c| c == b'\t') {
-                        match part.strip_suffix(b"\t") {
-                            Some(text) => value.extend([text, b"    "].concat()),
-                            None => value.extend_from_slice(part),
-                        }
-                    }
-                    col + char_count(line)
                 }
                 _ => {
                     value.extend_from_slice(line);

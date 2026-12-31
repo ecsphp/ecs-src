@@ -1505,3 +1505,11 @@ fn space_indent_before_tag_with_tabs() {
     let want = "<div>\n\t\t  <?php echo 1; ?>\n\t\t<?php echo 1; ?>\n</div>\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn tabs_in_html_reach_the_next_tab_stop() {
+    let class = r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowTabIndentSniff";
+    let code = "<?php if (1) { ?>\n    <?php } ?> \t\n<p>\t</p>\n<?php } ?>\t\t</th>\n";
+    let want = "<?php if (1) { ?>\n    <?php } ?>  \n<p> </p>\n<?php } ?>      </th>\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
