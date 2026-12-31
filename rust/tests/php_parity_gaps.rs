@@ -4115,3 +4115,14 @@ fn phpdoc_to_comment_before_import() {
         "<?php\n\nnamespace A;\n\n/*\n * License\n */\n\nuse B\\C;\n\nclass D\n{\n    /** @use E<int> */\n    use E;\n}\n",
     );
 }
+
+#[test]
+fn arrow_function_with_dynamic_name() {
+    let rule = r"PhpCsFixer\Fixer\FunctionNotation\UseArrowFunctionsFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = function () use ($b) { return $this->c->{$b}(1); };\n$a = function () { return match (1) { 1 => 2 }; };\n",
+        "<?php\n$a = fn () => $this->c->{$b}(1);\n$a = function () { return match (1) { 1 => 2 }; };\n",
+    );
+}
