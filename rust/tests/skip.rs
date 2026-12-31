@@ -29,6 +29,10 @@ fn write(root: &Path, files: &[&str], body: &str) {
     }
 }
 
+fn php() -> Vec<String> {
+    vec!["php".to_string()]
+}
+
 /// A small project.
 fn skip_tree() -> String {
     let root = temp_dir();
@@ -394,7 +398,7 @@ fn find_skips_directories_and_globs() {
         ),
     ];
     for (skip, want) in cases {
-        let (found, _) = find(std::slice::from_ref(&root), &skip).unwrap();
+        let (found, _) = find(std::slice::from_ref(&root), &skip, &php()).unwrap();
         let got: Vec<_> = found
             .iter()
             .map(|f| f.strip_prefix(&format!("{root}/")).unwrap())
@@ -453,7 +457,7 @@ fn find_skips_dependency_dirs() {
     );
     write(&root, &["src/notphp.txt"], "x");
     let root = root.to_string_lossy().into_owned();
-    let (found, discovered) = find(std::slice::from_ref(&root), &[]).unwrap();
+    let (found, discovered) = find(std::slice::from_ref(&root), &[], &php()).unwrap();
     let got: Vec<_> = found
         .iter()
         .map(|f| f.strip_prefix(&format!("{root}/")).unwrap())
@@ -473,8 +477,12 @@ fn find_counts_skipped_files() {
         "<?php",
     );
     let root = root.to_string_lossy().into_owned();
-    let (found, discovered) =
-        find(std::slice::from_ref(&root), &["*/Fixture/*".to_string()]).unwrap();
+    let (found, discovered) = find(
+        std::slice::from_ref(&root),
+        &["*/Fixture/*".to_string()],
+        &php(),
+    )
+    .unwrap();
     // only a.php is processed, but all three .php files count toward the total
     assert_eq!(found.len(), 1);
     assert_eq!(discovered, 3);
@@ -595,7 +603,8 @@ fn find_builds_paths_like_symfony_finder() {
     ];
     for (cwd, source, skip, want) in cases {
         std::env::set_current_dir(root.join(cwd)).unwrap();
-        let (found, discovered) = find(std::slice::from_ref(&source), &[skip.to_string()]).unwrap();
+        let (found, discovered) =
+            find(std::slice::from_ref(&source), &[skip.to_string()], &php()).unwrap();
         assert_eq!(found, want, "cwd {cwd:?}, source {source:?}, skip {skip:?}");
         let want_discovered = if cwd == "lib" && (source == "." || source == "./") {
             1
@@ -609,4 +618,33 @@ fn find_builds_paths_like_symfony_finder() {
     }
     std::env::set_current_dir(std::env::temp_dir()).unwrap();
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn find_takes_the_configured_extensions_in_a_directory() {
+    let root = temp_dir();
+    write(&root, &["a.php", "b.phtml", "c.txt", "phtml"], "<?php\n");
+    let root = root.to_string_lossy().into_owned();
+    let extensions = ["php".to_string(), "phtml".to_string()];
+    let (found, discovered) = find(std::slice::from_ref(&root), &[], &extensions).unwrap();
+    assert_eq!(found, [format!("{root}/a.php"), format!("{root}/b.phtml")]);
+    assert_eq!(discovered, 2);
+}
+
+/// As ECS does, so a template can be checked without configuring its extension.
+#[test]
+fn find_takes_a_file_given_directly_with_any_extension() {
+    let root = temp_dir();
+    write(&root, &["b.phtml"], "<?php\n");
+    let file = root.join("b.phtml").to_string_lossy().into_owned();
+    let (found, _) = find(std::slice::from_ref(&file), &[], &php()).unwrap();
+    assert_eq!(found, std::slice::from_ref(&file));
+    let (found, discovered) = find(
+        std::slice::from_ref(&file),
+        &["*.phtml".to_string()],
+        &php(),
+    )
+    .unwrap();
+    assert!(found.is_empty());
+    assert_eq!(discovered, 1);
 }

@@ -13,8 +13,12 @@ use crate::rules;
 use crate::skip::PathMatcher;
 use crate::stream::{DEFAULT_INDENT, Stream};
 
+pub const DEFAULT_EXTENSION: &str = "php";
+
 pub struct EcsConfig {
     pub paths: Vec<PathBuf>,
+    /// Extensions of the files checked in directories, without the dot.
+    pub extensions: Vec<String>,
     /// One indentation level.
     pub indent: &'static str,
     /// Paths and patterns no rule runs on.
@@ -81,6 +85,10 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
             .map(|items| items.into_iter().map(String::from).collect())
             .unwrap_or_default()
     };
+    let mut extensions = strings("extensions");
+    if extensions.is_empty() {
+        extensions.push(DEFAULT_EXTENSION.to_string());
+    }
     let indent = match root.get("indent").and_then(Value::as_str) {
         None | Some("") | Some("    ") => DEFAULT_INDENT,
         Some("  ") => "  ",
@@ -246,6 +254,7 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
     config_ignored.dedup();
     Ok(EcsConfig {
         paths: strings("paths").iter().map(PathBuf::from).collect(),
+        extensions,
         indent,
         skip,
         fixers,
