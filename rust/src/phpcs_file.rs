@@ -72,7 +72,7 @@ pub fn spaces(n: usize) -> Vec<u8> {
 
 impl PhpcsFile {
     pub fn new(src: Vec<u8>) -> Self {
-        let toks = split_yield_from(lex(&src));
+        let toks = split_yield_from(comments_with_spaces(lex(&src)));
         let eol = first_line_break(&src);
         let mut file = PhpcsFile {
             toks: split(&toks, eol),
@@ -771,6 +771,22 @@ fn split(toks: &[Token], eol: &[u8]) -> Vec<PhpcsToken> {
         i += 1;
     }
     out.toks
+}
+
+/// PHP_CodeSniffer keeps the spaces at the end of a line comment in it.
+fn comments_with_spaces(mut toks: Vec<Token>) -> Vec<Token> {
+    for i in 1..toks.len() {
+        if toks[i].kind != Kind::Whitespace || !toks[i - 1].is_line_comment() {
+            continue;
+        }
+        let space = toks[i].value.to_vec();
+        let is_blank = |c: &&u8| matches!(c, b' ' | b'\t');
+        let (blanks, rest) = space.split_at(space.iter().take_while(is_blank).count());
+        toks[i - 1].value = [toks[i - 1].value.as_slice(), blanks].concat().into();
+        toks[i].value = rest.into();
+    }
+    toks.retain(|t| !t.value.is_empty());
+    toks
 }
 
 /// Splits a "yield from" over several lines or with a comment in between.

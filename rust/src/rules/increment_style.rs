@@ -105,9 +105,7 @@ fn operand_start(s: &Stream, i: usize) -> Option<usize> {
 }
 
 fn starts_statement(s: &Stream, start: usize) -> bool {
-    s.prev_meaningful(start).is_some_and(|p| {
-        s.kind(p) == Kind::OpenTag || s.is_any_punct(Some(p), &[b";", b"{", b"}", b")"])
-    })
+    s.prev_meaningful(start).is_some_and(|p| is_boundary(s, p))
 }
 
 /// Moves the operator of a lone pre-increment behind its operand.
@@ -142,8 +140,16 @@ fn to_post(s: &mut Stream) -> bool {
     changed
 }
 
+/// A statement can start after the token at p. A cast like "(int)" is a part of
+/// the expression.
 fn is_boundary(s: &Stream, p: usize) -> bool {
-    s.kind(p) == Kind::OpenTag || s.is_any_punct(Some(p), &[b";", b"{", b"}", b")"])
+    let ends_cast = || {
+        s.is_punct(Some(p), b")")
+            && s.match_backward(p)
+                .is_some_and(|open| s.is_cast_paren(open))
+    };
+    s.kind(p) == Kind::OpenTag
+        || (s.is_any_punct(Some(p), &[b";", b"{", b"}", b")"]) && !ends_cast())
 }
 
 /// The operator at i follows its operand: TokensAnalyzer::isUnarySuccessorOperator.

@@ -3844,3 +3844,132 @@ fn phpdoc_types_like_php() {
         "<?php\n/** @param int $c\n * @param array $d\n * @return int|null */\nfunction e($c, $d) {}\n",
     );
 }
+
+#[test]
+fn spaces_after_line_comment_are_whitespace() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n// a \n$b = 1; # c\t\n",
+        "<?php\n// a\n$b = 1; # c\n",
+    );
+    let rule = r"Symplify\CodingStandard\Fixer\Commenting\RemoveUselessDefaultCommentFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfunction a()\n{\n    // TODO: Implement a() method. \n    return 1;\n}\n",
+        "<?php\nfunction a()\n{\n     \n    return 1;\n}\n",
+    );
+}
+
+#[test]
+fn increment_style_keeps_cast() {
+    let rule = r"PhpCsFixer\Fixer\Operator\IncrementStyleFixer";
+    assert_fixes(
+        rule,
+        r#"{"style": "post"}"#,
+        "<?php\n$b = (string) ++$a;\nif ($a) ++$b;\n",
+        "<?php\n$b = (string) ++$a;\nif ($a) $b++;\n",
+    );
+}
+
+#[test]
+fn class_reference_name_casing_keeps_named_arguments() {
+    let rule = r"PhpCsFixer\Fixer\Casing\ClassReferenceNameCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfoo(1, locale: 2, closure: 3);\n$a = new \\DOMXpath($b);\n",
+        "<?php\nfoo(1, locale: 2, closure: 3);\n$a = new \\DOMXPath($b);\n",
+    );
+}
+
+#[test]
+fn ordered_traits_keep_spaces_in_place() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\OrderedTraitsFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nclass A {\n    use C, B {\n        a as b;\n    }\n    use E /* e */, D;\n}\n",
+        "<?php\nclass A {\n    use B, C {\n        a as b;\n    }\n    use D /* e */, E;\n}\n",
+    );
+}
+
+#[test]
+fn trailing_comma_in_array_of_list_method() {
+    let rule = r"PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n[$a] = $b->list([\n    1\n]);\n",
+        "<?php\n[$a] = $b->list([\n    1,\n]);\n",
+    );
+}
+
+#[test]
+fn blank_line_after_strict_types_before_comment() {
+    let rule = r"Symplify\CodingStandard\Fixer\Strict\BlankLineAfterStrictTypesFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php declare(strict_types=1); // a\n\necho 1;\n",
+        "<?php declare(strict_types=1);\n\n// a\n\necho 1;\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php\ndeclare(strict_types=1);namespace A;\n",
+        "<?php\ndeclare(strict_types=1);\n\nnamespace A;\n",
+    );
+}
+
+#[test]
+fn phpdoc_line_span_only_expands_elements() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocLineSpanFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n/** a */\nconst A = 1;\n/** b */\nreturn new class {\n    /** c */\n    const C = 1;\n};\n",
+        "<?php\n/** a */\nconst A = 1;\n/** b */\nreturn new class {\n    /**\n     * c\n     */\n    const C = 1;\n};\n",
+    );
+}
+
+#[test]
+fn phpdoc_align_method_signature_before_space() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocAlignFixer";
+    assert_fixes(
+        rule,
+        r#"{"align": "left"}"#,
+        "<?php\n/**\n * @method  A one($b = null) See [[C::one()]] for more.\n */\nclass D {}\n",
+        "<?php\n/**\n * @method A one($b = null) See [[C::one()]] for more.\n */\nclass D {}\n",
+    );
+}
+
+#[test]
+fn method_chaining_indentation_after_html() {
+    let rule = r"PhpCsFixer\Fixer\Whitespace\MethodChainingIndentationFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<div>\n    <?php $a\n->b()\n  ->c(); ?>\n</div>\n",
+        "<div>\n    <?php $a\n        ->b()\n        ->c(); ?>\n</div>\n",
+    );
+}
+
+#[test]
+fn no_useless_concat_operator_keeps_line_break_on_the_right() {
+    let rule = r"PhpCsFixer\Fixer\Operator\NoUselessConcatOperatorFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = 'b\n' . 'c';\n$a = 'b' . 'c' . 'd\n' . 'e';\n",
+        "<?php\n$a = 'b\nc';\n$a = 'bc' . 'd\ne';\n",
+    );
+}
+
+#[test]
+fn no_whitespace_in_empty_array_keeps_offset() {
+    let rule = r"PhpCsFixer\Fixer\ArrayNotation\NoWhitespaceInEmptyArrayFixer";
+    assert_fixes(rule, "", "<?php $a[ ] = [ ];\n", "<?php $a[ ] = [];\n");
+}

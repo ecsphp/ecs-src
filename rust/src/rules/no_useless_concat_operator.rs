@@ -37,16 +37,17 @@ impl Fixer for NoUselessConcatOperator {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
-        let mut i = 0;
-        while i < s.len() {
-            // the joined string can go on with another one
-            match joined(s, i, self.juggle_simple_strings) {
-                Some((end, value)) => {
-                    s.set_value(i, value);
-                    s.replace_range(i + 1, end, Vec::new());
-                    changed = true;
-                }
-                None => i += 1,
+        for dot in (0..s.len()).rev() {
+            if !s.is_punct(Some(dot), b".") {
+                continue;
+            }
+            let Some(i) = s.prev_non_whitespace(dot) else {
+                continue;
+            };
+            if let Some((end, value)) = joined(s, i, self.juggle_simple_strings) {
+                s.set_value(i, value);
+                s.replace_range(i + 1, end, Vec::new());
+                changed = true;
             }
         }
         changed
@@ -62,6 +63,10 @@ fn joined(s: &Stream, i: usize, juggle: bool) -> Option<(usize, Vec<u8>)> {
     let next = s.next_non_whitespace(dot)?;
     let next_quote = self::quote(s, next);
     if next_quote.is_none() || s.tokens()[i..next].iter().any(is_line_break) {
+        return None;
+    }
+    // PHP-CS-Fixer looks for line breaks in the right string too
+    if s.at(next).has_newline() {
         return None;
     }
     let left = &s.at(i).value[..s.at(i).value.len() - 1];

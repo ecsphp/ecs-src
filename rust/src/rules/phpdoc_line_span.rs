@@ -87,8 +87,11 @@ impl Fixer for PhpdocLineSpan {
             let t = s.at(i);
             if t.kind == Kind::DocComment {
                 let in_function = scopes.iter().rev().flatten().next() == Some(&Scope::Function);
+                let in_class = scopes.last() == Some(&Some(Scope::Class));
                 let element = element(s, i)
                     .filter(|_| !in_function || documents_declaration(s, i))
+                    // "const" at the top level is no class element
+                    .filter(|&element| in_class || matches!(element, CLASS | METHOD | FUNCTION))
                     .unwrap_or(OTHER);
                 let v = match self.spans[element] {
                     Span::Keep => None,
@@ -185,8 +188,11 @@ fn element(s: &Stream, i: usize) -> Option<usize> {
                         return Some(element);
                     }
                 }
-                has_modifier |=
-                    s.is_property_modifier(j) || s.is_any_keyword(at, &[b"final", b"abstract"]);
+                if s.is_property_modifier(j) || s.is_any_keyword(at, &[b"final", b"abstract"]) {
+                    has_modifier = true;
+                } else if !s.is_keyword(at, b"array") {
+                    return None;
+                }
             }
             _ => return None,
         }

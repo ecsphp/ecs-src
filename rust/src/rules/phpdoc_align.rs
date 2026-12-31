@@ -381,7 +381,9 @@ fn parse_method<'a>(name: &'a [u8], v: &'a [u8], mut start: usize) -> Option<Tag
     if is_static {
         start = skip_space(v, after);
     }
-    let close = v.iter().rposition(|&c| c == b')').filter(|&p| p >= start)?;
+    let close = (start..v.len())
+        .rev()
+        .find(|&p| v[p] == b')' && v.get(p + 1).is_none_or(|&c| is_space(c)))?;
     let ty = spaced_type_end(v, start);
     let has_type = ty <= close;
     let signature = if has_type { skip_space(v, ty) } else { start };

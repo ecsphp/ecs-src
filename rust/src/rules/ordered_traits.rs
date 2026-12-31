@@ -131,15 +131,15 @@ fn sort_key(tokens: &[Token], case_sensitive: bool) -> Vec<u8> {
         .collect()
 }
 
-/// Sorts the names in one "use A, B;". The space after a name moves with it.
+/// Sorts the names in one "use A, B;". Spaces and comments stay in place.
 fn sort_names(statement: &[Token], case_sensitive: bool) -> Vec<Token> {
     let mut names = Vec::new();
-    let mut start = None;
+    let mut name: Option<(usize, usize)> = None;
     for (i, t) in statement.iter().enumerate() {
         if is_name(t) {
-            start = start.or(Some(i));
+            name = Some((name.map_or(i, |(from, _)| from), i + 1));
         } else if ends_names(t) || t.is(Kind::Punct, b",") {
-            names.extend(start.take().map(|start| (start, i)));
+            names.extend(name.take());
             if t.value == b"{" {
                 break;
             }

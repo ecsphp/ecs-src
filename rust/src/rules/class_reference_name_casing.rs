@@ -69,6 +69,10 @@ fn is_global_class(s: &Stream, i: usize, is_global: bool) -> bool {
         return false;
     }
     let mut before = s.prev_meaningful(i);
+    // a named argument "f(locale: 1)"
+    if s.is_punct(next, b":") && s.is_any_punct(before, &[b"(", b","]) {
+        return false;
+    }
     if let Some(separator) = before.filter(|_| s.is_punct(before, b"\\")) {
         before = s.prev_meaningful(separator);
         if before.is_some_and(|b| s.kind(b) == Kind::Ident) {
@@ -109,16 +113,60 @@ fn is_global_class(s: &Stream, i: usize, is_global: bool) -> bool {
 /// Classes only, as PHP-CS-Fixer takes get_declared_classes(), so no interfaces.
 #[rustfmt::skip]
 const CLASSES: &[&str] = &[
-    "stdClass", "Closure", "Generator", "Fiber", "WeakMap",
-    "WeakReference", "Attribute", "Exception", "ErrorException", "Error",
-    "TypeError", "ValueError", "ArgumentCountError", "ArithmeticError", "DivisionByZeroError",
-    "UnhandledMatchError", "JsonException", "LogicException", "BadFunctionCallException", "BadMethodCallException",
-    "DomainException", "InvalidArgumentException", "LengthException", "OutOfRangeException", "RuntimeException",
-    "OutOfBoundsException", "OverflowException", "RangeException", "UnderflowException", "UnexpectedValueException",
-    "ArrayObject", "ArrayIterator", "SplStack", "SplQueue", "SplDoublyLinkedList",
-    "SplFixedArray", "SplHeap", "SplMinHeap", "SplMaxHeap", "SplPriorityQueue",
-    "SplObjectStorage", "SplFileInfo", "SplFileObject", "SplTempFileObject", "DateTime",
-    "DateTimeImmutable", "DateInterval", "DatePeriod", "DateTimeZone",
-    "ReflectionClass", "ReflectionMethod", "ReflectionProperty", "ReflectionFunction", "ReflectionParameter",
-    "ReflectionNamedType", "ReflectionException", "ReflectionEnum",
+    "__PHP_Incomplete_Class", "AddressInfo", "AllowDynamicProperties", "AppendIterator",
+    "ArgumentCountError", "ArithmeticError", "ArrayIterator", "ArrayObject",
+    "AssertionError", "Attribute", "BadFunctionCallException", "BadMethodCallException",
+    "CachingIterator", "CallbackFilterIterator", "ClosedGeneratorException", "Closure",
+    "Collator", "CompileError", "CURLFile", "CurlHandle",
+    "CurlMultiHandle", "CurlShareHandle", "CURLStringFile", "DateError",
+    "DateException", "DateInterval", "DateInvalidOperationException", "DateInvalidTimeZoneException",
+    "DateMalformedIntervalStringException", "DateMalformedPeriodStringException", "DateMalformedStringException", "DateObjectError",
+    "DatePeriod", "DateRangeError", "DateTime", "DateTimeImmutable",
+    "DateTimeZone", "DeflateContext", "Deprecated", "Directory",
+    "DirectoryIterator", "DivisionByZeroError", "DomainException", "DOMAttr",
+    "DOMCdataSection", "DOMCharacterData", "DOMComment", "DOMDocument",
+    "DOMDocumentFragment", "DOMDocumentType", "DOMElement", "DOMEntity",
+    "DOMEntityReference", "DOMException", "DOMImplementation", "DOMNamedNodeMap",
+    "DOMNameSpaceNode", "DOMNode", "DOMNodeList", "DOMNotation",
+    "DOMProcessingInstruction", "DOMText", "DOMXPath", "EmptyIterator",
+    "Error", "ErrorException", "Exception", "FFI",
+    "Fiber", "FiberError", "FilesystemIterator", "FilterIterator",
+    "finfo", "GdFont", "GdImage", "Generator",
+    "GlobIterator", "HashContext", "InfiniteIterator", "InflateContext",
+    "InternalIterator", "IntlBreakIterator", "IntlCalendar", "IntlChar",
+    "IntlCodePointBreakIterator", "IntlDateFormatter", "IntlDatePatternGenerator", "IntlException",
+    "IntlGregorianCalendar", "IntlIterator", "IntlPartsIterator", "IntlRuleBasedBreakIterator",
+    "IntlTimeZone", "InvalidArgumentException", "IteratorIterator", "JsonException",
+    "LengthException", "LibXMLError", "LimitIterator", "Locale",
+    "LogicException", "MessageFormatter", "mimemessage", "MultipleIterator",
+    "mysqli", "mysqli_driver", "mysqli_result", "mysqli_sql_exception",
+    "mysqli_stmt", "mysqli_warning", "NoRewindIterator", "Normalizer",
+    "NumberFormatter", "OpenSSLAsymmetricKey", "OpenSSLCertificate", "OpenSSLCertificateSigningRequest",
+    "OutOfBoundsException", "OutOfRangeException", "OverflowException", "Override",
+    "ParentIterator", "ParseError", "PDO", "PDOException",
+    "PDORow", "PDOStatement", "Phar", "PharData",
+    "PharException", "PharFileInfo", "php_user_filter", "PhpToken",
+    "PropertyHookType", "RangeException", "RecursiveArrayIterator", "RecursiveCachingIterator",
+    "RecursiveCallbackFilterIterator", "RecursiveDirectoryIterator", "RecursiveFilterIterator", "RecursiveIteratorIterator",
+    "RecursiveRegexIterator", "RecursiveTreeIterator", "Reflection", "ReflectionAttribute",
+    "ReflectionClass", "ReflectionClassConstant", "ReflectionConstant", "ReflectionEnum",
+    "ReflectionEnumBackedCase", "ReflectionEnumUnitCase", "ReflectionException", "ReflectionExtension",
+    "ReflectionFiber", "ReflectionFunction", "ReflectionFunctionAbstract", "ReflectionGenerator",
+    "ReflectionIntersectionType", "ReflectionMethod", "ReflectionNamedType", "ReflectionObject",
+    "ReflectionParameter", "ReflectionProperty", "ReflectionReference", "ReflectionType",
+    "ReflectionUnionType", "ReflectionZendExtension", "RegexIterator", "RequestParseBodyException",
+    "ResourceBundle", "ReturnTypeWillChange", "RoundingMode", "RuntimeException",
+    "SensitiveParameter", "SensitiveParameterValue", "SessionHandler", "Shmop",
+    "SimpleXMLElement", "SimpleXMLIterator", "SoapClient", "SoapFault",
+    "SoapHeader", "SoapParam", "SoapServer", "SoapVar",
+    "Socket", "SodiumException", "SplDoublyLinkedList", "SplFileInfo",
+    "SplFileObject", "SplFixedArray", "SplHeap", "SplMaxHeap",
+    "SplMinHeap", "SplObjectStorage", "SplPriorityQueue", "SplQueue",
+    "SplStack", "SplTempFileObject", "Spoofchecker", "SQLite3",
+    "SQLite3Exception", "SQLite3Result", "SQLite3Stmt", "stdClass",
+    "StreamBucket", "SysvMessageQueue", "SysvSemaphore", "SysvSharedMemory",
+    "Transliterator", "TypeError", "UConverter", "UnderflowException",
+    "UnexpectedValueException", "UnhandledMatchError", "ValueError", "WeakMap",
+    "WeakReference", "XMLParser", "XMLReader", "XMLWriter",
+    "XSLTProcessor", "ZipArchive",
 ];
