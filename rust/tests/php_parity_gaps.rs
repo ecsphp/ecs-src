@@ -4192,3 +4192,20 @@ fn return_assignment_of_definition() {
         "<?php\nfunction a() {\n    return function () use ($b) { return 1; };\n}\nfunction b() {\n    return new class(1) extends B { public $c; };\n}\nfunction c($b) {\n    return match ($b) { 1 => 2, default => 3 };\n}\nfunction d($b) {\n    if ($b) { $a = 1; }\n    return $a;\n}\n",
     );
 }
+
+#[test]
+fn native_function_type_casing_of_nullable() {
+    let rule = r"PhpCsFixer\Fixer\Casing\NativeFunctionTypeDeclarationCasingFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php class A { STATIC $a; function a(): ?/* */INT {} }\n",
+        "<?php class A { static $a; function a(): ?/* */int {} }\n",
+    );
+    assert_fixes(
+        rule,
+        "",
+        "<?php return fn ((A&B)|C|null $c): (X&Y)|Z|NULL => 1;\n",
+        "<?php return fn ((A&B)|C|null $c): (X&Y)|Z|null => 1;\n",
+    );
+}
