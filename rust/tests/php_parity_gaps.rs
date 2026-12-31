@@ -4159,3 +4159,14 @@ fn group_import_place_of_functions() {
         "<?php\n\nnamespace A;\n\nuse Sentry\\{Breadcrumb, EventType};\nuse Sentry\\Laravel\\Integration;\nuse function Sentry\\{addBreadcrumb, captureException};\nclass B {}\n",
     );
 }
+
+#[test]
+fn final_internal_class_with_windows_line_breaks() {
+    let rule = r"PhpCsFixer\Fixer\ClassNotation\FinalInternalClassFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\r\n/**\r\n * @internal\r\n */\r\nclass A {}\r\n",
+        "<?php\r\n/**\r\n * @internal\r\n */\r\nfinal class A {}\r\n",
+    );
+}
