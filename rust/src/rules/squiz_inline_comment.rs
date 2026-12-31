@@ -1,6 +1,11 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::after_last_break;
 use crate::phpcs::is_annotation;
+use crate::phpcs_comments::first_char;
+use crate::phpcs_file::{DocPart, PhpcsFile, trim};
+use crate::phpcs_report::{CodingError, Report, find};
 use crate::statements::{breaks_between, with_joined_space};
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -19,6 +24,14 @@ impl Fixer for SquizInlineComment {
 
     fn priority(&self) -> i32 {
         0
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        find(self.name(), f, path, report_errors)
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
@@ -120,4 +133,85 @@ fn remove_comment(s: &mut Stream, i: usize) {
     if i < s.len() && s.at(i).value.is_empty() {
         s.remove_at(i);
     }
+}
+
+/// Doc comments of these are no inline comments.
+const DOCUMENTED: &[&[u8]] = &[
+    b"class",
+    b"interface",
+    b"trait",
+    b"enum",
+    b"function",
+    b"public",
+    b"private",
+    b"protected",
+    b"final",
+    b"static",
+    b"abstract",
+    b"readonly",
+    b"const",
+    b"include",
+    b"include_once",
+    b"require",
+    b"require_once",
+];
+
+fn report_errors(f: &PhpcsFile, report: &mut Report) {
+    let mut i = 0;
+    while i < f.len() {
+        if f.doc(i) == Some(DocPart::Open) {
+            report_doc_comment(f, report, i);
+        } else if f.is_plain_comment(i) && f.content(i).starts_with(b"//") {
+            i = report_comment(f, report, i);
+        }
+        i += 1;
+    }
+}
+
+fn report_doc_comment(f: &PhpcsFile, report: &mut Report, open: usize) {
+    let mut next = f.next_effective(open + 1);
+    while let Some(i) = next.filter(|&i| f.kind(i) == Kind::AttributeStart) {
+        next = f.next_effective(f.closer(i).unwrap_or(i) + 1);
+    }
+    let prev = f.prev_effective(open).unwrap_or(0);
+    let is_first = f.kind(prev) == Kind::OpenTag && !f.orig(prev).starts_with(b"<?=");
+    if !is_first && !f.is_any_keyword(next, DOCUMENTED) && f.orig(open) == b"/**" {
+        let message = "Inline doc block comments are not allowed; use \"/* Comment */\" or \"// Comment\" instead";
+        report.add(open, "DocBlock", message);
+    }
+}
+
+/// Checks the comment that starts at first and returns its last line.
+fn report_comment(f: &PhpcsFile, report: &mut Report, first: usize) -> usize {
+    let prev = f.prev_non_space(first).unwrap_or(0);
+    if f.line(prev) == f.line(first) && f.is(prev, b"}") {
+        return first;
+    }
+    let mut last = first;
+    let mut text = trim(&f.content(first)[2..]).to_vec();
+    while let Some(next) = f.next_non_space(last + 1)
+        && f.is_plain_comment(next)
+        && f.content(next).starts_with(b"//")
+        && f.line(next) == f.line(last) + 1
+    {
+        text.extend_from_slice(trim(&f.content(next)[2..]));
+        last = next;
+    }
+    let Some(start) = first_char(&text) else {
+        return last;
+    };
+    if start.is_lowercase() {
+        let message = "Inline comments must start with a capital letter";
+        report.add(first, "NotCapital", message);
+    }
+    if start.is_alphabetic()
+        && !text.ends_with(b".")
+        && !text.ends_with(b"!")
+        && !text.ends_with(b"?")
+    {
+        let message =
+            "Inline comments must end in full-stops, exclamation marks, or question marks";
+        report.add(last, "InvalidEndChar", message);
+    }
+    last
 }
