@@ -3100,7 +3100,7 @@ pub const CASES: &[(&str, &[u8], &[u8])] = &[
     (r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer", b"<?php function c(): void {\n    return null;\n}", b"<?php function c(): void {\n    return;\n}"),
     (r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer", b"<?php function c(): void {\n    return;\n}", b"<?php function c(): void {\n    return;\n}"),
     (r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer", b"<?php function d(): int|null {\n    return null;\n}", b"<?php function d(): int|null {\n    return null;\n}"),
-    (r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer", b"<?php function e(): int {\n    return null;\n}", b"<?php function e(): int {\n    return;\n}"),
+    (r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer", b"<?php function e(): int {\n    return null;\n}", b"<?php function e(): int {\n    return null;\n}"),
     (r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer", b"<?php function e(): int {\n    return;\n}", b"<?php function e(): int {\n    return;\n}"),
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php\n\n$a = $b.(\n    1 === $c\n    ? 2 : 3\n);\nif ($d && ($e\n    || $f)\n) {}\n", b"<?php\n\n$a = $b.(\n    1 === $c\n    ? 2 : 3\n);\nif ($d && ($e\n    || $f)\n) {}\n"),
     (r"PhpCsFixer\Fixer\Operator\StandardizeIncrementFixer", b"<?php\n\n$a = $b.(1 === $c\n    ? 2 : 3\n);\nif ($d && ($e\n    || $f)\n) {}\n", b"<?php\n\n$a = $b.(1 === $c\n    ? 2 : 3\n);\nif ($d && ($e\n    || $f)\n) {}\n"),

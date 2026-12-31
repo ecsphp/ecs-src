@@ -4126,3 +4126,14 @@ fn arrow_function_with_dynamic_name() {
         "<?php\n$a = fn () => $this->c->{$b}(1);\n$a = function () { return match (1) { 1 => 2 }; };\n",
     );
 }
+
+#[test]
+fn null_return_in_parentheses() {
+    let rule = r"PhpCsFixer\Fixer\ReturnNotation\SimplifiedNullReturnFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\nfunction a() { return (null); }\nfunction b() { return /* a */ null /* b */; }\nfunction c(): Foo { return null; }\nfunction d(): void { return null; }\nreturn null ?>\n",
+        "<?php\nfunction a() { return; }\nfunction b() { return /* a */ /* b */; }\nfunction c(): Foo { return null; }\nfunction d(): void { return; }\nreturn ?>\n",
+    );
+}
