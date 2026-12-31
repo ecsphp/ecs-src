@@ -41,7 +41,10 @@ impl Fixer for UseFromSameNamespace {
             })
             .map(|names| (names[0].start, names[0].end))
             .collect();
-        statements.retain(|&(_, end)| s.is_punct(Some(end), b";"));
+        // a group stays whole
+        statements.retain(|&(start, end)| {
+            s.is_punct(Some(end), b";") && !(start..end).any(|i| s.is_punct(Some(i), b"{"))
+        });
         for &(start, end) in &statements {
             (start..=end).for_each(|i| s.clear(i));
             // and the rest of its last line

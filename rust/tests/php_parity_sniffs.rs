@@ -1546,3 +1546,11 @@ fn class_instantiation_in_string_stays() {
     let want = "<?php\n$a = \"{$b(new Foo ?? '')}\";\n$c = new Foo();\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn group_import_from_same_namespace_stays() {
+    let class = r"SlevomatCodingStandard\Sniffs\Namespaces\UseFromSameNamespaceSniff";
+    let code = "<?php\nnamespace A\\B;\nuse A\\B\\C;\nuse function A\\B\\{f, g};\nuse A\\B\\{D, E};\nuse const A\\B\\X;\n";
+    let want = "<?php\nnamespace A\\B;\nuse function A\\B\\{f, g};\nuse A\\B\\{D, E};\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
