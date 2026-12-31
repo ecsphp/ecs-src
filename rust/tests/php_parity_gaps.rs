@@ -4220,3 +4220,14 @@ fn native_function_casing_keeps_exit() {
         "<?php\nstrlen($a);\nEXIT(1);\nDIE(1);\n",
     );
 }
+
+#[test]
+fn no_binary_string_keeps_uppercase_prefix_of_interpolated_string() {
+    let rule = r"PhpCsFixer\Fixer\StringNotation\NoBinaryStringFixer";
+    assert_fixes(
+        rule,
+        "",
+        "<?php\n$a = B\"foo $b\";\n$a = b\"foo $b\";\n$a = B'foo';\n",
+        "<?php\n$a = B\"foo $b\";\n$a = \"foo $b\";\n$a = 'foo';\n",
+    );
+}
