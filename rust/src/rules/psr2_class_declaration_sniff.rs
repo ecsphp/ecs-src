@@ -65,13 +65,14 @@ impl Fixer for Psr2ClassDeclarationSniff {
         let mut report = Report::new(f, path, self.name());
         for class in (0..f.len()).filter_map(|i| Class::named_at(f, i)) {
             report_brace(f, &class, &mut report);
-            report_declaration(f, &class, &mut report);
+            report_modifier(f, &class, &mut report);
+            report_closer(f, &class, &mut report);
         }
         report.into_errors()
     }
 }
 
-fn report_declaration(f: &PhpcsFile, class: &Class, report: &mut Report) {
+pub(super) fn report_modifier(f: &PhpcsFile, class: &Class, report: &mut Report) {
     let keyword = class.keyword;
     let kind = text(f, keyword).to_lowercase();
     if let Some(modifier) = f.prev_effective(keyword)
@@ -92,7 +93,10 @@ fn report_declaration(f: &PhpcsFile, class: &Class, report: &mut Report) {
             report.add(keyword, code, message);
         }
     }
+}
 
+fn report_closer(f: &PhpcsFile, class: &Class, report: &mut Report) {
+    let kind = text(f, class.keyword).to_lowercase();
     let Some(close) = f.closer(class.open) else {
         return;
     };

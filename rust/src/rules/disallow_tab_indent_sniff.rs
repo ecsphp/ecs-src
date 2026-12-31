@@ -1,5 +1,9 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::{char_count, expand_tabs, has_open_tag};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -30,6 +34,23 @@ impl Fixer for DisallowTabIndentSniff {
             changed = true;
         }
         changed
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        let has_tag = (0..f.len()).any(|i| f.kind(i) == Kind::OpenTag);
+        let is_closer = |&i: &usize| f.scopes().codes[i] == "end_heredoc";
+        for i in (0..f.len()).filter(|_| has_tag).filter(is_closer) {
+            if f.orig(i).contains(&b'\t') {
+                let message = "Spaces must be used to indent lines; tabs are not allowed";
+                report.add(i, "TabsUsedHeredocCloser", message);
+            }
+        }
+        report.into_errors()
     }
 }
 

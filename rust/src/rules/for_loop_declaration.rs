@@ -1,6 +1,10 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
+use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
+use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::{flag, size};
 use crate::stream::Stream;
 
@@ -45,6 +49,34 @@ impl Fixer for ForLoopDeclaration {
 
     fn fix(&self, s: &mut Stream) -> bool {
         fix_tokens(s, |f, i| f.is_keyword(i, b"for"), |f, i| self.process(f, i))
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in (0..f.len()).filter(|&i| f.is_keyword(i, b"for")) {
+            let open = f.next(i, |j| f.is(j, b"("));
+            let Some((open, close)) = open.and_then(|open| Some((open, f.closer(open)?))) else {
+                continue;
+            };
+            let prev = f.prev_non_space(close).unwrap_or(open);
+            if self.ignore_newlines || f.line(prev) == f.line(close) || !f.is_empty(prev) {
+                continue;
+            }
+            let wanted = self.required_spaces_before_close;
+            let message = if wanted > 0 {
+                format!("Expected {wanted} spaces before closing bracket; newline found")
+            } else if f.is_space(close - 1) {
+                "Whitespace found before closing bracket of FOR loop".to_string()
+            } else {
+                continue;
+            };
+            report.add(close, "SpacingBeforeClose", message);
+        }
+        report.into_errors()
     }
 }
 

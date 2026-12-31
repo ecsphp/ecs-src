@@ -1,7 +1,13 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
+use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_fixer::fix_file;
-use crate::phpcs_functions::{Function, lay_out_parameters, place_brace, space_head};
+use crate::phpcs_functions::{
+    Function, lay_out_parameters, place_brace, report_brace_spacing, space_head,
+};
+use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 
@@ -52,5 +58,42 @@ impl Fixer for PearFunctionDeclarationSniff {
                 }
             }
         })
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for function in (0..f.len()).filter_map(|i| Function::at(f, i)) {
+            report_place_of_brace(f, &function, function.spans_lines(f), &mut report);
+        }
+        report.into_errors()
+    }
+}
+
+pub(super) fn report_place_of_brace(
+    f: &PhpcsFile,
+    function: &Function,
+    spans_lines: bool,
+    report: &mut Report,
+) {
+    if !spans_lines {
+        if !function.is_closure {
+            report_brace_spacing(f, function, report);
+        }
+        return;
+    }
+    let Some(open) = function.body else {
+        return;
+    };
+    let close = function
+        .capture_parens(f)
+        .map_or(function.close, |parens| parens.1);
+    let prev = f.prev_effective(open).unwrap_or(close);
+    if f.line(close) != f.line(open) && f.line(prev) == f.line(open) {
+        let message = "The closing parenthesis and the opening brace of a multi-line function declaration must be on the same line";
+        report.add(open, "NewlineBeforeOpenBrace", message);
     }
 }

@@ -1,9 +1,14 @@
+use std::path::Path;
+
 use super::opening_function_brace_kernighan_ritchie_sniff::shares_line;
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::{after_last_break, function_body};
 use crate::json::Value;
 use crate::phpcs::{column, expand_tabs, line_end};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_functions::{Function, report_brace_spacing};
+use crate::phpcs_report::{CodingError, Report};
 use crate::signatures::is_closure;
 use crate::sniff_options::flag;
 use crate::statements::{breaks_between, line_start};
@@ -72,6 +77,25 @@ impl Fixer for OpeningFunctionBraceBsdAllmanSniff {
             relex(s);
         }
         changed
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for function in (0..f.len()).filter_map(|i| Function::at(f, i)) {
+            let is_checked = if function.is_closure {
+                self.check_closures
+            } else {
+                self.check_functions
+            };
+            if is_checked {
+                report_brace_spacing(f, &function, &mut report);
+            }
+        }
+        report.into_errors()
     }
 }
 

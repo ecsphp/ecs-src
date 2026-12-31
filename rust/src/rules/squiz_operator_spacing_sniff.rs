@@ -1,9 +1,14 @@
+use std::collections::HashMap;
+use std::path::Path;
+
 use crate::calls::space;
 use crate::conditions::is_assignment;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::function_body::{after_last_break, line_breaks};
 use crate::json::Value;
+use crate::phpcs_file::PhpcsFile;
 use crate::phpcs_operators::operators;
+use crate::phpcs_report::{CodingError, Report, text};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -56,6 +61,61 @@ impl Fixer for SquizOperatorSpacingSniff {
             changed |= i > 0 && self.fix_before(s, i);
         }
         changed
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        let s = Stream::from_source(&f.src);
+        let found = operators(&s, false);
+        // where they start, and if they assign
+        let mut operators = HashMap::new();
+        let mut start = 0;
+        for i in 0..s.len() {
+            if found.binary_search(&i).is_ok() {
+                operators.insert(start, is_assignment(s.at(i)));
+            }
+            start += s.at(i).value.len();
+        }
+        let is_comment = |i: &usize| f.is_empty(*i) && !f.is_space(*i);
+        for i in 0..f.len() {
+            let Some(is_assignment) = operators.get(&f.start(i)) else {
+                continue;
+            };
+            if f.is(i, b"&") {
+                continue;
+            }
+            let name = text(f, i);
+            let is_assignment = *is_assignment || f.is(i, b"=>");
+            let prev = f.prev_non_space(i).filter(is_comment);
+            if (!is_assignment || !self.ignore_spacing_before_assignments)
+                && f.is_space(i - 1)
+                && let Some(prev) = prev
+            {
+                let found = if f.line(prev) != f.line(i) {
+                    "newline".to_string()
+                } else {
+                    f.length(i - 1).to_string()
+                };
+                if found != "1" && !(found == "newline" && self.ignore_newlines) {
+                    let message = format!("Expected 1 space before \"{name}\"; {found} found");
+                    report.add(i, "SpacingBefore", message);
+                }
+            }
+            let next = f.next_non_space(i + 1).filter(is_comment);
+            if next.is_some()
+                && !self.ignore_newlines
+                && f.is_space(i + 1)
+                && f.line(i + 2) != f.line(i)
+            {
+                let message = format!("Expected 1 space after \"{name}\"; newline found");
+                report.add(i, "SpacingAfter", message);
+            }
+        }
+        report.into_errors()
     }
 }
 

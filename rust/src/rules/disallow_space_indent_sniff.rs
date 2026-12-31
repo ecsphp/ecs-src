@@ -1,7 +1,10 @@
+use std::path::Path;
+
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::{TAB_WIDTH, expand_tabs, has_open_tag};
-use crate::phpcs_file::DocPart;
+use crate::phpcs_file::{DocPart, PhpcsFile};
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
+use crate::phpcs_report::{CodingError, Report};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -29,6 +32,30 @@ impl Fixer for DisallowSpaceIndentSniff {
 
     fn fix(&self, s: &mut Stream) -> bool {
         has_open_tag(s, true) && fix_tokens(s, |f, i| f.column(i) == 1, indent_with_tabs)
+    }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        let has_tag = (0..f.len()).any(|i| f.kind(i) == Kind::OpenTag);
+        let is_closer = |&i: &usize| f.scopes().codes[i] == "end_heredoc";
+        for i in (0..f.len()).filter(|_| has_tag).filter(is_closer) {
+            let line = f.orig(i);
+            let Some(first) = line.iter().position(|&c| c == b' ') else {
+                continue;
+            };
+            let count = |c: u8| line.iter().filter(|&&other| other == c).count();
+            // the name of the heredoc counts as indent too
+            let wanted = (f.length(i) / TAB_WIDTH, f.length(i) % TAB_WIDTH);
+            if (count(b'\t'), count(b' ')) != wanted || line[first..].contains(&b'\t') {
+                let message = "Tabs must be used to indent lines; spaces are not allowed";
+                report.add(i, "SpacesUsedHeredocCloser", message);
+            }
+        }
+        report.into_errors()
     }
 }
 

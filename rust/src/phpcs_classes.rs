@@ -80,7 +80,7 @@ impl Class {
 }
 
 /// The token at i is a "phpcs:ignore" comment.
-fn is_ignore(f: &PhpcsFile, i: usize) -> bool {
+pub fn is_ignore(f: &PhpcsFile, i: usize) -> bool {
     let v = f.content(i).to_ascii_lowercase();
     let start = v.iter().position(|c| !b" \t/*#".contains(c));
     let v = &v[start.unwrap_or(0)..];

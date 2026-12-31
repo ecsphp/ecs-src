@@ -1,9 +1,12 @@
+use std::path::Path;
+
 use super::psr2_control_structure_spacing_sniff::condition;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::json::Value;
 use crate::phpcs_file::{PhpcsFile, spaces};
 use crate::phpcs_fixer::{PhpcsFixer, fix_file};
 use crate::phpcs_functions::INDENT;
+use crate::phpcs_report::{CodingError, Report};
 use crate::sniff_options::size;
 use crate::stream::Stream;
 use crate::token::Kind;
@@ -57,6 +60,20 @@ impl Fixer for MultiLineConditionSniff {
             }
         })
     }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in (0..f.len()).filter(|&i| f.is_any_keyword(i, &[b"if", b"elseif"])) {
+            if let Some((open, close)) = condition(f, i) {
+                report_operators(f, open, close, &mut report);
+            }
+        }
+        report.into_errors()
+    }
 }
 
 fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize, indent: usize) {
@@ -95,6 +112,43 @@ fn lay_out(f: &PhpcsFixer, keyword: usize, open: usize, close: usize, indent: us
         i += 1;
     }
     space_before_body(f, close);
+}
+
+/// Reports lines without an operator that a comment keeps from being joined.
+fn report_operators(f: &PhpcsFile, open: usize, close: usize, report: &mut Report) {
+    let mut line = f.line(open);
+    let mut i = open + 1;
+    while i <= close {
+        let starts_line = f.line(i) != line;
+        line = f.line(i);
+        if starts_line && f.kind(i) == Kind::Comment {
+            i += 1;
+            continue;
+        }
+        if starts_line
+            && let Some(next) = f.next_effective(i)
+            && next != close
+            && f.line(next) == line
+        {
+            let prev = f.prev_effective(i).unwrap_or(open).max(open);
+            if !is_operator(f, next)
+                && !is_operator(f, prev)
+                && (prev + 1..next).any(|j| !f.is_space(j))
+            {
+                let message =
+                    "Each line in a multi-line IF statement must begin with a boolean operator";
+                report.add(next, "StartWithBoolean", message);
+            }
+        }
+        if f.kind(i) == Kind::Ident
+            && let Some(paren) = f.next_non_space(i + 1).filter(|&j| f.is(j, b"("))
+            && let Some(end) = f.closer(paren)
+        {
+            i = end;
+            line = f.line(i);
+        }
+        i += 1;
+    }
 }
 
 fn break_before(f: &PhpcsFixer, close: usize) {
