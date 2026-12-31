@@ -3,6 +3,7 @@
 use crate::phpcs_file::{PhpcsFile, spaces, trim};
 use crate::phpcs_fixer::PhpcsFixer;
 use crate::phpcs_functions::INDENT;
+use crate::phpcs_report::{Report, text};
 use crate::token::Kind;
 
 /// A class, interface, trait or enum.
@@ -78,6 +79,25 @@ impl Class {
     }
 }
 
+/// The token at i is a "phpcs:ignore" comment.
+fn is_ignore(f: &PhpcsFile, i: usize) -> bool {
+    let v = f.content(i).to_ascii_lowercase();
+    let start = v.iter().position(|c| !b" \t/*#".contains(c));
+    let v = &v[start.unwrap_or(0)..];
+    let v = v.strip_prefix(b"@").unwrap_or(v);
+    f.is_annotation(i) && v.starts_with(b"phpcs:ignore") && !v.starts_with(b"phpcs:ignorefile")
+}
+
+/// A "phpcs:ignore" behind the "{" stays there.
+pub fn report_brace(f: &PhpcsFile, class: &Class, report: &mut Report) {
+    let next = f.next_non_space(class.open + 1);
+    if f.content(class.open + 1) != f.eol && next.is_some_and(|i| is_ignore(f, i)) {
+        let kind = text(f, class.keyword).to_lowercase();
+        let message = format!("Opening {kind} brace must be on a line by itself");
+        report.add(class.open, "OpenBraceNotAlone", message);
+    }
+}
+
 /// Puts the "{" alone on the next line, below the start of the declaration.
 pub fn place_brace(f: &PhpcsFixer, class: &Class) {
     let open = class.open;
@@ -96,19 +116,11 @@ pub fn place_brace(f: &PhpcsFixer, class: &Class) {
         f.changeset(|| (last + 1..open).rev().for_each(|i| f.clear(i)));
         return;
     }
-    if open + 1 < f.len() && f.content(open + 1) != f.eol {
-        let is_ignore = |i: usize| {
-            let v = f.content(i).to_ascii_lowercase();
-            let start = v.iter().position(|c| !b" \t/*#".contains(c));
-            let v = &v[start.unwrap_or(0)..];
-            let v = v.strip_prefix(b"@").unwrap_or(v);
-            f.is_annotation(i)
-                && v.starts_with(b"phpcs:ignore")
-                && !v.starts_with(b"phpcs:ignorefile")
-        };
-        if !f.next_non_space(open + 1).is_some_and(is_ignore) {
-            f.append(open, f.eol);
-        }
+    if open + 1 < f.len()
+        && f.content(open + 1) != f.eol
+        && !f.next_non_space(open + 1).is_some_and(|i| is_ignore(f, i))
+    {
+        f.append(open, f.eol);
     }
     if !f.is_space(open - 1) {
         return;

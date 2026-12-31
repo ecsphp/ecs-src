@@ -66,7 +66,7 @@ const KNOWN: [&str; 33] = [
 
 /// Sniffs that fix, but do not report yet what has to be fixed by hand. Port the
 /// errors and remove the line, never add one.
-const SILENT: [&str; 42] = [
+const SILENT: [&str; 31] = [
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\Arrays\DisallowLongArraySyntaxSniff",
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\Commenting\DocCommentSniff",
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\Formatting\DisallowMultipleStatementsSniff",
@@ -79,19 +79,8 @@ const SILENT: [&str; 42] = [
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\IncrementDecrementSpacingSniff",
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\LanguageConstructSpacingSniff",
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\SpreadOperatorSpacingAfterSniff",
-    r"PHP_CodeSniffer\Standards\PEAR\Sniffs\Classes\ClassDeclarationSniff",
     r"PHP_CodeSniffer\Standards\PEAR\Sniffs\ControlStructures\MultiLineConditionSniff",
     r"PHP_CodeSniffer\Standards\PEAR\Sniffs\Functions\FunctionDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Files\DeclareStatementSniff",
-    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Files\FileHeaderSniff",
-    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Functions\NullableTypeDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Functions\ReturnTypeDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR12\Sniffs\Traits\UseDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\ClassDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\PropertyDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\ControlStructures\SwitchDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Methods\MethodDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Namespaces\UseDeclarationSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Arrays\ArrayDeclarationSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Classes\ClassDeclarationSniff",
     r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Commenting\BlockCommentSniff",

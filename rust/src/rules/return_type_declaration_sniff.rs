@@ -1,5 +1,10 @@
+use std::path::Path;
+
 use crate::calls::space;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_names::function_paren;
+use crate::phpcs_report::{CodingError, Report};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -53,6 +58,44 @@ impl Fixer for ReturnTypeDeclarationSniff {
         }
         changed
     }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in 0..f.len() {
+            let Some(colon) = colon_of(f, i) else {
+                continue;
+            };
+            let Some(name) = f.next_effective(colon + 1) else {
+                continue;
+            };
+            if f.next_non_space(colon + 1) != Some(name) {
+                let message = "There must be a single space between the colon and type in a return type declaration";
+                report.add(name, "SpaceBeforeReturnType", message);
+            }
+            if !f.is(f.prev_non_space(colon), b")") {
+                let message =
+                    "There must not be a space before the colon in a return type declaration";
+                report.add(colon, "SpaceBeforeColon", message);
+            }
+        }
+        report.into_errors()
+    }
+}
+
+fn colon_of(f: &PhpcsFile, function: usize) -> Option<usize> {
+    if !f.is_any_keyword(function, &[b"function", b"fn"]) {
+        return None;
+    }
+    let mut next = f.next_effective(f.closer(function_paren(f, function)?)? + 1)?;
+    if f.is_keyword(next, b"use") {
+        let open = f.next_effective(next + 1)?;
+        next = f.next_effective(f.closer(open)? + 1)?;
+    }
+    f.is(next, b":").then_some(next)
 }
 
 /// The ":" of the return type of the function whose keyword is at i.

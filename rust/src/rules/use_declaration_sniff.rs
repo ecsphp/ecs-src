@@ -1,6 +1,10 @@
+use std::path::Path;
+
 use crate::calls::relex;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::line_end;
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report, is_unnamed_class};
 use crate::statements::with_joined_space;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
@@ -50,6 +54,45 @@ impl Fixer for UseDeclarationSniff {
             changed
         })
     }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        let namespace = f.next(0, |i| f.is_keyword(i, b"namespace"));
+        for i in (0..f.len()).filter(|&i| imports(f, i)) {
+            let stop = f.next(i + 1, |j| {
+                f.is_any(j, &[b",", b";", b"{"]) || f.kind(j) == Kind::CloseTag
+            });
+            let is_group = |open: usize| {
+                let before = f.prev_effective(open);
+                f.is(open, b"{") && before.is_some_and(|p| f.orig(p).ends_with(b"\\"))
+            };
+            if stop.is_some_and(|open| is_group(open) && f.closer(open).is_none()) {
+                let message = "There must be one USE keyword per declaration";
+                report.add(i, "MultipleDeclarations", message);
+            }
+            if namespace.is_some_and(|namespace| namespace > i) {
+                let message = "USE declarations must go after the namespace declaration";
+                report.add(i, "UseBeforeNamespace", message);
+            }
+        }
+        report.into_errors()
+    }
+}
+
+/// The "use" at i is not one of a closure, class, trait or enum.
+fn imports(f: &PhpcsFile, i: usize) -> bool {
+    let scopes = f.scopes();
+    let is_class = |&c: &usize| {
+        matches!(scopes.codes[c], "trait" | "enum")
+            || scopes.codes[c] == "class" && !is_unnamed_class(f, c)
+    };
+    f.is_use(i)
+        && !f.is(f.next_effective(i + 1), b"(")
+        && !scopes.conditions(i).iter().any(is_class)
 }
 
 fn is_import(s: &Stream, i: usize) -> bool {

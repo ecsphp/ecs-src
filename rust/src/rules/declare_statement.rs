@@ -1,8 +1,12 @@
+use std::path::Path;
+
 use crate::array_items::set_space_after;
 use crate::calls::relex;
 use crate::class_statements::line_before;
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
 use crate::phpcs::{expand_tabs, line_end};
+use crate::phpcs_file::PhpcsFile;
+use crate::phpcs_report::{CodingError, Report};
 use crate::stream::Stream;
 use crate::token::Kind;
 
@@ -34,6 +38,18 @@ impl Fixer for DeclareStatement {
         }
         changed
     }
+
+    fn reports(&self) -> bool {
+        true
+    }
+
+    fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
+        let mut report = Report::new(f, path, self.name());
+        for i in (0..f.len()).filter(|&i| f.is_keyword(i, b"declare")) {
+            report_declare(f, i, &mut report);
+        }
+        report.into_errors()
+    }
 }
 
 fn fix_declare(s: &mut Stream, declare: usize) -> bool {
@@ -51,7 +67,10 @@ fn fix_declare(s: &mut Stream, declare: usize) -> bool {
     let Some(equals) = next_punct(s, directive, b"=") else {
         return false;
     };
-    let Some(value) = s.next_meaningful(equals).filter(|&i| is_integer(s, i)) else {
+    let Some(value) = s
+        .next_meaningful(equals)
+        .filter(|&i| is_integer(s.kind(i), &s.at(i).value))
+    else {
         return false;
     };
     let Some(close) = s.match_forward(open) else {
@@ -86,14 +105,72 @@ fn fix_declare(s: &mut Stream, declare: usize) -> bool {
     changed | remove_space_after(s, declare)
 }
 
+/// If a token is the part, the code of the error and the text for its message.
+type Part<'a> = (&'a dyn Fn(usize) -> bool, &'a str, &'a str);
+
+/// Reports what stands between two parts of the declare. PHP_CodeSniffer goes on
+/// behind it, with the next token that fits.
+fn report_declare(f: &PhpcsFile, declare: usize, report: &mut Report) -> Option<()> {
+    let is_directive = |i: usize| f.kind(i) == Kind::Ident && !f.orig(i).contains(&b'\\');
+    let is_number = |i: usize| is_integer(f.kind(i), f.orig(i));
+    let parts: [Part; 5] = [
+        (
+            &|i| f.is(i, b"("),
+            "SpaceFoundAfterDeclare",
+            "declare keyword and opening parenthesis",
+        ),
+        (
+            &is_directive,
+            "SpaceFoundBeforeDirective",
+            "opening parenthesis and directive",
+        ),
+        (
+            &|i| f.is(i, b"="),
+            "SpaceFoundAfterDirective",
+            "directive and the equals sign",
+        ),
+        (
+            &is_number,
+            "SpaceFoundBeforeDirectiveValue",
+            "equal sign and the directive value",
+        ),
+        (
+            &|i| f.is(i, b")"),
+            "SpaceFoundAfterDirectiveValue",
+            "the directive value and closing parenthesis",
+        ),
+    ];
+    let mut last = declare;
+    for (is_part, code, between) in parts {
+        let next = f.next_non_space(last + 1)?;
+        last = next;
+        if !is_part(next) {
+            let message = format!("Expected no space between {between} in a declare statement");
+            report.add(next, code, message);
+            last = f.next(next + 1, is_part)?;
+        }
+    }
+
+    let mut next = f.next_non_space(last + 1)?;
+    if !f.is_any(next, &[b"{", b";"]) && f.kind(next) != Kind::CloseTag {
+        let message = "Expected no space between the closing parenthesis and the semicolon in a declare statement";
+        report.add(last, "SpaceFoundBeforeSemicolon", message);
+        next = f.next_effective(next + 1)?;
+    }
+    if f.is(next, b"{") && !f.is(f.prev_non_space(next), b")") {
+        let message = "Expected one space between closing parenthesis and opening curly bracket in a declare statement";
+        report.add(next, "ExtraSpaceFoundAfterBracket", message);
+    }
+    Some(())
+}
+
 fn next_punct(s: &Stream, i: usize, v: &[u8]) -> Option<usize> {
     s.next_meaningful(i).filter(|&n| s.is_punct(Some(n), v))
 }
 
-fn is_integer(s: &Stream, i: usize) -> bool {
-    let v = s.at(i).value.to_ascii_lowercase();
-    s.kind(i) == Kind::Number
-        && (v.starts_with(b"0x") || !v.iter().any(|c| matches!(c, b'.' | b'e')))
+fn is_integer(kind: Kind, v: &[u8]) -> bool {
+    let v = v.to_ascii_lowercase();
+    kind == Kind::Number && (v.starts_with(b"0x") || !v.iter().any(|c| matches!(c, b'.' | b'e')))
 }
 
 /// Removes the space after the token at i, unless a comment follows.
