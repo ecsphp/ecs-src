@@ -3934,3 +3934,14 @@ fn phpdoc_line_span_only_expands_elements() {
         "<?php\n/** a */\nconst A = 1;\n/** b */\nreturn new class {\n    /**\n     * c\n     */\n    const C = 1;\n};\n",
     );
 }
+
+#[test]
+fn phpdoc_align_method_signature_before_space() {
+    let rule = r"PhpCsFixer\Fixer\Phpdoc\PhpdocAlignFixer";
+    assert_fixes(
+        rule,
+        r#"{"align": "left"}"#,
+        "<?php\n/**\n * @method  A one($b = null) See [[C::one()]] for more.\n */\nclass D {}\n",
+        "<?php\n/**\n * @method A one($b = null) See [[C::one()]] for more.\n */\nclass D {}\n",
+    );
+}
