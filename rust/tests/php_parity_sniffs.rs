@@ -1497,3 +1497,11 @@ fn minus_after_exit_is_a_sign() {
     let want = "<?php\nexit -1;\ndie -1;\n$a->exit - 1;\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn space_indent_before_tag_with_tabs() {
+    let class = r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\DisallowSpaceIndentSniff";
+    let code = "<div>\n\t\t  <?php echo 1; ?>\n        <?php echo 1; ?>\n</div>\n";
+    let want = "<div>\n\t\t  <?php echo 1; ?>\n\t\t<?php echo 1; ?>\n</div>\n";
+    assert_eq!(fix(class, "{}", code), want);
+}

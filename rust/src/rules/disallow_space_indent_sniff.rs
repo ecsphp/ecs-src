@@ -1,5 +1,5 @@
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};
-use crate::phpcs::{TAB_WIDTH, char_count, expand_tabs, has_open_tag};
+use crate::phpcs::{TAB_WIDTH, expand_tabs, has_open_tag};
 use crate::phpcs_file::DocPart;
 use crate::phpcs_fixer::{PhpcsFixer, fix_tokens};
 use crate::stream::Stream;
@@ -47,13 +47,11 @@ fn indent_with_tabs(f: &PhpcsFixer, i: usize) {
         None if line_break.is_empty() => (text, line_break),
         None => (text, f.eol),
     };
-    let size = if !is_html && start.is_none() {
+    let size = if start.is_none() {
         expand_tabs(text, 0).0.len()
-    } else if start.is_some() {
+    } else {
         let tabs = indent.iter().filter(|&&c| c == b'\t').count();
         indent.len() + tabs * (TAB_WIDTH - 1)
-    } else {
-        char_count(text)
     };
     let spaces = indent.iter().filter(|&&c| c == b' ').count();
     if spaces == 0 || (is_comment && indent == b" ") {
