@@ -1472,3 +1472,12 @@ fn double_quotes_of_dynamic_names_stay() {
     let want = "<?php\necho \"a {$d(\"b\")}\", 'c';\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+#[test]
+fn array_shape_with_more_keys_stays() {
+    let class =
+        r"SlevomatCodingStandard\Sniffs\Namespaces\FullyQualifiedClassNameInAnnotationSniff";
+    let code = "<?php\nnamespace N;\nuse A\\Field;\n/**\n * @extends Field<array{a?: array<mixed>|null, ...<string, mixed>}>\n */\nclass S {}\n";
+    let want = "<?php\nnamespace N;\nuse A\\Field;\n/**\n * @extends \\A\\Field<array{a?: array<mixed>|null, ...<string, mixed>}>\n */\nclass S {}\n";
+    assert_eq!(fix(class, "{}", code), want);
+}
