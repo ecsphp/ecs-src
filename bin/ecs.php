@@ -13,6 +13,7 @@ use Symplify\EasyCodingStandard\Application\Version\StaticVersionResolver;
 use Symplify\EasyCodingStandard\Console\ExitCode;
 use Symplify\EasyCodingStandard\DependencyInjection\EasyCodingStandardContainerFactory;
 use Symplify\EasyCodingStandard\DependencyInjection\ServiceContainerFactory;
+use Symplify\EasyCodingStandard\Exception\Configuration\UnsupportedConfigFormatException;
 
 // performance boost
 gc_disable();
@@ -160,6 +161,10 @@ if (! $isXdebugAllowed && ! defined('PHPUNIT_COMPOSER_INSTALL')) {
 try {
     $ecsContainerFactory = new EasyCodingStandardContainerFactory();
     $container = $ecsContainerFactory->createFromArgv($rawArgv);
+} catch (UnsupportedConfigFormatException $unsupportedConfigFormatException) {
+    $outputPrinter = new OutputPrinter(new OutputColorizer());
+    $outputPrinter->error($unsupportedConfigFormatException->getMessage());
+    exit(ExitCode::FAILURE);
 } catch (Throwable $throwable) {
     $outputPrinter = new OutputPrinter(new OutputColorizer());
     $outputPrinter->error($throwable->getMessage());
