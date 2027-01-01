@@ -110,6 +110,27 @@ final class BlinkSupportResolverTest extends TestCase
         $this->assertFalse($this->blinkSupportResolver->isFullySupported($configData));
     }
 
+    public function testSkippedCodeTheBinaryCannotSkipIsNotSupported(): void
+    {
+        putenv('ECS_BLINK_BIN=' . __DIR__ . '/Source/bin/ignored-options-stub');
+
+        $configData = [
+            'rules' => [
+                [
+                    'class' => ArraySyntaxFixer::class,
+                    'config' => new stdClass(),
+                ],
+            ],
+            'skips' => [
+                [
+                    'class' => ArraySyntaxFixer::class . '.SomeCode',
+                ],
+            ],
+        ];
+
+        $this->assertFalse($this->blinkSupportResolver->isFullySupported($configData));
+    }
+
     public function testCustomCheckerIsNotSupported(): void
     {
         $configData = [

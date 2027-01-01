@@ -3,6 +3,9 @@ if [ "$2" = '--ignored-options' ]; then
     if grep -q 'unknownOption' "$3"; then
         printf '%s\n' 'PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer: unknownOption'
     fi
+    if grep -q 'ArraySyntaxFixer.SomeCode' "$3"; then
+        printf '%s\n' 'PhpCsFixer\Fixer\ArrayNotation\ArraySyntaxFixer: withSkip(.SomeCode)'
+    fi
     exit
 fi
 

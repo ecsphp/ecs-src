@@ -110,7 +110,8 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
         })
         .collect();
 
-    // a class with no paths is skipped everywhere, one with paths only on them
+    // a class with no paths is skipped everywhere, one with paths only on them;
+    // "FooSniff.Code" skips only that code of the sniff
     let mut skipped_classes = Vec::new();
     let mut class_skips: Vec<(String, Vec<String>)> = Vec::new();
     let mut skip = Vec::new();
@@ -233,9 +234,32 @@ pub fn from_value(root: &Value) -> Result<EcsConfig, String> {
                 Some(PathMatcher::new(patterns))
             })
             .collect();
-        let fixer: Arc<dyn Fixer> = match groups {
-            Some(groups) => Arc::new(SkippedOn { fixer, groups }),
-            None => Arc::from(fixer),
+        let mut codes: Vec<(String, Option<PathMatcher>)> = Vec::new();
+        for code in &skipped_classes {
+            if is_code_of(code, &classes) {
+                codes.push((code.clone(), None));
+            }
+        }
+        for (code, patterns) in &class_skips {
+            if is_code_of(code, &classes) {
+                codes.push((code.clone(), Some(PathMatcher::new(patterns))));
+            }
+        }
+        // a sniff that fixes does not know the codes of its fixes
+        if !fixer.is_report_only() {
+            ignored_options.extend(codes.drain(..).filter_map(|(code, _)| {
+                let (class, code) = code.split_once('.')?;
+                Some(format!("{class}: withSkip(.{code})"))
+            }));
+        }
+        let fixer: Arc<dyn Fixer> = if groups.is_some() || !codes.is_empty() {
+            Arc::new(SkippedOn {
+                fixer,
+                groups,
+                codes,
+            })
+        } else {
+            Arc::from(fixer)
         };
         // ECS runs a fixer each time its config lists it
         let repeats = if is_sniff(name) || fixer.is_report_only() {
@@ -286,6 +310,13 @@ fn is_sniff(name: &str) -> bool {
     !name.ends_with("Fixer")
 }
 
+/// The skipped name is "Class.Code" of one of the classes.
+fn is_code_of(skipped: &str, classes: &[String]) -> bool {
+    skipped
+        .split_once('.')
+        .is_some_and(|(class, _)| classes.iter().any(|c| c == class))
+}
+
 impl Fixer for Arc<dyn Fixer> {
     fn name(&self) -> &'static str {
         (**self).name()
@@ -332,15 +363,26 @@ impl Fixer for Arc<dyn Fixer> {
     }
 }
 
-/// A rule that does nothing on the paths its classes are skipped on.
+/// A rule that does nothing on the paths its classes are skipped on, and does
+/// not report the skipped codes.
 struct SkippedOn {
     fixer: Box<dyn Fixer>,
-    groups: Vec<PathMatcher>,
+    groups: Option<Vec<PathMatcher>>,
+    /// "Class.Code" with the paths it is skipped on, None for everywhere.
+    codes: Vec<(String, Option<PathMatcher>)>,
 }
 
 impl SkippedOn {
     fn skips(&self, path: &Path) -> bool {
-        self.groups.iter().all(|g| g.matches(path))
+        self.groups
+            .as_ref()
+            .is_some_and(|groups| groups.iter().all(|g| g.matches(path)))
+    }
+
+    fn skips_code(&self, code: &str, path: &Path) -> bool {
+        self.codes.iter().any(|(skipped, paths)| {
+            skipped == code && paths.as_ref().is_none_or(|paths| paths.matches(path))
+        })
     }
 }
 
@@ -374,7 +416,9 @@ impl Fixer for SkippedOn {
     }
 
     fn errors(&self, f: &PhpcsFile, path: &Path) -> Vec<CodingError> {
-        self.fixer.errors(f, path)
+        let mut errors = self.fixer.errors(f, path);
+        errors.retain(|error| !self.skips_code(&error.checker, path));
+        errors
     }
 
     fn is_candidate(&self, s: &Stream) -> bool {
