@@ -13,6 +13,7 @@ use Symplify\EasyCodingStandard\Blink\BlinkRunner;
 use Symplify\EasyCodingStandard\Blink\BlinkSupportResolver;
 use Symplify\EasyCodingStandard\Configuration\ConfigInitializer;
 use Symplify\EasyCodingStandard\Configuration\ConfigurationFactory;
+use Symplify\EasyCodingStandard\Configuration\Migration\ConfigFileMigrator;
 use Symplify\EasyCodingStandard\Console\ExitCode;
 use Symplify\EasyCodingStandard\Console\Output\ConsoleOutputFormatter;
 use Symplify\EasyCodingStandard\Console\Style\EasyCodingStandardStyle;
@@ -33,6 +34,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
         private BlinkConfigDumper $blinkConfigDumper,
         private BlinkSupportResolver $blinkSupportResolver,
         private EasyCodingStandardStyle $easyCodingStandardStyle,
+        private ConfigFileMigrator $configFileMigrator,
     ) {
     }
 
@@ -52,6 +54,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
      * @param bool   $noBlink      Force the PHP engine, even if every rule is available in blink
      * @param bool   $pathIntersection Limit CLI paths to configured files
      * @param bool   $commit       [EXPERIMENTAL] with --blink, apply rules one by one and commit each separately
+     * @param bool   $migrate      Convert the old ecs.php format to ECSConfig::configure() and exit
      * @param string $config       Path to config file
      * @param string $outputFormat Select output format
      * @param string $memoryLimit  Memory limit for check
@@ -81,6 +84,7 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
         bool $noBlink = false,
         bool $pathIntersection = false,
         bool $commit = false,
+        bool $migrate = false,
         string $config = '',
         string $outputFormat = ConsoleOutputFormatter::NAME,
         string $memoryLimit = '',
@@ -88,6 +92,10 @@ final readonly class CheckCommand implements CommandInterface, DefaultCommandInt
         string $identifier = '',
         string ...$paths,
     ): int {
+        if ($migrate) {
+            return $this->configFileMigrator->migrate($config !== '' ? $config : getcwd() . '/ecs.php');
+        }
+
         if ($commit && ! $blink) {
             $this->easyCodingStandardStyle->error(
                 'The --commit option works only together with --blink. It runs the ecs-rust engine rule by rule and creates one git commit per rule. Re-run as: vendor/bin/ecs check --blink --commit'

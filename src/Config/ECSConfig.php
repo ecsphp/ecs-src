@@ -16,6 +16,7 @@ use PhpCsFixer\Fixer\WhitespacesAwareFixerInterface;
 use PhpCsFixer\WhitespacesFixerConfig;
 use ReflectionProperty;
 use Symplify\EasyCodingStandard\Configuration\ECSConfigBuilder;
+use Symplify\EasyCodingStandard\Configuration\Migration\ConfigFormatGuard;
 use Symplify\EasyCodingStandard\DependencyInjection\CompilerPass\ConflictingCheckersCompilerPass;
 use Symplify\EasyCodingStandard\DependencyInjection\CompilerPass\RemoveExcludedCheckersCompilerPass;
 use Symplify\EasyCodingStandard\DependencyInjection\CompilerPass\RemoveMutualCheckersCompilerPass;
@@ -255,6 +256,7 @@ final class ECSConfig extends Container
 
         $closureFilePath = require $setFilePath;
         Assert::isCallable($closureFilePath);
+        ConfigFormatGuard::ensureIsSupported($closureFilePath, $setFilePath);
 
         $closureFilePath($self);
     }
