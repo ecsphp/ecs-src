@@ -124,6 +124,34 @@ class FooTest extends \PHPUnit\Framework\TestCase
 }
 
 #[test]
+fn php_unit_method_casing_snake_2() {
+    let source = r#"<?php
+class FooTest extends \PHPUnit\Framework\TestCase
+{
+    public function test_converts_to_ALLOW() {}
+    public function testTaken() {}
+    public function test_taken() {}
+}
+"#;
+    let expected = r#"<?php
+class FooTest extends \PHPUnit\Framework\TestCase
+{
+    public function test_converts_to_allow() {}
+    public function testTaken() {}
+    public function test_taken() {}
+}
+"#;
+    assert_eq!(
+        fix(
+            r#"PhpCsFixer\Fixer\PhpUnit\PhpUnitMethodCasingFixer"#,
+            r#"{"case": "snake_case"}"#,
+            source
+        ),
+        expected
+    );
+}
+
+#[test]
 fn single_line_comment_style_1() {
     let source = r#"<?php
 # hash
