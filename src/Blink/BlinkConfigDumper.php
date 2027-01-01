@@ -108,7 +108,31 @@ final readonly class BlinkConfigDumper
             }
         }
 
+        // e.g. "SomeSniff.SomeCode"; the resolver also lists file paths with one dot here
+        foreach ($this->skippedCriteriaResolver->resolveClassAndCodes() as $classAndCode => $paths) {
+            if (! $this->isConfiguredSniffCode($classAndCode)) {
+                continue;
+            }
+
+            $skips[] = $paths === null ? [
+                'class' => $classAndCode,
+            ] : [
+                'class' => $classAndCode,
+                'paths' => array_values($paths),
+            ];
+        }
+
         return $skips;
+    }
+
+    private function isConfiguredSniffCode(string $classAndCode): bool
+    {
+        [$class] = explode('.', $classAndCode);
+
+        return array_any(
+            $this->sniffFileProcessor->getCheckers(),
+            static fn (Sniff $sniff): bool => $sniff::class === $class
+        );
     }
 
     /**

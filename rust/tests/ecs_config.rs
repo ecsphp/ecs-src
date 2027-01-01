@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use ecs_rust::ecs_config::read;
+use ecs_rust::runner::find_errors;
 use ecs_rust::stream::Stream;
 
 const ARRAY_SYNTAX: &str = r"PhpCsFixer\\Fixer\\ArrayNotation\\ArraySyntaxFixer";
@@ -129,6 +130,42 @@ fn a_rule_skipped_on_paths_does_nothing_there() {
     };
     assert!(!fix("/app/legacy/a.php"));
     assert!(fix("/app/src/a.php"));
+}
+
+#[test]
+fn a_skipped_code_of_a_sniff_is_not_reported() {
+    let camel_caps = r"PHP_CodeSniffer\\Standards\\PSR1\\Sniffs\\Methods\\CamelCapsMethodNameSniff";
+    let errors = |skip: &str, path: &str| {
+        let json = format!(
+            r#"{{"rules": [{{"class": "{camel_caps}", "config": {{}}}}],
+                "skips": [{{"class": "{camel_caps}.{skip}}}]}}"#
+        );
+        let config = read(&json).unwrap();
+        assert!(config.ignored_options.is_empty());
+        let code = b"<?php class Foo { public function foo_bar() {} }";
+        find_errors(&config.fixers, code, Path::new(path)).len()
+    };
+    assert_eq!(errors(r#"NotCamelCaps""#, "/app/src/a.php"), 0);
+    assert_eq!(errors(r#"Other""#, "/app/src/a.php"), 1);
+    let on_src = r#"NotCamelCaps", "paths": ["*/src/*"]"#;
+    assert_eq!(errors(on_src, "/app/src/a.php"), 0);
+    assert_eq!(errors(on_src, "/app/lib/a.php"), 1);
+}
+
+#[test]
+fn a_skipped_code_of_a_sniff_that_fixes_needs_the_php_engine() {
+    let json = r#"{"rules": [{
+        "class": "PHP_CodeSniffer\\Standards\\Squiz\\Sniffs\\WhiteSpace\\SuperfluousWhitespaceSniff",
+        "config": {}
+    }], "skips": [{
+        "class": "PHP_CodeSniffer\\Standards\\Squiz\\Sniffs\\WhiteSpace\\SuperfluousWhitespaceSniff.EmptyLines"
+    }]}"#;
+    assert_eq!(
+        read(json).unwrap().ignored_options,
+        [
+            r"PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\SuperfluousWhitespaceSniff: withSkip(.EmptyLines)"
+        ]
+    );
 }
 
 #[test]
