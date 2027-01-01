@@ -68,7 +68,8 @@ fn rename_tests(s: &mut Stream, open: usize, close: usize, case: fn(&[u8]) -> Ve
             continue;
         }
         let lower = new.to_ascii_lowercase();
-        if names.contains(&lower) {
+        // "test_to_ALLOW" -> "test_to_allow" meets only its own name
+        if lower != old.to_ascii_lowercase() && names.contains(&lower) {
             continue;
         }
         names.push(lower);
