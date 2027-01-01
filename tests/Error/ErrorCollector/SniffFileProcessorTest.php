@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Symplify\EasyCodingStandard\Tests\Error\ErrorCollector;
 
+use PHP_CodeSniffer\Fixer;
 use PHP_CodeSniffer\Standards\PSR12\Sniffs\Operators\OperatorSpacingSniff;
 use Symplify\EasyCodingStandard\Caching\ChangedFilesDetector;
 use Symplify\EasyCodingStandard\SniffRunner\Application\SniffFileProcessor;
@@ -43,5 +44,33 @@ final class SniffFileProcessorTest extends AbstractTestCase
         /** @var CodingStandardError[] $codingStandardErrors */
         $codingStandardErrors = $errorsAndFileDiffs['coding_standard_errors'] ?? [];
         $this->assertCount(0, $codingStandardErrors);
+    }
+
+    /**
+     * @see https://github.com/ecsphp/ecs/issues/365
+     */
+    public function testRepeatsAfterFixerConflict(): void
+    {
+        $this->createContainerWithConfigs([__DIR__ . '/SniffRunnerSource/function-call-signature.php']);
+
+        $sniffFileProcessor = $this->make(SniffFileProcessor::class);
+        $sniffFileProcessor->processFile(
+            __DIR__ . '/ErrorCollectorSource/FixerConflict.php.inc',
+            new Configuration()
+        );
+
+        $expectedContents = <<<'CODE_SAMPLE'
+<?php
+
+foo([
+    (new Foo(
+        'a',
+        'b'
+    ))->bar(),
+]);
+
+CODE_SAMPLE;
+
+        $this->assertSame($expectedContents, $this->make(Fixer::class)->getContents());
     }
 }

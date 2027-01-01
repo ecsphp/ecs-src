@@ -1578,3 +1578,36 @@ fn condition_length_with_tab_before_comment() {
     let want = "<?php\n\t\tif (\n\t\t\t!is_string($proxy)\n\t\t\t|| $proxy === ''\n\t\t\t|| !is_int($type)\n\t\t\t|| $type < 0\n\t\t\t|| $type === 3\n\t\t) {\t// 3 is legacy for NONE\n\t\t\treturn 1;\n\t\t}\n";
     assert_eq!(fix(class, "{}", code), want);
 }
+
+/// A pass that ends in a conflict fixes nothing, the next one still can:
+/// https://github.com/ecsphp/ecs/issues/365
+#[test]
+fn function_call_signature_after_conflict() {
+    let code = concat!(
+        "<?php\n",
+        "\n",
+        "foo([\n",
+        "    (new Foo(\n",
+        "        'a',\n",
+        "        'b'))->bar(),\n",
+        "]);\n",
+    );
+    let want = concat!(
+        "<?php\n",
+        "\n",
+        "foo([\n",
+        "    (new Foo(\n",
+        "        'a',\n",
+        "        'b'\n",
+        "    ))->bar(),\n",
+        "]);\n",
+    );
+    assert_eq!(
+        fix(
+            r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Methods\FunctionCallSignatureSniff",
+            "{}",
+            code
+        ),
+        want
+    );
+}
