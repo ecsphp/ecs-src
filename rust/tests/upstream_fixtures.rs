@@ -12,13 +12,6 @@ use ecs_rust::{ecs_config, rules};
 /// PHP_CodeSniffer runs a sniff again until the file is stable, or this often.
 const MAX_LOOPS: usize = 50;
 
-/// These run the loop to a conflict on their own, where ECS stops.
-const ONE_PASS: [&str; 3] = [
-    r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Classes\ClassDeclarationSniff",
-    r"PHP_CodeSniffer\Standards\Squiz\Sniffs\PHP\EmbeddedPhpSniff",
-    r"PHP_CodeSniffer\Standards\Generic\Sniffs\WhiteSpace\ScopeIndentSniff",
-];
-
 /// These read the file on disk, and the year of the clock.
 const NOT_FROM_SOURCE: [&str; 3] = [
     r"PHP_CodeSniffer\Standards\Generic\Sniffs\Files\ExecutableFileSniff",
@@ -28,7 +21,7 @@ const NOT_FROM_SOURCE: [&str; 3] = [
 
 /// Test files where ecs-rust still differs from ECS. Fix the rule and remove its
 /// line, never add one.
-const KNOWN: [&str; 29] = [
+const KNOWN: [&str; 26] = [
     "phpcs/Generic/Classes/OpeningBraceSameLineUnitTest.inc",
     "phpcs/Generic/ControlStructures/InlineControlStructureUnitTest.13.inc",
     "phpcs/Generic/Functions/OpeningFunctionBraceBsdAllmanUnitTest.inc",
@@ -49,11 +42,8 @@ const KNOWN: [&str; 29] = [
     "phpcs_operator/Squiz.OperatorSpacing.php",
     "slevomat/Arrays/alphabeticallySortedByKeysNoErrors",
     "slevomat/Attributes/disallowedAttributesJoiningInvalidAttribute",
-    "slevomat/Commenting/annotationNameErrors",
     "slevomat/Commenting/disallowCommentAfterCodeNoErrors",
-    "slevomat/Commenting/emptyCommentErrors",
     "slevomat/ControlStructures/newWithoutParenthesesErrors",
-    "slevomat/ControlStructures/requireNullSafeObjectOperatorErrors",
     "slevomat/ControlStructures/requireShortTernaryOperatorErrors",
     "slevomat/Exceptions/exceptionReferences",
     "slevomat/Namespaces/namespaceDeclarationDisallowedContentBetweenNamespaceNameAndSemicolonErrors",
@@ -67,13 +57,8 @@ fn fixtures(dir: &str) -> PathBuf {
 }
 
 fn fix(rule: &[Box<dyn Fixer>], src: &[u8]) -> Vec<u8> {
-    let loops = if ONE_PASS.contains(&rule[0].name()) {
-        1
-    } else {
-        MAX_LOOPS
-    };
     let mut code = src.to_vec();
-    for _ in 0..loops {
+    for _ in 0..MAX_LOOPS {
         let (next, applied) = fix_source(rule, &code);
         if applied.is_empty() {
             break;

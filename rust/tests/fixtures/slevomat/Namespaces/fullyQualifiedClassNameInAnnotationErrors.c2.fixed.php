@@ -95,10 +95,10 @@ class Foo
 /**
  * @property \DateTimeImmutable $property
  * @property-read \Iterator $propertyRead
- * @property-write DateTimeImmutable[] $propertyWrite
- * @method Iterator method(Traversable $m, Exception ...$m2)
- * @method method2(?DateTimeImmutable $m = null, ?DateTimeImmutable $m2, $m3)
- * @method DateTimeImmutable[]|array method3(?Iterator<DateTime> $m)
+ * @property-write \DateTimeImmutable[] $propertyWrite
+ * @method \Iterator method(\Traversable $m, \Exception ...$m2)
+ * @method method2(?\DateTimeImmutable $m = null, ?\DateTimeImmutable $m2, $m3)
+ * @method \DateTimeImmutable[]|array method3(?\Iterator<\DateTime> $m)
  */
 class Boo
 {
@@ -158,8 +158,8 @@ $arrayShape2 = [];
 
 /**
  * @method method1(string $parameter = \Iterator::class)
- * @method method2(array $parameter = [\Iterator::class => Traversable::class], $parameter2)
- * @method sortBy(callable $path, int $order = SORT_DESC, int $sort = SORT_NUMERIC)
+ * @method method2(array $parameter = [\Iterator::class => \Traversable::class], $parameter2)
+ * @method sortBy(callable $path, int $order = \SORT_DESC, int $sort = \SORT_NUMERIC)
  */
 class ConstantExpression
 {
@@ -168,12 +168,12 @@ class ConstantExpression
 
 /**
  * @template Template of \DateTime
- * @template Template2 of \XXX\DateTimeInterface = DateTimeImmutable
- * @template Template3 = DateTimeImmutable
- * @template-covariant Template4 of DateTimeImmutable
- * @template-extends Iterator<DateTimeImmutable>
- * @template-implements Iterator<DateTimeImmutable>
- * @template-use Iterator<DateTimeImmutable>
+ * @template Template2 of \XXX\DateTimeInterface = \DateTimeImmutable
+ * @template Template3 = \DateTimeImmutable
+ * @template-covariant Template4 of \DateTimeImmutable
+ * @template-extends \Iterator<\DateTimeImmutable>
+ * @template-implements \Iterator<\DateTimeImmutable>
+ * @template-use \Iterator<\DateTimeImmutable>
  */
 class Template
 {
@@ -224,8 +224,8 @@ class ConstTypeNode
 
 /**
  * @phpstan-type SomeTypeAlias \TypeAlias1|\TypeAlias2
- * @psalm-import-type SomeImportedType from SomeImportFrom1
- * @phpstan-import-type AnotherImportedType from SomeImportFrom2 as AnotherImportedType2
+ * @psalm-import-type SomeImportedType from \SomeImportFrom1
+ * @phpstan-import-type AnotherImportedType from \SomeImportFrom2 as AnotherImportedType2
  */
 class TypeAliasAndImports
 {

@@ -30,16 +30,16 @@ use Foo\ObjectShapeItem2;
 
 /**
  * @method \DateTimeImmutable|int|DateTime getProperty()
- * @method doSomething(\Foo\DateTime $date, $mixed)
+ * @method doSomething(DateTime $date, $mixed)
  */
 abstract class Bar
 {
 
-	/** @var \DateTimeImmutable|int|\Foo\DateTime */
+	/** @var \DateTimeImmutable|int|DateTime */
 	private $property;
 
 	/**
-	 * @var \Foo\DateTime
+	 * @var DateTime
 	 */
 	private $property2;
 
@@ -54,9 +54,9 @@ abstract class Bar
 	/**
 	 * Description
 	 *
-	 * @param array|\Foo\ArrayObject|iterable $iterable Parameter description
+	 * @param array|ArrayObject|iterable $iterable Parameter description
 	 * @param \Boo\Anything $anything
-	 * @return \Foo\Something[] Return description
+	 * @return Something[] Return description
 	 * @throws Exception|SomeException Throws description
 	 */
 	public function method()
@@ -90,33 +90,33 @@ abstract class Bar
 }
 
 /**
- * @property \DateTimeImmutable&\Foo\DateTime $property
+ * @property \DateTimeImmutable&DateTime $property
  */
 class IntersectionAndGeneric
 {
 
-	/** @var (\DateTimeImmutable|null|\Foo\DateTime)[] */
+	/** @var (\DateTimeImmutable|null|DateTime)[] */
 	public $a;
 
-	/** @var \Foo\ArrayObject&\Traversable<int, \DateTimeImmutable> */
+	/** @var ArrayObject&\Traversable<int, \DateTimeImmutable> */
 	public $b;
 
-	/** @var string&(\DateTimeImmutable|\Foo\DateTime) */
+	/** @var string&(\DateTimeImmutable|DateTime) */
 	public $c;
 
-	/** @var string|(\DateTimeImmutable&\Foo\DateTime) */
+	/** @var string|(\DateTimeImmutable&DateTime) */
 	public $d;
 
-	/** @var \Foo\DateTime[][][] */
+	/** @var DateTime[][][] */
 	public $e;
 
-	/** @var (\DateTimeImmutable|\Foo\DateTime)[][][] */
+	/** @var (\DateTimeImmutable|DateTime)[][][] */
 	public $f;
 
-	/** @var int|(\Foo\ArrayObject<string>&BlaBla\Foo)[] */
+	/** @var int|(ArrayObject<string>&BlaBla\Foo)[] */
 	public $g;
 
-	/** @var \Foo\ArrayObject<\Foo\ArrayObject<\Foo\DateTime>> */
+	/** @var ArrayObject<ArrayObject<DateTime>> */
 	public $h;
 
 }
@@ -125,7 +125,7 @@ class CallableType
 {
 
 	/**
-	 * @return callable(\Foo\DateTime $bool): \Foo\ArrayObject
+	 * @return callable(DateTime $bool): ArrayObject
 	 */
 	public function returnsCallable()
 	{
@@ -134,15 +134,15 @@ class CallableType
 
 }
 
-/** @var array{int, \Foo\DateTime} $arrayShape1 */
+/** @var array{int, DateTime} $arrayShape1 */
 $arrayShape1 = [];
 
-/** @var array{int: \Foo\DateTime, ...} $arrayShape2 */
+/** @var array{int: DateTime, ...} $arrayShape2 */
 $arrayShape2 = [];
 
 /**
- * @method method1(string $parameter = \Foo\DateTime::class)
- * @method method2(array $parameter = [\Foo\DateTime::class => \Foo\ArrayObject::class], $parameter2)
+ * @method method1(string $parameter = DateTime::class)
+ * @method method2(array $parameter = [DateTime::class => ArrayObject::class], $parameter2)
  */
 class ConstantExpression
 {
@@ -173,14 +173,14 @@ class Conditional
 {
 
 	/**
-	 * @return (\Foo\Conditional1 is \Foo\Conditional2 ? (\Foo\Conditional3|\Foo\Conditional4) : (\Foo\Conditional4 is not \Foo\Conditional5 ? \Foo\Conditional6 : Conditional7))
+	 * @return (Conditional1 is Conditional2 ? (Conditional3|Conditional4) : (Conditional4 is not Conditional5 ? Conditional6 : Conditional7))
 	 */
 	public function withConditional()
 	{
 	}
 
 	/**
-	 * @return ($parameter is \Foo\Conditional8 ? (\Foo\Conditional9|Conditional10) : \Foo\Conditional10)
+	 * @return ($parameter is Conditional8 ? (Conditional9|Conditional10) : Conditional10)
 	 */
 	public function withConditionalParameter($parameter)
 	{
@@ -192,7 +192,7 @@ class OffsetAccess
 {
 
 	/**
-	 * @return \Foo\OffsetAccessType[\Foo\OffsetAccessOffset]|\Foo\OffsetAccessType2[\Foo\OffsetAccessOffset2]|\Foo\OffsetAccessType3[array{offset: OffsetAccessOffset3}]
+	 * @return OffsetAccessType[OffsetAccessOffset]|OffsetAccessType2[OffsetAccessOffset2]|OffsetAccessType3[array{offset: OffsetAccessOffset3}]
 	 */
 	public function returnOffsetAccess()
 	{}
@@ -210,35 +210,35 @@ class Assert
 	}
 
 	/**
-	 * @phpstan-assert-if-true \Foo\Assertion $parameter
+	 * @phpstan-assert-if-true Assertion $parameter
 	 */
 	public function phpstanAssertIfTrue($parameter)
 	{
 	}
 
 	/**
-	 * @phpstan-assert-if-false \Foo\Assertion $parameter
+	 * @phpstan-assert-if-false Assertion $parameter
 	 */
 	public function phpstanAssertIfFalse($parameter)
 	{
 	}
 
 	/**
-	 * @psalm-assert \Foo\Assertion $parameter
+	 * @psalm-assert Assertion $parameter
 	 */
 	public function psalmAssert($parameter)
 	{
 	}
 
 	/**
-	 * @psalm-assert-if-true \Foo\Assertion $parameter
+	 * @psalm-assert-if-true Assertion $parameter
 	 */
 	public function psalmAssertIfTrue($parameter)
 	{
 	}
 
 	/**
-	 * @psalm-assert-if-false \Foo\Assertion $parameter
+	 * @psalm-assert-if-false Assertion $parameter
 	 */
 	public function psalmAssertIfFalse($parameter)
 	{
@@ -249,7 +249,7 @@ class Assert
 class GenericTypeProjections
 {
 	/**
-	 * @param \Foo\Anything<covariant \Foo\Something, Something> $parameter
+	 * @param Anything<covariant Something, Something> $parameter
 	 */
 	public function covariant($parameter)
 	{
@@ -257,7 +257,7 @@ class GenericTypeProjections
 }
 
 /**
- * @method static bool compare<T1, T2 of \Foo\Anything, T3 = Something>(T1 $t1, T2 $t2, T3 $t3)
+ * @method static bool compare<T1, T2 of Anything, T3 = Something>(T1 $t1, T2 $t2, T3 $t3)
  */
 class MethodWithGenerics
 {
@@ -266,7 +266,7 @@ class MethodWithGenerics
 class ObjectShape
 {
 
-	/** @var object{a: \Foo\ObjectShapeItem1, b: object{c: ObjectShapeItem2}} */
+	/** @var object{a: ObjectShapeItem1, b: object{c: ObjectShapeItem2}} */
 	public object $object;
 
 }

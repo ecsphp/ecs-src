@@ -89,7 +89,7 @@ final class SniffFileProcessor implements FileProcessorInterface
         $errorsAndDiffs = [];
 
         $file = $this->fileFactory->createFromFile($filePath);
-        $this->fixFile($file, $filePath, $this->tokenListeners, self::ESCALATE_WARNINGS_SNIFF);
+        $fixedContents = $this->fixFile($file, $filePath, $this->tokenListeners, self::ESCALATE_WARNINGS_SNIFF);
 
         // add coding standard errors
         $codingStandardErrors = $this->sniffMetadataCollector->getCodingStandardErrors();
@@ -100,8 +100,8 @@ final class SniffFileProcessor implements FileProcessorInterface
         $fileContents = FileSystem::read($filePath);
 
         // add diff
-        if ($fileContents !== $this->fixer->getContents()) {
-            $diff = $this->differ->diff($fileContents, $this->fixer->getContents());
+        if ($fileContents !== $fixedContents) {
+            $diff = $this->differ->diff($fileContents, $fixedContents);
 
             $appliedCheckers = $this->sniffMetadataCollector->getAppliedSniffs();
 
@@ -115,7 +115,7 @@ final class SniffFileProcessor implements FileProcessorInterface
         }
 
         if ($configuration->isFixer()) {
-            FileSystem::write($file->getFilename(), $this->fixer->getContents(), null);
+            FileSystem::write($file->getFilename(), $fixedContents, null);
         }
 
         return $errorsAndDiffs;
@@ -143,12 +143,13 @@ final class SniffFileProcessor implements FileProcessorInterface
         string $filePath,
         array $tokenListeners,
         array $reportSniffClassesWarnings
-    ): void {
+    ): string {
         $previousContent = FileSystem::read($filePath);
+        $firstConflictContent = null;
 
         $this->fixer->loops = 0;
 
-        do {
+        while (true) {
             // Only needed once file content has changed.
             $content = $previousContent;
 
@@ -162,7 +163,21 @@ final class SniffFileProcessor implements FileProcessorInterface
             $previousContent = $this->fixer->getContents();
             ++$this->fixer->loops;
 
-            if ($previousContent !== $content && $this->fixer->loops >= self::MAX_FIXER_LOOPS) {
+            if ($previousContent === $content) {
+                if (! PrivatesAccessorHelper::getPropertyValue($this->fixer, 'inConflict')) {
+                    return $content;
+                }
+
+                // a conflict drops the fixes of this loop, the next one still can apply them
+                $firstConflictContent ??= $content;
+            }
+
+            if ($this->fixer->loops >= self::MAX_FIXER_LOOPS) {
+                // the sniffs never agree, so keep what they made before the conflict
+                if ($firstConflictContent !== null) {
+                    return $firstConflictContent;
+                }
+
                 $diff = $this->differ->diff($previousContent, $content);
                 $appliedCheckers = $this->sniffMetadataCollector->getAppliedSniffs();
 
@@ -177,6 +192,6 @@ final class SniffFileProcessor implements FileProcessorInterface
                     implode("\n- ", array_unique($appliedCheckers))
                 ));
             }
-        } while ($previousContent !== $content);
+        }
     }
 }

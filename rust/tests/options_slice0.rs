@@ -726,7 +726,7 @@ fn psr2_function_call_signature_1() {
             r#"{"allowMultipleArguments": true}"#,
             PSR2_FUNCTION_CALL_SIGNATURE_CODE
         ),
-        "<?php\nfoo($a, $b);\nfoo($a);\nbar(\n    $a,\n    $b, $c\n);\n    baz(\n        $a,\n    $b\n        );\n"
+        "<?php\nfoo($a, $b);\nfoo($a);\nbar(\n    $a,\n    $b, $c\n);\n    baz(\n        $a,\n        $b\n    );\n"
     );
 }
 

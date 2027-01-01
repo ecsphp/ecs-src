@@ -9,8 +9,8 @@ $a = $b?->getSomething();
 $a = $b?->getSomething() ?? 'default';
 $a = $b?->getSomething() ?? 'default';
 
-$d = $a?->getB()?->getC() !== null ? $a->getB()->getC()->getD() : null;
-$d = $a?->getB()?->getC() === null ? null : $a->getB()->getC()->getD();
+$d = $a?->getB()?->getC()?->getD();
+$d = $a?->getB()?->getC()?->getD();
 
 $e = $a !== null && $b->getC()?->getD() !== null ? true : false;
 

@@ -4,12 +4,12 @@ use Traversable;
 
 /**
  * @property array<\DateTimeImmutable> $property
- * @method array<bool> method(?ArrayObject<int[]> $m)
+ * @method array<bool> method(?ArrayObject<array<int>> $m)
  */
 class Whatever
 {
 
-	/** @var array<array<\DateTimeImmutable>|\DateTime[]|null> */
+	/** @var array<array<\DateTimeImmutable>|array<\DateTime>|null> */
 	public $a;
 
 	/** @var \ArrayObject<array<int>> */
