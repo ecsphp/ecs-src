@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Symplify\EasyCodingStandard\Tests\Error\ErrorCollector;
 
+use Iterator;
 use Nette\Utils\FileSystem;
 use PHP_CodeSniffer\Standards\PSR12\Sniffs\Operators\OperatorSpacingSniff;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symplify\EasyCodingStandard\Caching\ChangedFilesDetector;
 use Symplify\EasyCodingStandard\SniffRunner\Application\SniffFileProcessor;
 use Symplify\EasyCodingStandard\SniffRunner\ValueObject\Error\CodingStandardError;
@@ -82,6 +84,43 @@ function some() {
 
 CODE_SAMPLE
         );
+    }
+
+    /**
+     * @see https://github.com/ecsphp/ecs/issues/367
+     */
+    #[DataProvider('provideErrorLineData')]
+    public function testErrorLineMatchesFileOnDisk(bool $isFixer, int $expectedLine): void
+    {
+        $this->createContainerWithConfigs([__DIR__ . '/SniffRunnerSource/method-name-and-inline-control.php']);
+
+        $filePath = sys_get_temp_dir() . '/ecs_' . uniqid() . '.php';
+        FileSystem::copy(__DIR__ . '/ErrorCollectorSource/ErrorBelowFixableCode.php.inc', $filePath);
+
+        try {
+            $errorsAndFileDiffs = $this->make(SniffFileProcessor::class)->processFile(
+                $filePath,
+                new Configuration(isFixer: $isFixer)
+            );
+
+            $codingStandardErrors = $errorsAndFileDiffs['coding_standard_errors'] ?? [];
+            $this->assertCount(1, $codingStandardErrors);
+            $this->assertSame($expectedLine, $codingStandardErrors[0]->getLine());
+
+            $fileLines = explode("\n", FileSystem::read($filePath));
+            $this->assertStringContainsString('bar_baz', $fileLines[$expectedLine - 1]);
+        } finally {
+            FileSystem::delete($filePath);
+        }
+    }
+
+    /**
+     * @return Iterator<string, array{bool, int}>
+     */
+    public static function provideErrorLineData(): Iterator
+    {
+        yield 'check keeps the original lines' => [false, 5];
+        yield 'fix moves the lines' => [true, 6];
     }
 
     private function assertFixedContents(string $configFile, string $file, string $expectedContents): void

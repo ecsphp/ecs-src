@@ -136,11 +136,12 @@ fn fix_file(
         s.set_indent(options.indent);
         s
     };
-    // ECS takes the errors from the last run of the sniffs, when nothing is left
-    // for them to fix
-    let mut errors = if fixers
-        .iter()
-        .any(|f| f.is_report_only() && f.reports_on(path))
+    // the lines are those of the file as the run leaves it: with --fix, ECS takes
+    // the errors from the last run of the sniffs, when nothing is left to fix
+    let mut errors = if options.write
+        && fixers
+            .iter()
+            .any(|f| f.is_report_only() && f.reports_on(path))
         && fixers
             .iter()
             .any(|f| is_sniff(f.as_ref()) && !f.is_report_only())
