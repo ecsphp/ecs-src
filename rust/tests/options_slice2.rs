@@ -2346,6 +2346,7 @@ list($e, list($f)) = $g;
 foreach ($h as [$i, 'k' => [$j]]) {}
 $l = [1, 2];
 $m[0] = [$n] = $o;
+$p->list([1, 2]);
 "#,
         ),
         r#"<?php
@@ -2354,6 +2355,7 @@ list($e, list($f)) = $g;
 foreach ($h as list($i, 'k' => list($j))) {}
 $l = [1, 2];
 $m[0] = list($n) = $o;
+$p->list([1, 2]);
 "#
     );
 }

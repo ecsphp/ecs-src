@@ -1,8 +1,9 @@
-use super::no_trailing_comma_in_singleline::category;
+use super::no_trailing_comma_in_singleline::{Destructurings, category};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use std::collections::BTreeMap;
 
 /// Adds a comma after the last element of a multi-line array, or of the
 /// configured elements.
@@ -48,7 +49,8 @@ impl Fixer for TrailingCommaInMultiline {
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let mut changed = false;
+        let mut inserts = BTreeMap::new();
+        let mut destructurings = None;
         for close in (0..s.len()).rev() {
             if !s.is_any_punct(Some(close), &[b"]", b")", b"}"]) {
                 continue;
@@ -56,7 +58,7 @@ impl Fixer for TrailingCommaInMultiline {
             let Some(open) = s.match_backward(close) else {
                 continue;
             };
-            if !self.is_included(s, open, close) {
+            if !self.is_included(s, open, close, &mut destructurings) {
                 continue;
             }
             let Some(last) = s.prev_meaningful(close).filter(|&last| last > open) else {
@@ -69,21 +71,27 @@ impl Fixer for TrailingCommaInMultiline {
                 && !s.is_any_punct(Some(last), &[b",", b"..."])
                 && (self.after_heredoc || !s.at(last).ends_heredoc())
             {
-                s.insert_at(last + 1, Token::new(Kind::Punct, b","));
+                let mut comma = vec![Token::new(Kind::Punct, b",")];
                 if last + 1 == close {
-                    s.insert_at(close + 1, Token::new(Kind::Whitespace, b" "));
+                    comma.push(Token::new(Kind::Whitespace, b" "));
                 }
-                changed = true;
+                inserts.insert(last + 1, comma);
             }
         }
-        changed
+        s.insert_all(inserts)
     }
 }
 
 impl TrailingCommaInMultiline {
-    fn is_included(&self, s: &Stream, open: usize, close: usize) -> bool {
+    fn is_included(
+        &self,
+        s: &Stream,
+        open: usize,
+        close: usize,
+        destructurings: &mut Option<Destructurings>,
+    ) -> bool {
         let has = |element: &str| self.elements.iter().any(|e| e == element);
-        match category(s, open) {
+        match category(s, open, destructurings) {
             "array_destructuring" => {
                 has("array_destructuring") || (s.is_punct(Some(close), b")") && has("arguments"))
             }

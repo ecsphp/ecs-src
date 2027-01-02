@@ -2,6 +2,7 @@
 //! model. Port of blink's `internal/tokens`.
 
 use std::cell::OnceCell;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -119,6 +120,27 @@ impl Stream {
     /// Inserts ts at i in one splice.
     pub fn insert_slice_at(&mut self, i: usize, ts: Vec<Token>) {
         self.replace_range_exclusive(i, i, ts);
+    }
+
+    /// Inserts the tokens, each before the index that the stream had, in one pass.
+    pub fn insert_all(&mut self, inserts: BTreeMap<usize, Vec<Token>>) -> bool {
+        if inserts.is_empty() {
+            return false;
+        }
+        self.drop_caches();
+        let added: usize = inserts.values().map(Vec::len).sum();
+        let mut toks = Vec::with_capacity(self.toks.len() + added);
+        let mut old = std::mem::take(&mut self.toks).into_iter();
+        let mut taken = 0;
+        for (i, tokens) in inserts {
+            toks.extend(old.by_ref().take(i - taken));
+            taken = i;
+            self.may_have_empty |= tokens.iter().any(|t| t.value.is_empty());
+            toks.extend(tokens);
+        }
+        toks.extend(old);
+        self.toks = toks;
+        true
     }
 
     /// Swaps tokens [start, end] (inclusive) for repl.

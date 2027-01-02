@@ -1,8 +1,9 @@
-use super::no_trailing_comma_in_singleline::is_destructuring;
+use super::no_trailing_comma_in_singleline::Destructurings;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::{Kind, Token};
+use std::collections::BTreeMap;
 
 /// Converts "array(1, 2)" to "[1, 2]", or with the long syntax the other way.
 #[derive(Clone, Copy, Default)]
@@ -41,9 +42,19 @@ impl Fixer for ArraySyntax {
 
 /// Rewrites every array "[...]" to "array(...)".
 fn to_long(s: &mut Stream) -> bool {
-    let mut changed = false;
+    brackets_to_word(s, b"array", false)
+}
+
+/// Rewrites every "[...]" that is a destructuring, or every one that is not,
+/// to "word(...)".
+pub(super) fn brackets_to_word(s: &mut Stream, word: &[u8], destructuring: bool) -> bool {
+    let mut inserts = BTreeMap::new();
+    let destructurings = Destructurings::new(s);
     for i in (0..s.len()).rev() {
-        if !s.is_punct(Some(i), b"[") || s.is_offset_open(i) || is_destructuring(s, i) {
+        if !s.is_punct(Some(i), b"[")
+            || s.is_offset_open(i)
+            || destructurings.contains(i) != destructuring
+        {
             continue;
         }
         let Some(close) = s.match_forward(i) else {
@@ -51,10 +62,9 @@ fn to_long(s: &mut Stream) -> bool {
         };
         s.set_value(close, b")");
         s.set_value(i, b"(");
-        s.insert_at(i, Token::new(Kind::Keyword, b"array"));
-        changed = true;
+        inserts.insert(i, vec![Token::new(Kind::Keyword, word)]);
     }
-    changed
+    s.insert_all(inserts)
 }
 
 /// Rewrites every "word(...)" construct to "[...]".
