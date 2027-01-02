@@ -162,7 +162,7 @@ impl NoTrailingCommaInSinglelineElements {
     fn clears(&self, s: &Stream, open: usize) -> bool {
         let has = |element: &str| self.0.contains(&element);
         let prev = s.prev_meaningful(open);
-        match category(s, open) {
+        match category(s, open, || is_destructuring(s, open)) {
             "arrays" => has("array"),
             "array_destructuring" => has("array_destructuring"),
             "group_import" => has("group_import"),
@@ -182,11 +182,16 @@ impl NoTrailingCommaInSinglelineElements {
 }
 
 /// What the bracket at open opens, as TrailingCommaInMultilineFixer tells them apart.
-pub(super) fn category(s: &Stream, open: usize) -> &'static str {
+/// is_destructuring answers for a "[" at open, see is_destructuring() and Destructurings.
+pub(super) fn category(
+    s: &Stream,
+    open: usize,
+    is_destructuring: impl FnOnce() -> bool,
+) -> &'static str {
     if s.at(open).value == b"[" {
         return if s.is_offset_open(open) {
             ""
-        } else if is_destructuring(s, open) {
+        } else if is_destructuring() {
             "array_destructuring"
         } else {
             "arrays"
@@ -260,8 +265,96 @@ fn is_member_named_match(s: &Stream, i: usize) -> bool {
     prev.value.eq_ignore_ascii_case(b"function")
 }
 
+/// is_destructuring() for every "[" of a file, found in one walk: asked for each
+/// "[" of a large array, the scans back to the enclosing bracket are quadratic.
+/// The answers stay right while only tokens after the asked "[" change.
+pub(super) struct Destructurings(Vec<bool>);
+
+impl Destructurings {
+    pub(super) fn new(s: &Stream) -> Self {
+        struct Bracket {
+            open: usize,
+            seen_as: bool,
+        }
+        let mut destructurings = vec![false; s.len()];
+        // each "[" with the bracket it is in, in order
+        let mut squares: Vec<(usize, Option<usize>)> = Vec::new();
+        let mut brackets: Vec<Bracket> = Vec::new();
+        // match_forward() counts only "[" and "]", so they have their own stack
+        let mut open_squares: Vec<usize> = Vec::new();
+        let mut prev = None;
+        for i in 0..s.len() {
+            let t = s.at(i);
+            if t.is_trivia() {
+                continue;
+            }
+            if t.kind == Kind::Punct {
+                match t.value.as_slice() {
+                    b")" | b"}" => {
+                        brackets.pop();
+                    }
+                    b"]" => {
+                        brackets.pop();
+                        if let Some(open) = open_squares.pop()
+                            && s.is_punct(s.next_meaningful(i), b"=")
+                        {
+                            destructurings[open] = true;
+                        }
+                    }
+                    b"(" | b"{" => brackets.push(Bracket {
+                        open: i,
+                        seen_as: false,
+                    }),
+                    b"[" => {
+                        let around = brackets.last();
+                        let in_foreach_head = || {
+                            around.is_some_and(|b| {
+                                b.seen_as
+                                    && s.is_punct(Some(b.open), b"(")
+                                    && s.prev_meaningful(b.open).is_some_and(|p| {
+                                        s.at(p).value.eq_ignore_ascii_case(b"foreach")
+                                    })
+                            })
+                        };
+                        destructurings[i] = prev.is_some_and(|p| is_as(s, p))
+                            || (s.is_punct(prev, b"=>") && in_foreach_head());
+                        squares.push((i, around.map(|b| b.open)));
+                        open_squares.push(i);
+                        brackets.push(Bracket {
+                            open: i,
+                            seen_as: false,
+                        });
+                    }
+                    _ => {}
+                }
+            } else if is_as(s, i)
+                && let Some(bracket) = brackets.last_mut()
+            {
+                bracket.seen_as = true;
+            }
+            prev = Some(i);
+        }
+        // the enclosing "[" comes first, so its answer is final here
+        for (open, enclosing) in squares {
+            let Some(enclosing) = enclosing.filter(|_| !destructurings[open]) else {
+                continue;
+            };
+            destructurings[open] = match s.at(enclosing).value.as_slice() {
+                b"[" => destructurings[enclosing] && !s.is_offset_open(enclosing),
+                b"(" => s.is_keyword(s.prev_meaningful(enclosing), b"list"),
+                _ => false,
+            };
+        }
+        Destructurings(destructurings)
+    }
+
+    pub(super) fn contains(&self, open: usize) -> bool {
+        self.0[open]
+    }
+}
+
 /// The "[" at open is a target of a destructuring assignment.
-pub(super) fn is_destructuring(s: &Stream, open: usize) -> bool {
+fn is_destructuring(s: &Stream, open: usize) -> bool {
     if s.is_punct(
         s.match_forward(open)
             .and_then(|close| s.next_meaningful(close)),
@@ -378,5 +471,39 @@ fn qualified_name_start(s: &Stream, end: usize) -> usize {
             // a leading "\Foo"
             None => return p,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Destructurings, is_destructuring};
+    use crate::stream::Stream;
+
+    /// Destructurings has the answers of is_destructuring(), in broken code too
+    #[test]
+    fn destructurings_match_the_backward_scans() {
+        const PARTS: [&str; 20] = [
+            "[", "[", "[", "]", "]", "]", "(", ")", "{", "}", "=", "=>", ",", " as ", "foreach",
+            "list", "$a", "foo", "/* c */", " ",
+        ];
+        let mut state: u32 = 1;
+        let mut destructurings = 0;
+        for _ in 0..20_000 {
+            let mut code = String::from("<?php ");
+            for _ in 0..30 {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                code.push_str(PARTS[state as usize % PARTS.len()]);
+            }
+            let s = Stream::from_source(code.as_bytes());
+            let found = Destructurings::new(&s);
+            for i in (0..s.len()).filter(|&i| s.is_punct(Some(i), b"[")) {
+                let expected = is_destructuring(&s, i);
+                assert_eq!(found.contains(i), expected, "[ at token {i} of {code}");
+                destructurings += usize::from(expected);
+            }
+        }
+        assert!(destructurings > 1_000);
     }
 }

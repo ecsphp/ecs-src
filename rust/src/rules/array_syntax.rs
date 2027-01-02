@@ -1,4 +1,4 @@
-use super::no_trailing_comma_in_singleline::is_destructuring;
+use super::no_trailing_comma_in_singleline::Destructurings;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -42,8 +42,9 @@ impl Fixer for ArraySyntax {
 /// Rewrites every array "[...]" to "array(...)".
 fn to_long(s: &mut Stream) -> bool {
     let mut changed = false;
+    let destructurings = Destructurings::new(s);
     for i in (0..s.len()).rev() {
-        if !s.is_punct(Some(i), b"[") || s.is_offset_open(i) || is_destructuring(s, i) {
+        if !s.is_punct(Some(i), b"[") || s.is_offset_open(i) || destructurings.contains(i) {
             continue;
         }
         let Some(close) = s.match_forward(i) else {

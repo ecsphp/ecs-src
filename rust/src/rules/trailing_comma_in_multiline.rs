@@ -1,4 +1,4 @@
-use super::no_trailing_comma_in_singleline::category;
+use super::no_trailing_comma_in_singleline::{Destructurings, category};
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::stream::Stream;
@@ -49,6 +49,7 @@ impl Fixer for TrailingCommaInMultiline {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
+        let mut destructurings = None;
         for close in (0..s.len()).rev() {
             if !s.is_any_punct(Some(close), &[b"]", b")", b"}"]) {
                 continue;
@@ -56,7 +57,7 @@ impl Fixer for TrailingCommaInMultiline {
             let Some(open) = s.match_backward(close) else {
                 continue;
             };
-            if !self.is_included(s, open, close) {
+            if !self.is_included(s, open, close, &mut destructurings) {
                 continue;
             }
             let Some(last) = s.prev_meaningful(close).filter(|&last| last > open) else {
@@ -81,9 +82,20 @@ impl Fixer for TrailingCommaInMultiline {
 }
 
 impl TrailingCommaInMultiline {
-    fn is_included(&self, s: &Stream, open: usize, close: usize) -> bool {
+    fn is_included(
+        &self,
+        s: &Stream,
+        open: usize,
+        close: usize,
+        destructurings: &mut Option<Destructurings>,
+    ) -> bool {
         let has = |element: &str| self.elements.iter().any(|e| e == element);
-        match category(s, open) {
+        let is_destructuring = || {
+            destructurings
+                .get_or_insert_with(|| Destructurings::new(s))
+                .contains(open)
+        };
+        match category(s, open, is_destructuring) {
             "array_destructuring" => {
                 has("array_destructuring") || (s.is_punct(Some(close), b")") && has("arguments"))
             }
