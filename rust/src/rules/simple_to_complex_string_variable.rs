@@ -15,7 +15,7 @@ impl Fixer for SimpleToComplexStringVariable {
     }
 
     fn priority(&self) -> i32 {
-        -10
+        17
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

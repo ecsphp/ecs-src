@@ -1,0 +1,126 @@
+[
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws RuntimeException|Throwable|Exception\n     * @throws OutOfBoundsException with a comment about this specific exception\n     * @throws OverFlowException|RangeException with a comment about this specific union exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws RuntimeException|Throwable|Exception\n     * @throws OutOfBoundsException with a comment about this specific exception\n     * @throws OverFlowException|RangeException with a comment about this specific union exception\n     */\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|Throwable|Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable\n     * @throws Exception\n     */\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable\n     * @throws Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable\n     * @throws Exception\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable|Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|Throwable|Exception\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|Throwable|Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|Throwable|Exception\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable&Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|(Throwable&Exception)\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|(Throwable&Exception)\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|(Throwable&Exception)\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException&RuntimeException\n     * @throws Throwable&Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws (InvalidArgumentException&RuntimeException)|(Throwable&Exception)\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws (InvalidArgumentException&RuntimeException)|(Throwable&Exception)\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws (InvalidArgumentException&RuntimeException)|(Throwable&Exception)\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException with a specific comment on one throws\n     * @throws Throwable|Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|Throwable|Exception\n     * @throws RuntimeException with a specific comment on one throws\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException|Throwable|Exception\n     * @throws RuntimeException with a specific comment on one throws\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|Throwable|Exception\n     * @throws RuntimeException with a specific comment on one throws\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable|Exception with a specific comment on union throws\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException\n     * @throws Throwable|Exception with a specific comment on union throws\n     */\n"
+    },
+    {
+        "options": {
+            "format": "union"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException\n     * @throws Throwable|Exception with a specific comment on union throws\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException\n     * @throws Throwable|Exception with a specific comment on union throws\n     */\n"
+    },
+    {
+        "options": {
+            "format": "multi"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|Throwable|Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable\n     * @throws Exception\n     */\n"
+    },
+    {
+        "options": {
+            "format": "multi"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable\n     * @throws Exception\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException\n     * @throws RuntimeException\n     * @throws Throwable\n     * @throws Exception\n     */\n"
+    },
+    {
+        "options": {
+            "format": "multi"
+        },
+        "indent": "    ",
+        "input": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|Throwable|Exception with comment on union\n     */\n",
+        "expected": "<?php\n    /**\n     * @throws InvalidArgumentException|RuntimeException|Throwable|Exception with comment on union\n     */\n"
+    }
+]

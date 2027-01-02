@@ -41,6 +41,7 @@ final class FixerServiceRegistrationTest extends AbstractTestCase
 
         $this->assertSame([
             'elements' => ['property'],
+            'omit_public_visibility_set_visibility_present' => false,
         ], $visibilityRequiredConfiguration);
     }
 }

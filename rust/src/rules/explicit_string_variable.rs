@@ -17,7 +17,7 @@ impl Fixer for ExplicitStringVariable {
     }
 
     fn priority(&self) -> i32 {
-        6
+        16
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

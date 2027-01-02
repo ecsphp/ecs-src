@@ -1,0 +1,290 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar');",
+        "expected": "<?php define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', $caseInsensitive);",
+        "expected": "<?php define('FOO', 'bar', $caseInsensitive);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', functionWithPotentialSideEffects());",
+        "expected": "<?php define('FOO', 'bar', functionWithPotentialSideEffects());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', false || $caseInsensitive);",
+        "expected": "<?php define('FOO', 'bar', false || $caseInsensitive);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', /* case insensitive */ false);",
+        "expected": "<?php define('FOO', 'bar', /* case insensitive */ false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', false /* case insensitive */);",
+        "expected": "<?php define('FOO', 'bar', false /* case insensitive */);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', false /* case insensitive */,);",
+        "expected": "<?php define('FOO', 'bar', false /* case insensitive */,);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar' /* value */, false);",
+        "expected": "<?php define('FOO', 'bar' /* value */, false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo->define('FOO', 'bar', false);",
+        "expected": "<?php $foo->define('FOO', 'bar', false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php Foo::define('FOO', 'bar', false);",
+        "expected": "<?php Foo::define('FOO', 'bar', false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php Foo\\define('FOO', 'bar', false);",
+        "expected": "<?php Foo\\define('FOO', 'bar', false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php namespace Bar; use function Foo\\define; define('FOO', 'bar', false);",
+        "expected": "<?php namespace Bar; use function Foo\\define; define('FOO', 'bar', false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php namespace Bar; namespace\\define('FOO', 'bar', false);",
+        "expected": "<?php namespace Bar; namespace\\define('FOO', 'bar', false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php new define('FOO', 'bar', false);",
+        "expected": "<?php new define('FOO', 'bar', false);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php namespace Foo; function define($name, $value, $caseInsensitive) {}",
+        "expected": "<?php namespace Foo; function define($name, $value, $caseInsensitive) {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', false);",
+        "expected": "<?php define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', true);",
+        "expected": "<?php define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', TRUE);",
+        "expected": "<?php define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php \\define('FOO', 'bar', false);",
+        "expected": "<?php \\define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php \\define('FOO', 'bar');",
+        "expected": "<?php \\define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', \\false);",
+        "expected": "<?php define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php DEFINE('FOO', 'bar', FALSE);",
+        "expected": "<?php DEFINE('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php DEFINE('FOO', 'bar');",
+        "expected": "<?php DEFINE('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', false,);",
+        "expected": "<?php define('FOO', 'bar',);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar',);",
+        "expected": "<?php define('FOO', 'bar',);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar' , false);",
+        "expected": "<?php define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(\n    'FOO',\n    'bar',\n    false\n);",
+        "expected": "<?php define(\n    'FOO',\n    'bar'\n);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(\n    'FOO',\n    'bar'\n);",
+        "expected": "<?php define(\n    'FOO',\n    'bar'\n);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php namespace Bar; define('FOO', 'bar', false);",
+        "expected": "<?php namespace Bar; define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php namespace Bar; define('FOO', 'bar');",
+        "expected": "<?php namespace Bar; define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', define('BAR', 'baz', false), false);",
+        "expected": "<?php define('FOO', define('BAR', 'baz'));"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', define('BAR', 'baz'));",
+        "expected": "<?php define('FOO', define('BAR', 'baz'));"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', false); define('BAZ', 'qux', false);",
+        "expected": "<?php define('FOO', 'bar'); define('BAZ', 'qux');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar'); define('BAZ', 'qux');",
+        "expected": "<?php define('FOO', 'bar'); define('BAZ', 'qux');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(constant_name: 'FOO', value: false, case_insensitive: $caseInsensitive);",
+        "expected": "<?php define(constant_name: 'FOO', value: false, case_insensitive: $caseInsensitive);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(case_insensitive: /* case insensitive */ false, constant_name: 'FOO', value: 'bar');",
+        "expected": "<?php define(case_insensitive: /* case insensitive */ false, constant_name: 'FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(case_insensitive: false, /* constant name */ constant_name: 'FOO', value: 'bar');",
+        "expected": "<?php define(case_insensitive: false, /* constant name */ constant_name: 'FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php #[define('FOO', 'bar', false)] function foo() {}",
+        "expected": "<?php #[define('FOO', 'bar', false)] function foo() {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', 'bar', case_insensitive: false);",
+        "expected": "<?php define('FOO', 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(case_insensitive: false, constant_name: 'FOO', value: 'bar');",
+        "expected": "<?php define(constant_name: 'FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(constant_name: 'FOO', value: 'bar');",
+        "expected": "<?php define(constant_name: 'FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(case_insensitive: true, constant_name: 'FOO', value: 'bar');",
+        "expected": "<?php define(constant_name: 'FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define(constant_name: 'FOO', case_insensitive: false, value: 'bar');",
+        "expected": "<?php define(constant_name: 'FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', case_insensitive: false, value: 'bar');",
+        "expected": "<?php define('FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php define('FOO', value: 'bar');",
+        "expected": "<?php define('FOO', value: 'bar');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndefine(\n    case_insensitive: false,\n    constant_name: 'FOO',\n    value: 'bar',\n);",
+        "expected": "<?php\ndefine(\n    constant_name: 'FOO',\n    value: 'bar',\n);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndefine(\n    constant_name: 'FOO',\n    value: 'bar',\n);",
+        "expected": "<?php\ndefine(\n    constant_name: 'FOO',\n    value: 'bar',\n);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $define = define(...);",
+        "expected": "<?php $define = define(...);"
+    }
+]

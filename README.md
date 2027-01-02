@@ -34,11 +34,11 @@ Rules ecs-rust runs natively, per source. Regenerate with `rust/bin/rule-parity.
 <!-- parity-counts:start -->
 | source | rules | in ecs-rust | coverage |
 |---|---:|---:|---:|
-| PHP-CS-Fixer | 282 | 282 | 100% |
+| PHP-CS-Fixer | 296 | 296 | 100% |
 | Symplify | 35 | 35 | 100% |
 | PHP_CodeSniffer | 203 | 203 | 100% |
 | slevomat | 132 | 132 | 100% |
-| **total** | **652** | **652** | **100%** |
+| **total** | **666** | **666** | **100%** |
 <!-- parity-counts:end -->
 
 Fixed output compared with the PHP engine, on a real project: the number of files where the result differs. Measured with [`rust/parity/run.sh`](rust/parity) at `0b50b633` (2026-12-25); CI allows 0.

@@ -160,3 +160,17 @@ pub fn identifier_end(s: &Stream, i: usize) -> Option<usize> {
         }
     }
 }
+
+/// The end of the block that opens at i, like Tokens::findBlockEnd(). None when
+/// no block opens there.
+pub fn block_end(s: &Stream, i: usize) -> Option<usize> {
+    s.match_forward(i).or_else(|| s.attribute_end(i))
+}
+
+/// The "?" at i belongs to a ternary, not to a nullable return type.
+pub fn is_ternary_mark(s: &Stream, i: usize) -> bool {
+    s.is_punct(Some(i), b"?")
+        && !s
+            .prev_meaningful(i)
+            .is_some_and(|p| s.is_punct(Some(p), b":") && s.is_return_type_colon(p))
+}

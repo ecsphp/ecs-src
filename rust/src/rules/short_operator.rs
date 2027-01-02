@@ -144,3 +144,13 @@ fn is_same(s: &Stream, a: Range, b: Range) -> bool {
     };
     meaningful(a).eq(meaningful(b))
 }
+
+/// The operator at i is in the value of an assignment to a variable, "$a = ...",
+/// not to a property or an offset.
+pub(super) fn has_plain_target(s: &Stream, operator: usize) -> bool {
+    range_before(s, operator)
+        .and_then(|before| s.prev_meaningful(before.0))
+        .filter(|&equals| s.is_punct(Some(equals), b"="))
+        .and_then(|equals| range_before(s, equals))
+        .is_some_and(|(start, end)| start == end && s.kind(start) == Kind::Variable)
+}

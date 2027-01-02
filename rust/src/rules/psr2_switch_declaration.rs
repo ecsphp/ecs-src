@@ -1,4 +1,4 @@
-use super::switch_case_space::case_colon;
+use super::colon_space::case_colon;
 use crate::array_items::set_space_after;
 use crate::calls::{punct, relex};
 use crate::fixer::{Fixer, PHPCS_SOURCE_BASE};

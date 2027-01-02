@@ -165,9 +165,28 @@ fn escape_implicit_backslashes_with_options() {
 }
 
 #[test]
+fn colon_rules_fix_only_their_own_colons() {
+    let src = "<?php\nfunction a() :int { switch ($a) { case 1 : foo(b : 1); } }\n";
+    assert_eq!(
+        fix(
+            r"PhpCsFixer\Fixer\ControlStructure\SwitchCaseSpaceFixer",
+            src
+        ),
+        "<?php\nfunction a() :int { switch ($a) { case 1: foo(b : 1); } }\n"
+    );
+    assert_eq!(
+        fix(
+            r"PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer",
+            src
+        ),
+        "<?php\nfunction a(): int { switch ($a) { case 1 : foo(b : 1); } }\n"
+    );
+}
+
+#[test]
 fn deprecated_names_are_listed_sorted() {
     let names = ecs_rust::config::deprecated_names();
-    assert_eq!(names.len(), 11);
+    assert_eq!(names.len(), 14);
     assert!(names.is_sorted());
     assert_eq!(
         names[0],

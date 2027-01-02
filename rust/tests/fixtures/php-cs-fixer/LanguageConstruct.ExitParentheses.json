@@ -1,0 +1,410 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit;",
+        "expected": "<?php exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit();",
+        "expected": "<?php exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php die;",
+        "expected": "<?php die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php die();",
+        "expected": "<?php die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php EXIT;",
+        "expected": "<?php EXIT();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php EXIT();",
+        "expected": "<?php EXIT();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php Die;",
+        "expected": "<?php Die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php Die();",
+        "expected": "<?php Die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit(0);",
+        "expected": "<?php exit(0);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php die(\"bye\");",
+        "expected": "<?php die(\"bye\");"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if ($x) exit;",
+        "expected": "<?php if ($x) exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if ($x) exit();",
+        "expected": "<?php if ($x) exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if ($x) { exit; } else { die; }",
+        "expected": "<?php if ($x) { exit(); } else { die(); }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if ($x) { exit(); } else { die(); }",
+        "expected": "<?php if ($x) { exit(); } else { die(); }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if ($x) die;",
+        "expected": "<?php if ($x) die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if ($x) die();",
+        "expected": "<?php if ($x) die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $f = fn () => exit;",
+        "expected": "<?php $f = fn () => exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $f = fn () => exit();",
+        "expected": "<?php $f = fn () => exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit?>\n",
+        "expected": "<?php exit()?>\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit()?>\n",
+        "expected": "<?php exit()?>\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php die?>\n",
+        "expected": "<?php die()?>\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php die()?>\n",
+        "expected": "<?php die()?>\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit ;",
+        "expected": "<?php exit() ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit() ;",
+        "expected": "<?php exit() ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit\n;",
+        "expected": "<?php exit()\n;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit()\n;",
+        "expected": "<?php exit()\n;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $x = \"exit\";",
+        "expected": "<?php $x = \"exit\";"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php // exit;\n$x = 1;",
+        "expected": "<?php // exit;\n$x = 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $x = <<<EOT\nexit\nEOT;\n",
+        "expected": "<?php $x = <<<EOT\nexit\nEOT;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) exit;\nif ($b) die;\n",
+        "expected": "<?php\nif ($a) exit();\nif ($b) die();\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) exit();\nif ($b) die();\n",
+        "expected": "<?php\nif ($a) exit();\nif ($b) die();\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $x ? exit : null;",
+        "expected": "<?php $x ? exit() : null;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $x ? exit() : null;",
+        "expected": "<?php $x ? exit() : null;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit /* done */ ;",
+        "expected": "<?php exit() /* done */ ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit() /* done */ ;",
+        "expected": "<?php exit() /* done */ ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit /* argument */ (0);",
+        "expected": "<?php exit /* argument */ (0);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php die\n/* argument */ (\"bye\");",
+        "expected": "<?php die\n/* argument */ (\"bye\");"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit\n(0);",
+        "expected": "<?php exit\n(0);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php class Foo { const EXIT = 1; } Foo::EXIT;",
+        "expected": "<?php class Foo { const EXIT = 1; } Foo::EXIT;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php echo Foo::exit;",
+        "expected": "<?php echo Foo::exit;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo->exit;",
+        "expected": "<?php $foo->exit;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo->exit();",
+        "expected": "<?php $foo->exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php switch ($x) { case exit: break; }",
+        "expected": "<?php switch ($x) { case exit: break; }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php switch ($x) { case EXIT: break; }",
+        "expected": "<?php switch ($x) { case EXIT: break; }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php switch ($x) { case /* label */ exit: break; }",
+        "expected": "<?php switch ($x) { case /* label */ exit: break; }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php switch ($x) { case 1: exit; }",
+        "expected": "<?php switch ($x) { case 1: exit(); }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php switch ($x) { case 1: exit(); }",
+        "expected": "<?php switch ($x) { case 1: exit(); }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit(new Foo());",
+        "expected": "<?php exit(new Foo());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php die(new Foo());",
+        "expected": "<?php die(new Foo());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit(new Foo);",
+        "expected": "<?php exit(new Foo);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit (new Foo());",
+        "expected": "<?php exit (new Foo());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit /* c */ (new Foo());",
+        "expected": "<?php exit /* c */ (new Foo());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit\n(new Foo());",
+        "expected": "<?php exit\n(new Foo());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit(new class() {});",
+        "expected": "<?php exit(new class() {});"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit((new Foo())());",
+        "expected": "<?php exit((new Foo())());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $result = exit;",
+        "expected": "<?php $result = exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $result = exit();",
+        "expected": "<?php $result = exit();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $result = $condition ? exit : die;",
+        "expected": "<?php $result = $condition ? exit() : die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $result = $condition ? exit() : die();",
+        "expected": "<?php $result = $condition ? exit() : die();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php while ($condition) { if ($stop) break; exit; }",
+        "expected": "<?php while ($condition) { if ($stop) break; exit(); }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php while ($condition) { if ($stop) break; exit(); }",
+        "expected": "<?php while ($condition) { if ($stop) break; exit(); }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php match ($x) {\n    1 => exit,\n    default => null,\n};",
+        "expected": "<?php match ($x) {\n    1 => exit(),\n    default => null,\n};"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php match ($x) {\n    1 => exit(),\n    default => null,\n};",
+        "expected": "<?php match ($x) {\n    1 => exit(),\n    default => null,\n};"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php \\exit;",
+        "expected": "<?php \\exit;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php \\die;",
+        "expected": "<?php \\die;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php enum E { case EXIT; }",
+        "expected": "<?php enum E { case EXIT; }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit(new Foo()->bar());",
+        "expected": "<?php exit(new Foo()->bar());"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php exit(new Foo()());",
+        "expected": "<?php exit(new Foo()());"
+    }
+]

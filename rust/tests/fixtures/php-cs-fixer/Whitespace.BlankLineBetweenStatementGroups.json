@@ -1,0 +1,314 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class FooTest {\n    public function testFoo() {\n        $foo = new Foo();\n        $bar = Bar::fromString('x');\n        $foo->baz = 5;\n        $foo->setBar($bar);\n        $foo->qux();\n        self::assertSame(5, $foo->baz);\n        self::assertTrue($foo->isQux());\n        $result = $foo->result();\n        self::assertSame('x', $result);\n    }\n}",
+        "expected": "<?php\nfinal class FooTest {\n    public function testFoo() {\n        $foo = new Foo();\n        $bar = Bar::fromString('x');\n\n        $foo->baz = 5;\n\n        $foo->setBar($bar);\n        $foo->qux();\n\n        self::assertSame(5, $foo->baz);\n        self::assertTrue($foo->isQux());\n\n        $result = $foo->result();\n\n        self::assertSame('x', $result);\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class FooTest {\n    public function testFoo() {\n        $foo = new Foo();\n        $bar = Bar::fromString('x');\n\n        $foo->baz = 5;\n\n        $foo->setBar($bar);\n        $foo->qux();\n\n        self::assertSame(5, $foo->baz);\n        self::assertTrue($foo->isQux());\n\n        $result = $foo->result();\n\n        self::assertSame('x', $result);\n    }\n}",
+        "expected": "<?php\nfinal class FooTest {\n    public function testFoo() {\n        $foo = new Foo();\n        $bar = Bar::fromString('x');\n\n        $foo->baz = 5;\n\n        $foo->setBar($bar);\n        $foo->qux();\n\n        self::assertSame(5, $foo->baz);\n        self::assertTrue($foo->isQux());\n\n        $result = $foo->result();\n\n        self::assertSame('x', $result);\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = new A();\n    $b = B::create();\n    $c = $factory->create();\n    $d = $this->createMock(D::class);\n    $e = 1;\n    [$f, $g] = $h;\n    list($i, $j) = $k;\n    $l = &$m;\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = new A();\n    $b = B::create();\n    $c = $factory->create();\n    $d = $this->createMock(D::class);\n    $e = 1;\n    [$f, $g] = $h;\n    list($i, $j) = $k;\n    $l = &$m;\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = 1;\n    $a->b = 2;\n    $a->b->c = 3;\n    $this->d = 4;\n    $e['f'] = 5;\n    $e[] = 6;\n    A::$g = 7;\n    $h += 1;\n    $i .= 'x';\n    $j ??= 2;\n    $k++;\n    --$l;\n    unset($m);\n    $n->o()->p = 1;\n    $q->r();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = 1;\n\n    $a->b = 2;\n    $a->b->c = 3;\n    $this->d = 4;\n    $e['f'] = 5;\n    $e[] = 6;\n    A::$g = 7;\n    $h += 1;\n    $i .= 'x';\n    $j ??= 2;\n    $k++;\n    --$l;\n    unset($m);\n    $n->o()->p = 1;\n\n    $q->r();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = 1;\n\n    $a->b = 2;\n    $a->b->c = 3;\n    $this->d = 4;\n    $e['f'] = 5;\n    $e[] = 6;\n    A::$g = 7;\n    $h += 1;\n    $i .= 'x';\n    $j ??= 2;\n    $k++;\n    --$l;\n    unset($m);\n    $n->o()->p = 1;\n\n    $q->r();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = 1;\n\n    $a->b = 2;\n    $a->b->c = 3;\n    $this->d = 4;\n    $e['f'] = 5;\n    $e[] = 6;\n    A::$g = 7;\n    $h += 1;\n    $i .= 'x';\n    $j ??= 2;\n    $k++;\n    --$l;\n    unset($m);\n    $n->o()->p = 1;\n\n    $q->r();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a->b();\n    $a->b()->c();\n    $a->b->c();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a->b();\n    $a->b()->c();\n    $a->b->c();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a->b();\n    $c->d();\n    A::e();\n    \\A::f();\n    \\B\\C::g();\n    h();\n    \\i();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a->b();\n\n    $c->d();\n\n    A::e();\n    \\A::f();\n\n    \\B\\C::g();\n\n    h();\n    \\i();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a->b();\n\n    $c->d();\n\n    A::e();\n    \\A::f();\n\n    \\B\\C::g();\n\n    h();\n    \\i();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a->b();\n\n    $c->d();\n\n    A::e();\n    \\A::f();\n\n    \\B\\C::g();\n\n    h();\n    \\i();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass FooTest extends TestCase {\n    public function testFoo() {\n        $this->a();\n        self::assertTrue(true);\n        static::assertTrue(true);\n        parent::b();\n        SELF::c();\n    }\n}",
+        "expected": "<?php\nclass FooTest extends TestCase {\n    public function testFoo() {\n        $this->a();\n        self::assertTrue(true);\n        static::assertTrue(true);\n        parent::b();\n        SELF::c();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo {\n    public function bar() {\n        $this->baz->a();\n        $this->baz->b();\n        $this->qux->c();\n        $this->d();\n    }\n}",
+        "expected": "<?php\nclass Foo {\n    public function bar() {\n        $this->baz->a();\n        $this->baz->b();\n\n        $this->qux->c();\n\n        $this->d();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo {\n    public function bar() {\n        $this->baz->a();\n        $this->baz->b();\n\n        $this->qux->c();\n\n        $this->d();\n    }\n}",
+        "expected": "<?php\nclass Foo {\n    public function bar() {\n        $this->baz->a();\n        $this->baz->b();\n\n        $this->qux->c();\n\n        $this->d();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass FooTest {\n    public function testFoo() {\n        $foo = $this->createMock(Foo::class);\n        $foo\n            ->expects(self::once())\n            ->method('bar')\n            ->willReturn(1);\n        $this->expectException(\\RuntimeException::class);\n        $foo->bar();\n        self::assertTrue(true);\n        Assert::assertTrue(true);\n    }\n}",
+        "expected": "<?php\nclass FooTest {\n    public function testFoo() {\n        $foo = $this->createMock(Foo::class);\n\n        $foo\n            ->expects(self::once())\n            ->method('bar')\n            ->willReturn(1);\n\n        $this->expectException(\\RuntimeException::class);\n\n        $foo->bar();\n\n        self::assertTrue(true);\n\n        Assert::assertTrue(true);\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass FooTest {\n    public function testFoo() {\n        $foo = $this->createMock(Foo::class);\n\n        $foo\n            ->expects(self::once())\n            ->method('bar')\n            ->willReturn(1);\n\n        $this->expectException(\\RuntimeException::class);\n\n        $foo->bar();\n\n        self::assertTrue(true);\n\n        Assert::assertTrue(true);\n    }\n}",
+        "expected": "<?php\nclass FooTest {\n    public function testFoo() {\n        $foo = $this->createMock(Foo::class);\n\n        $foo\n            ->expects(self::once())\n            ->method('bar')\n            ->willReturn(1);\n\n        $this->expectException(\\RuntimeException::class);\n\n        $foo->bar();\n\n        self::assertTrue(true);\n\n        Assert::assertTrue(true);\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a->b = 1;\n    $a->c();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a->b = 1;\n\n    $a->c();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a->b = 1;\n\n    $a->c();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a->b = 1;\n\n    $a->c();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo($a) {\n    $b = 1;\n    $a = 2;\n    $b .= 'x';\n    $c[] = 3;\n    foreach ($d as $e) {\n        $b = $e;\n        $c[] = $e;\n    }\n}",
+        "expected": "<?php\nfunction foo($a) {\n    $b = 1;\n\n    $a = 2;\n    $b .= 'x';\n    $c[] = 3;\n    foreach ($d as $e) {\n        $b = $e;\n        $c[] = $e;\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo($a) {\n    $b = 1;\n\n    $a = 2;\n    $b .= 'x';\n    $c[] = 3;\n    foreach ($d as $e) {\n        $b = $e;\n        $c[] = $e;\n    }\n}",
+        "expected": "<?php\nfunction foo($a) {\n    $b = 1;\n\n    $a = 2;\n    $b .= 'x';\n    $c[] = 3;\n    foreach ($d as $e) {\n        $b = $e;\n        $c[] = $e;\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = 1;\nclass Foo {\n    public $b = 1;\n\n    public function bar($c) {\n        $c = 2;\n        $d = function () use ($c) {\n            $c = 3;\n            $e = 4;\n            $e .= 'x';\n        };\n        $f = function () {\n            $c = 5;\n            $g = 6;\n        };\n    }\n}\n$b = 2;\n$h = function () {\n    $a = 7;\n    $i = 8;\n};",
+        "expected": "<?php\n$a = 1;\nclass Foo {\n    public $b = 1;\n\n    public function bar($c) {\n        $c = 2;\n\n        $d = function () use ($c) {\n            $c = 3;\n\n            $e = 4;\n\n            $e .= 'x';\n        };\n        $f = function () {\n            $c = 5;\n            $g = 6;\n        };\n    }\n}\n$b = 2;\n$h = function () {\n    $a = 7;\n    $i = 8;\n};"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = 1;\nclass Foo {\n    public $b = 1;\n\n    public function bar($c) {\n        $c = 2;\n\n        $d = function () use ($c) {\n            $c = 3;\n\n            $e = 4;\n\n            $e .= 'x';\n        };\n        $f = function () {\n            $c = 5;\n            $g = 6;\n        };\n    }\n}\n$b = 2;\n$h = function () {\n    $a = 7;\n    $i = 8;\n};",
+        "expected": "<?php\n$a = 1;\nclass Foo {\n    public $b = 1;\n\n    public function bar($c) {\n        $c = 2;\n\n        $d = function () use ($c) {\n            $c = 3;\n\n            $e = 4;\n\n            $e .= 'x';\n        };\n        $f = function () {\n            $c = 5;\n            $g = 6;\n        };\n    }\n}\n$b = 2;\n$h = function () {\n    $a = 7;\n    $i = 8;\n};"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = 1;\n    if ($a) {\n        $a->b();\n    }\n    $a->c();\n    echo $a;\n    $b = 2;\n    return $b;\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = 1;\n    if ($a) {\n        $a->b();\n    }\n    $a->c();\n    echo $a;\n    $b = 2;\n    return $b;\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    if ($a) {\n        $b = 1;\n    } else {\n        $b = 2;\n    }\n    $c = 3;\n}",
+        "expected": "<?php\nfunction foo() {\n    if ($a) {\n        $b = 1;\n    } else {\n        $b = 2;\n    }\n    $c = 3;\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    foreach ($a as $b) {\n        $c = 1;\n        $c->d();\n    }\n    if ($a) {\n        $b = 1;\n        $b->c();\n    } elseif ($b) {\n        $c = 1;\n        $c->d();\n    } else {\n        $d = 1;\n        $d->e();\n    }\n    try {\n        $e = 1;\n        $e->f();\n    } catch (\\Exception $exception) {\n        $f = 1;\n        $f->g();\n    } finally {\n        $g = 1;\n        $g->h();\n    }\n    while (true) {\n        $h = 1;\n        $h->i();\n    }\n    do {\n        $i = 1;\n        $i->j();\n    } while (true);\n    {\n        $j = 1;\n        $j->k();\n    }\n}",
+        "expected": "<?php\nfunction foo() {\n    foreach ($a as $b) {\n        $c = 1;\n\n        $c->d();\n    }\n    if ($a) {\n        $b = 1;\n\n        $b->c();\n    } elseif ($b) {\n        $c = 1;\n\n        $c->d();\n    } else {\n        $d = 1;\n\n        $d->e();\n    }\n    try {\n        $e = 1;\n\n        $e->f();\n    } catch (\\Exception $exception) {\n        $f = 1;\n\n        $f->g();\n    } finally {\n        $g = 1;\n\n        $g->h();\n    }\n    while (true) {\n        $h = 1;\n\n        $h->i();\n    }\n    do {\n        $i = 1;\n\n        $i->j();\n    } while (true);\n    {\n        $j = 1;\n\n        $j->k();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    foreach ($a as $b) {\n        $c = 1;\n\n        $c->d();\n    }\n    if ($a) {\n        $b = 1;\n\n        $b->c();\n    } elseif ($b) {\n        $c = 1;\n\n        $c->d();\n    } else {\n        $d = 1;\n\n        $d->e();\n    }\n    try {\n        $e = 1;\n\n        $e->f();\n    } catch (\\Exception $exception) {\n        $f = 1;\n\n        $f->g();\n    } finally {\n        $g = 1;\n\n        $g->h();\n    }\n    while (true) {\n        $h = 1;\n\n        $h->i();\n    }\n    do {\n        $i = 1;\n\n        $i->j();\n    } while (true);\n    {\n        $j = 1;\n\n        $j->k();\n    }\n}",
+        "expected": "<?php\nfunction foo() {\n    foreach ($a as $b) {\n        $c = 1;\n\n        $c->d();\n    }\n    if ($a) {\n        $b = 1;\n\n        $b->c();\n    } elseif ($b) {\n        $c = 1;\n\n        $c->d();\n    } else {\n        $d = 1;\n\n        $d->e();\n    }\n    try {\n        $e = 1;\n\n        $e->f();\n    } catch (\\Exception $exception) {\n        $f = 1;\n\n        $f->g();\n    } finally {\n        $g = 1;\n\n        $g->h();\n    }\n    while (true) {\n        $h = 1;\n\n        $h->i();\n    }\n    do {\n        $i = 1;\n\n        $i->j();\n    } while (true);\n    {\n        $j = 1;\n\n        $j->k();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a):\n    $b = 1;\n    $b->c();\nelseif ($b):\n    $c = 1;\n    $c->d();\nelse:\n    $d = 1;\n    $d->e();\nendif;\nforeach ($a as $b):\n    $c = 1;\n    $c->d();\nendforeach;\nfor ($i = 0; $i < 3; ++$i):\n    $c = 1;\n    $c->d();\nendfor;\nwhile (true):\n    $c = 1;\n    $c->d();\nendwhile;",
+        "expected": "<?php\nif ($a):\n    $b = 1;\n\n    $b->c();\nelseif ($b):\n    $c = 1;\n\n    $c->d();\nelse:\n    $d = 1;\n\n    $d->e();\nendif;\nforeach ($a as $b):\n    $c = 1;\n\n    $c->d();\nendforeach;\nfor ($i = 0; $i < 3; ++$i):\n    $c = 1;\n\n    $c->d();\nendfor;\nwhile (true):\n    $c = 1;\n\n    $c->d();\nendwhile;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a):\n    $b = 1;\n\n    $b->c();\nelseif ($b):\n    $c = 1;\n\n    $c->d();\nelse:\n    $d = 1;\n\n    $d->e();\nendif;\nforeach ($a as $b):\n    $c = 1;\n\n    $c->d();\nendforeach;\nfor ($i = 0; $i < 3; ++$i):\n    $c = 1;\n\n    $c->d();\nendfor;\nwhile (true):\n    $c = 1;\n\n    $c->d();\nendwhile;",
+        "expected": "<?php\nif ($a):\n    $b = 1;\n\n    $b->c();\nelseif ($b):\n    $c = 1;\n\n    $c->d();\nelse:\n    $d = 1;\n\n    $d->e();\nendif;\nforeach ($a as $b):\n    $c = 1;\n\n    $c->d();\nendforeach;\nfor ($i = 0; $i < 3; ++$i):\n    $c = 1;\n\n    $c->d();\nendfor;\nwhile (true):\n    $c = 1;\n\n    $c->d();\nendwhile;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nswitch ($a) {\n    case 1:\n        $b = 1;\n        $b->c();\n\n        break;\n    case $c ? 2 : 3:\n        $d = 1;\n        $d->e();\n    case 4;\n        $f = 1;\n        $f->g();\n    default:\n        $h = 1;\n        $h->i();\n}\nswitch ($a):\n    case 1:\n        $b = 1;\n        $b->c();\nendswitch;",
+        "expected": "<?php\nswitch ($a) {\n    case 1:\n        $b = 1;\n\n        $b->c();\n\n        break;\n    case $c ? 2 : 3:\n        $d = 1;\n\n        $d->e();\n    case 4;\n        $f = 1;\n\n        $f->g();\n    default:\n        $h = 1;\n\n        $h->i();\n}\nswitch ($a):\n    case 1:\n        $b = 1;\n\n        $b->c();\nendswitch;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nswitch ($a) {\n    case 1:\n        $b = 1;\n\n        $b->c();\n\n        break;\n    case $c ? 2 : 3:\n        $d = 1;\n\n        $d->e();\n    case 4;\n        $f = 1;\n\n        $f->g();\n    default:\n        $h = 1;\n\n        $h->i();\n}\nswitch ($a):\n    case 1:\n        $b = 1;\n\n        $b->c();\nendswitch;",
+        "expected": "<?php\nswitch ($a) {\n    case 1:\n        $b = 1;\n\n        $b->c();\n\n        break;\n    case $c ? 2 : 3:\n        $d = 1;\n\n        $d->e();\n    case 4;\n        $f = 1;\n\n        $f->g();\n    default:\n        $h = 1;\n\n        $h->i();\n}\nswitch ($a):\n    case 1:\n        $b = 1;\n\n        $b->c();\nendswitch;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nnamespace Foo;\nuse Bar;\nuse Baz;\nclass Foo {\n    use A, B {\n        A::foo insteadof B;\n        B::foo as bar;\n    }\n    public $a = 1;\n    const B = 2;\n    var $c;\n}\n$f = \"{$g->h}\";\n$i->{'j'}();",
+        "expected": "<?php\nnamespace Foo;\nuse Bar;\nuse Baz;\nclass Foo {\n    use A, B {\n        A::foo insteadof B;\n        B::foo as bar;\n    }\n    public $a = 1;\n    const B = 2;\n    var $c;\n}\n$f = \"{$g->h}\";\n$i->{'j'}();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo {\n    public function bar() {\n        $a = new A();\n        $a->x();\n        $b = function () {\n            $c = new C();\n            $c->y();\n        };\n    }\n}",
+        "expected": "<?php\nclass Foo {\n    public function bar() {\n        $a = new A();\n\n        $a->x();\n\n        $b = function () {\n            $c = new C();\n\n            $c->y();\n        };\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo {\n    public function bar() {\n        $a = new A();\n\n        $a->x();\n\n        $b = function () {\n            $c = new C();\n\n            $c->y();\n        };\n    }\n}",
+        "expected": "<?php\nclass Foo {\n    public function bar() {\n        $a = new A();\n\n        $a->x();\n\n        $b = function () {\n            $c = new C();\n\n            $c->y();\n        };\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = new A(); // trailing\n    // leading\n    /** @var B $b */\n    $a->x();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = new A(); // trailing\n\n    // leading\n    /** @var B $b */\n    $a->x();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = new A(); // trailing\n\n    // leading\n    /** @var B $b */\n    $a->x();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = new A(); // trailing\n\n    // leading\n    /** @var B $b */\n    $a->x();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = new A();\n\n\n    $a->x();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = new A();\n\n\n    $a->x();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = new A();\n$a->x();\nfunction foo() {}",
+        "expected": "<?php\n$a = new A();\n\n$a->x();\nfunction foo() {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = new A();\n\n$a->x();\nfunction foo() {}",
+        "expected": "<?php\n$a = new A();\n\n$a->x();\nfunction foo() {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = new A();\n$a->x() ?>",
+        "expected": "<?php\n$a = new A();\n$a->x() ?>"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = 1;\nfoo:\n$a->x();",
+        "expected": "<?php\n$a = 1;\nfoo:\n$a->x();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = new A(); $a->x();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = new A(); $a->x();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    static $a = 1;\n    global $b;\n    $c = 1;\n}",
+        "expected": "<?php\nfunction foo() {\n    static $a = 1;\n    global $b;\n    $c = 1;\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = function () {\n        return 1;\n    };\n    $a->call($this);\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = function () {\n        return 1;\n    };\n\n    $a->call($this);\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a = function () {\n        return 1;\n    };\n\n    $a->call($this);\n}",
+        "expected": "<?php\nfunction foo() {\n    $a = function () {\n        return 1;\n    };\n\n    $a->call($this);\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nnamespace Foo {\n    use Bar;\n    use Baz;\n    $a = 1;\n    $a->b();\n}",
+        "expected": "<?php\nnamespace Foo {\n    use Bar;\n    use Baz;\n    $a = 1;\n\n    $a->b();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nnamespace Foo {\n    use Bar;\n    use Baz;\n    $a = 1;\n\n    $a->b();\n}",
+        "expected": "<?php\nnamespace Foo {\n    use Bar;\n    use Baz;\n    $a = 1;\n\n    $a->b();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nFoo::bar();\nBaz::qux();",
+        "expected": "<?php\nFoo::bar();\n\nBaz::qux();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nFoo::bar();\n\nBaz::qux();",
+        "expected": "<?php\nFoo::bar();\n\nBaz::qux();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ninterface Foo {\n    public function bar();\n}\nabstract class Baz {\n    abstract public function qux();\n}",
+        "expected": "<?php\ninterface Foo {\n    public function bar();\n}\nabstract class Baz {\n    abstract public function qux();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    $a->b();\n    $a?->b();\n    $a?->b?->c();\n}",
+        "expected": "<?php\nfunction foo() {\n    $a->b();\n    $a?->b();\n    $a?->b?->c();\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nenum Bar: string {\n    case A = 'a';\n    case B = 'b';\n}\n$a = match ($b) {\n    1 => $c->d(),\n    default => $e ? 1 : 2,\n};\n$f = 1;",
+        "expected": "<?php\nenum Bar: string {\n    case A = 'a';\n    case B = 'b';\n}\n$a = match ($b) {\n    1 => $c->d(),\n    default => $e ? 1 : 2,\n};\n$f = 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo {\n    public string $a {\n        get {\n            $b = 1;\n            $a = 2;\n            $b = 3;\n\n            return $a;\n        }\n        set(string $c) {\n            $b = 1;\n            $c = 2;\n        }\n    }\n}",
+        "expected": "<?php\nclass Foo {\n    public string $a {\n        get {\n            $b = 1;\n            $a = 2;\n\n            $b = 3;\n\n            return $a;\n        }\n        set(string $c) {\n            $b = 1;\n\n            $c = 2;\n        }\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo {\n    public string $a {\n        get {\n            $b = 1;\n            $a = 2;\n\n            $b = 3;\n\n            return $a;\n        }\n        set(string $c) {\n            $b = 1;\n\n            $c = 2;\n        }\n    }\n}",
+        "expected": "<?php\nclass Foo {\n    public string $a {\n        get {\n            $b = 1;\n            $a = 2;\n\n            $b = 3;\n\n            return $a;\n        }\n        set(string $c) {\n            $b = 1;\n\n            $c = 2;\n        }\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\nfunction foo() {\r\n\t$a = new A();\r\n\t$a->x();\r\n}",
+        "expected": "<?php\r\nfunction foo() {\r\n\t$a = new A();\n\r\n\t$a->x();\r\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\nfunction foo() {\r\n\t$a = new A();\r\n\r\n\t$a->x();\r\n}",
+        "expected": "<?php\r\nfunction foo() {\r\n\t$a = new A();\r\n\r\n\t$a->x();\r\n}"
+    }
+]

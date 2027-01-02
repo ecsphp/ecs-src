@@ -27,12 +27,10 @@ use PhpCsFixer\Fixer\ControlStructure\ControlStructureContinuationPositionFixer;
 use PhpCsFixer\Fixer\ControlStructure\ElseifFixer;
 use PhpCsFixer\Fixer\ControlStructure\NoBreakCommentFixer;
 use PhpCsFixer\Fixer\ControlStructure\SwitchCaseSemicolonToColonFixer;
-use PhpCsFixer\Fixer\ControlStructure\SwitchCaseSpaceFixer;
 use PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer;
 use PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer;
 use PhpCsFixer\Fixer\FunctionNotation\MethodArgumentSpaceFixer;
 use PhpCsFixer\Fixer\FunctionNotation\NoSpacesAfterFunctionNameFixer;
-use PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer;
 use PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer;
 use PhpCsFixer\Fixer\Import\OrderedImportsFixer;
 use PhpCsFixer\Fixer\Import\SingleImportPerStatementFixer;
@@ -54,6 +52,7 @@ use PhpCsFixer\Fixer\PhpTag\FullOpeningTagFixer;
 use PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer;
 use PhpCsFixer\Fixer\Whitespace\ArrayIndentationFixer;
 use PhpCsFixer\Fixer\Whitespace\BlankLineBetweenImportGroupsFixer;
+use PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer;
 use PhpCsFixer\Fixer\Whitespace\CompactNullableTypeDeclarationFixer;
 use PhpCsFixer\Fixer\Whitespace\IndentationTypeFixer;
 use PhpCsFixer\Fixer\Whitespace\LineEndingFixer;
@@ -159,7 +158,7 @@ return ECSConfig::configure()
         NoWhitespaceInBlankLineFixer::class,
         NullableTypeDeclarationFixer::class,
         OperatorLinebreakFixer::class,
-        ReturnTypeDeclarationFixer::class,
+        ColonSpaceFixer::class,
         ShortScalarCastFixer::class,
         SingleBlankLineAtEofFixer::class,
         SingleClassElementPerStatementFixer::class,
@@ -169,7 +168,6 @@ return ECSConfig::configure()
         SpacesInsideParenthesesFixer::class,
         StatementIndentationFixer::class,
         SwitchCaseSemicolonToColonFixer::class,
-        SwitchCaseSpaceFixer::class,
         TernaryOperatorSpacesFixer::class,
         TypesSpacesFixer::class,
     ]);
