@@ -4,8 +4,8 @@ use crate::array_items::top_level;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::phpdoc_to_type::{
-    Annotation, ClassNames, Place, TypeOptions, annotations_of, function_doc, insert_all,
-    local_types, native_type,
+    Annotation, ClassNames, Place, TypeOptions, annotations_of, function_doc, local_types,
+    native_type,
 };
 use crate::stream::Stream;
 use crate::symbols::Symbols;
@@ -63,7 +63,7 @@ impl Fixer for PhpdocToParamType {
                 }
             }
         }
-        insert_all(s, inserts)
+        s.insert_all(inserts)
     }
 }
 

@@ -125,6 +125,7 @@ impl Fixer for NoTrailingCommaInSinglelineElements {
 
     fn fix(&self, s: &mut Stream) -> bool {
         let mut changed = false;
+        let mut destructurings = None;
         let mut i = s.len();
         while i > 0 {
             i -= 1;
@@ -137,7 +138,9 @@ impl Fixer for NoTrailingCommaInSinglelineElements {
             let Some(open) = s.match_backward(i) else {
                 continue;
             };
-            if s.tokens()[open..=i].iter().any(|t| t.has_newline()) || !self.clears(s, open) {
+            if s.tokens()[open..=i].iter().any(|t| t.has_newline())
+                || !self.clears(s, open, &mut destructurings)
+            {
                 continue;
             }
             let mut last = Some(comma);
@@ -159,10 +162,10 @@ impl Fixer for NoTrailingCommaInSinglelineElements {
 }
 
 impl NoTrailingCommaInSinglelineElements {
-    fn clears(&self, s: &Stream, open: usize) -> bool {
+    fn clears(&self, s: &Stream, open: usize, destructurings: &mut Option<Destructurings>) -> bool {
         let has = |element: &str| self.0.contains(&element);
         let prev = s.prev_meaningful(open);
-        match category(s, open, || is_destructuring(s, open)) {
+        match category(s, open, destructurings) {
             "arrays" => has("array"),
             "array_destructuring" => has("array_destructuring"),
             "group_import" => has("group_import"),
@@ -182,16 +185,19 @@ impl NoTrailingCommaInSinglelineElements {
 }
 
 /// What the bracket at open opens, as TrailingCommaInMultilineFixer tells them apart.
-/// is_destructuring answers for a "[" at open, see is_destructuring() and Destructurings.
+/// The destructurings are found at the first "[", callers walk the file backwards.
 pub(super) fn category(
     s: &Stream,
     open: usize,
-    is_destructuring: impl FnOnce() -> bool,
+    destructurings: &mut Option<Destructurings>,
 ) -> &'static str {
     if s.at(open).value == b"[" {
         return if s.is_offset_open(open) {
             ""
-        } else if is_destructuring() {
+        } else if destructurings
+            .get_or_insert_with(|| Destructurings::new(s))
+            .contains(open)
+        {
             "array_destructuring"
         } else {
             "arrays"
@@ -265,8 +271,8 @@ fn is_member_named_match(s: &Stream, i: usize) -> bool {
     prev.value.eq_ignore_ascii_case(b"function")
 }
 
-/// is_destructuring() for every "[" of a file, found in one walk: asked for each
-/// "[" of a large array, the scans back to the enclosing bracket are quadratic.
+/// Every "[" of a file that is a target of a destructuring, found in one walk: a
+/// scan back to the enclosing bracket for each "[" of a large array is quadratic.
 /// The answers stay right while only tokens after the asked "[" change.
 pub(super) struct Destructurings(Vec<bool>);
 
@@ -353,75 +359,9 @@ impl Destructurings {
     }
 }
 
-/// The "[" at open is a target of a destructuring assignment.
-fn is_destructuring(s: &Stream, open: usize) -> bool {
-    if s.is_punct(
-        s.match_forward(open)
-            .and_then(|close| s.next_meaningful(close)),
-        b"=",
-    ) {
-        return true;
-    }
-    let prev = s.prev_meaningful(open);
-    if prev.is_some_and(|p| is_as(s, p)) || (s.is_punct(prev, b"=>") && in_foreach_head(s, open)) {
-        return true;
-    }
-    let Some(enclosing) = enclosing(s, open) else {
-        return false;
-    };
-    match s.at(enclosing).value.as_slice() {
-        b"[" => !s.is_offset_open(enclosing) && is_destructuring(s, enclosing),
-        b"(" => s.is_keyword(s.prev_meaningful(enclosing), b"list"),
-        _ => false,
-    }
-}
-
 fn is_as(s: &Stream, i: usize) -> bool {
     let t = s.at(i);
     matches!(t.kind, Kind::Keyword | Kind::Ident) && t.value.eq_ignore_ascii_case(b"as")
-}
-
-/// The bracket that the token at i is in.
-fn enclosing(s: &Stream, i: usize) -> Option<usize> {
-    let mut depth = 0;
-    for j in (0..i).rev() {
-        if s.kind(j) != Kind::Punct {
-            continue;
-        }
-        match s.at(j).value.as_slice() {
-            b")" | b"]" | b"}" => depth += 1,
-            b"(" | b"[" | b"{" if depth == 0 => return Some(j),
-            b"(" | b"[" | b"{" => depth -= 1,
-            _ => {}
-        }
-    }
-    None
-}
-
-/// The token at i comes after the "as" in the head of a foreach.
-fn in_foreach_head(s: &Stream, i: usize) -> bool {
-    let mut depth = 0;
-    let mut seen_as = false;
-    for j in (0..i).rev() {
-        if s.kind(j) == Kind::Punct {
-            match s.at(j).value.as_slice() {
-                b")" | b"]" | b"}" => depth += 1,
-                b"(" | b"[" | b"{" if depth > 0 => depth -= 1,
-                b"(" if seen_as => {
-                    return s
-                        .prev_meaningful(j)
-                        .is_some_and(|p| s.at(p).value.eq_ignore_ascii_case(b"foreach"));
-                }
-                b"(" | b"[" | b"{" => return false,
-                _ => {}
-            }
-            continue;
-        }
-        if depth == 0 && is_as(s, j) {
-            seen_as = true;
-        }
-    }
-    false
 }
 
 /// The name that ends at end is the class of an attribute: right after "#["
@@ -476,8 +416,77 @@ fn qualified_name_start(s: &Stream, end: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{Destructurings, is_destructuring};
+    use super::{Destructurings, is_as};
     use crate::stream::Stream;
+    use crate::token::Kind;
+
+    /// The "[" at open is a target of a destructuring assignment.
+    fn is_destructuring(s: &Stream, open: usize) -> bool {
+        if s.is_punct(
+            s.match_forward(open)
+                .and_then(|close| s.next_meaningful(close)),
+            b"=",
+        ) {
+            return true;
+        }
+        let prev = s.prev_meaningful(open);
+        if prev.is_some_and(|p| is_as(s, p))
+            || (s.is_punct(prev, b"=>") && in_foreach_head(s, open))
+        {
+            return true;
+        }
+        let Some(enclosing) = enclosing(s, open) else {
+            return false;
+        };
+        match s.at(enclosing).value.as_slice() {
+            b"[" => !s.is_offset_open(enclosing) && is_destructuring(s, enclosing),
+            b"(" => s.is_keyword(s.prev_meaningful(enclosing), b"list"),
+            _ => false,
+        }
+    }
+
+    /// The bracket that the token at i is in.
+    fn enclosing(s: &Stream, i: usize) -> Option<usize> {
+        let mut depth = 0;
+        for j in (0..i).rev() {
+            if s.kind(j) != Kind::Punct {
+                continue;
+            }
+            match s.at(j).value.as_slice() {
+                b")" | b"]" | b"}" => depth += 1,
+                b"(" | b"[" | b"{" if depth == 0 => return Some(j),
+                b"(" | b"[" | b"{" => depth -= 1,
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// The token at i comes after the "as" in the head of a foreach.
+    fn in_foreach_head(s: &Stream, i: usize) -> bool {
+        let mut depth = 0;
+        let mut seen_as = false;
+        for j in (0..i).rev() {
+            if s.kind(j) == Kind::Punct {
+                match s.at(j).value.as_slice() {
+                    b")" | b"]" | b"}" => depth += 1,
+                    b"(" | b"[" | b"{" if depth > 0 => depth -= 1,
+                    b"(" if seen_as => {
+                        return s
+                            .prev_meaningful(j)
+                            .is_some_and(|p| s.at(p).value.eq_ignore_ascii_case(b"foreach"));
+                    }
+                    b"(" | b"[" | b"{" => return false,
+                    _ => {}
+                }
+                continue;
+            }
+            if depth == 0 && is_as(s, j) {
+                seen_as = true;
+            }
+        }
+        false
+    }
 
     /// Destructurings has the answers of is_destructuring(), in broken code too
     #[test]

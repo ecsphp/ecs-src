@@ -1,8 +1,6 @@
 //! Native types made of phpdoc ones, like PHP-CS-Fixer's
 //! AbstractPhpdocToTypeDeclarationFixer makes them.
 
-use std::collections::BTreeMap;
-
 use crate::doc_lines::{annotations, split_lines};
 use crate::doc_types::{is_class_name, tag_of, types_range};
 use crate::json::Value;
@@ -566,13 +564,4 @@ pub fn body_of(s: &Stream, function: usize) -> Body {
         i += 1;
     }
     body
-}
-
-/// Inserts the tokens, each before the index that the stream had.
-pub fn insert_all(s: &mut Stream, inserts: BTreeMap<usize, Vec<Token>>) -> bool {
-    let changed = !inserts.is_empty();
-    for (i, tokens) in inserts.into_iter().rev() {
-        s.insert_slice_at(i, tokens);
-    }
-    changed
 }

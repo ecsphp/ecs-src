@@ -4,8 +4,7 @@ use crate::class_like::body_open;
 use crate::fixer::{Fixer, SOURCE_BASE};
 use crate::json::Value;
 use crate::phpdoc_to_type::{
-    ClassNames, NativeType, Place, TypeOptions, annotations_of, insert_all, local_types,
-    native_type,
+    ClassNames, NativeType, Place, TypeOptions, annotations_of, local_types, native_type,
 };
 use crate::stream::Stream;
 use crate::symbols::Symbols;
@@ -60,7 +59,7 @@ impl Fixer for PhpdocToPropertyType {
                 }
             }
         }
-        insert_all(s, inserts)
+        s.insert_all(inserts)
     }
 }
 
