@@ -17,7 +17,7 @@ class Whatever
 	/**
 	 * @inheritDoc
 	 *
-	 * And some text with {@inheritdoc} and {@INHERITDOC} annotation.
+	 * And some text with {@inheritDoc} and {@inheritDoc} annotation.
 	 */
 	public function inherit()
 	{

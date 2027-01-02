@@ -9,8 +9,7 @@ class ClassName extends ParentClass, AnotherParentClass implements \ArrayAccess,
     // constants, properties, methods
 }
 
-class ClassName extends ParentClass
-implements \ArrayAccess, \Countable
+class ClassName extends ParentClass implements \ArrayAccess, \Countable
 {
     // constants, properties, methods
 }

@@ -47,11 +47,12 @@ impl Deref for PhpcsFixer {
     }
 }
 
-/// Runs process on the file until a pass fixes nothing.
+/// Runs process on the file until a pass has nothing to fix.
 pub fn fix_file(s: &mut Stream, process: impl Fn(&PhpcsFixer)) -> bool {
     let original = s.phpcs_file();
     let mut file = Rc::clone(&original);
     let mut history = HashMap::new();
+    let mut first_conflict = None;
     for pass in 0..MAX_PASSES {
         let fixer = PhpcsFixer {
             file: Rc::clone(&file),
@@ -66,20 +67,30 @@ pub fn fix_file(s: &mut Stream, process: impl Fn(&PhpcsFixer)) -> bool {
         history = fixes.history;
         let next = render(&file, &fixes.done);
         if next.as_ref().is_none_or(|next| *next == file.src) {
-            if file.src == original.src {
-                return false;
+            // a conflict drops fixes of this pass, the next one still can apply them
+            if fixes.in_conflict {
+                first_conflict.get_or_insert_with(|| Rc::clone(&file));
+                continue;
             }
-            s.replace_range(0, s.len() - 1, lex(&file.src));
-            s.keep_phpcs_file(file);
-            return true;
+            return keep(s, &original, file);
         }
         let next = next.unwrap_or_default();
         if next.len() > original.src.len().max(1000) * MAX_GROWTH {
-            return false;
+            break;
         }
         file = Rc::new(PhpcsFile::new(next));
     }
-    false
+    // the fixes never agree, so keep what they made before the conflict
+    first_conflict.is_some_and(|file| keep(s, &original, file))
+}
+
+fn keep(s: &mut Stream, original: &PhpcsFile, file: Rc<PhpcsFile>) -> bool {
+    if file.src == original.src {
+        return false;
+    }
+    s.replace_range(0, s.len() - 1, lex(&file.src));
+    s.keep_phpcs_file(file);
+    true
 }
 
 /// Runs process for each token that matches.

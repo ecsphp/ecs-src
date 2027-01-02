@@ -132,7 +132,7 @@ fn dnf_doc_comment_spaces_and_null() {
         &DNFTypeHintFormat::default(),
         r#"{"enableForDocComments": true, "withSpacesAroundOperators": "yes", "shortNullable": "no", "nullPosition": "first"}"#,
         "<?php\n/**\n * @param int|string $a\n * @param ?Foo $b\n * @param A&B $c\n * @return int|null\n */\nfunction bar($a, $b, $c) {}\n",
-        "<?php\n/**\n * @param int | string $a\n * @param null | Foo $b\n * @param A&B $c\n * @return int|null\n */\nfunction bar($a, $b, $c) {}\n",
+        "<?php\n/**\n * @param int | string $a\n * @param null | Foo $b\n * @param A & B $c\n * @return null | int\n */\nfunction bar($a, $b, $c) {}\n",
     );
 }
 
@@ -142,7 +142,7 @@ fn dnf_doc_comment_parentheses_and_short_nullable() {
         &DNFTypeHintFormat::default(),
         r#"{"enableForDocComments": true, "withSpacesInsideParentheses": "yes", "shortNullable": "yes"}"#,
         "<?php\n/**\n * @param (A&B)|null $a\n * @param int|null $b\n * @param null|Foo $c\n */\nfunction bar($a, $b, $c) {}\n",
-        "<?php\n/**\n * @param ( A&B )|null $a\n * @param ?int $b\n * @param null|Foo $c\n */\nfunction bar($a, $b, $c) {}\n",
+        "<?php\n/**\n * @param ( A&B )|null $a\n * @param ?int $b\n * @param ?Foo $c\n */\nfunction bar($a, $b, $c) {}\n",
     );
 }
 
@@ -152,6 +152,6 @@ fn dnf_doc_comment_without_spaces() {
         &DNFTypeHintFormat::default(),
         r#"{"enableForDocComments": true, "withSpacesAroundOperators": "no", "withSpacesInsideParentheses": "no", "nullPosition": "last"}"#,
         "<?php\n/**\n * @param ( A & B ) | null $a\n * @return null|int|string\n */\nfunction bar($a) {}\n",
-        "<?php\n/**\n * @param ( A&B )|null $a\n * @return null|int|string\n */\nfunction bar($a) {}\n",
+        "<?php\n/**\n * @param (A&B)|null $a\n * @return int|string|null\n */\nfunction bar($a) {}\n",
     );
 }

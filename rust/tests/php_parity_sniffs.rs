@@ -409,8 +409,7 @@ fn control_signature_line_breaks() {
         "} catch (E $e) {\n",
         "}\n",
         "if ($b) {\n",
-        "} \n",
-        "else {\n",
+        "} else {\n",
         "}\n",
     );
     assert_eq!(
@@ -530,7 +529,7 @@ fn control_signature_blank_lines_alone() {
         "else {\n",
         "}\n",
     );
-    let want = concat!("<?php\n", "if ($b) {\n", "} \n", "else {\n", "}\n",);
+    let want = concat!("<?php\n", "if ($b) {\n", "} else {\n", "}\n",);
     assert_eq!(
         fix(
             r"PHP_CodeSniffer\Standards\Squiz\Sniffs\ControlStructures\ControlSignatureSniff",
@@ -626,11 +625,10 @@ fn concatenation_spacing_one() {
         "$a = $b . $c;\n",
         "$a = $b\n",
         " . $c . 1;\n",
-        "$a = $b .     $c;\n",
+        "$a = $b . $c;\n",
         "$a = $b\n",
         "\n",
-        " . \n",
-        "    $c;\n",
+        " . $c;\n",
         "$a = $b // c\n",
         " . $c;\n",
         "$a = 1 . 2 . 1.5 . $x;\n",
@@ -774,7 +772,7 @@ fn concatenation_spacing_ignore_newlines() {
 #[test]
 fn concatenation_spacing_one_line_break_after() {
     let code = concat!("<?php\n", "$a = $b .\n", "    $c;\n",);
-    let want = concat!("<?php\n", "$a = $b .     $c;\n",);
+    let want = concat!("<?php\n", "$a = $b . $c;\n",);
     assert_eq!(
         fix(
             r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff",
@@ -802,7 +800,7 @@ fn concatenation_spacing_one_line_break_before() {
 #[test]
 fn concatenation_spacing_one_line_breaks_around() {
     let code = concat!("<?php\n", "$a = $b\n", "\n", "    .\n", "\n", "    $c;\n",);
-    let want = concat!("<?php\n", "$a = $b\n", "\n", " .     $c;\n",);
+    let want = concat!("<?php\n", "$a = $b\n", "\n", " . $c;\n",);
     assert_eq!(
         fix(
             r"PHP_CodeSniffer\Standards\Squiz\Sniffs\Strings\ConcatenationSpacingSniff",
@@ -1559,7 +1557,7 @@ fn group_import_from_same_namespace_stays() {
 fn null_on_last_position_keeps_spaces() {
     let class = r"SlevomatCodingStandard\Sniffs\TypeHints\NullTypeHintOnLastPositionSniff";
     let code = "<?php\n/** @param null | A $a\n * @param null|B|C $b\n * @return null | A */\nfunction f() {}\n";
-    let want = "<?php\n/** @param A | null $a\n * @param B|C|null $b\n * @return null | A */\nfunction f() {}\n";
+    let want = "<?php\n/** @param A | null $a\n * @param B|C|null $b\n * @return A | null */\nfunction f() {}\n";
     assert_eq!(fix(class, "{}", code), want);
 }
 
@@ -1577,4 +1575,37 @@ fn condition_length_with_tab_before_comment() {
     let code = "<?php\n\t\tif (!is_string($proxy) || $proxy === '' || !is_int($type) || $type < 0 || $type === 3) {\t// 3 is legacy for NONE\n\t\t\treturn 1;\n\t\t}\n";
     let want = "<?php\n\t\tif (\n\t\t\t!is_string($proxy)\n\t\t\t|| $proxy === ''\n\t\t\t|| !is_int($type)\n\t\t\t|| $type < 0\n\t\t\t|| $type === 3\n\t\t) {\t// 3 is legacy for NONE\n\t\t\treturn 1;\n\t\t}\n";
     assert_eq!(fix(class, "{}", code), want);
+}
+
+/// A pass that ends in a conflict fixes nothing, the next one still can:
+/// https://github.com/ecsphp/ecs/issues/365
+#[test]
+fn function_call_signature_after_conflict() {
+    let code = concat!(
+        "<?php\n",
+        "\n",
+        "foo([\n",
+        "    (new Foo(\n",
+        "        'a',\n",
+        "        'b'))->bar(),\n",
+        "]);\n",
+    );
+    let want = concat!(
+        "<?php\n",
+        "\n",
+        "foo([\n",
+        "    (new Foo(\n",
+        "        'a',\n",
+        "        'b'\n",
+        "    ))->bar(),\n",
+        "]);\n",
+    );
+    assert_eq!(
+        fix(
+            r"PHP_CodeSniffer\Standards\PSR2\Sniffs\Methods\FunctionCallSignatureSniff",
+            "{}",
+            code
+        ),
+        want
+    );
 }

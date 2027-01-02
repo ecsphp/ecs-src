@@ -54,7 +54,7 @@ class Foo
 	/** @var $this */
 	private $propertyThis;
 
-	/** @var \XXX\Foo|\XXX\Foo[]|\YYY\Foo|self|mixed|null|Foo */
+	/** @var \XXX\Foo|\XXX\Foo[]|\YYY\Foo|self|mixed|null|\XXX\Foo */
 	private $propertyClusterfuck;
 
 	public function __construct()
@@ -95,10 +95,10 @@ class Foo
 /**
  * @property \DateTimeImmutable $property
  * @property-read \Iterator $propertyRead
- * @property-write DateTimeImmutable[] $propertyWrite
- * @method Iterator method(Traversable $m, Exception ...$m2)
- * @method method2(?DateTimeImmutable $m = null, ?DateTimeImmutable $m2, $m3)
- * @method DateTimeImmutable[]|array method3(?Iterator<DateTime> $m)
+ * @property-write \DateTimeImmutable[] $propertyWrite
+ * @method \Iterator method(\Traversable $m, \Exception ...$m2)
+ * @method method2(?\DateTimeImmutable $m = null, ?\DateTimeImmutable $m2, $m3)
+ * @method \DateTimeImmutable[]|array method3(?\Iterator<\DateTime> $m)
  */
 class Boo
 {
@@ -114,7 +114,7 @@ class IntersectionAndGeneric
 	/** @var (\DateTimeImmutable|null|\Iterator)[] */
 	public $a;
 
-	/** @var \Iterator&\Traversable<int, DateTimeImmutable> */
+	/** @var \Iterator&\Traversable<int, \DateTimeImmutable> */
 	public $b;
 
 	/** @var string&(\DateTimeImmutable|\DateTime) */
@@ -132,7 +132,7 @@ class IntersectionAndGeneric
 	/** @var int|(\Iterator<string>&bool)[] */
 	public $g;
 
-	/** @var \Iterator<\Traversable<DateTimeImmutable>> */
+	/** @var \Iterator<\Traversable<\DateTimeImmutable>> */
 	public $h;
 
 }
@@ -158,8 +158,8 @@ $arrayShape2 = [];
 
 /**
  * @method method1(string $parameter = \Iterator::class)
- * @method method2(array $parameter = [\Iterator::class => Traversable::class], $parameter2)
- * @method sortBy(callable $path, int $order = SORT_DESC, int $sort = SORT_NUMERIC)
+ * @method method2(array $parameter = [\Iterator::class => \Traversable::class], $parameter2)
+ * @method sortBy(callable $path, int $order = \SORT_DESC, int $sort = \SORT_NUMERIC)
  */
 class ConstantExpression
 {
@@ -168,12 +168,12 @@ class ConstantExpression
 
 /**
  * @template Template of \DateTime
- * @template Template2 of \XXX\DateTimeInterface = DateTimeImmutable
- * @template Template3 = DateTimeImmutable
- * @template-covariant Template4 of DateTimeImmutable
- * @template-extends Iterator<DateTimeImmutable>
- * @template-implements Iterator<DateTimeImmutable>
- * @template-use Iterator<DateTimeImmutable>
+ * @template Template2 of \XXX\DateTimeInterface = \DateTimeImmutable
+ * @template Template3 = \DateTimeImmutable
+ * @template-covariant Template4 of \DateTimeImmutable
+ * @template-extends \Iterator<\DateTimeImmutable>
+ * @template-implements \Iterator<\DateTimeImmutable>
+ * @template-use \Iterator<\DateTimeImmutable>
  */
 class Template
 {
@@ -224,8 +224,8 @@ class ConstTypeNode
 
 /**
  * @phpstan-type SomeTypeAlias \TypeAlias1|\TypeAlias2
- * @psalm-import-type SomeImportedType from SomeImportFrom1
- * @phpstan-import-type AnotherImportedType from SomeImportFrom2 as AnotherImportedType2
+ * @psalm-import-type SomeImportedType from \SomeImportFrom1
+ * @phpstan-import-type AnotherImportedType from \SomeImportFrom2 as AnotherImportedType2
  */
 class TypeAliasAndImports
 {
@@ -246,14 +246,14 @@ class Conditional
 {
 
 	/**
-	 * @return (\YYY\Partial\Conditional1 is \YYY\Partial\Conditional2 ? (Partial\Conditional3|Partial\Conditional4) : (Partial\Conditional4 is not Partial\Conditional5 ? Partial\Conditional6 : Partial\Conditional7))
+	 * @return (\YYY\Partial\Conditional1 is \YYY\Partial\Conditional2 ? (\YYY\Partial\Conditional3|\YYY\Partial\Conditional4) : (\YYY\Partial\Conditional4 is not \YYY\Partial\Conditional5 ? \YYY\Partial\Conditional6 : \YYY\Partial\Conditional7))
 	 */
 	public function withConditional()
 	{
 	}
 
 	/**
-	 * @return ($parameter is \YYY\Partial\Conditional8 ? (\YYY\Partial\Conditional9|Partial\Conditional10) : Partial\Conditional10)
+	 * @return ($parameter is \YYY\Partial\Conditional8 ? (\YYY\Partial\Conditional9|\YYY\Partial\Conditional10) : \YYY\Partial\Conditional10)
 	 */
 	public function withConditionalParameter($parameter)
 	{

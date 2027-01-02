@@ -819,13 +819,13 @@ fn negation_spacing_5() {
             NEGATION_SPACING_INPUT,
         ),
         r#"<?php
-$a = -   $b;
-$c = -  $d;
+$a = -     $b;
+$c = -     $d;
 $e = $f - $g;
-$h = [-    1, -   2, -  3];
-return -  
+$h = [-     1, -     2, -     3];
+return -    
     $x;
-$i = -  	$j;
+$i = -     $j;
 foo(-     $m, $n -$o);
 "#
     );
@@ -3189,9 +3189,9 @@ class A
     /**
 	 * @param \Foo\Bar $a
 	 * @return \Foo\Baz|null
-	 * @throws Bar
+	 * @throws \Foo\Bar
 	 * @custom Bar
-	 * @var Bar::CONST
+	 * @var \Foo\Bar::CONST
 	 */
     public function b($a) {}
 
@@ -4701,11 +4701,11 @@ class A
     /**
 	 * @param Collection<Foo> $a
 	 * @param MyBag<Bar> $b
-	 * @param Foo[]|\Traversable $c
-	 * @param Foo[]|iterable $d
-	 * @param Foo[]|Local $e
-	 * @param Foo[][] $f
-	 * @return Foo[]|\ArrayObject
+	 * @param \Traversable<Foo> $c
+	 * @param iterable<Foo> $d
+	 * @param array<Foo>|Local $e
+	 * @param array<array<Foo>> $f
+	 * @return array<Foo>|\ArrayObject
 	 */
     public function b($a, $b, $c, $d, $e, $f) {}
 }
@@ -4732,11 +4732,11 @@ class A
     /**
 	 * @param array<Foo>|Collection $a
 	 * @param MyBag|array<Bar> $b
-	 * @param Foo[]|\Traversable $c
-	 * @param Foo[]|iterable $d
-	 * @param Foo[]|Local $e
-	 * @param Foo[][] $f
-	 * @return Foo[]|\ArrayObject
+	 * @param array<Foo>|\Traversable $c
+	 * @param iterable<Foo> $d
+	 * @param Local<Foo> $e
+	 * @param array<array<Foo>> $f
+	 * @return \ArrayObject<Foo>
 	 */
     public function b($a, $b, $c, $d, $e, $f) {}
 }
@@ -4763,11 +4763,11 @@ class A
     /**
 	 * @param array<Foo>|Collection $a
 	 * @param MyBag|array<Bar> $b
-	 * @param Foo[]|\Traversable $c
-	 * @param Foo[]|iterable $d
-	 * @param Foo[]|Local $e
-	 * @param Foo[][] $f
-	 * @return Foo[]|\ArrayObject
+	 * @param array<Foo>|\Traversable $c
+	 * @param iterable<Foo> $d
+	 * @param array<Foo>|Local $e
+	 * @param array<array<Foo>> $f
+	 * @return array<Foo>|\ArrayObject
 	 */
     public function b($a, $b, $c, $d, $e, $f) {}
 }
@@ -5385,8 +5385,8 @@ use Foo\Doc\Consts;
 class Thing2 extends Bar implements Countable
 {
     /**
-	 * @param \Foo\Doc\Param $a
-	 * @return \Foo\Doc\Ret|null
+	 * @param Param $a
+	 * @return Ret|null
 	 * @throws SomeException
 	 * @var Consts::NAME
 	 */
@@ -6685,7 +6685,7 @@ class Thing2 extends Bar implements Countable
 {
     /**
 	 * @param Docs\Param $a
-	 * @return \Foo\Doc\Ret|null
+	 * @return Docs\Ret|null
 	 * @throws Docs\SomeException
 	 * @var Docs\Consts::NAME
 	 */
@@ -6873,8 +6873,8 @@ use Foo\Doc\Consts;
 class Thing2 extends Bar implements \Countable
 {
     /**
-	 * @param \Foo\Doc\Param $a
-	 * @return \Foo\Doc\Ret|null
+	 * @param Param $a
+	 * @return Ret|null
 	 * @throws SomeException
 	 * @var Consts::NAME
 	 */

@@ -52,10 +52,10 @@ class Whatever
 /**
  * @property bool|null $property
  * @property-read int|null $propertyRead
- * @property-write null|int $propertyWrite
- * @method null|bool method(int $m, bool ...$m2)
- * @method bool[]|null|array method2(bool $m)
- * @method method3(?\Foo<(null|int)> $m)
+ * @property-write int|null $propertyWrite
+ * @method bool|null method(int $m, bool ...$m2)
+ * @method bool[]|array|null method2(bool $m)
+ * @method method3(?\Foo<(int|null)> $m)
  */
 class Boo
 {

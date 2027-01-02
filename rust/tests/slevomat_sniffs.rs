@@ -221,10 +221,12 @@ fn long_type_hints() {
 }
 
 #[test]
-fn long_type_hints_changes_two_per_run() {
-    let src = "<?php /** @var array<integer, array<integer, integer>> */";
-    let once = fix(&LongTypeHints, src);
-    assert_eq!(once, "<?php /** @var array<int, array<int, integer>> */");
+fn long_type_hints_nested() {
+    assert_fixes(
+        &LongTypeHints,
+        "<?php /** @var array<integer, array<integer, integer>> */",
+        "<?php /** @var array<int, array<int, int>> */",
+    );
 }
 
 #[test]

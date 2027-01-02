@@ -35,7 +35,7 @@ class Foo
 	 * @param bool|null $a
 	 * @param null|boolean
 	 * @param int|bool $c
-	 * @return integer|null
+	 * @return int|null
 	 */
 	public function doSomething($a, $b, $c)
 	{
@@ -55,10 +55,10 @@ class Foo
 /**
  * @property bool $property
  * @property-read int $propertyRead
- * @property-write integer[] $propertyWrite
- * @method boolean method(integer $m, boolean ...$m2)
- * @method method2(?integer $m = null, ?boolean $m2, $m3)
- * @method boolean[]|array method3(?Boolean<integer> $m)
+ * @property-write int[] $propertyWrite
+ * @method bool method(int $m, bool ...$m2)
+ * @method method2(?int $m = null, ?bool $m2, $m3)
+ * @method bool[]|array method3(?bool<int> $m)
  */
 class Boo
 {
@@ -74,7 +74,7 @@ class IntersectionAndGeneric
 	/** @var (bool|null|int)[] */
 	public $a;
 
-	/** @var int&bool<boolean, integer> */
+	/** @var int&bool<bool, int> */
 	public $b;
 
 	/** @var string&(int|float) */

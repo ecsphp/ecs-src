@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Symplify\EasyCodingStandard\Tests\Error\ErrorCollector;
 
+use Nette\Utils\FileSystem;
 use PHP_CodeSniffer\Standards\PSR12\Sniffs\Operators\OperatorSpacingSniff;
 use Symplify\EasyCodingStandard\Caching\ChangedFilesDetector;
 use Symplify\EasyCodingStandard\SniffRunner\Application\SniffFileProcessor;
@@ -43,5 +44,59 @@ final class SniffFileProcessorTest extends AbstractTestCase
         /** @var CodingStandardError[] $codingStandardErrors */
         $codingStandardErrors = $errorsAndFileDiffs['coding_standard_errors'] ?? [];
         $this->assertCount(0, $codingStandardErrors);
+    }
+
+    /**
+     * @see https://github.com/ecsphp/ecs/issues/365
+     */
+    public function testRepeatsAfterFixerConflict(): void
+    {
+        $this->assertFixedContents(
+            'function-call-signature.php',
+            'FixerConflict.php.inc',
+            <<<'CODE_SAMPLE'
+<?php
+
+foo([
+    (new Foo(
+        'a',
+        'b'
+    ))->bar(),
+]);
+
+CODE_SAMPLE
+        );
+    }
+
+    public function testKeepsContentsOfFirstConflictWhenSniffsNeverAgree(): void
+    {
+        $this->assertFixedContents(
+            'opposite-brace-sniffs.php',
+            'EndlessFixerConflict.php.inc',
+            <<<'CODE_SAMPLE'
+<?php
+
+function some() {
+    return true;
+}
+
+CODE_SAMPLE
+        );
+    }
+
+    private function assertFixedContents(string $configFile, string $file, string $expectedContents): void
+    {
+        $this->createContainerWithConfigs([__DIR__ . '/SniffRunnerSource/' . $configFile]);
+
+        $filePath = sys_get_temp_dir() . '/ecs_' . uniqid() . '.php';
+        FileSystem::copy(__DIR__ . '/ErrorCollectorSource/' . $file, $filePath);
+
+        try {
+            $this->make(SniffFileProcessor::class)->processFile($filePath, new Configuration(isFixer: true));
+
+            $this->assertSame($expectedContents, FileSystem::read($filePath));
+        } finally {
+            FileSystem::delete($filePath);
+        }
     }
 }

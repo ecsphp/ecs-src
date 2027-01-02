@@ -47,11 +47,7 @@ pub(super) fn rewrite_docs(
             continue;
         }
         let column = column(s, i);
-        // PHP_CodeSniffer stops after two changes of one comment
-        for _ in 0..2 {
-            let Some(fixed) = rewrite(&expand_tabs(&s.at(i).value, column, eol)) else {
-                break;
-            };
+        while let Some(fixed) = rewrite(&expand_tabs(&s.at(i).value, column, eol)) {
             s.set_value(i, spaces_to_tabs(&fixed));
             changed = true;
         }

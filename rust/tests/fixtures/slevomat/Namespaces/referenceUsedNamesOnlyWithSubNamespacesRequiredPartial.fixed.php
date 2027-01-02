@@ -15,7 +15,7 @@ class Foo
 
 	public function test2()
 	{
-		/** @var \Some\SubNamespace\A|SubNamespace\B $test */
+		/** @var SubNamespace\A|SubNamespace\B $test */
 		$test = null;
 	}
 

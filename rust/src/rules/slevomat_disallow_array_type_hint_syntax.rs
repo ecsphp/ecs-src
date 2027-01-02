@@ -50,12 +50,8 @@ impl Fixer for DisallowArrayTypeHintSyntax {
                 continue;
             }
             let column = column(s, i);
-            // PHP_CodeSniffer stops after two changes of one comment
-            for _ in 0..2 {
-                let doc = expand_tabs(&s.at(i).value, column, eol);
-                let Some(fixed) = self.to_generic(s, i, &doc) else {
-                    break;
-                };
+            while let Some(fixed) = self.to_generic(s, i, &expand_tabs(&s.at(i).value, column, eol))
+            {
                 s.set_value(i, spaces_to_tabs(&fixed));
                 changed = true;
             }
