@@ -713,6 +713,24 @@ fn sort_spans(
     Some(out)
 }
 
+/// Like map_types, but map gets unions and intersections too, and no names of
+/// generics, callables and shapes.
+pub fn map_types_and_unions(v: &[u8], map: &dyn Fn(&[u8]) -> Vec<u8>) -> Option<Vec<u8>> {
+    let spans = match parse_all(v)?.composite() {
+        Some((spans, _)) => spans,
+        None => parse_type(v, 0)?.inner_spans()?,
+    };
+    let mut out = Vec::with_capacity(v.len());
+    let mut last = 0;
+    for (start, end) in spans {
+        out.extend_from_slice(&v[last..start]);
+        out.extend(map_types_and_unions(&v[start..end], map)?);
+        last = end;
+    }
+    out.extend_from_slice(&v[last..]);
+    Some(map(&out))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

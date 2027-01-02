@@ -1,0 +1,422 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) {\n}\n",
+        "expected": "<?php\nif ($a) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a\n    ->b()) {\n}\n",
+        "expected": "<?php\nif ($a\n    ->b()) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && $b\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a &&\n    $b\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a &&\n    $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a || $b and $c or $d xor $e) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    || $b\n    and $c\n    or $d\n    xor $e\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    || $b\n    and $c\n    or $d\n    xor $e\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    || $b\n    and $c\n    or $d\n    xor $e\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a || ($b && $c) || foo($d && $e) || [$f && $g][0]) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    || ($b && $c)\n    || foo($d && $e)\n    || [$f && $g][0]\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    || ($b && $c)\n    || foo($d && $e)\n    || [$f && $g][0]\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    || ($b && $c)\n    || foo($d && $e)\n    || [$f && $g][0]\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a && array_filter($b, function ($c) { return $c && $d; })) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && array_filter($b, function ($c) { return $c && $d; })\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && array_filter($b, function ($c) { return $c && $d; })\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && array_filter($b, function ($c) { return $c && $d; })\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a\n && $b\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && $b) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a &&\n  $b || $c) {\n}\n",
+        "expected": "<?php\nif (\n    $a &&\n    $b\n    || $c\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a &&\n    $b\n    || $c\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a &&\n    $b\n    || $c\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a\n&&\n$b) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    if ($a && bar([\n        $b,\n\n        $c,\n    ])) {\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && bar([\n            $b,\n\n            $c,\n        ])\n    ) {\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && bar([\n            $b,\n\n            $c,\n        ])\n    ) {\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && bar([\n            $b,\n\n            $c,\n        ])\n    ) {\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a\n  && bar(\n      $b\n  )) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && bar(\n        $b\n    )\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && bar(\n        $b\n    )\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && bar(\n        $b\n    )\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    if ($a && bar(\n$b\n    )) {\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && bar(\n$b\n        )\n    ) {\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && bar(\n$b\n        )\n    ) {\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && bar(\n$b\n        )\n    ) {\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a&&$b) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ( $a && $b ) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n} elseif ($c && $d) {\n} else if ($e && $f) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n} elseif (\n    $c\n    && $d\n) {\n} else if (\n    $e\n    && $f\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && $b\n) {\n} elseif (\n    $c\n    && $d\n) {\n} else if (\n    $e\n    && $f\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n} elseif (\n    $c\n    && $d\n) {\n} else if (\n    $e\n    && $f\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b):\nelseif ($c && $d):\nendif;\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n):\nelseif (\n    $c\n    && $d\n):\nendif;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && $b\n):\nelseif (\n    $c\n    && $d\n):\nendif;\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n):\nelseif (\n    $c\n    && $d\n):\nendif;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nwhile ($a && $b) {\n}\n",
+        "expected": "<?php\nwhile (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nwhile (\n    $a\n    && $b\n) {\n}\n",
+        "expected": "<?php\nwhile (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndo {\n} while ($a && $b);\n",
+        "expected": "<?php\ndo {\n} while (\n    $a\n    && $b\n);\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndo {\n} while (\n    $a\n    && $b\n);\n",
+        "expected": "<?php\ndo {\n} while (\n    $a\n    && $b\n);\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    if ($a && $b) {\n        while ($c || $d) {\n        }\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && $b\n    ) {\n        while (\n            $c\n            || $d\n        ) {\n        }\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && $b\n    ) {\n        while (\n            $c\n            || $d\n        ) {\n        }\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    if (\n        $a\n        && $b\n    ) {\n        while (\n            $c\n            || $d\n        ) {\n        }\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    // bar\n    if ($a && $b) {\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    // bar\n    if (\n        $a\n        && $b\n    ) {\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    // bar\n    if (\n        $a\n        && $b\n    ) {\n    }\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    // bar\n    if (\n        $a\n        && $b\n    ) {\n    }\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if ($a && $b) {\n}\n",
+        "expected": "<?php if (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php if (\n    $a\n    && $b\n) {\n}\n",
+        "expected": "<?php if (\n    $a\n    && $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a = foo() or $b) {\n}\n",
+        "expected": "<?php\nif (\n    $a = foo()\n    or $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a = foo()\n    or $b\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a = foo()\n    or $b\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a = foo() && $b) {\n}\n",
+        "expected": "<?php\nif ($a = foo() && $b) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a ? $b : $c && $d) {\n}\n",
+        "expected": "<?php\nif ($a ? $b : $c && $d) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a ?? $b || $c) {\n}\n",
+        "expected": "<?php\nif ($a ?? $b || $c) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a and include 'foo.php' or $b) {\n}\n",
+        "expected": "<?php\nif ($a and include 'foo.php' or $b) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (fn () => $a && $b) {\n}\n",
+        "expected": "<?php\nif (fn () => $a && $b) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a /* foo */ && $b) {\n}\nif ($a && foo(/* bar */ $b)) {\n}\n",
+        "expected": "<?php\nif ($a /* foo */ && $b) {\n}\nif ($a && foo(/* bar */ $b)) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a && <<<EOT\n    foo && bar\n    EOT) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && <<<EOT\n    foo && bar\n    EOT\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && <<<EOT\n    foo && bar\n    EOT\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && <<<EOT\n    foo && bar\n    EOT\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<div><?php if ($a && $b): ?>foo<?php endif; ?></div>\n",
+        "expected": "<div><?php if ($a && $b): ?>foo<?php endif; ?></div>\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfoo(); if ($a && $b) {\n}\n",
+        "expected": "<?php\nfoo(); if ($a && $b) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/*\n * foo\n */ if ($a && $b) {\n}\n",
+        "expected": "<?php\n/*\n * foo\n */ if ($a && $b) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a && array_filter($b, function ($c) { if ($c && $d) { return true; } return false; })) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && array_filter($b, function ($c) { if ($c && $d) { return true; } return false; })\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && array_filter($b, function ($c) { if ($c && $d) { return true; } return false; })\n) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && array_filter($b, function ($c) { if ($c && $d) { return true; } return false; })\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfoo(); ?>bar<?php if ($a && $b): ?>baz<?php endif;\n",
+        "expected": "<?php\nfoo(); ?>bar<?php if ($a && $b): ?>baz<?php endif;\n"
+    },
+    {
+        "options": {
+            "control_structures": [
+                "do_while",
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n} elseif ($c && $d) {\n}\nwhile ($a && $b) {\n}\ndo {\n} while ($a && $b);\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n} elseif ($c && $d) {\n}\nwhile ($a && $b) {\n}\ndo {\n} while (\n    $a\n    && $b\n);\n"
+    },
+    {
+        "options": {
+            "control_structures": [
+                "do_while",
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && $b\n) {\n} elseif ($c && $d) {\n}\nwhile ($a && $b) {\n}\ndo {\n} while (\n    $a\n    && $b\n);\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n} elseif ($c && $d) {\n}\nwhile ($a && $b) {\n}\ndo {\n} while (\n    $a\n    && $b\n);\n"
+    },
+    {
+        "options": {
+            "control_structures": [
+                "elseif"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n} else if ($c && $d) {\n}\n",
+        "expected": "<?php\nif ($a && $b) {\n} else if (\n    $c\n    && $d\n) {\n}\n"
+    },
+    {
+        "options": {
+            "control_structures": [
+                "elseif"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n} else if (\n    $c\n    && $d\n) {\n}\n",
+        "expected": "<?php\nif ($a && $b) {\n} else if (\n    $c\n    && $d\n) {\n}\n"
+    },
+    {
+        "options": {
+            "control_structures": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n} else if ($c && $d) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n} else if ($c && $d) {\n}\n"
+    },
+    {
+        "options": {
+            "control_structures": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (\n    $a\n    && $b\n) {\n} else if ($c && $d) {\n}\n",
+        "expected": "<?php\nif (\n    $a\n    && $b\n) {\n} else if ($c && $d) {\n}\n"
+    },
+    {
+        "options": {
+            "minimum_predicates": 3
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n}\nif ($a && $b && $c) {\n}\n",
+        "expected": "<?php\nif ($a && $b) {\n}\nif (\n    $a\n    && $b\n    && $c\n) {\n}\n"
+    },
+    {
+        "options": {
+            "minimum_predicates": 3
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a && $b) {\n}\nif (\n    $a\n    && $b\n    && $c\n) {\n}\n",
+        "expected": "<?php\nif ($a && $b) {\n}\nif (\n    $a\n    && $b\n    && $c\n) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a or throw new Exception() and $b) {\n}\n",
+        "expected": "<?php\nif ($a or throw new Exception() and $b) {\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\nfunction foo()\r\n{\r\n\tif ($a && $b) {\r\n\t}\r\n}\r\n",
+        "expected": "<?php\r\nfunction foo()\r\n{\r\n\tif (\n\t    $a\n\t    && $b\n\t) {\r\n\t}\r\n}\r\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\nfunction foo()\r\n{\r\n\tif (\r\n\t\t$a\r\n\t\t&& $b\r\n\t) {\r\n\t}\r\n}\r\n",
+        "expected": "<?php\r\nfunction foo()\r\n{\r\n\tif (\n\t    $a\n\t    && $b\n\t) {\r\n\t}\r\n}\r\n"
+    }
+]

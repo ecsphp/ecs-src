@@ -1899,7 +1899,7 @@ class A {
 
 #[test]
 fn return_type_declaration_like_php() {
-    let rule = r"PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer";
+    let rule = r"PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer";
     assert_fixes(
         rule,
         "",

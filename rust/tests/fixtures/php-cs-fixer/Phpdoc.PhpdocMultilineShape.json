@@ -1,0 +1,474 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: int,\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{foo: int, bar: string}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{foo: int, bar: string,}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string,\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string,\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string,\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{foo: int, bar: string,\f}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string,\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{int, foo?: string}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     int,\n *     foo?: string\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     int,\n *     foo?: string\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     int,\n *     foo?: string\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param list{int, string} $foo\n * @param object{bar: int} $bar\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param list{\n *     int,\n *     string\n * } $foo\n * @param object{\n *     bar: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param list{\n *     int,\n *     string\n * } $foo\n * @param object{\n *     bar: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param list{\n *     int,\n *     string\n * } $foo\n * @param object{\n *     bar: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{foo: array{bar: int, baz: list<string>}, qux: string}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: array{\n *         bar: int,\n *         baz: list<string>\n *     },\n *     qux: string\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: array{\n *         bar: int,\n *         baz: list<string>\n *     },\n *     qux: string\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: array{\n *         bar: int,\n *         baz: list<string>\n *     },\n *     qux: string\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array<string, array{foo: int, bar: array<int, string>}>\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array<string, array{\n *     foo: int,\n *     bar: array<int, string>\n * }>\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array<string, array{\n *     foo: int,\n *     bar: array<int, string>\n * }>\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array<string, array{\n *     foo: int,\n *     bar: array<int, string>\n * }>\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{foo: int}|array{bar: string}|null\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int\n * }|array{\n *     bar: string\n * }|null\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: int\n * }|array{\n *     bar: string\n * }|null\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int\n * }|array{\n *     bar: string\n * }|null\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param int  |  array{foo: int} $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param int  |  array{\n *     foo: int\n * } $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param int  |  array{\n *     foo: int\n * } $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param int  |  array{\n *     foo: int\n * } $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int, bar: string} $foo Description, with a comma\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{\n *     foo: int,\n *     bar: string\n * } $foo Description, with a comma\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{\n *     foo: int,\n *     bar: string\n * } $foo Description, with a comma\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{\n *     foo: int,\n *     bar: string\n * } $foo Description, with a comma\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{foo: int, ...<string, mixed>}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n *     ...<string, mixed>\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: int,\n *     ...<string, mixed>\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: int,\n *     ...<string, mixed>\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{'a, b': int, \"c{d}\": 'e, f'}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     'a, b': int,\n *     \"c{d}\": 'e, f'\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     'a, b': int,\n *     \"c{d}\": 'e, f'\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     'a, b': int,\n *     \"c{d}\": 'e, f'\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{'it\\'s, {': int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     'it\\'s, {': int\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     'it\\'s, {': int\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     'it\\'s, {': int\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{'foo: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{'foo: int}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @method static array{foo: int} foo()\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @method static array{\n *     foo: int\n * } foo()\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @method static array{\n *     foo: int\n * } foo()\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @method static array{\n *     foo: int\n * } foo()\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param callable(array{foo: int}): void $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param callable(array{\n *     foo: int\n * }): void $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param callable(array{\n *     foo: int\n * }): void $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param callable(array{\n *     foo: int\n * }): void $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-type Foo array{bar: int}\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @phpstan-type Foo array{\n *     bar: int\n * }\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-type Foo array{\n *     bar: int\n * }\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @phpstan-type Foo array{\n *     bar: int\n * }\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class Foo\n{\n    /**\n     * @var array{foo: int}\n     */\n    private $foo;\n}\n",
+        "expected": "<?php\nfinal class Foo\n{\n    /**\n     * @var array{\n     *     foo: int\n     * }\n     */\n    private $foo;\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class Foo\n{\n    /**\n     * @var array{\n     *     foo: int\n     * }\n     */\n    private $foo;\n}\n",
+        "expected": "<?php\nfinal class Foo\n{\n    /**\n     * @var array{\n     *     foo: int\n     * }\n     */\n    private $foo;\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/** @var array{foo: int} $foo */\n$foo = [];\n",
+        "expected": "<?php\n/** @var array{foo: int} $foo */\n$foo = [];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/** @var array{foo: int} $foo\n */\n$foo = [];\n",
+        "expected": "<?php\n/** @var array{foo: int} $foo\n */\n$foo = [];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @see array{foo: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @see array{foo: int}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{foo: array<int}>\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{foo: array<int}>\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return Foo{bar: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return Foo{bar: int}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {
+            "shapes": [
+                "object"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @param object{bar: int} $bar\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param array{foo: int} $foo\n * @param object{\n *     bar: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {
+            "shapes": [
+                "object"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @param object{\n *     bar: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param array{foo: int} $foo\n * @param object{\n *     bar: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {
+            "minimum_number_of_keys": 2
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @param array{bar: int, baz: int} $bar\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param array{foo: int} $foo\n * @param array{\n *     bar: int,\n *     baz: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {
+            "minimum_number_of_keys": 2
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @param array{\n *     bar: int,\n *     baz: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param array{foo: int} $foo\n * @param array{\n *     bar: int,\n *     baz: int\n * } $bar\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "type"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-type Foo array{bar: int}\n * @psalm-type Baz = array{qux: int}\n * @param array{bar: int} $foo\n * @return array{bar: int}\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @phpstan-type Foo array{\n *     bar: int\n * }\n * @psalm-type Baz = array{\n *     qux: int\n * }\n * @param array{bar: int} $foo\n * @return array{bar: int}\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "type"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-type Foo array{\n *     bar: int\n * }\n * @psalm-type Baz = array{\n *     qux: int\n * }\n * @param array{bar: int} $foo\n * @return array{bar: int}\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @phpstan-type Foo array{\n *     bar: int\n * }\n * @psalm-type Baz = array{\n *     qux: int\n * }\n * @param array{bar: int} $foo\n * @return array{bar: int}\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @phpstan-param array{foo: int} $foo\n * @return array{bar: int}\n * @phpstan-return array{bar: int}\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{foo: int} $foo\n * @phpstan-param array{foo: int} $foo\n * @return array{\n *     bar: int\n * }\n * @phpstan-return array{\n *     bar: int\n * }\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @phpstan-param array{foo: int} $foo\n * @return array{\n *     bar: int\n * }\n * @phpstan-return array{\n *     bar: int\n * }\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{foo: int} $foo\n * @phpstan-param array{foo: int} $foo\n * @return array{\n *     bar: int\n * }\n * @phpstan-return array{\n *     bar: int\n * }\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "param",
+                "param-out"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @param-out array{foo: int} $foo\n * @var array{bar: int}\n */\nfunction foo(&$foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{\n *     foo: int\n * } $foo\n * @param-out array{\n *     foo: int\n * } $foo\n * @var array{bar: int}\n */\nfunction foo(&$foo) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "param",
+                "param-out"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{\n *     foo: int\n * } $foo\n * @param-out array{\n *     foo: int\n * } $foo\n * @var array{bar: int}\n */\nfunction foo(&$foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{\n *     foo: int\n * } $foo\n * @param-out array{\n *     foo: int\n * } $foo\n * @var array{bar: int}\n */\nfunction foo(&$foo) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "phpstan-return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{bar: int}\n * @phpstan-return array{bar: int}\n * @psalm-return array{bar: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{bar: int}\n * @phpstan-return array{\n *     bar: int\n * }\n * @psalm-return array{bar: int}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "phpstan-return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{bar: int}\n * @phpstan-return array{\n *     bar: int\n * }\n * @psalm-return array{bar: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{bar: int}\n * @phpstan-return array{\n *     bar: int\n * }\n * @psalm-return array{bar: int}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {
+            "exclude": [
+                "return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n * @return array{bar: int}\n * @phpstan-return array{bar: int}\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{\n *     foo: int\n * } $foo\n * @return array{bar: int}\n * @phpstan-return array{bar: int}\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "exclude": [
+                "return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{\n *     foo: int\n * } $foo\n * @return array{bar: int}\n * @phpstan-return array{bar: int}\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{\n *     foo: int\n * } $foo\n * @return array{bar: int}\n * @phpstan-return array{bar: int}\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "exclude": [
+                "phpstan-return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{bar: int}\n * @phpstan-return array{bar: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     bar: int\n * }\n * @phpstan-return array{bar: int}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {
+            "exclude": [
+                "phpstan-return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     bar: int\n * }\n * @phpstan-return array{bar: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     bar: int\n * }\n * @phpstan-return array{bar: int}\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "Return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @PHPStan-Return array{bar: int}\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @PHPStan-Return array{\n *     bar: int\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "Return"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @PHPStan-Return array{\n *     bar: int\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @PHPStan-Return array{\n *     bar: int\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "@all",
+                "phpstan-assert"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-assert array{foo: int} $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @phpstan-assert array{\n *     foo: int\n * } $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "include": [
+                "@all",
+                "phpstan-assert"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-assert array{\n *     foo: int\n * } $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @phpstan-assert array{\n *     foo: int\n * } $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-assert array{foo: int} $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @phpstan-assert array{foo: int} $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {
+            "include": []
+        },
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int} $foo\n */\nfunction foo($foo) {}\n",
+        "expected": "<?php\n/**\n * @param array{foo: int} $foo\n */\nfunction foo($foo) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\n/**\r\n * @return array{foo: array{bar: int}}\r\n */\r\nfunction foo() {}\r\n",
+        "expected": "<?php\r\n/**\r\n * @return array{\r\n *     foo: array{\r\n *         bar: int\r\n *     }\r\n * }\r\n */\r\nfunction foo() {}\r\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\n/**\r\n * @return array{\r\n * \tfoo: array{\r\n * \t\tbar: int\r\n * \t}\r\n * }\r\n */\r\nfunction foo() {}\r\n",
+        "expected": "<?php\r\n/**\r\n * @return array{\r\n * \tfoo: array{\r\n * \t\tbar: int\r\n * \t}\r\n * }\r\n */\r\nfunction foo() {}\r\n"
+    }
+]

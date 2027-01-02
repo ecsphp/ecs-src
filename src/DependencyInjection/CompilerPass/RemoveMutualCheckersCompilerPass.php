@@ -50,6 +50,7 @@ use PhpCsFixer\Fixer\Phpdoc\PhpdocScalarFixer;
 use PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer;
 use PhpCsFixer\Fixer\Strict\StrictComparisonFixer;
 use PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer;
+use PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer;
 use PhpCsFixer\Fixer\Whitespace\IndentationTypeFixer;
 use PhpCsFixer\Fixer\Whitespace\LineEndingFixer;
 use PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer;
@@ -86,6 +87,7 @@ final class RemoveMutualCheckersCompilerPass
             NoUnneededControlParenthesesFixer::class,
             'SlevomatCodingStandard\Sniffs\ControlStructures\LanguageConstructWithParenthesesSniff',
         ],
+        [ColonSpaceFixer::class, 'SlevomatCodingStandard\Sniffs\TypeHints\ReturnTypeHintSpacingSniff'],
         [ReturnTypeDeclarationFixer::class, 'SlevomatCodingStandard\Sniffs\TypeHints\ReturnTypeHintSpacingSniff'],
         [FunctionTypehintSpaceFixer::class, 'SlevomatCodingStandard\Sniffs\TypeHints\ParameterTypeHintSpacingSniff'],
         [FunctionTypehintSpaceFixer::class, FunctionDeclarationArgumentSpacingSniff::class],

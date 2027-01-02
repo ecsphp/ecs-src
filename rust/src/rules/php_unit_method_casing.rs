@@ -18,7 +18,7 @@ impl Fixer for PhpUnitMethodCasing {
     }
 
     fn priority(&self) -> i32 {
-        0
+        1
     }
 
     /// "case": "camel_case" (the default) or "snake_case".

@@ -16,7 +16,7 @@ impl Fixer for ControlStructureBraces {
     }
 
     fn priority(&self) -> i32 {
-        1
+        40
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

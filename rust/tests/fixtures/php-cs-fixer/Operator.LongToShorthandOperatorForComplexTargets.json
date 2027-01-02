@@ -1,0 +1,146 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a = $a + 1;",
+        "expected": "<?php $a = $a + 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $text[0] = $text[0] & \"\\x7F\";",
+        "expected": "<?php $text[0] &= \"\\x7F\";"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $text[0] &= \"\\x7F\";",
+        "expected": "<?php $text[0] &= \"\\x7F\";"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a[1] = $a[1] + 2;",
+        "expected": "<?php $a[1] += 2;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a[1] += 2;",
+        "expected": "<?php $a[1] += 2;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a[1][2] = $a[1][2] - 852;",
+        "expected": "<?php $a[1][2] -= 852;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a[1][2] -= 852;",
+        "expected": "<?php $a[1][2] -= 852;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $this->a[1] = $this->a[1] . \"x\";",
+        "expected": "<?php $this->a[1] .= \"x\";"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $this->a[1] .= \"x\";",
+        "expected": "<?php $this->a[1] .= \"x\";"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $this->test = $this->test + $i;",
+        "expected": "<?php $this->test += $i;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $this->test += $i;",
+        "expected": "<?php $this->test += $i;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo\n{\n    private int $test = 1;\n\n    public function bar(int $i): int\n    {\n        return $this->test = $this->test + $i;\n    }\n}",
+        "expected": "<?php\nclass Foo\n{\n    private int $test = 1;\n\n    public function bar(int $i): int\n    {\n        return $this->test += $i;\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass Foo\n{\n    private int $test = 1;\n\n    public function bar(int $i): int\n    {\n        return $this->test += $i;\n    }\n}",
+        "expected": "<?php\nclass Foo\n{\n    private int $test = 1;\n\n    public function bar(int $i): int\n    {\n        return $this->test += $i;\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a[f()] = $a[f()] + 1;",
+        "expected": "<?php $a[f()] += 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a[f()] += 1;",
+        "expected": "<?php $a[f()] += 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $obj->m->x = $obj->m->x + 1;",
+        "expected": "<?php $obj->m->x += 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $obj->m->x += 1;",
+        "expected": "<?php $obj->m->x += 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $$name = $$name + 1;",
+        "expected": "<?php $$name += 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $$name += 1;",
+        "expected": "<?php $$name += 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $ga[0] = 5 * $ga[0];",
+        "expected": "<?php $ga[0] *= 5  ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $ga[0] *= 5  ;",
+        "expected": "<?php $ga[0] *= 5  ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $a[1] = $a[0] * 1;",
+        "expected": "<?php $a[1] = $a[0] * 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $b[0] = ($b[0]) * 789;",
+        "expected": "<?php $b[0] *= 789;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $b[0] *= 789;",
+        "expected": "<?php $b[0] *= 789;"
+    }
+]

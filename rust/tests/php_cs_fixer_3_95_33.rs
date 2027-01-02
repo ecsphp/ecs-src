@@ -477,7 +477,7 @@ fn numeric_literal_separator_exponent() {
 
 #[test]
 fn switch_case_space_with_fine_default() {
-    let rule = r"PhpCsFixer\Fixer\ControlStructure\SwitchCaseSpaceFixer";
+    let rule = r"PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer";
     // default case is fine
     assert_fixes(
         rule,

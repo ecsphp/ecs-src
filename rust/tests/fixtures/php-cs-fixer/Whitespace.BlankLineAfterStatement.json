@@ -1,0 +1,942 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\nuse Foo\\Bar;\n\nreturn [];\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\nuse Foo\\Bar;\n\nreturn [];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\n\nuse Foo\\Bar;\n\nreturn [];\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\nuse Foo\\Bar;\n\nreturn [];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\n$foo = 1;\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\n$foo = 1;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\n\n$foo = 1;\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\n$foo = 1;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(strict_types=1);",
+        "expected": "<?php\ndeclare(strict_types=1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(ticks=1) {\n    $foo = 1;\n}\n$bar = 2;\n",
+        "expected": "<?php\ndeclare(ticks=1) {\n    $foo = 1;\n}\n\n$bar = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(ticks=1) {\n    $foo = 1;\n}\n\n$bar = 2;\n",
+        "expected": "<?php\ndeclare(ticks=1) {\n    $foo = 1;\n}\n\n$bar = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\ndo {\n    $a = 1;\n} while (false);\nfor ($i = 0; $i < 3; ++$i) {\n}\nforeach ($b as $c) {\n}\nif (true) {\n}\nswitch ($d) {\n}\ntry {\n} finally {\n}\nwhile (false) {\n}\n$e = 2;\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\ndo {\n    $a = 1;\n} while (false);\n\nfor ($i = 0; $i < 3; ++$i) {\n}\n\nforeach ($b as $c) {\n}\n\nif (true) {\n}\n\nswitch ($d) {\n}\n\ntry {\n} finally {\n}\n\nwhile (false) {\n}\n\n$e = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\n\ndo {\n    $a = 1;\n} while (false);\n\nfor ($i = 0; $i < 3; ++$i) {\n}\n\nforeach ($b as $c) {\n}\n\nif (true) {\n}\n\nswitch ($d) {\n}\n\ntry {\n} finally {\n}\n\nwhile (false) {\n}\n\n$e = 2;\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\ndo {\n    $a = 1;\n} while (false);\n\nfor ($i = 0; $i < 3; ++$i) {\n}\n\nforeach ($b as $c) {\n}\n\nif (true) {\n}\n\nswitch ($d) {\n}\n\ntry {\n} finally {\n}\n\nwhile (false) {\n}\n\n$e = 2;\n"
+    },
+    {
+        "options": {
+            "statements": []
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n}\n$foo = 1;\n",
+        "expected": "<?php\nif (true) {\n}\n$foo = 1;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(strict_types=1);\n// comment belongs to use\nuse Foo\\Bar;\n",
+        "expected": "<?php\ndeclare(strict_types=1);\n\n// comment belongs to use\nuse Foo\\Bar;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(strict_types=1);\n\n// comment belongs to use\nuse Foo\\Bar;\n",
+        "expected": "<?php\ndeclare(strict_types=1);\n\n// comment belongs to use\nuse Foo\\Bar;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(strict_types=1); // trailing\nuse Foo\\Bar;\n",
+        "expected": "<?php\ndeclare(strict_types=1); // trailing\n\nuse Foo\\Bar;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(strict_types=1); // trailing\n\nuse Foo\\Bar;\n",
+        "expected": "<?php\ndeclare(strict_types=1); // trailing\n\nuse Foo\\Bar;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n    $a = 1;\n} // trailing\n$b = 2;\n",
+        "expected": "<?php\nif (true) {\n    $a = 1;\n} // trailing\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n    $a = 1;\n} // trailing\n\n$b = 2;\n",
+        "expected": "<?php\nif (true) {\n    $a = 1;\n} // trailing\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n    $a = 1;\n} # trailing\n$b = 2;\n",
+        "expected": "<?php\nif (true) {\n    $a = 1;\n} # trailing\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n    $a = 1;\n} # trailing\n\n$b = 2;\n",
+        "expected": "<?php\nif (true) {\n    $a = 1;\n} # trailing\n\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(strict_types=1);\n/** doc for Foo */\nuse Foo\\Bar;\n",
+        "expected": "<?php\ndeclare(strict_types=1);\n\n/** doc for Foo */\nuse Foo\\Bar;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\ndeclare(strict_types=1);\n\n/** doc for Foo */\nuse Foo\\Bar;\n",
+        "expected": "<?php\ndeclare(strict_types=1);\n\n/** doc for Foo */\nuse Foo\\Bar;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n    $a = 1;\n}\n$b = 2;\n",
+        "expected": "<?php\nif (true) {\n    $a = 1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n    $a = 1;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nif (true) {\n    $a = 1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    if (true) {\n        $a = 1;\n    }\n}\n",
+        "expected": "<?php\nfunction foo() {\n    if (true) {\n        $a = 1;\n    }\n}\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (1 === 1) {\n    $a = 1;\n} elseif (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n$b = 2;\n",
+        "expected": "<?php\nif (1 === 1) {\n    $a = 1;\n} elseif (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (1 === 1) {\n    $a = 1;\n} elseif (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nif (1 === 1) {\n    $a = 1;\n} elseif (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (1 === 1) {\n    $a = 1;\n} else if (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n$b = 2;\n",
+        "expected": "<?php\nif (1 === 1) {\n    $a = 1;\n} else if (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (1 === 1) {\n    $a = 1;\n} else if (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nif (1 === 1) {\n    $a = 1;\n} else if (2 === 2) {\n    $a = 2;\n} else {\n    $a = 3;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "switch"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nswitch ($a) {\n    case 1:\n        break;\n}\n$b = 2;\n",
+        "expected": "<?php\nswitch ($a) {\n    case 1:\n        break;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "switch"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nswitch ($a) {\n    case 1:\n        break;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nswitch ($a) {\n    case 1:\n        break;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "for"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nfor ($i = 0; $i < 3; ++$i) {\n    $a = $i;\n}\n$b = 2;\n",
+        "expected": "<?php\nfor ($i = 0; $i < 3; ++$i) {\n    $a = $i;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "for"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nfor ($i = 0; $i < 3; ++$i) {\n    $a = $i;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nfor ($i = 0; $i < 3; ++$i) {\n    $a = $i;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "foreach"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nforeach ($arr as $v) {\n    $a = $v;\n}\n$b = 2;\n",
+        "expected": "<?php\nforeach ($arr as $v) {\n    $a = $v;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "foreach"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nforeach ($arr as $v) {\n    $a = $v;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nforeach ($arr as $v) {\n    $a = $v;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "while"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nwhile ($a) {\n    --$a;\n}\n$b = 2;\n",
+        "expected": "<?php\nwhile ($a) {\n    --$a;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "while"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nwhile ($a) {\n    --$a;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nwhile ($a) {\n    --$a;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "do"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ndo {\n    --$a;\n} while ($a > 0);\n$b = 2;\n",
+        "expected": "<?php\ndo {\n    --$a;\n} while ($a > 0);\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "do"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ndo {\n    --$a;\n} while ($a > 0);\n\n$b = 2;\n",
+        "expected": "<?php\ndo {\n    --$a;\n} while ($a > 0);\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "while"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ndo {\n    --$a;\n} while ($a > 0);\n$b = 2;\n",
+        "expected": "<?php\ndo {\n    --$a;\n} while ($a > 0);\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n}\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n}\n\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n} finally {\n    $a = -1;\n}\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n} finally {\n    $a = -1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n} finally {\n    $a = -1;\n}\n\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\Throwable $t) {\n    $a = 0;\n} finally {\n    $a = -1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n}\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n}\n\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n} finally {\n    $a = -2;\n}\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n} finally {\n    $a = -2;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n} finally {\n    $a = -2;\n}\n\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} catch (\\InvalidArgumentException $e) {\n    $a = 0;\n} catch (\\RuntimeException $e) {\n    $a = -1;\n} finally {\n    $a = -2;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} finally {\n    $a = -1;\n}\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} finally {\n    $a = -1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    $a = 1;\n} finally {\n    $a = -1;\n}\n\n$b = 2;\n",
+        "expected": "<?php\ntry {\n    $a = 1;\n} finally {\n    $a = -1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "declare"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {\n    if (false) {\n        $a = 1;\n    }\n}\n",
+        "expected": "<?php\nif (true) {\n    if (false) {\n        $a = 1;\n    }\n}\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "declare",
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\nif (true) {\n    $a = 1;\n}\n$b = 2;\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\nif (true) {\n    $a = 1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "declare",
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\n\ndeclare(strict_types=1);\n\nif (true) {\n    $a = 1;\n}\n\n$b = 2;\n",
+        "expected": "<?php\n\ndeclare(strict_types=1);\n\nif (true) {\n    $a = 1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a):\n    $b = 1;\nendif;\n$c = 2;\n",
+        "expected": "<?php\nif ($a):\n    $b = 1;\nendif;\n$c = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "for"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nfor ($i = 0; $i < 3; ++$i):\n    $a = $i;\nendfor;\n$b = 2;\n",
+        "expected": "<?php\nfor ($i = 0; $i < 3; ++$i):\n    $a = $i;\nendfor;\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "foreach"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nforeach ($arr as $v):\n    $a = $v;\nendforeach;\n$b = 2;\n",
+        "expected": "<?php\nforeach ($arr as $v):\n    $a = $v;\nendforeach;\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "while"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nwhile ($a):\n    --$a;\nendwhile;\n$b = 2;\n",
+        "expected": "<?php\nwhile ($a):\n    --$a;\nendwhile;\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "switch"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nswitch ($a):\n    case 1:\n        break;\nendswitch;\n$b = 2;\n",
+        "expected": "<?php\nswitch ($a):\n    case 1:\n        break;\nendswitch;\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a) $b = 1;\n$c = 2;\n",
+        "expected": "<?php\nif ($a) $b = 1;\n\n$c = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a) $b = 1;\n\n$c = 2;\n",
+        "expected": "<?php\nif ($a) $b = 1;\n\n$c = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a) $b = 1; else $c = 2;\n$d = 3;\n",
+        "expected": "<?php\nif ($a) $b = 1; else $c = 2;\n\n$d = 3;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a) $b = 1; else $c = 2;\n\n$d = 3;\n",
+        "expected": "<?php\nif ($a) $b = 1; else $c = 2;\n\n$d = 3;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "while"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nwhile ($a) --$a;\n$b = 2;\n",
+        "expected": "<?php\nwhile ($a) --$a;\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "while"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nwhile ($a) --$a;\n\n$b = 2;\n",
+        "expected": "<?php\nwhile ($a) --$a;\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "for"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nfor ($i = 0; $i < 3; ++$i) $a = $i;\n$b = 2;\n",
+        "expected": "<?php\nfor ($i = 0; $i < 3; ++$i) $a = $i;\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "for"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nfor ($i = 0; $i < 3; ++$i) $a = $i;\n\n$b = 2;\n",
+        "expected": "<?php\nfor ($i = 0; $i < 3; ++$i) $a = $i;\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "foreach"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nforeach ($arr as $v) $a = $v;\n$b = 2;\n",
+        "expected": "<?php\nforeach ($arr as $v) $a = $v;\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "foreach"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nforeach ($arr as $v) $a = $v;\n\n$b = 2;\n",
+        "expected": "<?php\nforeach ($arr as $v) $a = $v;\n\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) foo(function () {\n    $b = 1;\n    return $b;\n});\nif ($c) return new class {\n    public $d = 1;\n    public $e = 2;\n};\n$f = 3;\n",
+        "expected": "<?php\nif ($a) foo(function () {\n    $b = 1;\n    return $b;\n});\n\nif ($c) return new class {\n    public $d = 1;\n    public $e = 2;\n};\n\n$f = 3;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) foo(function () {\n    $b = 1;\n    return $b;\n});\n\nif ($c) return new class {\n    public $d = 1;\n    public $e = 2;\n};\n\n$f = 3;\n",
+        "expected": "<?php\nif ($a) foo(function () {\n    $b = 1;\n    return $b;\n});\n\nif ($c) return new class {\n    public $d = 1;\n    public $e = 2;\n};\n\n$f = 3;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) foreach ($b as $c) {\n    foo($c);\n    bar($c);\n}\nwhile ($d) switch ($e) {\n}\n$f = 1;\nif ($g) if ($h) {\n    foo();\n    bar();\n} else {\n    baz();\n} else foreach ($i as $j) {\n    foo($j);\n    bar($j);\n}\n$k = 2;\n",
+        "expected": "<?php\nif ($a) foreach ($b as $c) {\n    foo($c);\n    bar($c);\n}\n\nwhile ($d) switch ($e) {\n}\n\n$f = 1;\nif ($g) if ($h) {\n    foo();\n    bar();\n} else {\n    baz();\n} else foreach ($i as $j) {\n    foo($j);\n    bar($j);\n}\n\n$k = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) foreach ($b as $c) {\n    foo($c);\n    bar($c);\n}\n\nwhile ($d) switch ($e) {\n}\n\n$f = 1;\nif ($g) if ($h) {\n    foo();\n    bar();\n} else {\n    baz();\n} else foreach ($i as $j) {\n    foo($j);\n    bar($j);\n}\n\n$k = 2;\n",
+        "expected": "<?php\nif ($a) foreach ($b as $c) {\n    foo($c);\n    bar($c);\n}\n\nwhile ($d) switch ($e) {\n}\n\n$f = 1;\nif ($g) if ($h) {\n    foo();\n    bar();\n} else {\n    baz();\n} else foreach ($i as $j) {\n    foo($j);\n    bar($j);\n}\n\n$k = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) declare(ticks=1) {\n    foo();\n}\nfoo();\nif ($a) do {\n    foo();\n} while ($b);\nfoo();\nif ($a) for (;;) {\n    foo();\n}\nfoo();\nif ($a) if ($b) {\n    foo();\n}\nfoo();\nif ($a) try {\n    foo();\n} finally {\n    bar();\n}\nfoo();\nbar();",
+        "expected": "<?php\nif ($a) declare(ticks=1) {\n    foo();\n}\n\nfoo();\nif ($a) do {\n    foo();\n} while ($b);\n\nfoo();\nif ($a) for (;;) {\n    foo();\n}\n\nfoo();\nif ($a) if ($b) {\n    foo();\n}\n\nfoo();\nif ($a) try {\n    foo();\n} finally {\n    bar();\n}\n\nfoo();\nbar();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) declare(ticks=1) {\n    foo();\n}\n\nfoo();\nif ($a) do {\n    foo();\n} while ($b);\n\nfoo();\nif ($a) for (;;) {\n    foo();\n}\n\nfoo();\nif ($a) if ($b) {\n    foo();\n}\n\nfoo();\nif ($a) try {\n    foo();\n} finally {\n    bar();\n}\n\nfoo();\nbar();",
+        "expected": "<?php\nif ($a) declare(ticks=1) {\n    foo();\n}\n\nfoo();\nif ($a) do {\n    foo();\n} while ($b);\n\nfoo();\nif ($a) for (;;) {\n    foo();\n}\n\nfoo();\nif ($a) if ($b) {\n    foo();\n}\n\nfoo();\nif ($a) try {\n    foo();\n} finally {\n    bar();\n}\n\nfoo();\nbar();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) // comment\n{\n    foo();\n    bar();\n}\nwhile ($b) /* comment */ foreach ($c as $d) {\n    foo();\n}\nfoo();\nbar();",
+        "expected": "<?php\nif ($a) // comment\n{\n    foo();\n    bar();\n}\n\nwhile ($b) /* comment */ foreach ($c as $d) {\n    foo();\n}\n\nfoo();\nbar();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) // comment\n{\n    foo();\n    bar();\n}\n\nwhile ($b) /* comment */ foreach ($c as $d) {\n    foo();\n}\n\nfoo();\nbar();",
+        "expected": "<?php\nif ($a) // comment\n{\n    foo();\n    bar();\n}\n\nwhile ($b) /* comment */ foreach ($c as $d) {\n    foo();\n}\n\nfoo();\nbar();"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) { // comment\n} elseif ($b) /* comment */ {\n}",
+        "expected": "<?php\nif ($a) { // comment\n} elseif ($b) /* comment */ {\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) while ($b) {}",
+        "expected": "<?php\nif ($a) while ($b) {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nif ($a) foreach ($b as $c):\n    foo($c);\n    bar($c);\nendforeach;\n$d = 1;\n",
+        "expected": "<?php\nif ($a) foreach ($b as $c):\n    foo($c);\n    bar($c);\nendforeach;\n$d = 1;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {}\n$b = 2;\n",
+        "expected": "<?php\nif (true) {}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif (true) {}\n\n$b = 2;\n",
+        "expected": "<?php\nif (true) {}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nfunction foo() {\n    if (true) {}\n}\n",
+        "expected": "<?php\nfunction foo() {\n    if (true) {}\n}\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {} catch (\\Throwable $t) {}\n$b = 2;\n",
+        "expected": "<?php\ntry {} catch (\\Throwable $t) {}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {} catch (\\Throwable $t) {}\n\n$b = 2;\n",
+        "expected": "<?php\ntry {} catch (\\Throwable $t) {}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "do"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ndo {} while (true);\n$b = 2;\n",
+        "expected": "<?php\ndo {} while (true);\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "do"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ndo {} while (true);\n\n$b = 2;\n",
+        "expected": "<?php\ndo {} while (true);\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if",
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    if ($a) {\n        $b = 1;\n    }\n    $c = 2;\n} catch (\\Throwable $t) {\n    $d = 3;\n}\n$e = 4;\n",
+        "expected": "<?php\ntry {\n    if ($a) {\n        $b = 1;\n    }\n\n    $c = 2;\n} catch (\\Throwable $t) {\n    $d = 3;\n}\n\n$e = 4;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if",
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\ntry {\n    if ($a) {\n        $b = 1;\n    }\n\n    $c = 2;\n} catch (\\Throwable $t) {\n    $d = 3;\n}\n\n$e = 4;\n",
+        "expected": "<?php\ntry {\n    if ($a) {\n        $b = 1;\n    }\n\n    $c = 2;\n} catch (\\Throwable $t) {\n    $d = 3;\n}\n\n$e = 4;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if",
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a) {\n    try {\n        $b = 1;\n    } catch (\\Throwable $t) {\n        $c = 2;\n    }\n    $d = 3;\n}\n$e = 4;\n",
+        "expected": "<?php\nif ($a) {\n    try {\n        $b = 1;\n    } catch (\\Throwable $t) {\n        $c = 2;\n    }\n\n    $d = 3;\n}\n\n$e = 4;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if",
+                "try"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nif ($a) {\n    try {\n        $b = 1;\n    } catch (\\Throwable $t) {\n        $c = 2;\n    }\n\n    $d = 3;\n}\n\n$e = 4;\n",
+        "expected": "<?php\nif ($a) {\n    try {\n        $b = 1;\n    } catch (\\Throwable $t) {\n        $c = 2;\n    }\n\n    $d = 3;\n}\n\n$e = 4;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "foreach",
+                "switch"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nforeach ($arr as $v) {\n    switch ($v) {\n        case 1:\n            break;\n    }\n    $a = 1;\n}\n$b = 2;\n",
+        "expected": "<?php\nforeach ($arr as $v) {\n    switch ($v) {\n        case 1:\n            break;\n    }\n\n    $a = 1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "foreach",
+                "switch"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php\nforeach ($arr as $v) {\n    switch ($v) {\n        case 1:\n            break;\n    }\n\n    $a = 1;\n}\n\n$b = 2;\n",
+        "expected": "<?php\nforeach ($arr as $v) {\n    switch ($v) {\n        case 1:\n            break;\n    }\n\n    $a = 1;\n}\n\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php declare(strict_types=1);$a = 1;\n",
+        "expected": "<?php declare(strict_types=1);\n\n$a = 1;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php declare(strict_types=1);\n\n$a = 1;\n",
+        "expected": "<?php declare(strict_types=1);\n\n$a = 1;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php declare(strict_types=1); $a = 1;\n",
+        "expected": "<?php declare(strict_types=1);\n\n$a = 1;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php declare(ticks=1) ?>\n<?php $a = 1;\n$b = 2;\n",
+        "expected": "<?php declare(ticks=1) ?>\n<?php $a = 1;\n$b = 2;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php if ($a) { foo(); } ?>\nhtml\n",
+        "expected": "<?php if ($a) { foo(); } ?>\nhtml\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "if"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php if ($a) echo 1 ?>\n<?php $b = 2;\n$c = 3;\n",
+        "expected": "<?php if ($a) echo 1 ?>\n<?php $b = 2;\n$c = 3;\n"
+    },
+    {
+        "options": {
+            "statements": [
+                "do"
+            ]
+        },
+        "indent": "    ",
+        "input": "<?php do { --$a; } while ($a) ?>\n<?php $b = 2;\n$c = 3;\n",
+        "expected": "<?php do { --$a; } while ($a) ?>\n<?php $b = 2;\n$c = 3;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nmatch ($event) {\n    \"a\" => handleA(),\n    \"b\" => handleB(),\n};\n$b = 2;\n",
+        "expected": "<?php\nmatch ($event) {\n    \"a\" => handleA(),\n    \"b\" => handleB(),\n};\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nmatch ($event) {\n    \"a\" => handleA(),\n    \"b\" => handleB(),\n};\n\n$b = 2;\n",
+        "expected": "<?php\nmatch ($event) {\n    \"a\" => handleA(),\n    \"b\" => handleB(),\n};\n\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = 1;\nmatch ($a) {\n    1 => handleA(),\n    default => handleB(),\n};\n$b = 2;\n",
+        "expected": "<?php\n$a = 1;\nmatch ($a) {\n    1 => handleA(),\n    default => handleB(),\n};\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = 1;\nmatch ($a) {\n    1 => handleA(),\n    default => handleB(),\n};\n\n$b = 2;\n",
+        "expected": "<?php\n$a = 1;\nmatch ($a) {\n    1 => handleA(),\n    default => handleB(),\n};\n\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nmatch ($a) {\n    1 => handleA(),\n}; // handled\n$b = 2;\n",
+        "expected": "<?php\nmatch ($a) {\n    1 => handleA(),\n}; // handled\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nmatch ($a) {\n    1 => handleA(),\n}; // handled\n\n$b = 2;\n",
+        "expected": "<?php\nmatch ($a) {\n    1 => handleA(),\n}; // handled\n\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo($a) {\n    match ($a) {\n        1 => handleA(),\n    };\n}\n",
+        "expected": "<?php\nfunction foo($a) {\n    match ($a) {\n        1 => handleA(),\n    };\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nmatch ($a) {\n    1 => handleA(),\n};\n\n$b = 2;\n",
+        "expected": "<?php\nmatch ($a) {\n    1 => handleA(),\n};\n\n$b = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = match ($b) {\n    1 => \"a\",\n};\n$c = 2;\n",
+        "expected": "<?php\n$a = match ($b) {\n    1 => \"a\",\n};\n$c = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo($b) {\n    return match ($b) {\n        1 => \"a\",\n    };\n    $c = 2;\n}\n",
+        "expected": "<?php\nfunction foo($b) {\n    return match ($b) {\n        1 => \"a\",\n    };\n    $c = 2;\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfoo(match ($b) {\n    1 => \"a\",\n});\n$c = 2;\n",
+        "expected": "<?php\nfoo(match ($b) {\n    1 => \"a\",\n});\n$c = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nmatch ($a) {\n    1 => match ($b) {\n        2 => handleB(),\n    },\n};\n$c = 2;\n",
+        "expected": "<?php\nmatch ($a) {\n    1 => match ($b) {\n        2 => handleB(),\n    },\n};\n$c = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nmatch ($a) {\n    1 => match ($b) {\n        2 => handleB(),\n    },\n};\n\n$c = 2;\n",
+        "expected": "<?php\nmatch ($a) {\n    1 => match ($b) {\n        2 => handleB(),\n    },\n};\n\n$c = 2;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php match ($a) { 1 => handleA() } ?>\n<?php $b = 2;\n$c = 3;\n",
+        "expected": "<?php match ($a) { 1 => handleA() } ?>\n<?php $b = 2;\n$c = 3;\n"
+    }
+]

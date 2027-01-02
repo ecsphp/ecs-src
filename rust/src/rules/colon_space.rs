@@ -1,55 +1,127 @@
 use super::ternary_operator_spaces::{is_nullable_type, is_type_colon};
+use crate::array_items::ensure_whitespace;
 use crate::fixer::{Fixer, SOURCE_BASE};
+use crate::json::Value;
 use crate::stream::Stream;
 use crate::token::Kind;
 
-/// Removes the space before the colon of a case: "case 1 :" -> "case 1:".
-pub struct SwitchCaseSpace;
+/// The spaces before a colon.
+#[derive(Clone, Copy, PartialEq)]
+pub enum BeforeColon {
+    None,
+    One,
+    /// Leaves the colon alone, with the space after it.
+    Ignore,
+}
 
-impl Fixer for SwitchCaseSpace {
+/// Puts the spaces around the colon of a return or enum type, a named argument and
+/// a case: "function f() :int" -> "function f(): int", "case 1 :" -> "case 1:".
+#[derive(Clone, Copy)]
+pub struct ColonSpace {
+    pub case: BeforeColon,
+    pub named_argument: BeforeColon,
+    pub return_type: BeforeColon,
+}
+
+impl Default for ColonSpace {
+    fn default() -> Self {
+        ColonSpace {
+            case: BeforeColon::None,
+            named_argument: BeforeColon::None,
+            return_type: BeforeColon::None,
+        }
+    }
+}
+
+impl Fixer for ColonSpace {
     fn name(&self) -> &'static str {
-        r"PhpCsFixer\Fixer\ControlStructure\SwitchCaseSpaceFixer"
+        r"PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer"
     }
 
     fn source_url(&self) -> String {
-        format!("{SOURCE_BASE}ControlStructure/SwitchCaseSpaceFixer.php")
+        format!("{SOURCE_BASE}Whitespace/ColonSpaceFixer.php")
     }
 
     fn priority(&self) -> i32 {
-        0
+        -17
     }
 
-    fn is_candidate(&self, s: &Stream) -> bool {
-        s.index().has_word(b"switch")
+    fn with_config(&self, options: &Value) -> Option<Box<dyn Fixer>> {
+        let read = |key: &str, default: BeforeColon| match options.get(key).and_then(Value::as_str)
+        {
+            Some("none") => BeforeColon::None,
+            Some("one") => BeforeColon::One,
+            Some("ignore") => BeforeColon::Ignore,
+            _ => default,
+        };
+        Some(Box::new(ColonSpace {
+            case: read("space_before_case", self.case),
+            named_argument: read("space_before_named_argument", self.named_argument),
+            return_type: read("space_before_return_type", self.return_type),
+        }))
     }
 
     fn fix(&self, s: &mut Stream) -> bool {
-        let Some(labels) = find_labels(s) else {
-            return false;
-        };
         let mut changed = false;
-        for label in labels {
-            let colon = if s.is_keyword(Some(label), b"default") {
-                s.next_non_whitespace(label)
-                    .filter(|&n| s.is_any_punct(Some(n), &[b":", b";"]))
+        for i in (1..s.len()).rev() {
+            if !s.is_punct(Some(i), b":") {
+                continue;
+            }
+            let before = if s.is_return_type_colon(i) || s.is_enum_type_colon(i) {
+                self.return_type
+            } else if s.is_named_argument_colon(i) {
+                self.named_argument
             } else {
-                case_colon(s, label)
-            };
-            let Some(colon) = colon else {
                 continue;
             };
-            let is_space =
-                s.kind(colon - 1) == Kind::Whitespace && !s.at(colon - 1).value.is_empty();
-            if is_space
-                && s.prev_non_whitespace(colon)
-                    .is_some_and(|p| !s.at(p).is_comment())
-            {
-                s.clear(colon - 1);
-                changed = true;
+            if before != BeforeColon::Ignore {
+                changed |= ensure_whitespace(s, i + 1, 0, b" ");
+                changed |= fix_before(s, i, before);
             }
         }
-        s.clear_empty_tokens();
+        if self.case != BeforeColon::Ignore && s.index().has_word(b"switch") {
+            let labels = find_labels(s).unwrap_or_default();
+            let mut colons: Vec<usize> = labels
+                .into_iter()
+                .filter_map(|label| label_colon(s, label))
+                .collect();
+            colons.sort_unstable();
+            for colon in colons.into_iter().rev() {
+                let is_behind_comment = s
+                    .prev_non_whitespace(colon)
+                    .is_some_and(|p| s.at(p).is_comment());
+                changed |= !is_behind_comment && fix_before(s, colon, self.case);
+            }
+        }
         changed
+    }
+}
+
+/// Fixes the space before the colon, a space behind a comment stays.
+fn fix_before(s: &mut Stream, colon: usize, before: BeforeColon) -> bool {
+    let one = before == BeforeColon::One;
+    if s.kind(colon - 1) != Kind::Whitespace {
+        return one && ensure_whitespace(s, colon, 0, b" ");
+    }
+    if s.prev_non_whitespace(colon)
+        .is_some_and(|p| s.at(p).is_comment())
+    {
+        return false;
+    }
+    if one {
+        return ensure_whitespace(s, colon - 1, 0, b" ");
+    }
+    s.remove_at(colon - 1);
+    true
+}
+
+/// The ":" or ";" of the case or default at i.
+fn label_colon(s: &Stream, i: usize) -> Option<usize> {
+    if s.is_keyword(Some(i), b"default") {
+        s.next_non_whitespace(i)
+            .filter(|&n| s.is_any_punct(Some(n), &[b":", b";"]))
+    } else {
+        case_colon(s, i)
     }
 }
 

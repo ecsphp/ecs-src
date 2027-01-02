@@ -1,0 +1,312 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|Foo */",
+        "expected": "<?php /** @var ?Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var ?Foo */",
+        "expected": "<?php /** @var ?Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var Foo|null */",
+        "expected": "<?php /** @var ?Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|iterable<\\SplFileInfo> */",
+        "expected": "<?php /** @var ?iterable<\\SplFileInfo> */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var ?iterable<\\SplFileInfo> */",
+        "expected": "<?php /** @var ?iterable<\\SplFileInfo> */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @param null|Foo $foo */",
+        "expected": "<?php /** @param ?Foo $foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @param ?Foo $foo */",
+        "expected": "<?php /** @param ?Foo $foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @return Foo|null */",
+        "expected": "<?php /** @return ?Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @return ?Foo */",
+        "expected": "<?php /** @return ?Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|Foo|Bar */",
+        "expected": "<?php /** @var null|Foo|Bar */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var Foo|null|Bar */",
+        "expected": "<?php /** @var Foo|null|Bar */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var Foo|Bar|null */",
+        "expected": "<?php /** @var Foo|Bar|null */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var Foo|Bar */",
+        "expected": "<?php /** @var Foo|Bar */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null */",
+        "expected": "<?php /** @var null */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var ?Foo */",
+        "expected": "<?php /** @var null|Foo */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var null|Foo */",
+        "expected": "<?php /** @var null|Foo */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var ?iterable<\\SplFileInfo> */",
+        "expected": "<?php /** @var null|iterable<\\SplFileInfo> */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var null|iterable<\\SplFileInfo> */",
+        "expected": "<?php /** @var null|iterable<\\SplFileInfo> */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array<null|Foo> */",
+        "expected": "<?php /** @var array<?Foo> */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array<?Foo> */",
+        "expected": "<?php /** @var array<?Foo> */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var callable(null|Foo): array<Bar|null> */",
+        "expected": "<?php /** @var callable(?Foo): array<?Bar> */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var callable(?Foo): array<?Bar> */",
+        "expected": "<?php /** @var callable(?Foo): array<?Bar> */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method Foo|null doSomething(null|Bar $bar) */",
+        "expected": "<?php /** @method ?Foo doSomething(?Bar $bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method ?Foo doSomething(?Bar $bar) */",
+        "expected": "<?php /** @method ?Foo doSomething(?Bar $bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var NULL|Foo */",
+        "expected": "<?php /** @var ?Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|NULL */",
+        "expected": "<?php /** @var null|NULL */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|(Foo&Bar) */",
+        "expected": "<?php /** @var ?(Foo&Bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var ?(Foo&Bar) */",
+        "expected": "<?php /** @var ?(Foo&Bar) */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var array<?Foo> */",
+        "expected": "<?php /** @var array<null|Foo> */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var array<null|Foo> */",
+        "expected": "<?php /** @var array<null|Foo> */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @method ?Foo doSomething(?Bar $bar) */",
+        "expected": "<?php /** @method null|Foo doSomething(null|Bar $bar) */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @method null|Foo doSomething(null|Bar $bar) */",
+        "expected": "<?php /** @method null|Foo doSomething(null|Bar $bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|?Foo */",
+        "expected": "<?php /** @var ?Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var ?Foo|null */",
+        "expected": "<?php /** @var ?Foo */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var null|?Foo */",
+        "expected": "<?php /** @var null|Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|Foo&Bar */",
+        "expected": "<?php /** @var ?(Foo&Bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var Foo&Bar|null */",
+        "expected": "<?php /** @var ?(Foo&Bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var \\null|Foo */",
+        "expected": "<?php /** @var \\null|Foo */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var null|Foo[] */",
+        "expected": "<?php /** @var ?Foo[] */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var ?Foo[] */",
+        "expected": "<?php /** @var ?Foo[] */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var ?Foo|Bar */",
+        "expected": "<?php /** @var null|Foo|Bar */"
+    },
+    {
+        "options": {
+            "syntax": "union"
+        },
+        "indent": "    ",
+        "input": "<?php /** @var null|Foo|Bar */",
+        "expected": "<?php /** @var null|Foo|Bar */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var callable(null|Foo): (Bar|null) */",
+        "expected": "<?php /** @var callable(?Foo): (?Bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var callable(?Foo): (?Bar) */",
+        "expected": "<?php /** @var callable(?Foo): (?Bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method doSomething(null|Bar $bar) */",
+        "expected": "<?php /** @method doSomething(?Bar $bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method doSomething(?Bar $bar) */",
+        "expected": "<?php /** @method doSomething(?Bar $bar) */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: null|Foo,\n *     bar: array<Bar|null>,\n * }\n */",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: ?Foo,\n *     bar: array<?Bar>,\n * }\n */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: ?Foo,\n *     bar: array<?Bar>,\n * }\n */",
+        "expected": "<?php\n/**\n * @return array{\n *     foo: ?Foo,\n *     bar: array<?Bar>,\n * }\n */"
+    }
+]

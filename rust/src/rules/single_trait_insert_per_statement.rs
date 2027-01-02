@@ -15,7 +15,7 @@ impl Fixer for SingleTraitInsertPerStatement {
     }
 
     fn priority(&self) -> i32 {
-        36
+        56
     }
 
     fn fix(&self, s: &mut Stream) -> bool {

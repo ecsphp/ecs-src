@@ -1,0 +1,164 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * A method description.\n     *\n     * @scenario checks the @scenario tag\n     *   with a continuation\n     * @group example\n     */\n    final public function itWorks(): void {}\n}",
+        "expected": "<?php\nfinal class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * A method description.\n     *\n     * @test checks the @scenario tag\n     *   with a continuation\n     * @group example\n     */\n    final public function itWorks(): void {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * A method description.\n     *\n     * @test checks the @scenario tag\n     *   with a continuation\n     * @group example\n     */\n    final public function itWorks(): void {}\n}",
+        "expected": "<?php\nfinal class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * A method description.\n     *\n     * @test checks the @scenario tag\n     *   with a continuation\n     * @group example\n     */\n    final public function itWorks(): void {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit_Framework_TestCase\n{\n    /** @scenario with a description */\n    public function itWorks() {}\n\n    /** @scenario */\n    public function itAlsoWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit_Framework_TestCase\n{\n    /** @test with a description */\n    public function itWorks() {}\n\n    /** @test */\n    public function itAlsoWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit_Framework_TestCase\n{\n    /** @test with a description */\n    public function itWorks() {}\n\n    /** @test */\n    public function itAlsoWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit_Framework_TestCase\n{\n    /** @test with a description */\n    public function itWorks() {}\n\n    /** @test */\n    public function itAlsoWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario*/\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test*/\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test*/\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test*/\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     @scenario\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     @test\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     @test\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     @test\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @scenario: User logs in\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @test User logs in\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @test User logs in\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @test User logs in\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario */\n    public static function itWorks() {}\n\n    /** @scenario */\n    static public function itAlsoWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    public static function itWorks() {}\n\n    /** @test */\n    static public function itAlsoWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    public static function itWorks() {}\n\n    /** @test */\n    static public function itAlsoWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    public static function itWorks() {}\n\n    /** @test */\n    static public function itAlsoWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario */\n    public function testItWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario */\n    public function testItWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @todo: drop the old @scenario tag here\n     */\n    public function helper() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @todo: drop the old @scenario tag here\n     */\n    public function helper() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @scenario first\n     * @scenario second\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @test first\n     * @scenario second\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @test first\n     * @scenario second\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @test first\n     * @scenario second\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @scenario User logs in\n     * @test\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @scenario User logs in\n     * @test\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario */\n    abstract public function itWorks(): void;\n}",
+        "expected": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    abstract public function itWorks(): void;\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    abstract public function itWorks(): void;\n}",
+        "expected": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    abstract public function itWorks(): void;\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Describes @test.\n     * {@scenario}\n     * More prose, @scenario is here.\n     * @scenarios\n     * @scenario-other\n     * @testDox\n     * @scenario\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Describes @test.\n     * {@scenario}\n     * More prose, @scenario is here.\n     * @scenarios\n     * @scenario-other\n     * @testDox\n     * @test\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Describes @test.\n     * {@scenario}\n     * More prose, @scenario is here.\n     * @scenarios\n     * @scenario-other\n     * @testDox\n     * @test\n     */\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Describes @test.\n     * {@scenario}\n     * More prose, @scenario is here.\n     * @scenarios\n     * @scenario-other\n     * @testDox\n     * @test\n     */\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/** @scenario */\nfunction outsideClass() {}\n\n/** @scenario */\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario */\n    public $property;\n\n    /** @scenario */\n    public const UNRELATED = 1;\n\n    /* @scenario */\n    public function ordinaryComment() {}\n\n    /** @group example */\n    public function unrelatedDocBlock() {}\n\n    /** Describes @scenario and {@scenario}. */\n    public function descriptiveDocBlock() {}\n\n    /** @scenarios */\n    public function similarTag() {}\n\n    public function testOuter() {\n        /** @scenario */\n        function nested() {}\n\n        $lambda = /** @scenario */ function () {};\n\n        $object = new class {\n            /** @scenario */\n            public function unrelated() {}\n        };\n    }\n}\n\nclass Example extends ParentExample\n{\n    /** @scenario */\n    public function unrelated() {}\n}",
+        "expected": "<?php\n/** @scenario */\nfunction outsideClass() {}\n\n/** @scenario */\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario */\n    public $property;\n\n    /** @scenario */\n    public const UNRELATED = 1;\n\n    /* @scenario */\n    public function ordinaryComment() {}\n\n    /** @group example */\n    public function unrelatedDocBlock() {}\n\n    /** Describes @scenario and {@scenario}. */\n    public function descriptiveDocBlock() {}\n\n    /** @scenarios */\n    public function similarTag() {}\n\n    public function testOuter() {\n        /** @scenario */\n        function nested() {}\n\n        $lambda = /** @scenario */ function () {};\n\n        $object = new class {\n            /** @scenario */\n            public function unrelated() {}\n        };\n    }\n}\n\nclass Example extends ParentExample\n{\n    /** @scenario */\n    public function unrelated() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario */\n    #[Example([1, 2])]\n    // Retain this comment.\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    #[Example([1, 2])]\n    // Retain this comment.\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    #[Example([1, 2])]\n    // Retain this comment.\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @test */\n    #[Example([1, 2])]\n    // Retain this comment.\n    public function itWorks() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    abstract public function first(): void;\n\n    /** @scenario */\n    public function second() {}\n}",
+        "expected": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    abstract public function first(): void;\n\n    /** @test */\n    public function second() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    abstract public function first(): void;\n\n    /** @test */\n    public function second() {}\n}",
+        "expected": "<?php\nabstract class ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    abstract public function first(): void;\n\n    /** @test */\n    public function second() {}\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario User logs in */\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    public function itWorks() {}\n}",
+        "expected": "<?php\nclass ExampleTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @scenario User logs in */\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    public function itWorks() {}\n}"
+    }
+]

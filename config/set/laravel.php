@@ -50,7 +50,6 @@ use PhpCsFixer\Fixer\ControlStructure\NoAlternativeSyntaxFixer;
 use PhpCsFixer\Fixer\ControlStructure\NoUnneededBracesFixer;
 use PhpCsFixer\Fixer\ControlStructure\NoUnneededControlParenthesesFixer;
 use PhpCsFixer\Fixer\ControlStructure\SwitchCaseSemicolonToColonFixer;
-use PhpCsFixer\Fixer\ControlStructure\SwitchCaseSpaceFixer;
 use PhpCsFixer\Fixer\ControlStructure\TrailingCommaInMultilineFixer;
 use PhpCsFixer\Fixer\ControlStructure\YodaStyleFixer;
 use PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer;
@@ -59,7 +58,6 @@ use PhpCsFixer\Fixer\FunctionNotation\MethodArgumentSpaceFixer;
 use PhpCsFixer\Fixer\FunctionNotation\NoSpacesAfterFunctionNameFixer;
 use PhpCsFixer\Fixer\FunctionNotation\NoUnreachableDefaultArgumentValueFixer;
 use PhpCsFixer\Fixer\FunctionNotation\NullableTypeDeclarationForDefaultNullValueFixer;
-use PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer;
 use PhpCsFixer\Fixer\Import\FullyQualifiedStrictTypesFixer;
 use PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer;
 use PhpCsFixer\Fixer\Import\NoUnneededImportAliasFixer;
@@ -124,15 +122,16 @@ use PhpCsFixer\Fixer\StringNotation\SingleQuoteFixer;
 use PhpCsFixer\Fixer\Whitespace\ArrayIndentationFixer;
 use PhpCsFixer\Fixer\Whitespace\BlankLineBeforeStatementFixer;
 use PhpCsFixer\Fixer\Whitespace\BlankLineBetweenImportGroupsFixer;
+use PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer;
 use PhpCsFixer\Fixer\Whitespace\CompactNullableTypeDeclarationFixer;
 use PhpCsFixer\Fixer\Whitespace\IndentationTypeFixer;
 use PhpCsFixer\Fixer\Whitespace\LineEndingFixer;
 use PhpCsFixer\Fixer\Whitespace\MethodChainingIndentationFixer;
 use PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer;
-use PhpCsFixer\Fixer\Whitespace\NoSpacesAroundOffsetFixer;
 use PhpCsFixer\Fixer\Whitespace\NoTrailingWhitespaceFixer;
 use PhpCsFixer\Fixer\Whitespace\NoWhitespaceInBlankLineFixer;
 use PhpCsFixer\Fixer\Whitespace\SingleBlankLineAtEofFixer;
+use PhpCsFixer\Fixer\Whitespace\SpacesAroundOffsetFixer;
 use PhpCsFixer\Fixer\Whitespace\SpacesInsideParenthesesFixer;
 use PhpCsFixer\Fixer\Whitespace\StatementIndentationFixer;
 use PhpCsFixer\Fixer\Whitespace\TypeDeclarationSpacesFixer;
@@ -239,7 +238,7 @@ return ECSConfig::configure()
         StandardizeNotEqualsFixer::class,
         StatementIndentationFixer::class,
         SwitchCaseSemicolonToColonFixer::class,
-        SwitchCaseSpaceFixer::class,
+        SpacesAroundOffsetFixer::class,
         TernaryOperatorSpacesFixer::class,
         TrimArraySpacesFixer::class,
         TypeDeclarationSpacesFixer::class,
@@ -354,15 +353,15 @@ return ECSConfig::configure()
     ->withConfiguredRule(NoMixedEchoPrintFixer::class, [
         'use' => 'echo',
     ])
-    ->withConfiguredRule(NoSpacesAroundOffsetFixer::class, [
-        'positions' => ['inside', 'outside'],
-    ])
     ->withConfiguredRule(NoSuperfluousPhpdocTagsFixer::class, [
         'allow_mixed' => true,
         'allow_unused_params' => true,
     ])
     ->withConfiguredRule(NoUnneededControlParenthesesFixer::class, [
         'statements' => ['break', 'clone', 'continue', 'echo_print', 'return', 'switch_case', 'yield'],
+    ])
+    ->withConfiguredRule(ColonSpaceFixer::class, [
+        'space_before_named_argument' => 'ignore',
     ])
     ->withConfiguredRule(OrderedImportsFixer::class, [
         'sort_algorithm' => 'alpha',
@@ -393,9 +392,6 @@ return ECSConfig::configure()
         'tags' => [
             'inheritdoc' => 'inline',
         ],
-    ])
-    ->withConfiguredRule(ReturnTypeDeclarationFixer::class, [
-        'space_before' => 'none',
     ])
     ->withConfiguredRule(SingleClassElementPerStatementFixer::class, [
         'elements' => ['const', 'property'],

@@ -22,9 +22,11 @@ mod binary_operator_align;
 mod binary_operator_spaces;
 mod blank_line_after_namespace;
 mod blank_line_after_opening_tag;
+mod blank_line_after_statement;
 mod blank_line_after_strict_types;
 mod blank_line_before_statement;
 mod blank_line_between_import_groups;
+mod blank_line_between_statement_groups;
 mod blank_lines_before_namespace;
 mod block_comment_sniff;
 mod boolean_operator_placement_sniff;
@@ -46,6 +48,7 @@ mod class_reference_name_casing;
 mod clean_namespace;
 mod closing_declaration_comment_sniff;
 mod closing_php_tag_sniff;
+mod colon_space;
 mod combine_consecutive_issets;
 mod combine_consecutive_unsets;
 mod combine_nested_dirname;
@@ -69,6 +72,7 @@ mod declare_equal_normalize;
 mod declare_parentheses;
 mod declare_statement;
 mod declare_strict_types;
+mod define_call;
 mod deprecated_functions_sniff;
 mod dir_constant;
 mod disallow_alternative_php_tags_sniff;
@@ -117,6 +121,7 @@ mod ereg_to_preg;
 mod error_suppression;
 mod eval_sniff;
 mod executable_file_sniff;
+mod exit_parentheses;
 mod explicit_indirect_variable;
 mod explicit_string_variable;
 mod file_extension_sniff;
@@ -135,6 +140,7 @@ mod for_loop_should_be_while_loop_sniff;
 mod for_loop_with_test_function_call_sniff;
 mod forbidden_functions_sniff;
 mod full_opening_tag;
+mod fully_multiline_array;
 mod fully_qualified_strict_types;
 mod function_call_argument_spacing;
 mod function_closing_brace;
@@ -192,6 +198,7 @@ mod logical_operator_spacing_sniff;
 mod logical_operators;
 mod long_condition_closing_comment_sniff;
 mod long_to_shorthand_operator;
+mod long_to_shorthand_operator_for_complex_targets;
 mod lower_case_constant_sniff;
 mod lower_case_keyword_sniff;
 mod lower_case_type_sniff;
@@ -223,6 +230,7 @@ mod multi_line_assignment_sniff;
 mod multi_line_condition_sniff;
 mod multi_line_function_declaration_sniff;
 mod multiline_comment_opening_closing;
+mod multiline_control_structure_condition;
 mod multiline_promoted_properties;
 mod multiline_string_to_heredoc;
 mod multiline_whitespace_before_semicolons;
@@ -267,7 +275,6 @@ mod no_silenced_errors_sniff;
 mod no_singleline_whitespace_before_semicolons;
 mod no_space_around_double_colon;
 mod no_spaces_after_function_name;
-mod no_spaces_around_offset;
 mod no_superfluous_elseif;
 mod no_superfluous_phpdoc_tags;
 mod no_trailing_comma_in_singleline;
@@ -345,6 +352,7 @@ mod php_unit_data_provider_return_type;
 mod php_unit_data_provider_static;
 mod php_unit_dedicate_assert;
 mod php_unit_dedicate_assert_internal_type;
+mod php_unit_does_not_perform_assertions_annotation;
 mod php_unit_expectation;
 mod php_unit_fqcn_annotation;
 mod php_unit_internal_class;
@@ -353,6 +361,7 @@ mod php_unit_mock;
 mod php_unit_mock_short_will_return;
 mod php_unit_namespaced;
 mod php_unit_no_expectation_annotation;
+mod php_unit_scenario_annotation;
 mod php_unit_set_up_tear_down_visibility;
 mod php_unit_size_class;
 mod php_unit_strict;
@@ -367,12 +376,15 @@ mod phpdoc_indent;
 mod phpdoc_inline_tag_normalizer;
 mod phpdoc_line_span;
 mod phpdoc_list_type;
+mod phpdoc_multiline_shape;
+mod phpdoc_multiline_throws;
 mod phpdoc_no_access;
 mod phpdoc_no_alias_tag;
 mod phpdoc_no_duplicate_types;
 mod phpdoc_no_empty_return;
 mod phpdoc_no_package;
 mod phpdoc_no_useless_inheritdoc;
+mod phpdoc_nullable_type;
 mod phpdoc_order;
 mod phpdoc_order_by_value;
 mod phpdoc_param_order;
@@ -380,6 +392,7 @@ mod phpdoc_readonly_class_comment_to_keyword;
 mod phpdoc_return_self_reference;
 mod phpdoc_scalar;
 mod phpdoc_separation;
+mod phpdoc_shape_key_order;
 mod phpdoc_single_line_var_spacing;
 mod phpdoc_summary;
 mod phpdoc_tag_casing;
@@ -389,8 +402,10 @@ mod phpdoc_to_comment;
 mod phpdoc_to_param_type;
 mod phpdoc_to_property_type;
 mod phpdoc_to_return_type;
+mod phpdoc_trailing_comma_in_multiline_shape;
 mod phpdoc_trim;
 mod phpdoc_trim_consecutive_blank_line_separation;
+mod phpdoc_type_indentation;
 mod phpdoc_types;
 mod phpdoc_types_no_duplicates;
 mod phpdoc_types_order;
@@ -435,7 +450,6 @@ mod require_null_coalesce_operator;
 mod require_strict_types_sniff;
 mod return_assignment;
 mod return_to_yield_from;
-mod return_type_declaration;
 mod return_type_declaration_sniff;
 mod return_type_hint_spacing;
 mod sapi_usage_sniff;
@@ -586,6 +600,7 @@ mod space_after_comma_here_now_doc;
 mod space_after_not;
 mod space_after_semicolon;
 mod space_before_cast;
+mod spaces_around_offset;
 mod spaces_inside_parentheses;
 mod spread_operator_spacing;
 mod spread_operator_spacing_after;
@@ -624,7 +639,6 @@ mod stringable_for_to_string;
 mod subversion_properties_sniff;
 mod superfluous_whitespace_sniff;
 mod switch_case_semicolon_to_colon;
-mod switch_case_space;
 mod switch_continue_to_break;
 mod switched_type_and_name;
 mod syntax_sniff;
@@ -689,9 +703,11 @@ pub use binary_operator_spaces::BinaryOperatorSpaces;
 pub(crate) use binary_operator_spaces::is_binary_operator;
 pub use blank_line_after_namespace::BlankLineAfterNamespace;
 pub use blank_line_after_opening_tag::BlankLineAfterOpeningTag;
+pub use blank_line_after_statement::BlankLineAfterStatement;
 pub use blank_line_after_strict_types::BlankLineAfterStrictTypes;
 pub use blank_line_before_statement::BlankLineBeforeStatement;
 pub use blank_line_between_import_groups::BlankLineBetweenImportGroups;
+pub use blank_line_between_statement_groups::BlankLineBetweenStatementGroups;
 pub use blank_lines_before_namespace::BlankLinesBeforeNamespace;
 pub use block_comment_sniff::BlockCommentSniff;
 pub use boolean_operator_placement_sniff::BooleanOperatorPlacementSniff;
@@ -713,6 +729,7 @@ pub use class_reference_name_casing::ClassReferenceNameCasing;
 pub use clean_namespace::CleanNamespace;
 pub use closing_declaration_comment_sniff::ClosingDeclarationCommentSniff;
 pub use closing_php_tag_sniff::ClosingPhpTagSniff;
+pub use colon_space::{BeforeColon, ColonSpace};
 pub use combine_consecutive_issets::CombineConsecutiveIssets;
 pub use combine_consecutive_unsets::CombineConsecutiveUnsets;
 pub use combine_nested_dirname::CombineNestedDirname;
@@ -736,6 +753,7 @@ pub use declare_equal_normalize::DeclareEqualNormalize;
 pub use declare_parentheses::DeclareParentheses;
 pub use declare_statement::DeclareStatement;
 pub use declare_strict_types::DeclareStrictTypes;
+pub use define_call::DefineCall;
 pub use deprecated_functions_sniff::DeprecatedFunctionsSniff;
 pub use dir_constant::DirConstant;
 pub use disallow_alternative_php_tags_sniff::DisallowAlternativePHPTagsSniff;
@@ -784,6 +802,7 @@ pub use ereg_to_preg::EregToPreg;
 pub use error_suppression::ErrorSuppression;
 pub use eval_sniff::EvalSniff;
 pub use executable_file_sniff::ExecutableFileSniff;
+pub use exit_parentheses::ExitParentheses;
 pub use explicit_indirect_variable::ExplicitIndirectVariable;
 pub use explicit_string_variable::ExplicitStringVariable;
 pub use file_extension_sniff::FileExtensionSniff;
@@ -803,6 +822,7 @@ pub use for_loop_should_be_while_loop_sniff::ForLoopShouldBeWhileLoopSniff;
 pub use for_loop_with_test_function_call_sniff::ForLoopWithTestFunctionCallSniff;
 pub use forbidden_functions_sniff::ForbiddenFunctionsSniff;
 pub use full_opening_tag::FullOpeningTag;
+pub use fully_multiline_array::FullyMultilineArray;
 pub use fully_qualified_strict_types::FullyQualifiedStrictTypes;
 pub use function_call_argument_spacing::FunctionCallArgumentSpacing;
 pub use function_closing_brace::FunctionClosingBrace;
@@ -860,6 +880,7 @@ pub use logical_operator_spacing_sniff::LogicalOperatorSpacingSniff;
 pub use logical_operators::LogicalOperators;
 pub use long_condition_closing_comment_sniff::LongConditionClosingCommentSniff;
 pub use long_to_shorthand_operator::LongToShorthandOperator;
+pub use long_to_shorthand_operator_for_complex_targets::LongToShorthandOperatorForComplexTargets;
 pub use lower_case_constant_sniff::LowerCaseConstantSniff;
 pub use lower_case_keyword_sniff::LowerCaseKeywordSniff;
 pub use lower_case_type_sniff::LowerCaseTypeSniff;
@@ -891,6 +912,7 @@ pub use multi_line_assignment_sniff::MultiLineAssignmentSniff;
 pub use multi_line_condition_sniff::MultiLineConditionSniff;
 pub use multi_line_function_declaration_sniff::MultiLineFunctionDeclarationSniff;
 pub use multiline_comment_opening_closing::MultilineCommentOpeningClosing;
+pub use multiline_control_structure_condition::MultilineControlStructureCondition;
 pub use multiline_promoted_properties::MultilinePromotedProperties;
 pub use multiline_string_to_heredoc::MultilineStringToHeredoc;
 pub use multiline_whitespace_before_semicolons::MultilineWhitespaceBeforeSemicolons;
@@ -935,7 +957,6 @@ pub use no_silenced_errors_sniff::NoSilencedErrorsSniff;
 pub use no_singleline_whitespace_before_semicolons::NoSinglelineWhitespaceBeforeSemicolons;
 pub use no_space_around_double_colon::NoSpaceAroundDoubleColon;
 pub use no_spaces_after_function_name::NoSpacesAfterFunctionName;
-pub use no_spaces_around_offset::NoSpacesAroundOffset;
 pub use no_superfluous_elseif::NoSuperfluousElseif;
 pub use no_superfluous_phpdoc_tags::NoSuperfluousPhpdocTags;
 pub use no_trailing_comma_in_singleline::{
@@ -1016,6 +1037,7 @@ pub use php_unit_data_provider_return_type::PhpUnitDataProviderReturnType;
 pub use php_unit_data_provider_static::PhpUnitDataProviderStatic;
 pub use php_unit_dedicate_assert::PhpUnitDedicateAssert;
 pub use php_unit_dedicate_assert_internal_type::PhpUnitDedicateAssertInternalType;
+pub use php_unit_does_not_perform_assertions_annotation::PhpUnitDoesNotPerformAssertionsAnnotation;
 pub use php_unit_expectation::PhpUnitExpectation;
 pub use php_unit_fqcn_annotation::PhpUnitFqcnAnnotation;
 pub use php_unit_internal_class::PhpUnitInternalClass;
@@ -1024,6 +1046,7 @@ pub use php_unit_mock::PhpUnitMock;
 pub use php_unit_mock_short_will_return::PhpUnitMockShortWillReturn;
 pub use php_unit_namespaced::PhpUnitNamespaced;
 pub use php_unit_no_expectation_annotation::PhpUnitNoExpectationAnnotation;
+pub use php_unit_scenario_annotation::PhpUnitScenarioAnnotation;
 pub use php_unit_set_up_tear_down_visibility::PhpUnitSetUpTearDownVisibility;
 pub use php_unit_size_class::PhpUnitSizeClass;
 pub use php_unit_strict::PhpUnitStrict;
@@ -1038,12 +1061,15 @@ pub use phpdoc_indent::PhpdocIndent;
 pub use phpdoc_inline_tag_normalizer::PhpdocInlineTagNormalizer;
 pub use phpdoc_line_span::PhpdocLineSpan;
 pub use phpdoc_list_type::PhpdocListType;
+pub use phpdoc_multiline_shape::PhpdocMultilineShape;
+pub use phpdoc_multiline_throws::PhpdocMultilineThrows;
 pub use phpdoc_no_access::PhpdocNoAccess;
 pub use phpdoc_no_alias_tag::PhpdocNoAliasTag;
 pub use phpdoc_no_duplicate_types::PhpdocNoDuplicateTypes;
 pub use phpdoc_no_empty_return::PhpdocNoEmptyReturn;
 pub use phpdoc_no_package::PhpdocNoPackage;
 pub use phpdoc_no_useless_inheritdoc::PhpdocNoUselessInheritdoc;
+pub use phpdoc_nullable_type::PhpdocNullableType;
 pub use phpdoc_order::PhpdocOrder;
 pub use phpdoc_order_by_value::PhpdocOrderByValue;
 pub use phpdoc_param_order::PhpdocParamOrder;
@@ -1051,6 +1077,7 @@ pub use phpdoc_readonly_class_comment_to_keyword::PhpdocReadonlyClassCommentToKe
 pub use phpdoc_return_self_reference::PhpdocReturnSelfReference;
 pub use phpdoc_scalar::PhpdocScalar;
 pub use phpdoc_separation::PhpdocSeparation;
+pub use phpdoc_shape_key_order::PhpdocShapeKeyOrder;
 pub use phpdoc_single_line_var_spacing::PhpdocSingleLineVarSpacing;
 pub use phpdoc_summary::PhpdocSummary;
 pub use phpdoc_tag_casing::PhpdocTagCasing;
@@ -1060,8 +1087,10 @@ pub use phpdoc_to_comment::PhpdocToComment;
 pub use phpdoc_to_param_type::PhpdocToParamType;
 pub use phpdoc_to_property_type::PhpdocToPropertyType;
 pub use phpdoc_to_return_type::PhpdocToReturnType;
+pub use phpdoc_trailing_comma_in_multiline_shape::PhpdocTrailingCommaInMultilineShape;
 pub use phpdoc_trim::PhpdocTrim;
 pub use phpdoc_trim_consecutive_blank_line_separation::PhpdocTrimConsecutiveBlankLineSeparation;
+pub use phpdoc_type_indentation::PhpdocTypeIndentation;
 pub use phpdoc_types::PhpdocTypes;
 pub use phpdoc_types_no_duplicates::PhpdocTypesNoDuplicates;
 pub use phpdoc_types_order::PhpdocTypesOrder;
@@ -1106,7 +1135,6 @@ pub use require_null_coalesce_operator::RequireNullCoalesceOperator;
 pub use require_strict_types_sniff::RequireStrictTypesSniff;
 pub use return_assignment::ReturnAssignment;
 pub use return_to_yield_from::ReturnToYieldFrom;
-pub use return_type_declaration::ReturnTypeDeclaration;
 pub use return_type_declaration_sniff::ReturnTypeDeclarationSniff;
 pub use return_type_hint_spacing::ReturnTypeHintSpacing;
 pub use sapi_usage_sniff::SAPIUsageSniff;
@@ -1254,6 +1282,7 @@ pub use space_after_comma_here_now_doc::SpaceAfterCommaHereNowDoc;
 pub use space_after_not::SpaceAfterNot;
 pub use space_after_semicolon::SpaceAfterSemicolon;
 pub use space_before_cast::SpaceBeforeCast;
+pub use spaces_around_offset::{OffsetSpacing, SpacesAroundOffset};
 pub use spaces_inside_parentheses::SpacesInsideParentheses;
 pub use spread_operator_spacing::SpreadOperatorSpacing;
 pub use spread_operator_spacing_after::SpreadOperatorSpacingAfter;
@@ -1292,7 +1321,6 @@ pub use stringable_for_to_string::StringableForToString;
 pub use subversion_properties_sniff::SubversionPropertiesSniff;
 pub use superfluous_whitespace_sniff::SuperfluousWhitespaceSniff;
 pub use switch_case_semicolon_to_colon::SwitchCaseSemicolonToColon;
-pub use switch_case_space::SwitchCaseSpace;
 pub use switch_continue_to_break::SwitchContinueToBreak;
 pub use switched_type_and_name::SwitchedTypeAndName;
 pub use syntax_sniff::SyntaxSniff;
@@ -1364,9 +1392,11 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(BinaryOperatorSpaces::default()),
         Box::new(BlankLineAfterNamespace),
         Box::new(BlankLineAfterOpeningTag),
+        Box::new(BlankLineAfterStatement::default()),
         Box::new(BlankLineAfterStrictTypes),
         Box::new(BlankLineBeforeStatement::default()),
         Box::new(BlankLineBetweenImportGroups),
+        Box::new(BlankLineBetweenStatementGroups::default()),
         Box::new(BlankLinesBeforeNamespace::default()),
         Box::new(BlockCommentSniff),
         Box::new(BooleanOperatorPlacementSniff::default()),
@@ -1388,6 +1418,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(CleanNamespace),
         Box::new(ClosingDeclarationCommentSniff),
         Box::new(ClosingPhpTagSniff),
+        Box::new(ColonSpace::default()),
         Box::new(CombineConsecutiveIssets),
         Box::new(CombineConsecutiveUnsets),
         Box::new(CombineNestedDirname),
@@ -1411,6 +1442,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(DeclareParentheses),
         Box::new(DeclareStatement),
         Box::new(DeclareStrictTypes::default()),
+        Box::new(DefineCall::default()),
         Box::new(DeprecatedFunctionsSniff::default()),
         Box::new(DirConstant),
         Box::new(DisallowAlternativePHPTagsSniff),
@@ -1459,6 +1491,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ErrorSuppression::default()),
         Box::new(EvalSniff),
         Box::new(ExecutableFileSniff),
+        Box::new(ExitParentheses::default()),
         Box::new(ExplicitIndirectVariable),
         Box::new(ExplicitStringVariable),
         Box::new(FileExtensionSniff),
@@ -1477,6 +1510,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ForLoopWithTestFunctionCallSniff),
         Box::new(ForbiddenFunctionsSniff::default()),
         Box::new(FullOpeningTag),
+        Box::new(FullyMultilineArray::default()),
         Box::new(FullyQualifiedStrictTypes::default()),
         Box::new(FunctionCallArgumentSpacing),
         Box::new(FunctionClosingBrace),
@@ -1534,6 +1568,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(LogicalOperators),
         Box::new(LongConditionClosingCommentSniff::default()),
         Box::new(LongToShorthandOperator),
+        Box::new(LongToShorthandOperatorForComplexTargets::default()),
         Box::new(LowerCaseConstantSniff),
         Box::new(LowerCaseKeywordSniff),
         Box::new(LowerCaseTypeSniff),
@@ -1565,6 +1600,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(MultiLineConditionSniff::default()),
         Box::new(MultiLineFunctionDeclarationSniff::default()),
         Box::new(MultilineCommentOpeningClosing),
+        Box::new(MultilineControlStructureCondition::default()),
         Box::new(MultilinePromotedProperties::default()),
         Box::new(MultilineStringToHeredoc),
         Box::new(MultilineWhitespaceBeforeSemicolons::default()),
@@ -1609,7 +1645,6 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(NoSinglelineWhitespaceBeforeSemicolons),
         Box::new(NoSpaceAroundDoubleColon),
         Box::new(NoSpacesAfterFunctionName),
-        Box::new(NoSpacesAroundOffset::default()),
         Box::new(NoSuperfluousElseif),
         Box::new(NoSuperfluousPhpdocTags::default()),
         Box::new(NoTrailingCommaInSingleline),
@@ -1687,6 +1722,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpUnitDataProviderStatic::default()),
         Box::new(PhpUnitDedicateAssert::default()),
         Box::new(PhpUnitDedicateAssertInternalType),
+        Box::new(PhpUnitDoesNotPerformAssertionsAnnotation::default()),
         Box::new(PhpUnitExpectation::default()),
         Box::new(PhpUnitFqcnAnnotation),
         Box::new(PhpUnitInternalClass::default()),
@@ -1695,6 +1731,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpUnitMockShortWillReturn),
         Box::new(PhpUnitNamespaced::default()),
         Box::new(PhpUnitNoExpectationAnnotation::default()),
+        Box::new(PhpUnitScenarioAnnotation::default()),
         Box::new(PhpUnitSetUpTearDownVisibility),
         Box::new(PhpUnitSizeClass::default()),
         Box::new(PhpUnitStrict::default()),
@@ -1709,12 +1746,15 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocInlineTagNormalizer::default()),
         Box::new(PhpdocLineSpan::default()),
         Box::new(PhpdocListType),
+        Box::new(PhpdocMultilineShape::default()),
+        Box::new(PhpdocMultilineThrows::default()),
         Box::new(PhpdocNoAccess),
         Box::new(PhpdocNoAliasTag::default()),
         Box::new(PhpdocNoDuplicateTypes),
         Box::new(PhpdocNoEmptyReturn),
         Box::new(PhpdocNoPackage),
         Box::new(PhpdocNoUselessInheritdoc),
+        Box::new(PhpdocNullableType::default()),
         Box::new(PhpdocOrder::default()),
         Box::new(PhpdocOrderByValue::default()),
         Box::new(PhpdocParamOrder),
@@ -1722,6 +1762,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocReturnSelfReference::default()),
         Box::new(PhpdocScalar::default()),
         Box::new(PhpdocSeparation::default()),
+        Box::new(PhpdocShapeKeyOrder::default()),
         Box::new(PhpdocSingleLineVarSpacing),
         Box::new(PhpdocSummary),
         Box::new(PhpdocTagCasing::default()),
@@ -1731,8 +1772,10 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(PhpdocToParamType::default()),
         Box::new(PhpdocToPropertyType::default()),
         Box::new(PhpdocToReturnType::default()),
+        Box::new(PhpdocTrailingCommaInMultilineShape::default()),
         Box::new(PhpdocTrim),
         Box::new(PhpdocTrimConsecutiveBlankLineSeparation),
+        Box::new(PhpdocTypeIndentation::default()),
         Box::new(PhpdocTypes::default()),
         Box::new(PhpdocTypesNoDuplicates),
         Box::new(PhpdocTypesOrder::default()),
@@ -1777,7 +1820,6 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(RequireStrictTypesSniff),
         Box::new(ReturnAssignment::default()),
         Box::new(ReturnToYieldFrom),
-        Box::new(ReturnTypeDeclaration::default()),
         Box::new(ReturnTypeDeclarationSniff),
         Box::new(ReturnTypeHintSpacing::default()),
         Box::new(SAPIUsageSniff),
@@ -1824,6 +1866,7 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(ClassKeywordOrder),
         Box::new(ClassStructure),
         Box::new(DeadCatch),
+        Box::new(SpacesAroundOffset::default()),
         Box::new(StrictCall),
         Box::new(DeclareStrictTypesSniff::default()),
         Box::new(DisallowArrayTypeHintSyntax::default()),
@@ -1963,7 +2006,6 @@ pub fn all() -> Vec<Box<dyn Fixer>> {
         Box::new(SubversionPropertiesSniff),
         Box::new(SuperfluousWhitespaceSniff::default()),
         Box::new(SwitchCaseSemicolonToColon),
-        Box::new(SwitchCaseSpace),
         Box::new(SwitchContinueToBreak),
         Box::new(SwitchedTypeAndName),
         Box::new(SyntaxSniff),

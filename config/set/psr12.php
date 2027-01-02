@@ -21,11 +21,9 @@ use PhpCsFixer\Fixer\ControlStructure\ControlStructureContinuationPositionFixer;
 use PhpCsFixer\Fixer\ControlStructure\ElseifFixer;
 use PhpCsFixer\Fixer\ControlStructure\NoBreakCommentFixer;
 use PhpCsFixer\Fixer\ControlStructure\SwitchCaseSemicolonToColonFixer;
-use PhpCsFixer\Fixer\ControlStructure\SwitchCaseSpaceFixer;
 use PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer;
 use PhpCsFixer\Fixer\FunctionNotation\MethodArgumentSpaceFixer;
 use PhpCsFixer\Fixer\FunctionNotation\NoSpacesAfterFunctionNameFixer;
-use PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer;
 use PhpCsFixer\Fixer\Import\NoLeadingImportSlashFixer;
 use PhpCsFixer\Fixer\Import\OrderedImportsFixer;
 use PhpCsFixer\Fixer\Import\SingleImportPerStatementFixer;
@@ -43,6 +41,7 @@ use PhpCsFixer\Fixer\PhpTag\BlankLineAfterOpeningTagFixer;
 use PhpCsFixer\Fixer\PhpTag\FullOpeningTagFixer;
 use PhpCsFixer\Fixer\PhpTag\NoClosingTagFixer;
 use PhpCsFixer\Fixer\Semicolon\NoSinglelineWhitespaceBeforeSemicolonsFixer;
+use PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer;
 use PhpCsFixer\Fixer\Whitespace\IndentationTypeFixer;
 use PhpCsFixer\Fixer\Whitespace\LineEndingFixer;
 use PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer;
@@ -65,6 +64,9 @@ return ECSConfig::configure()
     ])
     ->withConfiguredRule(ModifierKeywordsFixer::class, [
         'elements' => ['const', 'method', 'property'],
+    ])
+    ->withConfiguredRule(ColonSpaceFixer::class, [
+        'space_before_named_argument' => 'ignore',
     ])
     ->withConfiguredRule(MethodArgumentSpaceFixer::class, [
         'on_multiline' => 'ensure_fully_multiline',
@@ -112,14 +114,12 @@ return ECSConfig::configure()
         NoTrailingWhitespaceFixer::class,
         NoTrailingWhitespaceInCommentFixer::class,
         NoWhitespaceBeforeCommaInArrayFixer::class,
-        ReturnTypeDeclarationFixer::class,
         ShortScalarCastFixer::class,
         SingleBlankLineAtEofFixer::class,
         SingleImportPerStatementFixer::class,
         SingleLineAfterImportsFixer::class,
         SpacesInsideParenthesesFixer::class,
         SwitchCaseSemicolonToColonFixer::class,
-        SwitchCaseSpaceFixer::class,
         TernaryOperatorSpacesFixer::class,
         UnaryOperatorSpacesFixer::class,
         WhitespaceAfterCommaInArrayFixer::class,

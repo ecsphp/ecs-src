@@ -1,0 +1,266 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [];\n",
+        "expected": "<?php\n$foo = [];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n];\n",
+        "expected": "<?php\n$foo = [\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar, $baz, $qux];\n",
+        "expected": "<?php\n$foo = [$bar, $baz, $qux];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = array($bar, $baz, $qux);\n",
+        "expected": "<?php\n$foo = array($bar, $baz, $qux);\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar,\n    $baz,\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz,\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar,\n    $baz, $qux];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz,\n    $qux\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar,\n    $baz,\n    $qux\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz,\n    $qux\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = array('bar' => $bar,\n    'baz' => $baz);\n",
+        "expected": "<?php\n$foo = array(\n    'bar' => $bar,\n    'baz' => $baz\n);\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = array(\n    'bar' => $bar,\n    'baz' => $baz\n);\n",
+        "expected": "<?php\n$foo = array(\n    'bar' => $bar,\n    'baz' => $baz\n);\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar, $baz\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar,\n    $baz\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar,\n    $baz,];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz,\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    return [$bar,\n        $baz];\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    return [\n        $bar,\n        $baz\n    ];\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo()\n{\n    return [\n        $bar,\n        $baz\n    ];\n}\n",
+        "expected": "<?php\nfunction foo()\n{\n    return [\n        $bar,\n        $baz\n    ];\n}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar, [$baz,\n    $qux]];\n",
+        "expected": "<?php\n$foo = [$bar, [\n    $baz,\n    $qux\n]];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar, [\n    $baz,\n    $qux\n]];\n",
+        "expected": "<?php\n$foo = [$bar, [\n    $baz,\n    $qux\n]];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar,\n    [$baz,\n        $qux]];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    [\n        $baz,\n        $qux\n    ]\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar,\n    [\n        $baz,\n        $qux\n    ]\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    [\n        $baz,\n        $qux\n    ]\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar,\n    [$baz, $qux]];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    [$baz, $qux]\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar,\n    [$baz, $qux]\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    [$baz, $qux]\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [bar($baz,\n    $qux), $quux];\n",
+        "expected": "<?php\n$foo = [bar($baz,\n    $qux), $quux];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [function () {\n    return 1;\n}, $bar];\n",
+        "expected": "<?php\n$foo = [function () {\n    return 1;\n}, $bar];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar, // bar\n    $baz];\n",
+        "expected": "<?php\n$foo = [\n    $bar, // bar\n    $baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar, // bar\n    $baz\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar, // bar\n    $baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar,\n    $baz // baz\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz // baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar,\n    $baz // baz\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar,\n    $baz // baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [$bar, /* bar */ $baz,\n    $qux];\n",
+        "expected": "<?php\n$foo = [\n    $bar, /* bar */\n    $baz,\n    $qux\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    $bar, /* bar */\n    $baz,\n    $qux\n];\n",
+        "expected": "<?php\n$foo = [\n    $bar, /* bar */\n    $baz,\n    $qux\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [<<<'EOF'\n    bar\n    EOF, <<<'EOF'\n    baz\n    EOF];\n",
+        "expected": "<?php\n$foo = [\n    <<<'EOF'\n    bar\n    EOF,\n    <<<'EOF'\n    baz\n    EOF\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    <<<'EOF'\n    bar\n    EOF,\n    <<<'EOF'\n    baz\n    EOF\n];\n",
+        "expected": "<?php\n$foo = [\n    <<<'EOF'\n    bar\n    EOF,\n    <<<'EOF'\n    baz\n    EOF\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [<<<'EOF'\n    bar\n    EOF];\n",
+        "expected": "<?php\n$foo = [\n    <<<'EOF'\n    bar\n    EOF\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [\n    <<<'EOF'\n    bar\n    EOF\n];\n",
+        "expected": "<?php\n$foo = [\n    <<<'EOF'\n    bar\n    EOF\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = [bar(<<<'EOF'\n    baz\n    EOF), $qux];\n",
+        "expected": "<?php\n$foo = [bar(<<<'EOF'\n    baz\n    EOF), $qux];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n[$bar,\n    $baz] = $foo;\n",
+        "expected": "<?php\n[$bar,\n    $baz] = $foo;\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfoo([$bar,\n    $baz]);\n",
+        "expected": "<?php\nfoo([\n    $bar,\n    $baz\n]);\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfoo([\n    $bar,\n    $baz\n]);\n",
+        "expected": "<?php\nfoo([\n    $bar,\n    $baz\n]);\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfunction foo(array $bar,\n    array $baz) {}\n",
+        "expected": "<?php\nfunction foo(array $bar,\n    array $baz) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo = [$bar,\n    $baz];\n",
+        "expected": "<?php $foo = [\n    $bar,\n    $baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo = [\n    $bar,\n    $baz\n];\n",
+        "expected": "<?php $foo = [\n    $bar,\n    $baz\n];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "foo\n<?php $foo = [$bar,\n    $baz];\n",
+        "expected": "foo\n<?php $foo = [$bar,\n    $baz];\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\n$foo = [$bar,\r\n\t$baz];\r\n",
+        "expected": "<?php\r\n$foo = [\n    $bar,\r\n\t$baz\n];\r\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\r\n$foo = [\r\n\t$bar,\r\n\t$baz\r\n];\r\n",
+        "expected": "<?php\r\n$foo = [\r\n\t$bar,\r\n\t$baz\n];\r\n"
+    }
+]

@@ -1,0 +1,176 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Checks that foo does not throw.\n     *\n     * @doesNotPerformAssertions\n     * @group foo\n     */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Checks that foo does not throw.\n     *\n     * @group foo\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Checks that foo does not throw.\n     *\n     * @group foo\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Checks that foo does not throw.\n     *\n     * @group foo\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** @doesNotPerformAssertions */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /** */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n    }\n\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testBar(): void {}\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n    }\n\n    /**\n     */\n    public function testBar(): void {\n        $this->expectNotToPerformAssertions();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n    }\n\n    /**\n     */\n    public function testBar(): void {\n        $this->expectNotToPerformAssertions();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n    }\n\n    /**\n     */\n    public function testBar(): void {\n        $this->expectNotToPerformAssertions();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void { foo(); }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void {\n        $this->expectNotToPerformAssertions();\n\n        foo(); }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void {\n        $this->expectNotToPerformAssertions();\n\n        foo(); }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void {\n        $this->expectNotToPerformAssertions();\n\n        foo(); }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n        // aaa\n        foo();\n        // bbb\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        // aaa\n        foo();\n        // bbb\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        // aaa\n        foo();\n        // bbb\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        // aaa\n        foo();\n        // bbb\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    final public function testFoo()\n    {\n        foo();\n    }\n\n    /**\n     * @group bar\n     */\n    public function testBar()\n    {\n        bar();\n    }\n\n    /**\n     * @doesNotPerformAssertions\n     */\n    function testBaz()\n    {\n        baz();\n    }\n}",
+        "expected": "<?php\nclass MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    final public function testFoo()\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n\n    /**\n     * @group bar\n     */\n    public function testBar()\n    {\n        bar();\n    }\n\n    /**\n     */\n    function testBaz()\n    {\n        $this->expectNotToPerformAssertions();\n\n        baz();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nclass MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    final public function testFoo()\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n\n    /**\n     * @group bar\n     */\n    public function testBar()\n    {\n        bar();\n    }\n\n    /**\n     */\n    function testBaz()\n    {\n        $this->expectNotToPerformAssertions();\n\n        baz();\n    }\n}",
+        "expected": "<?php\nclass MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    final public function testFoo()\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n\n    /**\n     * @group bar\n     */\n    public function testBar()\n    {\n        bar();\n    }\n\n    /**\n     */\n    function testBaz()\n    {\n        $this->expectNotToPerformAssertions();\n\n        baz();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n        foo();\n        $this->expectNotToPerformAssertions();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        foo();\n        $this->expectNotToPerformAssertions();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        foo();\n        $this->expectNotToPerformAssertions();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        foo();\n        $this->expectNotToPerformAssertions();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n        array_map(function ($item) { return $item; }, []);\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        array_map(function ($item) { return $item; }, []);\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        array_map(function ($item) { return $item; }, []);\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        array_map(function ($item) { return $item; }, []);\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nabstract class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    abstract public function testFoo(): void;\n}",
+        "expected": "<?php\nabstract class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    abstract public function testFoo(): void;\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public static function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public static function testFoo(): void\n    {\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Function does stuff\n     */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * Function does stuff\n     */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    // @doesNotPerformAssertions\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    // @doesNotPerformAssertions\n    public function testFoo(): void\n    {\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @doesNotPerformAssertions\n */\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\n/**\n * @doesNotPerformAssertions\n */\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    public function testFoo(): void\n    {\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class Foo\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class Foo\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo(): void\n    {\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    #[\\PHPUnit\\Framework\\Attributes\\Group('foo')]\n    public function foo(): void\n    {\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    #[\\PHPUnit\\Framework\\Attributes\\Group('foo')]\n    public function foo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    #[\\PHPUnit\\Framework\\Attributes\\Group('foo')]\n    public function foo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    #[\\PHPUnit\\Framework\\Attributes\\Group('foo')]\n    public function foo(): void\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testFoo()\n    {\n        foo();\n    }\n\n    /**\n     * @doesNotPerformAssertions\n     */\n    public function testBar() {}\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo()\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n\n    /**\n     */\n    public function testBar() {\n        $this->expectNotToPerformAssertions();\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo()\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n\n    /**\n     */\n    public function testBar() {\n        $this->expectNotToPerformAssertions();\n    }\n}",
+        "expected": "<?php\nfinal class MyTest extends \\PHPUnit\\Framework\\TestCase\n{\n    /**\n     */\n    public function testFoo()\n    {\n        $this->expectNotToPerformAssertions();\n\n        foo();\n    }\n\n    /**\n     */\n    public function testBar() {\n        $this->expectNotToPerformAssertions();\n    }\n}"
+    }
+]

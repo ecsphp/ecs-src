@@ -4,7 +4,7 @@
 
 use crate::fixer::Fixer;
 use crate::json::Value;
-use crate::rules;
+use crate::rules::{self, BeforeColon, ColonSpace, OffsetSpacing, SpacesAroundOffset};
 
 /// The rules that run without a config file.
 pub fn default_fixers() -> Vec<Box<dyn Fixer>> {
@@ -117,7 +117,53 @@ pub const DEPRECATED: &[(&str, &str, Option<Configured>)] = &[
         r"PhpCsFixer\Fixer\StringNotation\StringImplicitBackslashesFixer",
         Some(escape_implicit_backslashes),
     ),
+    (
+        r"PhpCsFixer\Fixer\ControlStructure\SwitchCaseSpaceFixer",
+        r"PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer",
+        Some(|_| {
+            Box::new(ColonSpace {
+                named_argument: BeforeColon::Ignore,
+                return_type: BeforeColon::Ignore,
+                ..ColonSpace::default()
+            })
+        }),
+    ),
+    (
+        r"PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer",
+        r"PhpCsFixer\Fixer\Whitespace\ColonSpaceFixer",
+        Some(return_type_declaration),
+    ),
+    (
+        r"PhpCsFixer\Fixer\Whitespace\NoSpacesAroundOffsetFixer",
+        r"PhpCsFixer\Fixer\Whitespace\SpacesAroundOffsetFixer",
+        Some(no_spaces_around_offset),
+    ),
 ];
+
+fn return_type_declaration(options: &Value) -> Box<dyn Fixer> {
+    let space = options.get("space_before").and_then(Value::as_str);
+    Box::new(ColonSpace {
+        case: BeforeColon::Ignore,
+        named_argument: BeforeColon::Ignore,
+        return_type: if space == Some("one") {
+            BeforeColon::One
+        } else {
+            BeforeColon::None
+        },
+    })
+}
+
+fn no_spaces_around_offset(options: &Value) -> Box<dyn Fixer> {
+    let positions = options.get("positions").and_then(Value::as_strings);
+    let spacing = |position: &str| match &positions {
+        Some(positions) if !positions.contains(&position) => OffsetSpacing::Ignore,
+        _ => OffsetSpacing::None,
+    };
+    Box::new(SpacesAroundOffset {
+        inside: spacing("inside"),
+        outside: spacing("outside"),
+    })
+}
 
 /// The deprecated names, sorted as blink lists them.
 pub fn deprecated_names() -> Vec<&'static str> {

@@ -1,0 +1,777 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = array(1, 2, 3);\n$var = $foo[ 1 ];",
+        "expected": "<?php\n$foo = array(1, 2, 3);\n$var = $foo[1];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo = array(1, 2, 3);\n$var = $foo[1];",
+        "expected": "<?php\n$foo = array(1, 2, 3);\n$var = $foo[1];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr = [2,   2 , ];\n$var = $arr[ 0 ];",
+        "expected": "<?php\n$arr = [2,   2 , ];\n$var = $arr[0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr = [2,   2 , ];\n$var = $arr[0];",
+        "expected": "<?php\n$arr = [2,   2 , ];\n$var = $arr[0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[ 2    ] = 3;",
+        "expected": "<?php\n$arr[2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[2] = 3;",
+        "expected": "<?php\n$arr[2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[  ] = 3;",
+        "expected": "<?php\n$arr[] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[] = 3;",
+        "expected": "<?php\n$arr[] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[  ][ \"some_offset\"   ][     ] = 3;",
+        "expected": "<?php\n$arr[][\"some_offset\"][] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[][\"some_offset\"][] = 3;",
+        "expected": "<?php\n$arr[][\"some_offset\"][] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[  ][ \"some  offset with  spaces\"   ][     ] = 3;",
+        "expected": "<?php\n$arr[][\"some  offset with  spaces\"][] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$arr[][\"some  offset with  spaces\"][] = 3;",
+        "expected": "<?php\n$arr[][\"some  offset with  spaces\"][] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[     0   ];",
+        "expected": "<?php\n$var = $arr[0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[0];",
+        "expected": "<?php\n$var = $arr[0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[    0        ][ 0  ];",
+        "expected": "<?php\n$var = $arr[0][0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[0][0];",
+        "expected": "<?php\n$var = $arr[0][0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[    $a    [ $b    ]  ];",
+        "expected": "<?php\n$var = $arr[$a[$b]];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[$a[$b]];",
+        "expected": "<?php\n$var = $arr[$a[$b]];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[\t$a\t[\t$b\t]\t];",
+        "expected": "<?php\n$var = $arr[$a[$b]];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[0][\n     0 ];",
+        "expected": "<?php\n$var = $arr[0][\n     0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[0][\n     0];",
+        "expected": "<?php\n$var = $arr[0][\n     0];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[0][     0\n         ];",
+        "expected": "<?php\n$var = $arr[0][0\n         ];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$var = $arr[0][0\n         ];",
+        "expected": "<?php\n$var = $arr[0][0\n         ];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = $b   [0]    ;",
+        "expected": "<?php\n$a = $b[0]    ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = $b[0]    ;",
+        "expected": "<?php\n$a = $b[0]    ;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = array($b      [0]     ,   $b [0]  );",
+        "expected": "<?php\n$a = array($b[0]     ,   $b[0]  );"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = array($b[0]     ,   $b[0]  );",
+        "expected": "<?php\n$a = array($b[0]     ,   $b[0]  );"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$withComments [0] // here is a comment\n    [1] // and here is another\n    [2] [3] = 4;",
+        "expected": "<?php\n$withComments[0] // here is a comment\n    [1] // and here is another\n    [2][3] = 4;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$withComments[0] // here is a comment\n    [1] // and here is another\n    [2][3] = 4;",
+        "expected": "<?php\n$withComments[0] // here is a comment\n    [1] // and here is another\n    [2][3] = 4;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$c = SOME_CONST [0] [1]   [2];",
+        "expected": "<?php\n$c = SOME_CONST[0][1][2];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$c = SOME_CONST[0][1][2];",
+        "expected": "<?php\n$c = SOME_CONST[0][1][2];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$f = someFunc() [0] [1]   [2];",
+        "expected": "<?php\n$f = someFunc()[0][1][2];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$f = someFunc()[0][1][2];",
+        "expected": "<?php\n$f = someFunc()[0][1][2];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo [] [0] [1]   [2] = 3;",
+        "expected": "<?php\n$foo[][0][1][2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo[][0][1][2] = 3;",
+        "expected": "<?php\n$foo[][0][1][2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo [0] [1]   [2] = 3;",
+        "expected": "<?php\n$foo[0][1][2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$foo[0][1][2] = 3;",
+        "expected": "<?php\n$foo[0][1][2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$bar = $foo [0] [1]   [2];",
+        "expected": "<?php\n$bar = $foo[0][1][2];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$bar = $foo[0][1][2];",
+        "expected": "<?php\n$bar = $foo[0][1][2];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$baz [0]\n     [1]\n     [2] = 3;",
+        "expected": "<?php\n$baz[0][1][2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$baz[0][1][2] = 3;",
+        "expected": "<?php\n$baz[0][1][2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\nclass Foo\n{\n    private function bar()\n    {\n        if ([1, 2, 3] && [\n            'foo',\n            'bar' ,\n            'baz'// a comment just to mix things up\n        ]) {\n            return 1;\n        };\n    }\n}",
+        "expected": "<?php\n\nclass Foo\n{\n    private function bar()\n    {\n        if ([1, 2, 3] && [\n            'foo',\n            'bar' ,\n            'baz'// a comment just to mix things up\n        ]) {\n            return 1;\n        };\n    }\n}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\n$withComments[0] // here is a comment\n    [1] // and here is another\n    [2] = 3;",
+        "expected": "<?php\n\n$withComments[0] // here is a comment\n    [1] // and here is another\n    [2] = 3;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = $b[ # z\n 1#z\n ];",
+        "expected": "<?php\n$a = $b[# z\n 1#z\n ];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = $b[# z\n 1#z\n ];",
+        "expected": "<?php\n$a = $b[# z\n 1#z\n ];"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\necho \"I am printing some spaces here    {$foo->bar[1]}     {$foo->bar[1]}.\";",
+        "expected": "<?php\n\necho \"I am printing some spaces here    {$foo->bar[1]}     {$foo->bar[1]}.\";"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n\nfunction someFunc()    {   $someVar = [];   }",
+        "expected": "<?php\n\nfunction someFunc()    {   $someVar = [];   }"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php [ $a ] = $a;\nif ($controllerName = $request->attributes->get(1)) {\n    return false;\n}\n[  $class  ,   $method  ] = $this->splitControllerClassAndMethod($controllerName);\n$a = $b   [0];\n",
+        "expected": "<?php [ $a ] = $a;\nif ($controllerName = $request->attributes->get(1)) {\n    return false;\n}\n[  $class  ,   $method  ] = $this->splitControllerClassAndMethod($controllerName);\n$a = $b[0];\n"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php [ $a ] = $a;\nif ($controllerName = $request->attributes->get(1)) {\n    return false;\n}\n[  $class  ,   $method  ] = $this->splitControllerClassAndMethod($controllerName);\n$a = $b[0];\n",
+        "expected": "<?php [ $a ] = $a;\nif ($controllerName = $request->attributes->get(1)) {\n    return false;\n}\n[  $class  ,   $method  ] = $this->splitControllerClassAndMethod($controllerName);\n$a = $b[0];\n"
+    },
+    {
+        "options": {
+            "inside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $a  [1];",
+        "expected": "<?php $a[ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $a[ 1 ];",
+        "expected": "<?php $a[ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i[1]; $j[1];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $i[1]; $j[1];",
+        "expected": "<?php $i[1]; $j[1];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i [1]; $j [1];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $i [1]; $j [1];",
+        "expected": "<?php $i [1]; $j [1];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i  [1]; $j[1];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [1]; $j[1];",
+        "expected": "<?php $i  [1]; $j[1];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i[ 1 ]; $j[ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $i[ 1 ]; $j[ 1 ];",
+        "expected": "<?php $i[ 1 ]; $j[ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i [ 1 ]; $j [ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $i [ 1 ]; $j [ 1 ];",
+        "expected": "<?php $i [ 1 ]; $j [ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i  [ 1 ]; $j[ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [ 1 ]; $j[ 1 ];",
+        "expected": "<?php $i  [ 1 ]; $j[ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "ignore",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i[  1  ]; $j[1];"
+    },
+    {
+        "options": {
+            "inside": "ignore",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $i[  1  ]; $j[1];",
+        "expected": "<?php $i[  1  ]; $j[1];"
+    },
+    {
+        "options": {
+            "inside": "ignore",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i [  1  ]; $j [1];"
+    },
+    {
+        "options": {
+            "inside": "ignore",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $i [  1  ]; $j [1];",
+        "expected": "<?php $i [  1  ]; $j [1];"
+    },
+    {
+        "options": {
+            "inside": "ignore",
+            "outside": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php $i  [  1  ]; $j[1];",
+        "expected": "<?php $i  [  1  ]; $j[1];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $b['a']['b'];",
+        "expected": "<?php $b [ 'a' ] [ 'b' ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $b [ 'a' ] [ 'b' ];",
+        "expected": "<?php $b [ 'a' ] [ 'b' ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $b\t[\t'a'   ]   [  'b'\t];",
+        "expected": "<?php $b [ 'a' ] [ 'b' ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[$b[$c]];",
+        "expected": "<?php $a[ $b[ $c ] ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[ $b[ $c ] ];",
+        "expected": "<?php $a[ $b[ $c ] ];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php foo()[0]; $a->b[1]; A::$b[2]; A::B[3];",
+        "expected": "<?php foo() [0]; $a->b [1]; A::$b [2]; A::B [3];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php foo() [0]; $a->b [1]; A::$b [2]; A::B [3];",
+        "expected": "<?php foo() [0]; $a->b [1]; A::$b [2]; A::B [3];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[] = 1; $b[  ] = 2;",
+        "expected": "<?php $a[] = 1; $b[] = 2;"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[] = 1; $b[] = 2;",
+        "expected": "<?php $a[] = 1; $b[] = 2;"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[\n    1\n];",
+        "expected": "<?php $a[\n    1\n];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $a[0]\n    [1];",
+        "expected": "<?php $a [0]\n    [1];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $a [0]\n    [1];",
+        "expected": "<?php $a [0]\n    [1];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[/* x */ 1 /* y */];",
+        "expected": "<?php $a[ /* x */ 1 /* y */ ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[ /* x */ 1 /* y */ ];",
+        "expected": "<?php $a[ /* x */ 1 /* y */ ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[1 // c\n];",
+        "expected": "<?php $a[ 1 // c\n];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[ 1 // c\n];",
+        "expected": "<?php $a[ 1 // c\n];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[1 // c\r];",
+        "expected": "<?php $a[ 1 // c\r];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[ 1 // c\r];",
+        "expected": "<?php $a[ 1 // c\r];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $a[0] // comment\n[1] /* c */[2];",
+        "expected": "<?php $a [0] // comment\n[1] /* c */[2];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php $a [0] // comment\n[1] /* c */[2];",
+        "expected": "<?php $a [0] // comment\n[1] /* c */[2];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php echo \"$a[1] $b[c] $d[$e] {$f[1]}\"; echo `$g[1]`;",
+        "expected": "<?php echo \"$a[1] $b[c] $d[$e] {$f [ 1 ]}\"; echo `$g[1]`;"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php echo \"$a[1] $b[c] $d[$e] {$f [ 1 ]}\"; echo `$g[1]`;",
+        "expected": "<?php echo \"$a[1] $b[c] $d[$e] {$f [ 1 ]}\"; echo `$g[1]`;"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php echo <<<EOT\n$a[1] {$b[1]}\nEOT;\n$c[1];",
+        "expected": "<?php echo <<<EOT\n$a[1] {$b [ 1 ]}\nEOT;\n$c [ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php echo <<<EOT\n$a[1] {$b [ 1 ]}\nEOT;\n$c [ 1 ];",
+        "expected": "<?php echo <<<EOT\n$a[1] {$b [ 1 ]}\nEOT;\n$c [ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php echo \"{$a[\"x\"]} $b[1]\"; $c[1];",
+        "expected": "<?php echo \"{$a [ \"x\" ]} $b[1]\"; $c [ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php echo \"{$a [ \"x\" ]} $b[1]\"; $c [ 1 ];",
+        "expected": "<?php echo \"{$a [ \"x\" ]} $b[1]\"; $c [ 1 ];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php #[A]\nfunction f() { [$a, $b] = [1, 2]; $c[1]; }",
+        "expected": "<?php #[A]\nfunction f() { [$a, $b] = [1, 2]; $c [ 1 ]; }"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "single"
+        },
+        "indent": "    ",
+        "input": "<?php #[A]\nfunction f() { [$a, $b] = [1, 2]; $c [ 1 ]; }",
+        "expected": "<?php #[A]\nfunction f() { [$a, $b] = [1, 2]; $c [ 1 ]; }"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[1 # c\n];",
+        "expected": "<?php $a[ 1 # c\n];"
+    },
+    {
+        "options": {
+            "inside": "single",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php $a[ 1 # c\n];",
+        "expected": "<?php $a[ 1 # c\n];"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php\n$arr1[  ]  [ \"some_offset\"   ] [     ] [ \"foo\" ] = 3;",
+        "expected": "<?php\n$arr1[]  [\"some_offset\"] [] [\"foo\"] = 3;"
+    },
+    {
+        "options": {
+            "inside": "none",
+            "outside": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php\n$arr1[]  [\"some_offset\"] [] [\"foo\"] = 3;",
+        "expected": "<?php\n$arr1[]  [\"some_offset\"] [] [\"foo\"] = 3;"
+    },
+    {
+        "options": {
+            "inside": "ignore",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php\n$arr1[  ]  [ \"some_offset\"   ] [     ] [ \"foo\" ] = 3;",
+        "expected": "<?php\n$arr1[  ][ \"some_offset\"   ][     ][ \"foo\" ] = 3;"
+    },
+    {
+        "options": {
+            "inside": "ignore",
+            "outside": "none"
+        },
+        "indent": "    ",
+        "input": "<?php\n$arr1[  ][ \"some_offset\"   ][     ][ \"foo\" ] = 3;",
+        "expected": "<?php\n$arr1[  ][ \"some_offset\"   ][     ][ \"foo\" ] = 3;"
+    }
+]

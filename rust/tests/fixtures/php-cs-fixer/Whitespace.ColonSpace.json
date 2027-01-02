@@ -1,0 +1,618 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo1(int $a) {}",
+        "expected": "<?php function foo1(int $a) {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo2(int $a):string {}",
+        "expected": "<?php function foo2(int $a): string {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo2(int $a): string {}",
+        "expected": "<?php function foo2(int $a): string {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo3(int $c)/**/ : /**/ string {}",
+        "expected": "<?php function foo3(int $c)/**/ : /**/ string {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo4(int $a)  :  string {}",
+        "expected": "<?php function foo4(int $a): string {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo4(int $a): string {}",
+        "expected": "<?php function foo4(int $a): string {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo5(int $e)#\n:#\n#\nstring {}",
+        "expected": "<?php function foo5(int $e)#\n: #\n#\nstring {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo5(int $e)#\n: #\n#\nstring {}",
+        "expected": "<?php function foo5(int $e)#\n: #\n#\nstring {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                    function foo1(int $a):string {}\n                    function foo2(int $a):string {}\n                    function foo3(int $a):string {}\n                    function foo4(int $a):string {}\n                    function foo5(int $a):string {}\n                    function foo6(int $a):string {}\n                    function foo7(int $a):string {}\n                    function foo8(int $a):string {}\n                    function foo9(int $a):string {}\n                ",
+        "expected": "<?php\n                    function foo1(int $a): string {}\n                    function foo2(int $a): string {}\n                    function foo3(int $a): string {}\n                    function foo4(int $a): string {}\n                    function foo5(int $a): string {}\n                    function foo6(int $a): string {}\n                    function foo7(int $a): string {}\n                    function foo8(int $a): string {}\n                    function foo9(int $a): string {}\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                    function foo1(int $a): string {}\n                    function foo2(int $a): string {}\n                    function foo3(int $a): string {}\n                    function foo4(int $a): string {}\n                    function foo5(int $a): string {}\n                    function foo6(int $a): string {}\n                    function foo7(int $a): string {}\n                    function foo8(int $a): string {}\n                    function foo9(int $a): string {}\n                ",
+        "expected": "<?php\n                    function foo1(int $a): string {}\n                    function foo2(int $a): string {}\n                    function foo3(int $a): string {}\n                    function foo4(int $a): string {}\n                    function foo5(int $a): string {}\n                    function foo6(int $a): string {}\n                    function foo7(int $a): string {}\n                    function foo8(int $a): string {}\n                    function foo9(int $a): string {}\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php fn():int => 1;",
+        "expected": "<?php fn(): int => 1;"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php fn(): int => 1;",
+        "expected": "<?php fn(): int => 1;"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooA(int $a) {}",
+        "expected": "<?php function fooA(int $a) {}"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooB(int $a):string {}",
+        "expected": "<?php function fooB(int $a) : string {}"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooB(int $a) : string {}",
+        "expected": "<?php function fooB(int $a) : string {}"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooC(int $a)/**/:/**/string {}",
+        "expected": "<?php function fooC(int $a)/**/ : /**/string {}"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooC(int $a)/**/ : /**/string {}",
+        "expected": "<?php function fooC(int $a)/**/ : /**/string {}"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooD(int $a)  :  string {}",
+        "expected": "<?php function fooD(int $a) : string {}"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooD(int $a) : string {}",
+        "expected": "<?php function fooD(int $a) : string {}"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php function fooE(int $a) /**/ : /**/ string {}",
+        "expected": "<?php function fooE(int $a) /**/ : /**/ string {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n    switch (1) {\n        case (1 #\n)#\n :\n         echo 1;\n    }\n?>\n",
+        "expected": "<?php\n    switch (1) {\n        case (1 #\n)#\n :\n         echo 1;\n    }\n?>\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n    switch (1) {\n        case 1 #\n            : echo 1;\n    }\n?>\n",
+        "expected": "<?php\n    switch (1) {\n        case 1 #\n            : echo 1;\n    }\n?>\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case false:\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case false:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case false:\n                        break;\n                    default:\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case false:\n                        break;\n                    default:\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 1;\n                    default;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 1;\n                    default;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case \"prod\" :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case \"prod\":\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case \"prod\":\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case \"prod\":\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case \"prod\"       :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case \"prod\":\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42 :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case false :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case false:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case false :\n                        break;\n                    default :\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case false:\n                        break;\n                    default:\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42    :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\" :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\":\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\":\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\":\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\" : break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\": break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\": break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"d\": break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ?: $c :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ?: $c:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ?: $c:\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ?: $c:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                $a = 5.1;\n                $b = 1.0;\n                switch($a) {\n                    case (int) $a < 1 : {\n                        echo \"leave alone\";\n                        break;\n                    }\n                    case ($a < 2)/* test */ : {\n                        echo \"fix 1\";\n                        break;\n                    }\n                    case (3) : {\n                        echo \"fix 2\";\n                        break;\n                    }\n                    case /**/(/**/ // test\n                        4\n                        /**/)//\n                        /**/ : {\n                        echo \"fix 3\";\n                        break;\n                    }\n                    case (((int)$b) + 4.1) : {\n                        echo \"fix 4\";\n                        break;\n                    }\n                    case ($b + 1) * 2 : {\n                        echo \"leave alone\";\n                        break;\n                    }\n                }\n                ",
+        "expected": "<?php\n                $a = 5.1;\n                $b = 1.0;\n                switch($a) {\n                    case (int) $a < 1: {\n                        echo \"leave alone\";\n                        break;\n                    }\n                    case ($a < 2)/* test */ : {\n                        echo \"fix 1\";\n                        break;\n                    }\n                    case (3): {\n                        echo \"fix 2\";\n                        break;\n                    }\n                    case /**/(/**/ // test\n                        4\n                        /**/)//\n                        /**/ : {\n                        echo \"fix 3\";\n                        break;\n                    }\n                    case (((int)$b) + 4.1): {\n                        echo \"fix 4\";\n                        break;\n                    }\n                    case ($b + 1) * 2: {\n                        echo \"leave alone\";\n                        break;\n                    }\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                $a = 5.1;\n                $b = 1.0;\n                switch($a) {\n                    case (int) $a < 1: {\n                        echo \"leave alone\";\n                        break;\n                    }\n                    case ($a < 2)/* test */ : {\n                        echo \"fix 1\";\n                        break;\n                    }\n                    case (3): {\n                        echo \"fix 2\";\n                        break;\n                    }\n                    case /**/(/**/ // test\n                        4\n                        /**/)//\n                        /**/ : {\n                        echo \"fix 3\";\n                        break;\n                    }\n                    case (((int)$b) + 4.1): {\n                        echo \"fix 4\";\n                        break;\n                    }\n                    case ($b + 1) * 2: {\n                        echo \"leave alone\";\n                        break;\n                    }\n                }\n                ",
+        "expected": "<?php\n                $a = 5.1;\n                $b = 1.0;\n                switch($a) {\n                    case (int) $a < 1: {\n                        echo \"leave alone\";\n                        break;\n                    }\n                    case ($a < 2)/* test */ : {\n                        echo \"fix 1\";\n                        break;\n                    }\n                    case (3): {\n                        echo \"fix 2\";\n                        break;\n                    }\n                    case /**/(/**/ // test\n                        4\n                        /**/)//\n                        /**/ : {\n                        echo \"fix 3\";\n                        break;\n                    }\n                    case (((int)$b) + 4.1): {\n                        echo \"fix 4\";\n                        break;\n                    }\n                    case ($b + 1) * 2: {\n                        echo \"leave alone\";\n                        break;\n                    }\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                    switch ($a) {\n                        case 42   :\n                            break;\n                        case 1    :\n                            switch ($a) {\n                                case 42   :\n                                    break;\n                                default :\n                                    echo 1   ;\n                            }\n                    }\n                    ",
+        "expected": "<?php\n                    switch ($a) {\n                        case 42:\n                            break;\n                        case 1:\n                            switch ($a) {\n                                case 42:\n                                    break;\n                                default:\n                                    echo 1   ;\n                            }\n                    }\n                    "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                    switch ($a) {\n                        case 42:\n                            break;\n                        case 1:\n                            switch ($a) {\n                                case 42:\n                                    break;\n                                default:\n                                    echo 1   ;\n                            }\n                    }\n                    ",
+        "expected": "<?php\n                    switch ($a) {\n                        case 42:\n                            break;\n                        case 1:\n                            switch ($a) {\n                                case 42:\n                                    break;\n                                default:\n                                    echo 1   ;\n                            }\n                    }\n                    "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                    switch($foo) {\n                        case 4  :  ; ;\n                        case 31 + test(\";\") ;  ; ; ;;\n                        case 1 + test(\";\") ; // ;\n                        case (1+2/*;*/) ;\n                        case 1  ;\n                        case 2 ;\n                            return 1;\n                        default ;\n                            return 2;\n                }",
+        "expected": "<?php\n                    switch($foo) {\n                        case 4:  ; ;\n                        case 31 + test(\";\");  ; ; ;;\n                        case 1 + test(\";\"); // ;\n                        case (1+2/*;*/);\n                        case 1;\n                        case 2;\n                            return 1;\n                        default;\n                            return 2;\n                }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                    switch($foo) {\n                        case 4:  ; ;\n                        case 31 + test(\";\");  ; ; ;;\n                        case 1 + test(\";\"); // ;\n                        case (1+2/*;*/);\n                        case 1;\n                        case 2;\n                            return 1;\n                        default;\n                            return 2;\n                }",
+        "expected": "<?php\n                    switch($foo) {\n                        case 4:  ; ;\n                        case 31 + test(\";\");  ; ; ;;\n                        case 1 + test(\";\"); // ;\n                        case (1+2/*;*/);\n                        case 1;\n                        case 2;\n                            return 1;\n                        default;\n                            return 2;\n                }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42 :\n                        break;\n                    default:\n                        return 2;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                    default:\n                        return 2;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                    default:\n                        return 2;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                    default:\n                        return 2;\n                }\n                "
+    },
+    {
+        "options": {
+            "space_before_case": "one"
+        },
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42:\n                        break;\n                    default:\n                        return 2;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42 :\n                        break;\n                    default :\n                        return 2;\n                }\n                "
+    },
+    {
+        "options": {
+            "space_before_case": "one"
+        },
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42 :\n                        break;\n                    default :\n                        return 2;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42 :\n                        break;\n                    default :\n                        return 2;\n                }\n                "
+    },
+    {
+        "options": {
+            "space_before_case": "one"
+        },
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42       :\n                        break;\n                    default  :\n                        return 2;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42 :\n                        break;\n                    default :\n                        return 2;\n                }\n                "
+    },
+    {
+        "options": {
+            "space_before_case": "one"
+        },
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case 42 /* foo */:\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case 42 /* foo */:\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"this\" ? \"is\" : \"ugly\" :\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"this\" ? \"is\" : \"ugly\":\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"this\" ? \"is\" : \"ugly\":\n                        break;\n                }\n                ",
+        "expected": "<?php\n                switch ($a) {\n                    case $b ? \"c\" : \"this\" ? \"is\" : \"ugly\":\n                        break;\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo()   :   mixed{}",
+        "expected": "<?php function foo(): mixed{}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php function foo(): mixed{}",
+        "expected": "<?php function foo(): mixed{}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php class A { public function foo()   :static{}}",
+        "expected": "<?php class A { public function foo(): static{}}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php class A { public function foo(): static{}}",
+        "expected": "<?php class A { public function foo(): static{}}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php foo(bar:     'baz');",
+        "expected": "<?php foo(bar: 'baz');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php foo(bar: 'baz');",
+        "expected": "<?php foo(bar: 'baz');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php foo(bar   : 'baz');",
+        "expected": "<?php foo(bar: 'baz');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php foo(bar       :     'baz');",
+        "expected": "<?php foo(bar: 'baz');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php foo(bar  /* qux */  : 'baz');",
+        "expected": "<?php foo(bar  /* qux */  : 'baz');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php foo(bar  :  /* qux */  'baz');",
+        "expected": "<?php foo(bar: /* qux */  'baz');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php foo(bar: /* qux */  'baz');",
+        "expected": "<?php foo(bar: /* qux */  'baz');"
+    },
+    {
+        "options": {
+            "space_before_named_argument": "one"
+        },
+        "indent": "    ",
+        "input": "<?php foo(bar  /* qux */  : 'baz');",
+        "expected": "<?php foo(bar  /* qux */  : 'baz');"
+    },
+    {
+        "options": {
+            "space_before_named_argument": "one"
+        },
+        "indent": "    ",
+        "input": "<?php foo(bar/* qux */: 'baz');",
+        "expected": "<?php foo(bar/* qux */ : 'baz');"
+    },
+    {
+        "options": {
+            "space_before_named_argument": "one"
+        },
+        "indent": "    ",
+        "input": "<?php foo(bar/* qux */ : 'baz');",
+        "expected": "<?php foo(bar/* qux */ : 'baz');"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                foo(\n                    bar   :    'baz',\n                    qux /* corge */ :3,\n                );\n            ",
+        "expected": "<?php\n                foo(\n                    bar: 'baz',\n                    qux /* corge */ : 3,\n                );\n            "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                foo(\n                    bar: 'baz',\n                    qux /* corge */ : 3,\n                );\n            ",
+        "expected": "<?php\n                foo(\n                    bar: 'baz',\n                    qux /* corge */ : 3,\n                );\n            "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                foo(\n                    bar :\n                        'baz',\n                );\n            ",
+        "expected": "<?php\n                foo(\n                    bar: 'baz',\n                );\n            "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                foo(\n                    bar: 'baz',\n                );\n            ",
+        "expected": "<?php\n                foo(\n                    bar: 'baz',\n                );\n            "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n                match ($foo) {\n                    1 => \"a\",\n                    default => \"b\"\n                };\n                match ($bar) {\n                    2 => \"c\",\n                    default=> \"d\"\n                };\n                match ($baz) {\n                    3 => \"e\",\n                    default   => \"f\"\n                };\n            ",
+        "expected": "<?php\n                match ($foo) {\n                    1 => \"a\",\n                    default => \"b\"\n                };\n                match ($bar) {\n                    2 => \"c\",\n                    default=> \"d\"\n                };\n                match ($baz) {\n                    3 => \"e\",\n                    default   => \"f\"\n                };\n            "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n$a = function (): ?string {\n    return $rank ? match (true) {\n      $rank <= 1000 => 'bronze',\n      default => null,\n  } : null;\n};",
+        "expected": "<?php\n$a = function (): ?string {\n    return $rank ? match (true) {\n      $rank <= 1000 => 'bronze',\n      default => null,\n  } : null;\n};"
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php\n                function foo(int $a): string {\n                    switch ($a) {\n                        case 1 :\n                            break;\n                    }\n\n                    return bar(baz : $a);\n                }\n                ",
+        "expected": "<?php\n                function foo(int $a) : string {\n                    switch ($a) {\n                        case 1:\n                            break;\n                    }\n\n                    return bar(baz: $a);\n                }\n                "
+    },
+    {
+        "options": {
+            "space_before_return_type": "one"
+        },
+        "indent": "    ",
+        "input": "<?php\n                function foo(int $a) : string {\n                    switch ($a) {\n                        case 1:\n                            break;\n                    }\n\n                    return bar(baz: $a);\n                }\n                ",
+        "expected": "<?php\n                function foo(int $a) : string {\n                    switch ($a) {\n                        case 1:\n                            break;\n                    }\n\n                    return bar(baz: $a);\n                }\n                "
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php #[Foo(bar   :   1)] class A {}",
+        "expected": "<?php #[Foo(bar: 1)] class A {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php #[Foo(bar: 1)] class A {}",
+        "expected": "<?php #[Foo(bar: 1)] class A {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php new Foo(bar   :   1);",
+        "expected": "<?php new Foo(bar: 1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php new Foo(bar: 1);",
+        "expected": "<?php new Foo(bar: 1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo->bar(baz   :   1);",
+        "expected": "<?php $foo->bar(baz: 1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo->bar(baz: 1);",
+        "expected": "<?php $foo->bar(baz: 1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo?->bar(baz   :   1);",
+        "expected": "<?php $foo?->bar(baz: 1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php $foo?->bar(baz: 1);",
+        "expected": "<?php $foo?->bar(baz: 1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php Foo::bar(baz   :   1);",
+        "expected": "<?php Foo::bar(baz: 1);"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php Foo::bar(baz: 1);",
+        "expected": "<?php Foo::bar(baz: 1);"
+    },
+    {
+        "options": {
+            "space_before_named_argument": "ignore",
+            "space_before_return_type": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php function foo()  :  int { switch ($a) { case 1  : return bar(baz  :  1); } }",
+        "expected": "<?php function foo()  :  int { switch ($a) { case 1: return bar(baz  :  1); } }"
+    },
+    {
+        "options": {
+            "space_before_named_argument": "ignore",
+            "space_before_return_type": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php function foo()  :  int { switch ($a) { case 1: return bar(baz  :  1); } }",
+        "expected": "<?php function foo()  :  int { switch ($a) { case 1: return bar(baz  :  1); } }"
+    },
+    {
+        "options": {
+            "space_before_case": "ignore",
+            "space_before_return_type": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php function foo()  :  int { switch ($a) { case 1  : return bar(baz  :  1); } }",
+        "expected": "<?php function foo()  :  int { switch ($a) { case 1  : return bar(baz: 1); } }"
+    },
+    {
+        "options": {
+            "space_before_case": "ignore",
+            "space_before_return_type": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php function foo()  :  int { switch ($a) { case 1  : return bar(baz: 1); } }",
+        "expected": "<?php function foo()  :  int { switch ($a) { case 1  : return bar(baz: 1); } }"
+    },
+    {
+        "options": {
+            "space_before_case": "ignore",
+            "space_before_named_argument": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php function foo()  :  int { switch ($a) { case 1  : return bar(baz  :  1); } }",
+        "expected": "<?php function foo(): int { switch ($a) { case 1  : return bar(baz  :  1); } }"
+    },
+    {
+        "options": {
+            "space_before_case": "ignore",
+            "space_before_named_argument": "ignore"
+        },
+        "indent": "    ",
+        "input": "<?php function foo(): int { switch ($a) { case 1  : return bar(baz  :  1); } }",
+        "expected": "<?php function foo(): int { switch ($a) { case 1  : return bar(baz  :  1); } }"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php enum Foo   :   int {}",
+        "expected": "<?php enum Foo: int {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php enum Foo: int {}",
+        "expected": "<?php enum Foo: int {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\nenum Suit {\n    case Hearts;\n    case Diamonds  ;\n    case Clubs ;\n    case Spades   ;\n}\n\nenum UserStatus: string {\n  case    Pending = 'P';\n  case  Active = 'A';\n  case   Suspended = 'S';\n  case CanceledByUser = 'C'  ;\n}\n\nswitch ($a) {\n    default:\n        echo 1;\n}\n",
+        "expected": "<?php\nenum Suit {\n    case Hearts;\n    case Diamonds  ;\n    case Clubs ;\n    case Spades   ;\n}\n\nenum UserStatus: string {\n  case    Pending = 'P';\n  case  Active = 'A';\n  case   Suspended = 'S';\n  case CanceledByUser = 'C'  ;\n}\n\nswitch ($a) {\n    default:\n        echo 1;\n}\n"
+    }
+]

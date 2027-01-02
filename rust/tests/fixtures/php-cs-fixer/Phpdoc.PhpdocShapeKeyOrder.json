@@ -1,0 +1,456 @@
+[
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: string, foo: int} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int} $value */",
+        "expected": "<?php /** @var array{foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{} $value */",
+        "expected": "<?php /** @var array{} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var list{int, string} $value */",
+        "expected": "<?php /** @var list{int, string} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var non-empty-list{int, string} $value */",
+        "expected": "<?php /** @var non-empty-list{int, string} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{int, string} $value */",
+        "expected": "<?php /** @var array{int, string} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, 0: string, bar: int} $value */",
+        "expected": "<?php /** @var array{foo: int, 0: string, bar: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, string, bar: int} $value */",
+        "expected": "<?php /** @var array{foo: int, string, bar: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, ..., bar: int} $value */",
+        "expected": "<?php /** @var array{foo: int, ..., bar: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array<string, int> $value Like array{foo: int, bar: int}. */",
+        "expected": "<?php /** @var array<string, int> $value Like array{foo: int, bar: int}. */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @see array{foo: int, bar: int} */",
+        "expected": "<?php /** @see array{foo: int, bar: int} */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: array{baz: int} $value */",
+        "expected": "<?php /** @var array{foo: int, bar: array{baz: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: 'bar, baz: int} */",
+        "expected": "<?php /** @var array{foo: 'bar, baz: int} */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: int>} $value */",
+        "expected": "<?php /** @var array{foo: int, bar: int>} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: string} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var non-empty-array{foo: int, bar: string} $value */",
+        "expected": "<?php /** @var non-empty-array{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var non-empty-array{bar: string, foo: int} $value */",
+        "expected": "<?php /** @var non-empty-array{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var object{foo: int, bar: string} $value */",
+        "expected": "<?php /** @var object{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var object{bar: string, foo: int} $value */",
+        "expected": "<?php /** @var object{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var ARRAY{foo: int, bar: string} $value */",
+        "expected": "<?php /** @var ARRAY{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var ARRAY{bar: string, foo: int} $value */",
+        "expected": "<?php /** @var ARRAY{bar: string, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo?: int, bar?: string, baz: bool} $value */",
+        "expected": "<?php /** @var array{bar?: string, baz: bool, foo?: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar?: string, baz: bool, foo?: int} $value */",
+        "expected": "<?php /** @var array{bar?: string, baz: bool, foo?: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, 'baz-qux': bool, \"bar\": string} $value */",
+        "expected": "<?php /** @var array{\"bar\": string, 'baz-qux': bool, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{\"bar\": string, 'baz-qux': bool, foo: int} $value */",
+        "expected": "<?php /** @var array{\"bar\": string, 'baz-qux': bool, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{'it\\'s': bool, bar: string} $value */",
+        "expected": "<?php /** @var array{bar: string, 'it\\'s': bool} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: string, 'it\\'s': bool} $value */",
+        "expected": "<?php /** @var array{bar: string, 'it\\'s': bool} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: string}*/",
+        "expected": "<?php /** @var array{bar: string, foo: int}*/"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: string, foo: int}*/",
+        "expected": "<?php /** @var array{bar: string, foo: int}*/"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{Foo: int, baz: bool, Bar: string} $value */",
+        "expected": "<?php /** @var array{Bar: string, baz: bool, Foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{Bar: string, baz: bool, Foo: int} $value */",
+        "expected": "<?php /** @var array{Bar: string, baz: bool, Foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: string, ...} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int, ...} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: string, foo: int, ...} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int, ...} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: string, ...<string, mixed>} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int, ...<string, mixed>} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: string, foo: int, ...<string, mixed>} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int, ...<string, mixed>} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: callable(int, string): void, bar: 'a, b', baz: array<string, int>} $value */",
+        "expected": "<?php /** @var array{bar: 'a, b', baz: array<string, int>, foo: callable(int, string): void} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: 'a, b', baz: array<string, int>, foo: callable(int, string): void} $value */",
+        "expected": "<?php /** @var array{bar: 'a, b', baz: array<string, int>, foo: callable(int, string): void} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: Foo::BAR, bar: int} $value */",
+        "expected": "<?php /** @var array{bar: int, foo: Foo::BAR} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: int, foo: Foo::BAR} $value */",
+        "expected": "<?php /** @var array{bar: int, foo: Foo::BAR} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: array{qux: int, baz: bool}} $value */",
+        "expected": "<?php /** @var array{bar: array{baz: bool, qux: int}, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: array{baz: bool, qux: int}, foo: int} $value */",
+        "expected": "<?php /** @var array{bar: array{baz: bool, qux: int}, foo: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var list{array{foo: int, bar: string}, int} $value */",
+        "expected": "<?php /** @var list{array{bar: string, foo: int}, int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var list{array{bar: string, foo: int}, int} $value */",
+        "expected": "<?php /** @var list{array{bar: string, foo: int}, int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array<string, array{foo: int, bar: string}>|array{qux: int, baz: bool} $value */",
+        "expected": "<?php /** @var array<string, array{bar: string, foo: int}>|array{baz: bool, qux: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array<string, array{bar: string, foo: int}>|array{baz: bool, qux: int} $value */",
+        "expected": "<?php /** @var array<string, array{bar: string, foo: int}>|array{baz: bool, qux: int} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string,\n *     baz: array{\n *         qux: bool,\n *         quux: float,\n *     },\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     bar: string,\n *     baz: array{\n *         quux: float,\n *         qux: bool,\n *     },\n *     foo: int,\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     bar: string,\n *     baz: array{\n *         quux: float,\n *         qux: bool,\n *     },\n *     foo: int,\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     bar: string,\n *     baz: array{\n *         quux: float,\n *         qux: bool,\n *     },\n *     foo: int,\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     foo: int,\n *     bar: string\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     bar: string,\n *     foo: int\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @return array{\n *     bar: string,\n *     foo: int\n * }\n */\nfunction foo() {}\n",
+        "expected": "<?php\n/**\n * @return array{\n *     bar: string,\n *     foo: int\n * }\n */\nfunction foo() {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-type Configuration array{\n *     syntax: 'long'|'short',\n *     enabled: bool,\n * }\n * @psalm-type Options = array{foo: int, bar: string}\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @phpstan-type Configuration array{\n *     enabled: bool,\n *     syntax: 'long'|'short',\n * }\n * @psalm-type Options = array{bar: string, foo: int}\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-type Configuration array{\n *     enabled: bool,\n *     syntax: 'long'|'short',\n * }\n * @psalm-type Options = array{bar: string, foo: int}\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @phpstan-type Configuration array{\n *     enabled: bool,\n *     syntax: 'long'|'short',\n * }\n * @psalm-type Options = array{bar: string, foo: int}\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method static array{foo: int, bar: string} foo() */ final class Foo {}",
+        "expected": "<?php /** @method static array{bar: string, foo: int} foo() */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method static array{bar: string, foo: int} foo() */ final class Foo {}",
+        "expected": "<?php /** @method static array{bar: string, foo: int} foo() */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{foo: int, bar: string} $foo\n * @param object{qux: int, baz: bool} $bar\n *\n * @return array{b: int, a: int}\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param array{bar: string, foo: int} $foo\n * @param object{baz: bool, qux: int} $bar\n *\n * @return array{a: int, b: int}\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{bar: string, foo: int} $foo\n * @param object{baz: bool, qux: int} $bar\n *\n * @return array{a: int, b: int}\n */\nfunction foo($foo, $bar) {}\n",
+        "expected": "<?php\n/**\n * @param array{bar: string, foo: int} $foo\n * @param object{baz: bool, qux: int} $bar\n *\n * @return array{a: int, b: int}\n */\nfunction foo($foo, $bar) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method array{b: int, a: int} foo(array{d: int, c: int} $x, object{f: int, e: int} $y = null) */ final class Foo {}",
+        "expected": "<?php /** @method array{a: int, b: int} foo(array{c: int, d: int} $x, object{e: int, f: int} $y = null) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method array{a: int, b: int} foo(array{c: int, d: int} $x, object{e: int, f: int} $y = null) */ final class Foo {}",
+        "expected": "<?php /** @method array{a: int, b: int} foo(array{c: int, d: int} $x, object{e: int, f: int} $y = null) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method foo(array{d: int, c: int} $x) */ final class Foo {}",
+        "expected": "<?php /** @method foo(array{c: int, d: int} $x) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method foo(array{c: int, d: int} $x) */ final class Foo {}",
+        "expected": "<?php /** @method foo(array{c: int, d: int} $x) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @phpstan-method static array{b: int, a: int} foo(array{d: int, c: int} $x) */ final class Foo {}",
+        "expected": "<?php /** @phpstan-method static array{a: int, b: int} foo(array{c: int, d: int} $x) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @phpstan-method static array{a: int, b: int} foo(array{c: int, d: int} $x) */ final class Foo {}",
+        "expected": "<?php /** @phpstan-method static array{a: int, b: int} foo(array{c: int, d: int} $x) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method array{b: int, a: int} foo bar(array{d: int, c: int} $x) */ final class Foo {}",
+        "expected": "<?php /** @method array{a: int, b: int} foo bar(array{d: int, c: int} $x) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @method array{a: int, b: int} foo bar(array{d: int, c: int} $x) */ final class Foo {}",
+        "expected": "<?php /** @method array{a: int, b: int} foo bar(array{d: int, c: int} $x) */ final class Foo {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @template T of array{b: int, a: int}\n * @template-covariant U as object{d: int, c: int}\n * @psalm-template-contravariant V of array{f: int, e: int}\n * @template W\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @template T of array{a: int, b: int}\n * @template-covariant U as object{c: int, d: int}\n * @psalm-template-contravariant V of array{e: int, f: int}\n * @template W\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @template T of array{a: int, b: int}\n * @template-covariant U as object{c: int, d: int}\n * @psalm-template-contravariant V of array{e: int, f: int}\n * @template W\n */\nfinal class Foo {}\n",
+        "expected": "<?php\n/**\n * @template T of array{a: int, b: int}\n * @template-covariant U as object{c: int, d: int}\n * @psalm-template-contravariant V of array{e: int, f: int}\n * @template W\n */\nfinal class Foo {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-assert array{b: int, a: int} $x\n * @psalm-assert-if-true array{b: int, a: int} $x\n * @phpstan-assert-if-false array{b: int, a: int} $x\n * @phpstan-self-out self<array{b: int, a: int}>\n * @psalm-this-out self<array{b: int, a: int}>\n * @param-closure-this object{b: int, a: int} $x\n */\nfunction foo($x) {}\n",
+        "expected": "<?php\n/**\n * @phpstan-assert array{a: int, b: int} $x\n * @psalm-assert-if-true array{a: int, b: int} $x\n * @phpstan-assert-if-false array{a: int, b: int} $x\n * @phpstan-self-out self<array{a: int, b: int}>\n * @psalm-this-out self<array{a: int, b: int}>\n * @param-closure-this object{a: int, b: int} $x\n */\nfunction foo($x) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @phpstan-assert array{a: int, b: int} $x\n * @psalm-assert-if-true array{a: int, b: int} $x\n * @phpstan-assert-if-false array{a: int, b: int} $x\n * @phpstan-self-out self<array{a: int, b: int}>\n * @psalm-this-out self<array{a: int, b: int}>\n * @param-closure-this object{a: int, b: int} $x\n */\nfunction foo($x) {}\n",
+        "expected": "<?php\n/**\n * @phpstan-assert array{a: int, b: int} $x\n * @psalm-assert-if-true array{a: int, b: int} $x\n * @phpstan-assert-if-false array{a: int, b: int} $x\n * @phpstan-self-out self<array{a: int, b: int}>\n * @psalm-this-out self<array{a: int, b: int}>\n * @param-closure-this object{a: int, b: int} $x\n */\nfunction foo($x) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @assert array{b: int, a: int} $x */ function foo($x) {}",
+        "expected": "<?php /** @assert array{b: int, a: int} $x */ function foo($x) {}"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php\n/**\n * @param array{\n *     foo: int, // the foo\n *     bar: string,\n * } $value\n */\nfunction foo(array $value) {}\n",
+        "expected": "<?php\n/**\n * @param array{\n *     foo: int, // the foo\n *     bar: string,\n * } $value\n */\nfunction foo(array $value) {}\n"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{Foo: int, bar: string, foo: bool, Bar: float} $value */",
+        "expected": "<?php /** @var array{Bar: float, bar: string, Foo: int, foo: bool} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{Bar: float, bar: string, Foo: int, foo: bool} $value */",
+        "expected": "<?php /** @var array{Bar: float, bar: string, Foo: int, foo: bool} $value */"
+    },
+    {
+        "options": {
+            "case_sensitive": true
+        },
+        "indent": "    ",
+        "input": "<?php /** @var array{Foo: int, bar: string, foo: bool, Bar: float} $value */",
+        "expected": "<?php /** @var array{Bar: float, Foo: int, bar: string, foo: bool} $value */"
+    },
+    {
+        "options": {
+            "case_sensitive": true
+        },
+        "indent": "    ",
+        "input": "<?php /** @var array{Bar: float, Foo: int, bar: string, foo: bool} $value */",
+        "expected": "<?php /** @var array{Bar: float, Foo: int, bar: string, foo: bool} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{foo: int, bar: string, foo: bool} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int, foo: bool} $value */"
+    },
+    {
+        "options": {},
+        "indent": "    ",
+        "input": "<?php /** @var array{bar: string, foo: int, foo: bool} $value */",
+        "expected": "<?php /** @var array{bar: string, foo: int, foo: bool} $value */"
+    }
+]
