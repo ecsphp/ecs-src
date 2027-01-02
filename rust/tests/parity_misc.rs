@@ -304,7 +304,7 @@ class FooTest extends TestCase
 }
 
 #[test]
-fn errors_have_the_lines_of_the_fixed_file() {
+fn errors_have_the_lines_of_the_file_on_the_disk() {
     let dir = std::env::temp_dir().join(format!("ecs-rust-lines-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join("a.php");
@@ -318,17 +318,20 @@ fn errors_have_the_lines_of_the_fixed_file() {
         {"class": "PHP_CodeSniffer\\Standards\\Generic\\Sniffs\\Commenting\\TodoSniff", "config": {}}
     ]}"#;
     let config = read(json).unwrap();
-    let options = RunOptions {
-        write: false,
-        diffs: false,
-        indent: "    ",
-        php: None,
-    };
     let files = std::slice::from_ref(&path);
-    let results = run(&config.fixers, files, &options, &|| {}).unwrap();
-    let lines: Vec<_> = results[0].errors.iter().map(|e| e.line).collect();
-    // it is on line 8 before the blank lines are gone
-    assert_eq!(lines, [6]);
+    let error_lines = |write: bool| -> Vec<usize> {
+        let options = RunOptions {
+            write,
+            diffs: false,
+            indent: "    ",
+            php: None,
+        };
+        let results = run(&config.fixers, files, &options, &|| {}).unwrap();
+        results[0].errors.iter().map(|e| e.line).collect()
+    };
+    assert_eq!(error_lines(false), [8]);
+    // the fix removes two blank lines above
+    assert_eq!(error_lines(true), [6]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
